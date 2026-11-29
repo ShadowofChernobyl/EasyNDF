@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Media;
@@ -39,7 +40,48 @@ public static class ThemeManager
         // the "Tread scrollbars" setting, on until the user turns it off, chooses for every theme (Styles/Controls.xaml)
         bool tread = treadSetting ?? true;
         resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = resources[tread ? "TreadScrollBar" : "PlainScrollBar"];
+        appliedColours = colours;
         Applied?.Invoke();
+    }
+
+    /// <summary>
+    /// The colours the start-up form draws with (<see cref="StartForm.ColoursFile"/>), kept for the next start, when
+    /// no theme can be read yet. Written only when they changed; a file that cannot be written leaves the default's.
+    /// </summary>
+    /// <remarks>
+    /// Tuned for speed: written once the app is idle, not at each apply, as the Theme Designer applies the theme at each
+    /// step of picking a colour. Keep it that way when tidying.
+    /// </remarks>
+    private static void KeepStartColours(IReadOnlyDictionary<string, string> colours)
+    {
+        startColours = colours;
+        if (isStartColoursWaiting || Application.Current?.Dispatcher is not { } dispatcher) return;
+        isStartColoursWaiting = true;
+        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () =>
+        {
+            isStartColoursWaiting = false;
+            WriteStartColours(startColours);
+        });
+    }
+
+    /// <summary>The colours <see cref="KeepStartColours"/> writes next, and whether a write waits for the app to be idle.</summary>
+    private static IReadOnlyDictionary<string, string> startColours = new Dictionary<string, string>();
+    private static bool isStartColoursWaiting;
+
+    private static void WriteStartColours(IReadOnlyDictionary<string, string> colours)
+    {
+        if (EasyNdf.App.AppData.Current.Folders is not AppFolders folders) return;
+        string text = string.Concat(new[] { "panel", "well", "hi", "lo", "accent", "ink", "muted" }
+            .Where(colours.ContainsKey).Select(key => key + "=" + colours[key] + "\n"));
+        string file = Path.Combine(folders.Settings, StartForm.ColoursFile);
+        try
+        {
+            if (File.Exists(file) && File.ReadAllText(file) == text) return;
+            Directory.CreateDirectory(folders.Settings);
+            File.WriteAllText(file, text);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>
@@ -65,7 +107,12 @@ public static class ThemeManager
         if (id == "system") id = WindowsAppsAreLight() ? BuiltInThemes.AutomaticLightId : BuiltInThemes.AutomaticDarkId;
         Theme theme = CustomThemeFor(id) ?? BuiltInThemes.ById.GetValueOrDefault(id) ?? BuiltInThemes.ById[BuiltInThemes.DefaultId];
         Apply(theme, SwitchOrNone(settings["bevel"]), SwitchOrNone(settings["treadScrollbars"]));
+        // the user's theme, not one the workbench's snapshots try
+        KeepStartColours(appliedColours);
     }
+
+    /// <summary>The colours of the theme applied last, by key.</summary>
+    private static IReadOnlyDictionary<string, string> appliedColours = new Dictionary<string, string>();
 
     /// <summary>A switch's setting, or null while the user has not touched it (the theme then decides).</summary>
     private static bool? SwitchOrNone(JsonNode? setting) => setting is JsonValue value && value.TryGetValue(out bool on) ? on : null;

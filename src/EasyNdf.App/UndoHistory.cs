@@ -227,6 +227,23 @@ public sealed class UndoHistory
         return part.ToString();
     }
 
+    /// <summary>
+    /// A change was taken back by hand (Cancel on a rule just added takes the rule away again): when the mods and the
+    /// file list are as the last step filed them, that step is let go of, so Undo does not bring the change back. Nothing
+    /// happens otherwise.
+    /// </summary>
+    public void TakeBackLastStep()
+    {
+        if (undoSteps.Count == 0 || isPuttingBack) return;
+        UndoState last = undoSteps[^1];
+        List<UndoRow> rows = [.. files.Entries.Select(UndoRow.Of)];
+        if (!SamePrints(ModsPrintsNow(), last.ModPrints) || FoldersText(data) != last.FoldersText || RowsText(rows) != last.RowsText) return;
+        undoSteps.RemoveAt(undoSteps.Count - 1);
+        now = last;
+        isInOneAction = false;
+        Changed?.Invoke();
+    }
+
     /// <summary>Forgets every change, after "Clear all data": there is nothing to undo.</summary>
     public void Forget()
     {

@@ -24,6 +24,7 @@ public partial class NoticeLayer : UserControl
     {
         InitializeComponent();
         Notices.Said += notice => Dispatcher.BeginInvoke(() => Show(notice));
+        Notices.Withdrawn += message => Dispatcher.BeginInvoke(() => TakeAway(message));
         Notices.WorkEnded += () => Dispatcher.BeginInvoke(EndWork);
     }
 
@@ -71,6 +72,15 @@ public partial class NoticeLayer : UserControl
         var toast = new Toast(notice, this);
         Toasts.Children.Add(toast.Box);
         if (notice.Kind == NoticeKind.Working) working = toast.Box;
+    }
+
+    /// <summary>A notification taken back: its toast goes, and the recent list is drawn again.</summary>
+    private void TakeAway(string message)
+    {
+        if (Toasts.Children.OfType<FrameworkElement>().FirstOrDefault(toast => toast.Tag is Toast same && same.Text == message) is FrameworkElement shown)
+            Toasts.Children.Remove(shown);
+        RecentChanged?.Invoke();
+        if (IsRecentOpen) FillRecent();
     }
 
     private void EndWork()

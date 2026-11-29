@@ -56,7 +56,7 @@ public partial class WelcomeWindow : UserControl
     private void FillChoices()
     {
         filling = true;
-        var languages = new List<Rules.ChoiceOption> { new(Data.Languages.LanguagePack.EnglishCode, Text.Texts.Get("Settings.LanguageChoice.English")) };
+        var languages = new List<Rules.ChoiceOption> { new(Data.Languages.LanguagePack.EnglishCode, Data.Languages.LanguagePack.EnglishName) };
         foreach (Data.Languages.LanguagePack pack in Text.Texts.Languages().OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
             languages.Add(new Rules.ChoiceOption(pack.Code, pack.Name,
                 Text.Texts.Get("Settings.LanguageChoice.Progress", ("percent", pack.ProgressAgainst(Text.Texts.Catalog.English).Percent))));

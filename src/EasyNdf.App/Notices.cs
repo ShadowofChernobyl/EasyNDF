@@ -62,4 +62,22 @@ public static class Notices
         }
         Said?.Invoke(notice);
     }
+
+    /// <summary>Raised with the words of a notification taken back (<see cref="Withdraw"/>), on whichever thread took it back.</summary>
+    public static event Action<string>? Withdrawn;
+
+    /// <summary>
+    /// Takes back the newest notification with these words, which no longer holds (a rule set made for a new rule, and
+    /// taken away again with it): it leaves the screen and the recent list.
+    /// </summary>
+    public static void Withdraw(string message)
+    {
+        if (message == "") return;
+        lock (recent)
+        {
+            int at = recent.FindIndex(notice => notice.Text == message);
+            if (at >= 0) recent.RemoveAt(at);
+        }
+        Withdrawn?.Invoke(message);
+    }
 }

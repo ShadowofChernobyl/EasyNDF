@@ -20,7 +20,7 @@ public partial class SettingsPage
     /// </summary>
     private void ShowLanguages()
     {
-        var options = new List<Rules.ChoiceOption> { new(LanguagePack.EnglishCode, Texts.Get("Settings.LanguageChoice.English")) };
+        var options = new List<Rules.ChoiceOption> { new(LanguagePack.EnglishCode, LanguagePack.EnglishName) };
         foreach (LanguagePack pack in Texts.Languages().OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
             options.Add(new Rules.ChoiceOption(pack.Code, pack.Name, ProgressText(pack)));
         LanguageChoice.SetResourceReference(ItemsControl.ItemTemplateProperty, "DimmedChoice");

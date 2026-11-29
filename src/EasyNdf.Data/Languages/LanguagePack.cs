@@ -6,6 +6,9 @@ public sealed class LanguagePack
     /// <summary>The code of English, the app's own language, which needs no pack.</summary>
     public const string EnglishCode = "en";
 
+    /// <summary>English by its own name, as every language in the Language dropdown is shown, whatever language the app is in.</summary>
+    public const string EnglishName = "English";
+
     /// <summary>A short language code such as "fr" or "pt-br". Never "en".</summary>
     public string Code { get; set; } = "";
 

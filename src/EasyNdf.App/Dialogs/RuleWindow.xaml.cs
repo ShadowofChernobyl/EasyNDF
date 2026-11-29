@@ -155,8 +155,10 @@ public partial class RuleWindow : UserControl
         if (!IsOpen || model is null) return;
         if (model.HasUnsavedRuleChanges && !await MainView.Of(this).Messages.Confirm(Texts.Get("Rules.DiscardChanges"), Texts.Get("Rules.Discard"), DialogIcon.Warning))
             return;
-        model.CancelEditingRule();
+        bool tookAwayNewRule = model.CancelEditingRule();
         Close();
+        // a rule just added and taken away again leaves nothing for Undo: the step that added it goes too
+        if (tookAwayNewRule) history?.TakeBackLastStep();
         // a file list change made while the window was open is filed now
         history?.MarkSoon();
     }

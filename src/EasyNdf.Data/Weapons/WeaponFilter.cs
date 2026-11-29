@@ -72,11 +72,8 @@ public sealed class WeaponFilter
             (Side == "" || unit.Side == Side) && (!checkNations || Nations.Count == 0 || Nations.Contains(unit.Nation)));
     }
 
-    /// <summary>Whether the weapon's name or descriptor has the text typed (see <see cref="Typed"/>).</summary>
-    private bool MatchesText(Weapon weapon)
-    {
-        return Typed.IsIn(weapon.Name, Text) || Typed.IsIn(weapon.Descriptor, Text);
-    }
+    /// <summary>Whether the weapon's name or descriptor has each word typed, in any order (see <see cref="Typed.WordsIn"/>).</summary>
+    private bool MatchesText(Weapon weapon) => Typed.WordsIn(Text, weapon.Name, weapon.Descriptor);
 
     /// <summary>The units that carry a weapon, those the source has.</summary>
     private static IEnumerable<Unit> CarriersOf(Weapon weapon, IReadOnlyDictionary<string, Unit> units) =>
