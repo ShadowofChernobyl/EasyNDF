@@ -498,6 +498,10 @@ public partial class SettingsPage : UserControl
             CheckText = hasOwnThemes ? Texts.Get("Settings.ResetLook.DeleteThemes") : null,
         });
         if (answer.Choice != DialogChoice.Ok) return;
+        // the restart closes the app: what closing would lose (unsaved File Editor edits, a rule's changes not yet
+        // Done, an export running) is asked about first, as closing the window asks; No leaves everything as it is
+        if (!await View.AskBeforeClosing()) return;
+        (Application.Current.MainWindow as MainWindow)?.CloseAsked();
         AppData.Current.ResetLook(deleteOwnThemes: hasOwnThemes && answer.IsChecked);
         // the app starts again, as after Clear all data
         if (Environment.ProcessPath is string app) Process.Start(app);
@@ -544,6 +548,9 @@ public partial class SettingsPage : UserControl
     private async void ClearClicked(object sender, RoutedEventArgs e)
     {
         if (!await View.Messages.Confirm(Texts.Get("Settings.Clear.Ask"), Texts.Get("Settings.Clear.Confirm"), DialogIcon.Warning)) return;
+        // the restart closes the app: what closing would lose is asked about first, as for Reset look and layout
+        if (!await View.AskBeforeClosing()) return;
+        (Application.Current.MainWindow as MainWindow)?.CloseAsked();
         try { AppData.Current.ClearAll(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

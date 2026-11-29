@@ -116,6 +116,32 @@ public class ModPackageTests
     }
 
     [Fact]
+    public void A_damaged_package_is_refused_with_a_reason_and_nothing_else()
+    {
+        using var folder = new TemporaryFolder();
+        (Mod mod, ModFileStore store, _) = Sample(folder);
+        using var whole = new MemoryStream();
+        ModPackage.Write(whole, mod, isOn: true, store, Pictures);
+        byte[] bytes = whole.ToArray();
+        var random = new Random(1129);
+        var damaged = new List<byte[]>();
+        // cut short at every length, and with bytes changed here and there
+        for (int length = 0; length < bytes.Length; length += Math.Max(1, bytes.Length / 400)) damaged.Add(bytes[..length]);
+        for (int round = 0; round < 400; round++)
+        {
+            byte[] copy = (byte[])bytes.Clone();
+            for (int change = 0; change < 1 + round % 6; change++) copy[random.Next(copy.Length)] = (byte)random.Next(256);
+            damaged.Add(copy);
+        }
+        foreach (byte[] package in damaged)
+        {
+            using var input = new MemoryStream(package);
+            try { ModPackage.Read(input, "WA.mod.zip"); }
+            catch (ModFileException) { }
+        }
+    }
+
+    [Fact]
     public void A_file_that_is_not_a_package_is_refused_with_a_reason()
     {
         using var notZip = new MemoryStream(Encoding.UTF8.GetBytes("hello"));

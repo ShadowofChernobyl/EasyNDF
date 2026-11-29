@@ -141,7 +141,7 @@ public sealed partial class RulesModel
         Changed();
     }
 
-    /// <summary>The + button and "Create New Condition": a new row below the selected one (or at the end), selected. Returns its place.</summary>
+    /// <summary>The + button and "New Condition": a new row below the selected one (or at the end), selected. Returns its place.</summary>
     public int AddRow(string list)
     {
         if (IsOpenRuleLocked) { Say(Texts.Get("Rules.Locked.Refused"), NoticeKind.Caution); return -1; }

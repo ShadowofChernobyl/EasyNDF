@@ -140,6 +140,11 @@ public sealed class DetailsPanel : DockPanel
         bar.Settled += () => Pages.FilesPage.RememberSize(ShareKey, columns.Share);
         rules.ChosenChanged += ShowChosenRule;
         edits.OpenRuleClicked += OpenChosenRule;
+        // a double-click on a rule shows it on the Mods tab, picked, without opening its window
+        rules.RuleDoubleClicked += rule =>
+        {
+            if (shown is not null && shownRow is not null) MainView.Of(this).RulesTab.OpenRuleOfRun(shown.Record, rule, shownRow, openWindow: false);
+        };
 
         SetDock(runLine, Dock.Top);
         bannersScroller.Content = banners;

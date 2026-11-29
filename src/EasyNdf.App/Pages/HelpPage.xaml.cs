@@ -36,6 +36,24 @@ public partial class HelpPage : UserControl
     /// <summary>The section marked in the right column, so it is scrolled into sight only when it changes; -1 for none yet.</summary>
     private int railMarked = -1;
 
+    /// <summary>
+    /// The top bar's right end: where the page ends, the right column's width under it kept clear, unless the buttons
+    /// need some of it to show whole.
+    /// </summary>
+    private void FitTopBar()
+    {
+        double reserve = Rail.IsVisible ? Rail.Width + Rail.Margin.Left : 0;
+        double needed = 0;
+        foreach (UIElement part in TopBar.Children)
+        {
+            part.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            needed += part.DesiredSize.Width;
+        }
+        double room = ((FrameworkElement)TopBar.Parent).ActualWidth - needed;
+        double margin = Math.Clamp(room, 0, reserve);
+        if (Math.Abs(TopBar.Margin.Right - margin) > 0.5) TopBar.Margin = new Thickness(0, 0, margin, 6);
+    }
+
     /// <summary>Builds the tab on the page it showed last (Start Here the first time).</summary>
     public HelpPage()
     {
@@ -43,7 +61,12 @@ public partial class HelpPage : UserControl
         PageScroller.ScrollChanged += (_, _) => MarkSectionInView();
         PageScroller.SizeChanged += (_, _) => headingPlaces = null;
         // Back, Forward and Welcome Window end where the page does, the right column under them left clear
-        Rail.IsVisibleChanged += (_, _) => TopBar.Margin = new Thickness(0, 0, Rail.IsVisible ? Rail.Width + Rail.Margin.Left : 0, 6);
+        // where the window is too narrow for the buttons beside that column (Tutorials cut to "Tutor" at 150%), they
+        // take what of its width they need
+        Rail.IsVisibleChanged += (_, _) => FitTopBar();
+        ((FrameworkElement)TopBar.Parent).SizeChanged += (_, _) => FitTopBar();
+        // a new language changes the buttons' widths
+        foreach (FrameworkElement part in TopBar.Children) part.SizeChanged += (_, _) => FitTopBar();
         // scrolled by hand: the page keeps its place when its examples come in
         PageScroller.PreviewMouseWheel += (_, _) => shownVariable = null;
         PageScroller.PreviewMouseLeftButtonDown += (_, _) => shownVariable = null;

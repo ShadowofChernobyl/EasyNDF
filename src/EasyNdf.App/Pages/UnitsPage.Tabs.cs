@@ -98,11 +98,17 @@ public partial class UnitsPage
         if (await window.Edit(now, GameTextsOf(tab)) is not ModTab kept) return;
         kept.Slots = now.Slots;
         kept.SlotsFor = now.SlotsFor is null ? null : new Dictionary<string, List<int>>(now.SlotsFor, StringComparer.Ordinal);
-        ChangeTabs(mod =>
-        {
-            mod.Tabs.RemoveAll(each => each.Factory == tab);
-            if (!kept.ChangesNothing) mod.Tabs.Add(kept);
-        });
+        // Done with nothing changed changes nothing: the mod is not saved and its Armory rules are not made again (a
+        // spare tab the mod has not got yet is not brought in for the usual cost row alone)
+        ModTab? before = ModTab.Of(OpenMod, tab);
+        bool same = before is not null ? System.Text.Json.Nodes.JsonNode.DeepEquals(before.ToJson(), kept.ToJson())
+            : kept.Label is null && kept.TipTitle is null && kept.TipText is null && kept.TipMore is null && kept.SlotsFor is not { Count: > 0 };
+        if (!same)
+            ChangeTabs(mod =>
+            {
+                mod.Tabs.RemoveAll(each => each.Factory == tab);
+                if (!kept.ChangesNothing) mod.Tabs.Add(kept);
+            });
         if (window.WentToCosts) ShowCostsOf(tab);
     }
 

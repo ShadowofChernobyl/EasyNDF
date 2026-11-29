@@ -1,4 +1,37 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.1.5</h2>
+<h3>Fixed</h3>
+<ul>
+  <li>Armory: a plane's Optics shows its low-altitude optics instead of 0, and a change applies to both low and high altitude.</li>
+  <li>Shared variables: the same name twice in one data file is no longer a clash; the last row counts.</li>
+  <li>The language list shows English by its own name in every language.</li>
+  <li>Weapon Find matches each word typed, in any order: "canon 105" finds Canon 105mm.</li>
+  <li>An operator saved by its short name, such as "Add", shows in the action's popup instead of "(choose)".</li>
+  <li>Help's Tutorials and Welcome Popup buttons are no longer cut off in a narrow window.</li>
+  <li>Divisions: a type's unit, card and point counts move to a line of their own when there is no room, instead of being cut short.</li>
+  <li>New Rule, then Cancel, leaves no empty rule behind, nor a rule set made for it.</li>
+  <li>Armory: Edit Tab's Done with nothing changed no longer changes the mod.</li>
+  <li>Reset Look and Layout and Clear All Data ask before unsaved File Editor edits are lost, and keep the file list.</li>
+  <li>The License text sits in the middle of its window again.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+  <li>Export Mod writes a package (Name.mod.zip) holding the mod, its File rules' files and its Armory pictures. A single .mod.json for older EasyNDF can still be chosen, and it carries the pictures too, as does Back Up All Mods.</li>
+  <li>Export Mod › To Clipboard copies the .mod.zip as a file, to paste into a folder, Discord or an email; To Clipboard as .JSON copies the mod as text, as before. Import Mod › From Clipboard reads both.</li>
+  <li>Menus and buttons say New Rule, New Rule Set, New Mod, New Action and New Condition, without "Create".</li>
+  <li>The rule sets' right-click menu has New Rule Set first.</li>
+  <li>The box shown while EasyNDF starts uses the colours of the theme you used last.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+  <li>Check rules: "Stop the export" when the check fails, before any file is written. The rule is named on the file's row and in a notice.</li>
+  <li>Conditions take paths, as action targets do: Outer &gt; Inner, [Key] for one list entry, and Name[n].</li>
+  <li>Conditions: "Parent:" tests the descriptor that holds the object, when a rule applies to each object of a type.</li>
+  <li>Table and Variable rules can read their rows from a file (.csv, .tsv or .txt), read again at every export.</li>
+  <li>Import Mod reads .mod.zip packages.</li>
+  <li>Settings › Armory: First deck number for new units.</li>
+  <li>Double-clicking a rule in Details shows it on the Mods tab.</li>
+</ul>
 <h2>1.1.4</h2>
 <h3>Added</h3>
 <ul>

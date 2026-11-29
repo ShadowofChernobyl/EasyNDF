@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace EasyNdf.App;
@@ -5,7 +6,8 @@ namespace EasyNdf.App;
 /// <summary>
 /// The small form shown from the app's first moment until its window is there: the icon, the name with the version
 /// beside it, a line of what the app is, "Starting…" and the app's block loading bar (as <see cref="Controls.BlockBar"/>:
-/// flat blocks in a sunken track). In the default theme's colours, as no theme is read yet.
+/// flat blocks in a sunken track). In the colours of the theme last used (<see cref="ColoursFile"/>), else the default
+/// theme's.
 /// <para>
 /// The bar fills block by block at the pace a start-up usually takes, up to where the step being done ends; there it
 /// waits for the step (<see cref="Progress"/>), and a step that ends early brings the bar forward to it. So it neither
@@ -26,8 +28,14 @@ internal static class StartForm
     private const int UsualMilliseconds = 3000;
     private const uint TickMilliseconds = 50;
 
-    // the default theme's colours, as Windows takes them (blue, green, red)
-    private const uint Panel = 0x1e221c, Well = 0x151814, Hi = 0x424a3f, Lo = 0x0a0b09, Accent = 0x46a9b7, Ink = 0xe2e8e3, Muted = 0x9ba398;
+    // the colours, as Windows takes them (blue, green, red): the default theme's, until the last theme's are read
+    private static uint Panel = 0x1e221c, Well = 0x151814, Hi = 0x424a3f, Lo = 0x0a0b09, Accent = 0x46a9b7, Ink = 0xe2e8e3, Muted = 0x9ba398;
+
+    /// <summary>
+    /// The file in the Settings folder the app writes the theme's colours to as it applies one (Theming.ThemeManager),
+    /// for this form to read at the next start, before any theme can be: lines such as "panel=#1c221e".
+    /// </summary>
+    public const string ColoursFile = "start-colours.txt";
 
     private static readonly object gate = new();
     private static readonly WindowProcedure procedure = Handle;   // kept, so it lives as long as the window
@@ -45,8 +53,44 @@ internal static class StartForm
     {
         Version? number = typeof(StartForm).Assembly.GetName().Version;
         version = number is null ? "" : "v" + number.Major + "." + number.Minor + "." + number.Build;
+        ReadColours();
         new Thread(Run) { IsBackground = true, Name = "Start form" }.Start();
     }
+
+    /// <summary>
+    /// The last theme's colours, from <see cref="ColoursFile"/>; all of the default theme's unless the file gives every
+    /// one of them, so the form is never drawn in a mix of two themes. The data folder is found as AppFolders finds it (portable beside the program, else Local AppData),
+    /// written out here, as this form is kept free of the app's other classes.
+    /// </summary>
+    private static void ReadColours()
+    {
+        try
+        {
+            string programFolder = AppContext.BaseDirectory;
+            string root = File.Exists(Path.Combine(programFolder, "EasyNDF portable mode.txt"))
+                ? Path.Combine(programFolder, "Data")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EasyNDF");
+            string file = Path.Combine(root, "Settings", ColoursFile);
+            if (!File.Exists(file)) return;
+            var read = new Dictionary<string, uint>(StringComparer.Ordinal);
+            foreach (string line in File.ReadLines(file))
+            {
+                int equals = line.IndexOf('=');
+                if (equals > 0 && ColourOf(line[(equals + 1)..].Trim()) is uint colour) read[line[..equals].Trim()] = colour;
+            }
+            if (read.TryGetValue("panel", out uint panel) && read.TryGetValue("well", out uint well) && read.TryGetValue("hi", out uint hi)
+                && read.TryGetValue("lo", out uint lo) && read.TryGetValue("accent", out uint accent) && read.TryGetValue("ink", out uint ink)
+                && read.TryGetValue("muted", out uint muted))
+                (Panel, Well, Hi, Lo, Accent, Ink, Muted) = (panel, well, hi, lo, accent, ink, muted);
+        }
+        // nothing here may stop the app from starting: whatever goes wrong, the default theme's colours are used
+        catch (Exception) { }
+    }
+
+    /// <summary>"#rrggbb" as Windows takes a colour (blue, green, red); null for anything else.</summary>
+    private static uint? ColourOf(string hex) =>
+        hex.Length == 7 && hex[0] == '#' && uint.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out uint rgb)
+            ? ((rgb & 0xff) << 16) | (rgb & 0xff00) | (rgb >> 16) : null;
 
     /// <summary>
     /// Says how far the start-up is, from 0 to 1, and where the step now starting ends: the bar comes forward to the

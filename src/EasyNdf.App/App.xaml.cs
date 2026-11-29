@@ -57,6 +57,9 @@ public partial class App : Application
         // Windows' file and folder dialogs open in the middle of the app's screen, not where one was last left
         if (!RunsTests) Windowing.FileDialogPlacement.Start();
         Updates.CheckSoon();
+        // the packages copied to the clipboard by runs that have ended (Export Mod, To Clipboard) go now, not as a run
+        // closes, so a copy not yet pasted still pastes after closing
+        if (!RunsTests) _ = Task.Run(Mods.ModClipboard.ClearEndedRuns);
         // memory large work leaves behind is given back while the app sits idle
         Memory.TrimWhenIdle(Dispatcher);
     }

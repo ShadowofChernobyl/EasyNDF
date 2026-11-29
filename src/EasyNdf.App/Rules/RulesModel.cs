@@ -885,6 +885,9 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         bool madePreset = NeedsPresetForNewRules;
         string madeNote = madePreset ? MadePresetNoteForOpen() : "";
+        ModPreset? openBefore = OpenPreset;
+        ArmoryPart? partBefore = OpenEmptyArmoryPart;
+        int currentBefore = CurrentRule;
         if (madePreset) MakePresetForRules();
         int at = Rules.Count == 0 ? 0 : Math.Min(CurrentRule + 1, Rules.Count);
         Rules.Insert(at, rule);
@@ -892,7 +895,26 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         Reveal(at);
         SaveRules();
         if (madePreset) Say(madeNote);
+        added = new AddedRule(rule, madePreset ? OpenPreset : null, openBefore, partBefore, currentBefore, madeNote);
     }
+
+    /// <summary>
+    /// A rule just added, until the rule window opens on it: Cancel there takes it away again, with the rule set made to
+    /// hold it, as if it had never been added.
+    /// </summary>
+    /// <param name="Rule">The rule added.</param>
+    /// <param name="MadePreset">The rule set made for it; null when it went into one already there.</param>
+    /// <param name="OpenBefore">The rule set open before.</param>
+    /// <param name="PartBefore">The Armory part open before, with no rules of its own yet; null for none.</param>
+    /// <param name="CurrentBefore">The rule selected before.</param>
+    /// <param name="MadeNote">What was said of the rule set made; empty for none.</param>
+    private sealed record AddedRule(JsonObject Rule, ModPreset? MadePreset, ModPreset? OpenBefore, ArmoryPart? PartBefore, int CurrentBefore, string MadeNote);
+
+    /// <summary>The rule just added (see <see cref="AddedRule"/>); null once the window opened on another, or on none.</summary>
+    private AddedRule? added;
+
+    /// <summary>The rule the rule window is open on, when it was added just before; Cancel takes it away again.</summary>
+    private AddedRule? addedBeforeEditing;
 
     /// <summary>
     /// Whether rules added now need a preset made for them: none is open, or an Armory preset is. An Armory preset runs
@@ -960,6 +982,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// </summary>
     public void SaveRules()
     {
+        // a rule added counts as just added only until the window opens on it, before anything else is saved
+        added = null;
         if (IsEditingRule) { Refresh(); return; }
         // the save tells every tab, this one too: its lists are drawn once, after the save, not also as it is told
         isSavingRules = true;
@@ -995,6 +1019,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     public void StartEditingRule()
     {
         if (OpenRule is JsonObject rule) ruleBeforeEditing = (JsonObject)rule.DeepClone();
+        addedBeforeEditing = added is not null && ReferenceEquals(OpenRule, added.Rule) && !IsConfiguringSeveral ? added : null;
+        added = null;
     }
 
     /// <summary>Done: the rule window's changes are saved, and the Rules tab shows them.</summary>
@@ -1010,20 +1036,46 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         }
         bool isChanged = HasUnsavedRuleChanges;
         ruleBeforeEditing = null;
+        addedBeforeEditing = null;
         if (isChanged) SaveRules();
         else Refresh();
     }
 
-    /// <summary>Cancel: the open rule is put back as it was when the rule window opened.</summary>
-    public void CancelEditingRule()
+    /// <summary>
+    /// Cancel: the open rule is put back as it was when the rule window opened; a rule added just before is taken away.
+    /// Returns whether a rule was taken away, so the step that added it can be let go of too.
+    /// </summary>
+    public bool CancelEditingRule()
     {
-        if (ruleBeforeEditing is not JsonObject before) return;
+        if (ruleBeforeEditing is not JsonObject before) return false;
         ruleBeforeEditing = null;
+        AddedRule? justAdded = addedBeforeEditing;
+        addedBeforeEditing = null;
         // several rules as one: nothing was written into them yet
-        if (IsConfiguringSeveral) { ForgetSeveral(); Refresh(); return; }
+        if (IsConfiguringSeveral) { ForgetSeveral(); Refresh(); return false; }
+        // a rule added just before the window opened on it is taken away again, with the rule set made to hold it,
+        // so Cancel leaves the mod as it was (and nothing for Undo to bring back)
+        if (justAdded is not null && Rules.IndexOf(justAdded.Rule) is int place and >= 0)
+        {
+            Rules.RemoveAt(place);
+            if (justAdded.MadePreset is ModPreset made && made.Rules.Count == 0 && OpenMod.Presets.Remove(made))
+            {
+                selectedPresets.Clear();
+                OpenPreset = justAdded.OpenBefore is ModPreset before2 && (OpenMod.Presets.Contains(before2) || ArmoryPresetsOfOpenMod.Contains(before2)) ? before2 : null;
+                if (OpenPreset is not null) selectedPresets.Add(OpenPreset);
+                else OpenEmptyArmoryPart = justAdded.PartBefore;
+                // what was said of the rule set made no longer holds
+                Notices.Withdraw(justAdded.MadeNote);
+            }
+            CurrentRule = Math.Max(0, Math.Min(justAdded.CurrentBefore, Rules.Count - 1));
+            if (Rules.Count > 0) SelectOnly(CurrentRule);
+            SaveRules();
+            return true;
+        }
         // put back in place, so the rule list and the windows still hold the same rule
         if (OpenRule is JsonObject rule) PutBack(rule, before);
         Refresh();
+        return false;
     }
 
     /// <summary>Makes a JSON object hold what another holds, in the same order.</summary>

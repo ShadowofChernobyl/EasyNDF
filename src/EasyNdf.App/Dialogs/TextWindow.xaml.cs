@@ -42,6 +42,14 @@ public partial class TextWindow : UserControl
         };
         block.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
         block.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        // no wider than 80 columns: the third-party notices after the license hold whole paragraphs on one line, which
+        // made the text as wide as the box, so it no longer sat in the middle; they wrap at 80 columns instead
+        block.Loaded += (_, _) =>
+        {
+            var probe = new TextBlock { Text = new string('0', 80), FontFamily = block.FontFamily, FontSize = block.FontSize };
+            probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            block.MaxWidth = Math.Ceiling(probe.DesiredSize.Width) + 1;
+        };
         return block;
     }
 

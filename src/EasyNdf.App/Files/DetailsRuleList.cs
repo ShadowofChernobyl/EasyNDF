@@ -44,6 +44,9 @@ internal sealed partial class DetailsRuleList : DockPanel
     /// <summary>Raised when another rule is chosen, or Find leaves the chosen rule's edits to be listed again.</summary>
     public event Action? ChosenChanged;
 
+    /// <summary>Raised by a double-click on a rule's line, with the rule's place in the run.</summary>
+    public event Action<int>? RuleDoubleClicked;
+
     /// <summary>Makes the list, showing nothing until <see cref="Show"/>.</summary>
     public DetailsRuleList()
     {
@@ -453,7 +456,8 @@ internal sealed partial class DetailsRuleList : DockPanel
             // a rule in a group sits in from its group's line
             Padding = new Thickness(run.GroupOf(rule) >= 0 ? 26 : 8, 3, 8, 3),
             Cursor = Cursors.Hand,
-            ToolTip = errors > 0 ? DetailsCounts.RuleTip(stats) + "\n" + DetailsCounts.WhatErrorsDo(ruleErrors) : DetailsCounts.RuleTip(stats),
+            ToolTip = (errors > 0 ? DetailsCounts.RuleTip(stats) + "\n" + DetailsCounts.WhatErrorsDo(ruleErrors) : DetailsCounts.RuleTip(stats))
+                + "\n" + Texts.Get("Files.Details.RuleDoubleClickTip"),
         };
         ShowChosen(line, run.ChosenRule == rule);
         (string symbol, string colour) = Rules.RuleRow.SymbolOf(stats.Kind);
@@ -485,6 +489,7 @@ internal sealed partial class DetailsRuleList : DockPanel
             e.Handled = true;
             list.Focus();
             if (run.ChosenRule != rule) Choose(rule, reveal: false);
+            if (e.ClickCount == 2) RuleDoubleClicked?.Invoke(rule);
         };
         return line;
     }

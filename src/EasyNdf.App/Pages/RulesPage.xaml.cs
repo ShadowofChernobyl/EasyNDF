@@ -684,6 +684,12 @@ public partial class RulesPage : UserControl
     /// </summary>
     private async void ImportModFromClipboardClicked(object sender, RoutedEventArgs e)
     {
+        // mod files copied as files (Export Mod, To Clipboard, or copied in File Explorer): imported as Import Mod imports them
+        if (ClipboardModFiles() is { Count: > 0 } files)
+        {
+            await ImportModFiles(files);
+            return;
+        }
         string text = ClipboardText().Trim();
         string name = Texts.Get("Rules.Mod.ClipboardName");
         // told here, not as a failed import: nothing was tried
@@ -698,11 +704,64 @@ public partial class RulesPage : UserControl
         await ImportMods([new ModSource(name + ".mod.json", "", () => text)]);
     }
 
+    /// <summary>The mod files (.mod.zip, .mod.json, .json) copied onto the clipboard as files that are still there; none when it holds no files.</summary>
+    private List<string> ClipboardModFiles()
+    {
+        try
+        {
+            if (!Clipboard.ContainsFileDropList()) return [];
+            return [.. Clipboard.GetFileDropList().Cast<string>().Where(path => File.Exists(path)
+                && (ModPackage.IsPackage(path) || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))];
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>
-    /// "Copy Mod to Clipboard": the open mod as its mod file's text, to paste into a message or into another EasyNDF
-    /// with Import Mod from Clipboard. A mod whose carried files make it too large for the clipboard is not copied.
+    /// Export Mod, "To Clipboard": the open mod's package (Name.mod.zip, as To File writes it) put on the clipboard as a
+    /// file, as File Explorer copies one: pasting into a folder, Discord or an email gives the package, and Import Mod,
+    /// From Clipboard in another EasyNDF reads it. The file is kept in this run's own folder (<see cref="ModClipboard"/>).
     /// </summary>
     private async void CopyModToClipboardClicked(object sender, RoutedEventArgs e)
+    {
+        Mod mod = Model.OpenMod;
+        bool on = ModStack.IsOn(mod);
+        string path;
+        try
+        {
+            path = ModClipboard.NewPackagePath(FileNames.ForName(mod.Name) + ModPackage.Extension);
+            // written away from the window: a mod carrying files can be hundreds of megabytes
+            await Task.Run(() =>
+            {
+                using FileStream package = File.Create(path);
+                ModPackage.Write(package, mod, on, AppData.Current.ModFileStore, ModPictures.Read);
+            });
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            _ = Messages.Tell(Texts.Get("Rules.Mod.NotSaved", ("reason", error.Message)), DialogIcon.Error);
+            return;
+        }
+        try
+        {
+            Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { path });
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            Model.Say(Texts.Get("Rules.ClipboardBusy"), NoticeKind.Caution);
+            return;
+        }
+        Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+    }
+
+    /// <summary>
+    /// Export Mod, "To Clipboard as .JSON": the open mod as its mod file's text, to paste into a message or into another
+    /// EasyNDF (older ones too) with Import Mod from Clipboard. A mod whose carried files make it too large for the
+    /// clipboard is not copied.
+    /// </summary>
+    private async void CopyModJsonToClipboardClicked(object sender, RoutedEventArgs e)
     {
         Mod mod = Model.OpenMod;
         bool on = ModStack.IsOn(mod);
@@ -1031,9 +1090,10 @@ public partial class RulesPage : UserControl
     /// <summary>
     /// Open Rule in Details: this tab, with the mod and rule set a rule of a file's last run came from open, the rule
     /// picked, and its window open. The mod's rules may have changed since the run: then the rule is looked for by its
-    /// name, and if it has gone the rule set stays open, with a word about it.
+    /// name, and if it has gone the rule set stays open, with a word about it. A double-click on the rule's line in
+    /// Details only shows it (<paramref name="openWindow"/> false).
     /// </summary>
-    public void OpenRuleOfRun(RunRecord run, int ruleIndex, FileEntry entry)
+    public void OpenRuleOfRun(RunRecord run, int ruleIndex, FileEntry entry, bool openWindow = true)
     {
         RuleSource? source = run.RuleSources.FirstOrDefault(each => ruleIndex >= each.First && ruleIndex < each.First + each.Count);
         if (source is null) return;
@@ -1072,7 +1132,7 @@ public partial class RulesPage : UserControl
             int line = Model.RuleRows.ToList().FindIndex(row => row.Index == index);
             if (line >= 0) BringLineIntoView(RuleLines, line);
         });
-        OpenRuleWindow();
+        if (openWindow) OpenRuleWindow();
     }
 
     private static bool IsNamed(System.Text.Json.Nodes.JsonNode? rule, string name)

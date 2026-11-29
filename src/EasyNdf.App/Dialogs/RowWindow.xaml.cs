@@ -383,13 +383,17 @@ public partial class RowWindow : UserControl
     private void AddChoice(string field, IReadOnlyList<string> choices, bool mono, string? notInListSuffix)
     {
         string current = JsonValues.AsText(row![field]);
+        // an operator saved by its name alone ("Add", as a hand-written mod may have it) is the choice of that name
+        // ("Add [int, float]"): shown as it, and kept as saved unless another is picked
+        string? sameOperator = field == "Operator" && current != "" && !choices.Contains(current)
+            ? choices.FirstOrDefault(c => Engine.Rules.EditComments.OperatorName(c) == current) : null;
         var options = new List<ChoiceOption>();
         if (current == "") options.Add(new ChoiceOption("", Texts.Get("Rules.Row.Choose")));
         // rows that do not share the choice: "..." until one is chosen for them all
         else if (Mixed.Is(row[field])) options.Add(new ChoiceOption(Mixed.Mark, Mixed.Mark));
-        else if (!choices.Contains(current))
+        else if (!choices.Contains(current) && sameOperator is null)
             options.Add(notInListSuffix is null ? new ChoiceOption("", Texts.Get("Rules.Row.Choose")) : new ChoiceOption(current, current + notInListSuffix));
-        options.AddRange(choices.Select(c => new ChoiceOption(c, c)));
+        options.AddRange(choices.Select(c => new ChoiceOption(c == sameOperator ? current : c, c)));
         // the operator is named by its label; a property shows its own name, so a name too long for the box can be read in full
         var choice = new ComboBox { ItemsSource = options, Name = field, Margin = new Thickness(0, 3, 0, 0), ToolTip = field == "Operator" ? Texts.Get("Rules.Row.Operator") : NameOrNone(current) };
         // typing a name's first letters goes to it, in a list of a file's hundred properties

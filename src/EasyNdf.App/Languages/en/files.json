@@ -177,6 +177,7 @@
   "Files.Details.ShowInEditor": "Show in File Editor",
   "Files.Details.ShowInEditor.Tip": "See this descriptor in the file as exported",
   "Files.Details.DoubleClickTip": "Double-click to see it in the exported file",
+  "Files.Details.RuleDoubleClickTip": "Double-click to show it on the Mods tab",
   "Files.Details.RestUnchanged.Tip": "The rest of this value is unchanged. Show in File Editor shows all of it.",
   "Files.Details.MoreCharacters": "and {count} more characters",
   "Files.Details.MoreCharacters.Tip": "Show in File Editor shows all of it.",

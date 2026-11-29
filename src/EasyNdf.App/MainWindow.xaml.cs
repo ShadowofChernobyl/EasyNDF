@@ -72,6 +72,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The user was asked already (a restart from Settings): the window then closes without asking again, and keeps
+    /// what it keeps on closing, such as the file list. Asked again there, it would stay open as the app shut down
+    /// around it, and keep nothing.
+    /// </summary>
+    internal void CloseAsked() => closeConfirmed = true;
+
+    /// <summary>
     /// Asks before the app closes on something not yet saved or finished (<see cref="MainView.WhatClosingLoses"/>), and
     /// closes it when the user says Close Anyway.
     /// </summary>

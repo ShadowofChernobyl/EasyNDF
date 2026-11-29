@@ -445,11 +445,12 @@ public partial class RulesPage
         activeList = sender == ArmoryBox ? KeyList.Armory : KeyList.Presets;
         IEnumerable<MenuChoice?> tail =
         [
+            // a new rule set first, the most used
             new MenuChoice(Texts.Get("Rules.Menu.CreateNewPreset"), () => NewPresetClicked(this, e)),
+            new MenuChoice(Texts.Get("Rules.Menu.NewGroup"), () => NewPresetGroup(withSelected: false)),
             new MenuChoice(Texts.Get("Common.Menu.Paste"), () => PasteClicked(this, e), Key: "Ctrl+V"),
             .. UndoChoices(),
         ];
-        tail = [new MenuChoice(Texts.Get("Rules.Menu.NewGroup"), () => NewPresetGroup(withSelected: false)), .. tail];
         if (UnderMouse<PresetGroupLine>(e.OriginalSource) is PresetGroupLine heading)
         {
             keyGroup = heading.Name;
@@ -576,7 +577,8 @@ public partial class RulesPage
                 MenuChoice.Submenu(Texts.Get("Rules.ExportMod"),
                 [
                     new MenuChoice(Texts.Get("Rules.Menu.ToFile"), () => ExportModClicked(this, e)),
-                    new MenuChoice(Texts.Get("Rules.Menu.ToClipboard"), () => CopyModToClipboardClicked(this, e)),
+                    new MenuChoice(Texts.Get("Rules.Menu.ToClipboard"), () => CopyModToClipboardClicked(this, e), Tip: Texts.Get("Rules.Menu.ToClipboard.Tip")),
+                    new MenuChoice(Texts.Get("Rules.Menu.ToClipboardJson"), () => CopyModJsonToClipboardClicked(this, e), Tip: Texts.Get("Rules.Menu.ToClipboardJson.Tip")),
                 ]),
                 new MenuChoice(Texts.Get("Rules.Watermark"), () => WatermarkClicked(this, e)),
                 new MenuChoice(Texts.Get("Rules.Menu.DeleteMod"), () => DeleteModClicked(this, e), Key: "Del"),

@@ -196,23 +196,20 @@ public static class DivisionCards
         fold.Click += (_, _) => foldClicked(factory);
         var name = new TextBlock { Text = UnitNames.Factory(group.Factory), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         // "6 units · 7 cards · 14 pts"; where the heading is too narrow for it (a small window with both panes open),
-        // the numbers alone, "6 · 7 · 14", with the whole text in the tooltip, rather than a text cut off
+        // the numbers alone, "6 · 7 · 14", with the whole text in the tooltip; narrower still, the whole text on a line
+        // of its own under the name, rather than a text cut down to "7…"
         string full = Counts(group), brief = BriefCounts(group);
         var counts = new TextBlock { Text = full, ToolTip = full, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         counts.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        double fullWidth = -1;
-        counts.SizeChanged += (_, _) =>
+        var below = new TextBlock { Text = full, ToolTip = full, Margin = new Thickness(28, 1, 0, 0), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        below.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        double fullWidth = -1, briefWidth = -1;
+        double WidthOf(string text)
         {
-            if (fullWidth < 0)
-            {
-                var probe = new TextBlock { Text = full, FontFamily = counts.FontFamily, FontSize = counts.FontSize };
-                probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                fullWidth = probe.DesiredSize.Width;
-            }
-            // it is the line's last part, so its width is the room left, whichever text it shows
-            string wanted = counts.ActualWidth < fullWidth ? brief : full;
-            if (counts.Text != wanted) counts.Text = wanted;
-        };
+            var probe = new TextBlock { Text = text, FontFamily = counts.FontFamily, FontSize = counts.FontSize };
+            probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return probe.DesiredSize.Width;
+        }
         var add = new Button
         {
             Content = Texts.Get("Divisions.Heading.AddUnits"), Style = (Style)Application.Current.FindResource("HeadingButton"),
@@ -227,7 +224,23 @@ public static class DivisionCards
         var line = new DockPanel { Children = { fold, name, add } };
         if (costLine is not null) line.Children.Add(SlotsLink(costLine));
         line.Children.Add(counts);
-        var nameLine = new Bevel { Child = line, Padding = new Thickness(4, 3, 8, 3), Edges = new Thickness(0, 1, 0, 1) };
+        // the room the counts have is what the line's other parts leave, which does not change with the counts' text,
+        // so choosing by it settles at once
+        void Fit()
+        {
+            if (fullWidth < 0) { fullWidth = WidthOf(full); briefWidth = WidthOf(brief); }
+            double room = line.ActualWidth - counts.Margin.Left - line.Children.OfType<FrameworkElement>()
+                .Where(part => part != counts).Sum(part => part.ActualWidth + part.Margin.Left + part.Margin.Right);
+            bool onLine = room >= briefWidth;
+            string wanted = room >= fullWidth ? full : brief;
+            if (counts.Text != wanted) counts.Text = wanted;
+            counts.Visibility = onLine ? Visibility.Visible : Visibility.Hidden;
+            below.Visibility = onLine ? Visibility.Collapsed : Visibility.Visible;
+        }
+        line.SizeChanged += (_, _) => Fit();
+        // Hide Slots becoming Show Slots changes the room left without changing the line
+        counts.SizeChanged += (_, _) => Fit();
+        var nameLine = new Bevel { Child = new StackPanel { Children = { line, below } }, Padding = new Thickness(4, 3, 8, 3), Edges = new Thickness(0, 1, 0, 1) };
         nameLine.SetResourceReference(Bevel.TopLeftProperty, "hi");
         nameLine.SetResourceReference(Bevel.BottomRightProperty, "lo");
         nameLine.SetResourceReference(Bevel.BackgroundProperty, "panel");
