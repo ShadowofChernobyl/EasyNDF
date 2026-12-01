@@ -725,7 +725,7 @@ public static class UnitReader
     /// The multiplayer divisions each unit is in (by the unit's descriptor), by their names as the game shows them,
     /// sorted: the divisions tagged DEFAULT, and the units their rules list.
     /// </summary>
-    private static Dictionary<string, List<string>> DivisionsOfEachUnit(List<Division> divisions)
+    public static Dictionary<string, List<string>> DivisionsOfEachUnit(IEnumerable<Division> divisions)
     {
         var unitsIn = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (Division division in divisions.Where(d => d.IsForMultiplayer))

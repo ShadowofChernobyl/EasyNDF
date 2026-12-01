@@ -47,5 +47,32 @@
                 </controls:Bevel>
             </DockPanel>
         </controls:Bevel>
+
+        <!--
+          The text popup: a rule's big text (Add Descriptor's descriptor, a Table's table, a Text rule's lines) in its own
+          popup in the middle, over the rule window dimmed, as a row's Value popup is; Done puts it back, Cancel does not.
+        -->
+        <Grid x:Name="TextLayer" Background="#80000000" Visibility="Collapsed">
+            <controls:Bevel x:Name="TextPopupBox" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
+                            Padding="12,10,12,12" Width="760" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            KeyboardNavigation.TabNavigation="Cycle">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Rules.Editor.TextPopup.Cancel.Tip}"
+                                AutomationProperties.Name="{t:Text Rules.Editor.TextPopup.Cancel.Tip}" Click="TextCancelClicked" />
+                        <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <Run x:Name="TextTitle" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource accent}" />
+                            <Run x:Name="TextRuleName" Foreground="{DynamicResource muted}" />
+                        </TextBlock>
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="{t:Text Common.Cancel}" ToolTip="{t:Text Rules.Editor.TextPopup.Cancel.Tip}" Margin="6,0,0,0" Click="TextCancelClicked" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GoButton}" Content="{t:Text Rules.Row.Done}" ToolTip="{t:Text Rules.Editor.TextPopup.Done.Tip}" Click="TextDoneClicked" />
+                        <TextBlock />
+                    </DockPanel>
+                    <ContentPresenter x:Name="TextEditorHost" />
+                </DockPanel>
+            </controls:Bevel>
+        </Grid>
     </Grid>
 </UserControl>

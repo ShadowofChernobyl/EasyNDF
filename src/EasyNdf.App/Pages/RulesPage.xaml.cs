@@ -47,6 +47,7 @@ public partial class RulesPage : UserControl
     {
         InitializeComponent();
         DataContext = Model;
+        PrepareDrags();
         Model.PropertyChanged += (_, _) => Show();
         AppData.Current.ModsChanged += _ => Model.Refresh();
         // the rule lines' type names and summaries are written in the language in use
@@ -117,36 +118,43 @@ public partial class RulesPage : UserControl
     private void ShowPresetLines(IReadOnlyList<ModPreset> presets, bool several)
     {
         // the rule sets in no group, then each group's heading with its rule sets under it, unless it is folded
-        var wanted = new List<(ModPreset? Preset, PresetGroup? Group, int Hidden)>();
+        var wanted = new List<(ModPreset? Preset, PresetGroup? Group, int Hidden, Controls.GroupBoxPart Part)>();
         HashSet<string> groups = [.. Model.PresetGroups.Select(group => group.Name)];
-        foreach (ModPreset preset in presets.Where(p => p.Group is null || !groups.Contains(p.Group))) wanted.Add((preset, null, 0));
+        foreach (ModPreset preset in presets.Where(p => p.Group is null || !groups.Contains(p.Group))) wanted.Add((preset, null, 0, Controls.GroupBoxPart.None));
         foreach (PresetGroup group in Model.PresetGroups)
         {
             List<ModPreset> members = [.. presets.Where(p => p.Group == group.Name)];
-            wanted.Add((null, group, group.IsFolded ? members.Count : 0));
-            if (!group.IsFolded) wanted.AddRange(members.Select(member => ((ModPreset?)member, (PresetGroup?)null, 0)));
+            bool alone = group.IsFolded || members.Count == 0;
+            wanted.Add((null, group, group.IsFolded ? members.Count : 0, alone ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top));
+            if (!group.IsFolded)
+                wanted.AddRange(members.Select((member, i) => ((ModPreset?)member, (PresetGroup?)null, 0,
+                    i == members.Count - 1 ? Controls.GroupBoxPart.Bottom : Controls.GroupBoxPart.Middle)));
         }
         if (PresetLines.ItemsSource is not List<object> lines || lines.Count != wanted.Count
             || lines.Zip(wanted).Any(pair => pair.First switch
             {
-                PresetLine line => !ReferenceEquals(line.Preset, pair.Second.Preset) || line.Name != pair.Second.Preset!.Name,
+                PresetLine line => !ReferenceEquals(line.Preset, pair.Second.Preset) || line.Name != pair.Second.Preset!.Name || line.BoxPart != pair.Second.Part,
                 PresetGroupLine heading => pair.Second.Group is null || heading.Name != pair.Second.Group.Name || heading.IsFolded != pair.Second.Group.IsFolded || heading.Hidden != pair.Second.Hidden
+                    || heading.BoxPart != pair.Second.Part
                     || heading.IsSelected != (heading.Name == keyGroup),
                 _ => true,
             }))
         {
             lines = [.. wanted.Select(entry => entry.Group is PresetGroup group
-                ? (object)new PresetGroupLine(group.Name, group.IsFolded, entry.Hidden, group.Name == keyGroup)
-                : new PresetLine(entry.Preset!) { IsInGroup = entry.Preset!.Group is string name && groups.Contains(name) })];
+                ? (object)new PresetGroupLine(group.Name, group.IsFolded, entry.Hidden, group.Name == keyGroup) { BoxPart = entry.Part }
+                : new PresetLine(entry.Preset!) { IsInGroup = entry.Preset!.Group is string name && groups.Contains(name), BoxPart = entry.Part })];
             PresetLines.ItemsSource = lines;
         }
-        foreach (PresetLine line in lines.OfType<PresetLine>()) line.Show(Model.IsSelected(line.Preset), several && ReferenceEquals(line.Preset, Model.OpenPreset));
+        foreach (PresetLine line in lines.OfType<PresetLine>()) line.Show(Model.IsSelected(line.Preset), several && ReferenceEquals(line.Preset, Model.OpenPreset), Model.IsCut(line.Preset));
     }
 
     /// <summary>A group's heading in the preset list: its name, whether folded, and how many rule sets that hides.</summary>
     /// <param name="IsSelected">Whether it is the heading clicked last, which Ctrl+Up and Ctrl+Down move.</param>
     public sealed record PresetGroupLine(string Name, bool IsFolded, int Hidden, bool IsSelected = false)
     {
+        /// <summary>Which part of its group's box the heading is: the top, or the whole box when folded or empty.</summary>
+        public Controls.GroupBoxPart BoxPart { get; init; }
+
         /// <summary>Drawn as a rule group's heading is (RuleLine).</summary>
         public bool IsGroup => true;
 
@@ -160,6 +168,9 @@ public partial class RulesPage : UserControl
     /// <summary>A group's heading in the mod list: its name, whether on and folded, and how many mods folding hides.</summary>
     public sealed record ModGroupLine(ModGroup Group, int Hidden)
     {
+        /// <summary>Which part of its group's box the heading is: the top, or the whole box when folded or empty.</summary>
+        public Controls.GroupBoxPart BoxPart { get; init; }
+
         /// <summary>The group's name.</summary>
         public string Name => Group.Name;
 
@@ -197,15 +208,22 @@ public partial class RulesPage : UserControl
         /// <summary>Whether it is under a group's heading, a step further in.</summary>
         public bool IsInGroup { get; init; }
 
+        /// <summary>Which part of its group's box the line is; none for a rule set in no group.</summary>
+        public Controls.GroupBoxPart BoxPart { get; init; }
+
         /// <summary>Whether it is the open one while several are selected (then drawn in bold).</summary>
         public bool IsOpenAmongSeveral { get; private set; }
+
+        /// <summary>Whether the rule set is cut and waits for a paste in another mod: its line is faded.</summary>
+        public bool IsCut { get; private set; }
 
         /// <inheritdoc/>
         public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
-        /// <summary>Sets whether the line is selected and open, and shows its rule count again (rules may have been added).</summary>
-        public void Show(bool isSelected, bool isOpenAmongSeveral)
+        /// <summary>Sets whether the line is selected, open and cut, and shows its rule count again (rules may have been added).</summary>
+        public void Show(bool isSelected, bool isOpenAmongSeveral, bool isCut)
         {
+            if (isCut != IsCut) { IsCut = isCut; Raise(nameof(IsCut)); }
             if (isSelected != IsSelected) { IsSelected = isSelected; Raise(nameof(IsSelected)); }
             if (isOpenAmongSeveral != IsOpenAmongSeveral) { IsOpenAmongSeveral = isOpenAmongSeveral; Raise(nameof(IsOpenAmongSeveral)); }
             string use = UseText;
@@ -258,6 +276,61 @@ public partial class RulesPage : UserControl
         return new ArmoryLine(part, preset, isOpen);
     }
 
+    // ---- dragging lines to move them ----
+
+    /// <summary>Mods, rule sets and rules can be dragged to a new place, into a group's box or out of it (Controls/ListDrag.cs).</summary>
+    private void PrepareDrags()
+    {
+        static ScrollViewer? Around(DependencyObject at)
+        {
+            for (DependencyObject? each = at; each is not null; each = System.Windows.Media.VisualTreeHelper.GetParent(each))
+                if (each is ScrollViewer view) return view;
+            return null;
+        }
+        _ = new ListDrag(ModLines, () => Around(ModLines), line => line is ModLine or ModGroupLine, (dragged, target, spot) =>
+        {
+            ModStack.Drop(dragged is ModLine draggedMod ? draggedMod.Mod : ((ModGroupLine)dragged).Group, target switch
+            {
+                ModLine mod => mod.Mod,
+                ModGroupLine heading => heading.Group,
+                _ => null,
+            }, spot);
+            ShowMods();
+        }, (dragged, target, spot) => dragged is ModLine && target switch
+        {
+            ModLine mod => mod.IsInGroup,
+            ModGroupLine => spot == DropSpot.After,
+            _ => false,
+        }, line => line switch { ModLine mod => mod.Mod, ModGroupLine heading => "group:" + heading.Name, _ => null },
+        line => line switch { ModGroupLine heading => heading.Name, ModLine { GroupName: string name } => name, _ => null });
+        _ = new ListDrag(PresetLines, () => Around(PresetLines), line => line is PresetLine or PresetGroupLine, (dragged, target, spot) =>
+        {
+            if (dragged is PresetLine preset)
+                Model.DropPresets(preset.Preset, (target as PresetLine)?.Preset, (target as PresetGroupLine)?.Name, spot);
+            else if (dragged is PresetGroupLine heading)
+                Model.DropPresetGroup(heading.Name, target switch
+                {
+                    PresetGroupLine other => other.Name,
+                    PresetLine { IsInGroup: true } member => member.Preset.Group,
+                    _ => null,
+                }, spot);
+        }, (dragged, target, spot) => dragged is PresetLine && target switch
+        {
+            PresetLine preset => preset.IsInGroup,
+            // above a heading: into the box above it, when there is one (rule sets in no group stay above every box)
+            PresetGroupLine heading => spot == DropSpot.After || Model.PresetGroups.ToList().FindIndex(group => group.Name == heading.Name) > 0,
+            // under the list: the last box
+            _ => Model.PresetGroups.Count > 0,
+        }, line => line switch { PresetLine preset => preset.Preset, PresetGroupLine heading => "group:" + heading.Name, _ => null },
+        line => line switch { PresetGroupLine heading => heading.Name, PresetLine { IsInGroup: true } member => member.Preset.Group, _ => null });
+        _ = new ListDrag(RuleLines, () => RuleLines.Template?.FindName("RuleScroller", RuleLines) as ScrollViewer,
+            line => line is RuleRow { IsLocked: false },
+            (dragged, target, spot) => Model.DropRules(((RuleRow)dragged).Index, (target as RuleRow)?.Index ?? -1, spot),
+            (dragged, target, spot) => dragged is RuleRow { IsGroup: false } && target is RuleRow row && (row.IsGroup ? spot == DropSpot.After : row.IsInGroup),
+            line => (line as RuleRow)?.Rule,
+            line => (line as RuleRow)?.Heading);
+    }
+
     // ---- the mods ----
 
     /// <summary>A mod's ⚠: the Mod Conflicts window, on the conflicts that mod is in. The mod's line is not opened.</summary>
@@ -296,6 +369,12 @@ public partial class RulesPage : UserControl
 
         /// <summary>Whether its group is off: it does not run, and is dim.</summary>
         public bool GroupIsOff { get; init; }
+
+        /// <summary>Which part of its group's box the line is; none for a mod in no group.</summary>
+        public Controls.GroupBoxPart BoxPart { get; init; }
+
+        /// <summary>The name of the group the mod is in; null for none.</summary>
+        public string? GroupName { get; init; }
 
         /// <summary>The mod's name.</summary>
         public string Name => Mod.Name;
@@ -362,18 +441,27 @@ public partial class RulesPage : UserControl
         // an empty Files tab says nothing of the games: no mod is dimmed for it
         IReadOnlySet<GameTitle> fileGames = FileGames();
         var lines = new List<object>();
-        ModGroup? group = null;
+        // each mod's group: the heading above it, until a mod below the group's box (ModStack.GroupsOf)
+        Dictionary<Mod, ModGroup> groups = ModStack.GroupsOf(layout);
+        ModGroup? GroupAt(int i) => i < layout.Count && layout[i] is Mod each ? groups.GetValueOrDefault(each) : null;
         for (int i = 0; i < layout.Count; i++)
         {
             if (layout[i] is ModGroup heading)
             {
-                group = heading;
-                int members = layout.Skip(i + 1).TakeWhile(entry => entry is Mod).Count();
-                lines.Add(new ModGroupLine(heading, heading.IsFolded ? members : 0));
+                int members = groups.Values.Count(group => ReferenceEquals(group, heading));
+                lines.Add(new ModGroupLine(heading, heading.IsFolded ? members : 0)
+                {
+                    BoxPart = heading.IsFolded || members == 0 ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top,
+                });
             }
-            else if (layout[i] is Mod mod && group?.IsFolded != true)
+            else if (layout[i] is Mod mod && GroupAt(i) is var group && group?.IsFolded != true)
                 lines.Add(new ModLine(mod, ReferenceEquals(mod, Model.OpenMod), ModStack.IsOn(mod), LettersOf(mod), ModConflictList.Of(mod),
-                    fileGames.Count > 0 && !fileGames.Contains(mod.Game)) { IsInGroup = group is not null, GroupIsOff = group?.IsOn == false });
+                    fileGames.Count > 0 && !fileGames.Contains(mod.Game))
+                {
+                    IsInGroup = group is not null, GroupIsOff = group?.IsOn == false, GroupName = group?.Name,
+                    BoxPart = group is null ? Controls.GroupBoxPart.None
+                        : ReferenceEquals(GroupAt(i + 1), group) ? Controls.GroupBoxPart.Middle : Controls.GroupBoxPart.Bottom,
+                });
         }
         ModLines.ItemsSource = lines;
         // "1 of 3 on": the mods that run, on and in a group that is on
@@ -474,7 +562,8 @@ public partial class RulesPage : UserControl
 
     private void FoldModGroup(ModGroupLine line)
     {
-        ModStack.ChangeGroup(line.Name, line.Group with { IsFolded = !line.IsFolded });
+        // Tuned for speed: only the fold is kept and the list drawn again (ModStack.FoldGroup)
+        ModStack.FoldGroup(line.Name, !line.IsFolded);
         ShowMods();
     }
 
@@ -974,9 +1063,9 @@ public partial class RulesPage : UserControl
 
     /// <summary>
     /// "Copy" and Ctrl+C: the selected presets go to the clipboard, as the HTML app copies them, so they can be pasted
-    /// there too. Returns whether they were copied.
+    /// there too. Returns whether they were copied; a Cut (<paramref name="say"/> false) says so itself, in one message.
     /// </summary>
-    private bool CopyPresets()
+    private bool CopyPresets(bool say = true)
     {
         IReadOnlyList<ModPreset> picked = Model.SelectedPresets;
         if (picked.Count == 0) { Model.Say(Texts.Get("Rules.Preset.SelectToCopy"), NoticeKind.Caution); return false; }
@@ -985,7 +1074,8 @@ public partial class RulesPage : UserControl
         var presets = (JsonArray)JsonNode.Parse(ModFiles.ExportText(asMod))!["Presets"]!;
         foreach (JsonNode? preset in presets) preset!["DataTypeToString"] = "Preset";
         if (!CopyToClipboard(presets.ToJsonString())) return false;
-        Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.Count(picked.Count))));
+        Model.ForgetCut();
+        if (say) Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.Count(picked.Count))));
         return true;
     }
 
@@ -1030,7 +1120,7 @@ public partial class RulesPage : UserControl
     /// <summary>Pastes text from the clipboard; presets it adds may be given to files without one. Returns whether presets were added.</summary>
     public bool Paste(string text)
     {
-        bool presetsAdded = Model.PasteText(text);
+        bool presetsAdded = Model.PasteOrMove(text);
         if (presetsAdded) AppData.Current.TellModsChanged(new ModsChange(PresetsAdded: true));
         return presetsAdded;
     }
@@ -1228,8 +1318,8 @@ public partial class RulesPage : UserControl
     }
 
 
-    /// <summary>"Copy" and Ctrl+C: the selected rules go to the clipboard, each marked as a rule. Returns whether they were copied.</summary>
-    private bool CopyRules()
+    /// <summary>"Copy" and Ctrl+C: the selected rules go to the clipboard, each marked as a rule. Returns whether they were copied; a Cut (<paramref name="say"/> false) says so itself, in one message.</summary>
+    private bool CopyRules(bool say = true)
     {
         IReadOnlyList<int> picked = Model.SelectedRules;
         if (picked.Count == 0) { Model.Say(Texts.Get("Rules.Rule.SelectToCopy"), NoticeKind.Caution); return false; }
@@ -1241,7 +1331,8 @@ public partial class RulesPage : UserControl
             rules.Add(rule);
         }
         if (!CopyToClipboard(rules.ToJsonString())) return false;
-        Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.CountRules(picked.Count))));
+        Model.ForgetCut();
+        if (say) Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.CountRules(picked.Count))));
         return true;
     }
 }

@@ -219,6 +219,23 @@ public class GameFilesTests
     }
 
     [Fact]
+    public void A_game_folder_without_base_zip_names_the_missing_file_from_it_or_a_mod_in_it()
+    {
+        using var temp = new TemporaryFolder();
+        string game = MakeGame(temp.Path, "WARNO", ("100", [("PC/A.tgv", [1])]));
+        string mod = Path.Combine(game, "Mods", "MyMod");
+        Directory.CreateDirectory(mod);
+        Assert.Null(GameInstall.MissingBaseZip(game));
+
+        File.Delete(GameInstall.BaseZipOf(game));
+
+        Assert.False(GameInstall.IsGameFolder(game));
+        Assert.Equal(GameInstall.BaseZipOf(game), GameInstall.MissingBaseZip(game + "\\"));
+        Assert.Equal(GameInstall.BaseZipOf(game), GameInstall.MissingBaseZip(mod));
+        Assert.Null(GameInstall.MissingBaseZip(temp.Path));
+    }
+
+    [Fact]
     public void Games_are_found_in_Steam_and_in_the_libraries_it_lists()
     {
         using var temp = new TemporaryFolder();
@@ -235,6 +252,21 @@ public class GameFilesTests
 
         Assert.Equal(["WARNO", "Steel Division 2"], sources.Select(source => source.Name));
         Assert.Equal(GameTitle.SteelDivision2, sources[1].Game);
+    }
+
+    [Fact]
+    public void A_game_in_a_Steam_library_without_base_zip_is_named_with_the_missing_file()
+    {
+        using var temp = new TemporaryFolder();
+        string steam = Path.Combine(temp.Path, "Steam");
+        string game = MakeGame(Path.Combine(steam, "steamapps", "common"), "WARNO", ("100", [("PC/A.tgv", [1])]));
+        Assert.Null(GameInstall.MissingBaseZipIn(GameTitle.Warno, [steam]));
+
+        File.Delete(GameInstall.BaseZipOf(game));
+
+        Assert.Null(GameInstall.Find(GameTitle.Warno, [steam]));
+        Assert.Equal(GameInstall.BaseZipOf(game), GameInstall.MissingBaseZipIn(GameTitle.Warno, [steam]));
+        Assert.Null(GameInstall.MissingBaseZipIn(GameTitle.SteelDivision2, [steam]));
     }
 
     [Fact]

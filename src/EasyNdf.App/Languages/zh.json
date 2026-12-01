@@ -8770,29 +8770,9 @@
       "text": "已添加到当前值",
       "machine": true
     },
-    "Rules.Editor.OtherFile": {
-      "english": "Other file",
-      "text": "其他文件",
-      "machine": true
-    },
-    "Rules.Editor.CollectFromEach": {
-      "english": "Collect from each",
-      "text": "从每个中收集",
-      "machine": true
-    },
     "Rules.Editor.CollectHint.DescriptorTitleOr": {
       "english": "Descriptor Title, or a property name",
       "text": "描述符标题，或属性名称",
-      "machine": true
-    },
-    "Rules.Editor.WhereThisMatchesA": {
-      "english": "Where this matches a collected value",
-      "text": "当此处与收集到的值匹配时",
-      "machine": true
-    },
-    "Rules.Editor.ExtraConditionsInThis": {
-      "english": "Extra conditions in this file (optional)",
-      "text": "此文件中的额外条件（可选）",
       "machine": true
     },
     "Rules.Editor.Choice.AtLeast.AtLeastThis": {
@@ -8866,8 +8846,8 @@
       "machine": true
     },
     "Rules.Editor.Group.Note": {
-      "english": "Holds the rules below it, up to the next group. They only touch descriptors that also meet these conditions, and disabling the group disables them. With no conditions it is just a heading.",
-      "text": "包含其下方的规则，直至下一个组。这些规则仅作用于同时满足这些条件的描述符，禁用该组即会禁用这些规则。若无条件，则仅作为标题。",
+      "english": "Holds the rules in its box, under it. Ctrl+Down on the box's last rule takes that rule out; Ctrl+Up just below the box puts it back. Rules can also be dragged in and out. They only touch descriptors that also meet these conditions, and disabling the group disables them. With no conditions it is just a heading.",
+      "text": "包含其框内、位于其下方的规则。在框内最后一条规则上按 Ctrl+下 可将其移出框；在框正下方按 Ctrl+上 可将其放回。也可以将规则拖入或拖出。这些规则仅作用于同时满足这些条件的描述符，禁用该组即会禁用这些规则。若无条件，则仅作为标题。",
       "machine": true
     },
     "Rules.Editor.Add.Note": {
@@ -9060,11 +9040,6 @@
       "text": "{file}（未扫描）",
       "machine": true
     },
-    "Rules.Editor.Lookup.SourceConditions": {
-      "english": "Descriptors to read in the other file",
-      "text": "需从其他文件中读取的描述符",
-      "machine": true
-    },
     "Rules.Editor.ACondition": {
       "english": "a condition",
       "text": "一个条件",
@@ -9088,11 +9063,6 @@
     "Rules.Editor.PressPlus": {
       "english": "Press + to add one.",
       "text": "按 + 键添加一项。",
-      "machine": true
-    },
-    "Rules.Editor.Lookup.ToEdit": {
-      "english": "Descriptors to edit in this file",
-      "text": "本文件中需编辑的描述符",
       "machine": true
     },
     "Rules.Editor.Enabled": {
@@ -9128,16 +9098,6 @@
     "Rules.Editor.Gate.All": {
       "english": "All",
       "text": "全部",
-      "machine": true
-    },
-    "Rules.Editor.Fill.Tip": {
-      "english": "Pick from the scanned file",
-      "text": "从已扫描的文件中选择",
-      "machine": true
-    },
-    "Rules.Editor.Fill": {
-      "english": "Pick from Scan…",
-      "text": "从“扫描…”中选择",
       "machine": true
     },
     "Rules.Mod.NewName": {
@@ -12816,7 +12776,7 @@
     },
     "Units.Sort.Game": {
       "english": "Game's order",
-      "text": "游戏顺序",
+      "text": "游戏中的顺序",
       "machine": true
     },
     "Units.Sort.Name": {
@@ -17630,8 +17590,8 @@
       "machine": true
     },
     "Help.Page.rules.Html": {
-      "english": "<ul><li>Rules run top to bottom. The switch on the left turns one off.</li><li>The symbol before a rule's name is its <a href=\"#\" data-p=\"types\">type</a>; hover for the name, click to open the rule.</li><li><b>New rule</b> adds one: pick a type.</li><li>Double-click a rule to open it: name, conditions, actions.</li><li>Double-click a condition or action to edit it in the popup beside it; <b>+</b> adds one.</li><li><b>Any</b>: one condition must match. <b>All</b>: every one must.</li><li>Changes save as you go; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li></ul><h3>Example: Double Cannon Range</h3><ol><li>Make a rule set named for the file: <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>New rule</b> &gt; <b>Edit rule</b>.</li><li>Condition: <b>Descriptor Title</b>, <b>Starts With</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action: target <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiply</b>, <span class=\"mono\">2</span>.</li><li>Preview and check <a href=\"#\" data-p=\"details\">Details</a>.</li></ol><h3>Adding Rules</h3><ul><li>A new rule goes below the selected one and opens at once.</li><li>In a mod with no rule set, a new or pasted rule first makes one called \"New rule set\"; rename it after its file.</li><li>A rule that's off has a dimmed name.</li></ul><h3>Rule Popup</h3><ul><li>Open a rule: double-click it, select it and press <kbd>Enter</kbd>, or right-click &gt; <b>Configure</b>.</li><li>It shows name and <b>Enabled</b>, then <b>Applies to</b>, conditions and actions.</li><li><b>Done</b> saves. &times;, <kbd>Escape</kbd> or clicking outside closes without saving, after asking.</li></ul><h3>Conditions and Actions</h3><ul><li>In the side popup, &lsaquo; and &rsaquo; step to the previous or next one. <kbd>Enter</kbd> or <b>Done</b> keeps edits; &times; or <kbd>Escape</kbd> drops them. The rule popup's <b>Done</b> saves them.</li><li><b>+</b> above a list adds one; the arrows move the selection.</li><li>Typing a property, value or formula shows suggestions: <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts, <kbd>Escape</kbd> closes, <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens. Hover a suggestion to see what it is.</li><li>Each has an optional <b>Name</b>, shown in the list and saved in mod files.</li><li>In the Value box, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li></ul><h3>Selecting and Keys</h3><ul><li>A Group heading's ▾ folds or unfolds it; double-click the heading to open it. <b>Expand all</b>/<b>Collapse all</b> (right-click, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>) do every group.</li><li>Click selects; Ctrl-click or Shift-click selects several. Rules in folded groups are skipped by Shift-click and <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd>+<kbd>X</kbd>/<kbd>C</kbd>/<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Delete</kbd> act on the list clicked last (accent border).</li><li>In condition and action lists, Up and Down move the selection; with Shift they extend it.</li><li>Right-click a rule, condition or action for: Configure, Duplicate, Move, Cut, Copy, Disable/Enable, Delete, Create New, Paste.</li></ul><h3>Copy and Paste</h3><p>Items copy as text through the clipboard, so they move between rules, rule sets, mods and the old desktop app. Pasting puts each where it belongs (rule set into the open mod, rule into the open rule set, condition or action into the open rule), below the selected row.</p><h3>Undo</h3><ul><li><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd>, or Undo/Redo on right-click menus, cover every change to mods, rule sets, rules, conditions, actions and the file list, imports included.</li><li>Typing in one box is one step. Inside a text box, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes typing there.</li><li>History clears when the app closes. <b>Undo steps</b> in Settings sets its length.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Deleting a Group heading asks first: its rules then fall under another group, or none. Moving a heading moves its rules.</span></div><div class=\"wkcall\"><b>Tip</b><span>A rule type from a newer mod file that this version doesn't know is kept, switched off and labelled.</span></div><h3>Several at Once</h3><ul><li>Select several rules, then press <kbd>Enter</kbd> or right-click &gt; <b>Configure</b>: they open as one, and a change is made in all of them.</li><li><span class=\"mono\">...</span> stands for a value that differs between them. It stays as it is unless you change it.</li><li>Rules of different types show only their name and switch.</li><li>The same works for several conditions or actions selected in an open rule.</li></ul>",
-      "text": "<ul><li>规则从上到下执行。左侧的开关可将其关闭。</li><li>规则名称前的符号表示其<a href=\"#\" data-p=\"types\">类型</a>；将鼠标悬停在符号上可查看名称，点击可打开该规则。</li><li><b>新建规则</b>会添加一条：选择类型。</li><li>双击一条规则可打开其详细信息：名称、条件、操作。</li><li>双击条件或操作可在旁边的弹窗中进行编辑；<b>点击+</b>可添加新项。</li><li><b>任意</b>：至少有一个条件需匹配。<b>全部</b>：所有条件均需匹配。</li><li>更改会实时保存；<kbd>Ctrl</kbd> + <kbd>Z</kbd> 可撤销。</li></ul><h3>示例：双管加农炮射程</h3><ol><li>创建一个以文件命名的规则集：<span class=\"mono\">My mod (Ammunition.ndf)</span>。</li><li><b>新建规则</b> &gt; <b>编辑规则</b>。</li><li>条件：<b>描述符标题</b>、<b>以…开头</b>、<span class=\"mono\">Ammo_Canon</span>。</li><li>操作：目标 <span class=\"mono\">MaximumRangeGRU</span>，<b>乘法</b>，<span class=\"mono\">2</span>。</li><li>预览并检查<a href=\"#\" data-p=\"details\">详细信息</a>。</li></ol><h3>添加规则</h3><ul><li>新规则将位于所选规则下方，并立即打开。</li><li>在未设置规则的模组中，新建或粘贴的规则首先会生成一个名为“新规则集”的规则；请根据文件名对其进行重命名。</li><li>已关闭的规则名称会变暗。</li></ul><h3>规则弹窗</h3><ul><li>打开规则：双击该规则、选中它并按<kbd>Enter</kbd>，或右键单击 &gt; <b>配置</b>。</li><li>它会显示名称和<b>已启用</b>，然后<b>是适用于</b>、“条件”和“操作”。</li><li><b>点击完成</b>即可保存。点击“×”、<kbd>Escape</kbd>或点击弹窗外侧，系统会提示是否保存，确认后将关闭弹窗而不保存。</li></ul><h3>条件和操作</h3><ul><li>在侧边弹窗中，‹ 和 › 可分别跳转到上一项或下一项。<kbd>Enter</kbd> 或<b>完成</b>可保存编辑内容；× 或 <kbd>Escape</kbd> 则会放弃编辑内容。规则弹窗中的<b>完成</b>可保存这些内容。</li><li>列表上方的<b>+</b>可添加一项；箭头可移动选中项。</li><li>输入属性、值或公式时会显示建议：<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入，<kbd>Escape</kbd> 关闭，<kbd>Ctrl</kbd>+<kbd>Space</kbd> 打开。将鼠标悬停在建议上可查看其内容。</li><li>每个项目都有一个可选的<b>名称</b>，该名称会显示在列表中并保存在模组文件中。</li><li>在“值”框中，输入 <kbd>Shift</kbd>+<kbd>Enter</kbd> 可添加换行符。</li></ul><h3>选择与快捷键</h3><ul><li>组标题上的 ▾ 可折叠或展开该组；双击标题可将其展开。<b>展开全部/折叠全部</b>（右键单击，或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>）对所有组生效。</li><li>单击可选中单个项目；按住 Ctrl 键单击或按住 Shift 键单击可选中多个项目。按住 Shift 键单击以及 <kbd>Ctrl</kbd>+<kbd>A</kbd> 操作会跳过折叠组中的规则。</li><li><kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd>、<kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>、<kbd>Ctrl</kbd> + <kbd>A</kbd> 以及 <kbd>Delete</kbd> 操作将作用于最后点击的列表（强调色边框）。</li><li>在条件和操作列表中，向上和向下键可移动选定项；按住 Shift 键可扩展选定范围。</li><li>右键单击规则、条件或操作，可执行以下操作：配置、复制、移动、剪切、复制、禁用/启用、删除、新建、粘贴。</li></ul><h3>复制和粘贴</h3><p>项目作为文本通过剪贴板进行复制，因此可以在规则、规则集、模组和旧版桌面应用程序之间移动。粘贴会将每个项目放置到它所属的位置（规则集放入打开的模组中，规则放入打开的规则集中，条件或操作放入打开的规则中），位于所选行下方。</p><h3>撤销</h3><ul><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>，或右键菜单中的“撤销/重做”，可撤销对模组、规则集、规则、条件、操作以及文件列表的所有更改，包括导入操作。</li><li>在单个文本框中输入算作一步。在文本框内，<kbd>Ctrl</kbd>+<kbd>Z</kbd>可撤销该处的输入操作。</li><li>关闭应用程序时，历史记录将被清除。在“设置”中可设置<b>撤销步骤</b>的数量。</li></ul><div class=\"wkcall wkwarn\"><b>注意</b><span>删除组标题时会先询问：其规则将归入另一个组，或归入无组。移动标题会移动其规则。</span></div><div class=\"wkcall\"><b>提示</b><span>若新模组文件中包含本版本未识别的规则类型，该规则将被保留、禁用并标注。</span></div><h3>同时配置多个</h3><ul><li>选中多条规则，然后按 <kbd>Enter</kbd> 或右键 &gt; <b>配置</b>：它们作为一条规则打开，所做的更改会应用到全部规则。</li><li><span class=\"mono\">...</span> 表示它们之间不同的值。除非你更改它，否则保持原样。</li><li>类型不同的规则只显示名称和开关。</li><li>在打开的规则中选中多个条件或动作时，也可以这样做。</li></ul>",
+      "english": "<ul><li>Rules run top to bottom. The switch on the left turns one off.</li><li>The symbol before a rule's name is its <a href=\"#\" data-p=\"types\">type</a>; hover for the name, click to open the rule.</li><li><b>New rule</b> adds one: pick a type.</li><li>Double-click a rule to open it: name, conditions, actions.</li><li>Double-click a condition or action to edit it in the popup beside it; <b>+</b> adds one.</li><li><b>Any</b>: one condition must match. <b>All</b>: every one must.</li><li>Changes save as you go; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li></ul><h3>Example: Double Cannon Range</h3><ol><li>Make a rule set named for the file: <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>New rule</b> &gt; <b>Edit rule</b>.</li><li>Condition: <b>Descriptor Title</b>, <b>Starts With</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action: target <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiply</b>, <span class=\"mono\">2</span>.</li><li>Preview and check <a href=\"#\" data-p=\"details\">Details</a>.</li></ol><h3>Adding Rules</h3><ul><li>A new rule goes below the selected one and opens at once.</li><li>In a mod with no rule set, a new or pasted rule first makes one called \"New rule set\"; rename it after its file.</li><li>A rule that's off has a dimmed name.</li></ul><h3>Rule Popup</h3><ul><li>Open a rule: double-click it, select it and press <kbd>Enter</kbd>, or right-click &gt; <b>Configure</b>.</li><li>It shows name and <b>Enabled</b>, then <b>Applies to</b>, conditions and actions.</li><li><b>Done</b> saves. &times;, <kbd>Escape</kbd> or clicking outside closes without saving, after asking.</li></ul><h3>Conditions and Actions</h3><ul><li>In the side popup, &lsaquo; and &rsaquo; step to the previous or next one. <kbd>Enter</kbd> or <b>Done</b> keeps edits; &times; or <kbd>Escape</kbd> drops them. The rule popup's <b>Done</b> saves them.</li><li><b>+</b> above a list adds one; the arrows move the selection.</li><li>Typing a property, value or formula shows suggestions: <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts, <kbd>Escape</kbd> closes, <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens. Hover a suggestion to see what it is.</li><li>Each has an optional <b>Name</b>, shown in the list and saved in mod files.</li><li>In the Value box, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li><li>The four-corners button beside Value, or <kbd>Ctrl</kbd>+<kbd>E</kbd> in the box, opens the value in its own popup in the middle of the app: the File Editor’s colours, tips and checks, folding and text size. <b>Done</b> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> puts it back in the box; <b>Cancel</b> or <kbd>Esc</kbd> leaves the value as it was.</li></ul><h3>Selecting and Keys</h3><ul><li>A Group heading's ▾ folds or unfolds it; double-click the heading to open it. <b>Expand all</b>/<b>Collapse all</b> (right-click, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>) do every group.</li><li>Click selects; Ctrl-click or Shift-click selects several. Rules in folded groups are skipped by Shift-click and <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd>+<kbd>X</kbd>/<kbd>C</kbd>/<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Delete</kbd> act on the list clicked last (accent border).</li><li>In condition and action lists, Up and Down move the selection; with Shift they extend it.</li><li>Right-click a rule, condition or action for: Configure, Duplicate, Move, Cut, Copy, Disable/Enable, Delete, Create New, Paste.</li></ul><h3>Copy and Paste</h3><p>Items copy as text through the clipboard, so they move between rules, rule sets, mods and the old desktop app. Pasting puts each where it belongs (rule set into the open mod, rule into the open rule set, condition or action into the open rule), below the selected row.</p><h3>Undo</h3><ul><li><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd>, or Undo/Redo on right-click menus, cover every change to mods, rule sets, rules, conditions, actions and the file list, imports included.</li><li>Typing in one box is one step. Inside a text box, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes typing there.</li><li>History clears when the app closes. <b>Undo steps</b> in Settings sets its length.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Deleting a Group heading asks first: its rules then fall under another group, or none. Moving a heading moves its rules.</span></div><div class=\"wkcall\"><b>Tip</b><span>A rule type from a newer mod file that this version doesn't know is kept, switched off and labelled.</span></div><h3>Several at Once</h3><ul><li>Select several rules, then press <kbd>Enter</kbd> or right-click &gt; <b>Configure</b>: they open as one, and a change is made in all of them.</li><li><span class=\"mono\">...</span> stands for a value that differs between them. It stays as it is unless you change it.</li><li>Rules of different types show only their name and switch.</li><li>The same works for several conditions or actions selected in an open rule.</li></ul>",
+      "text": "<ul><li>规则从上到下执行。左侧的开关可将其关闭。</li><li>规则名称前的符号表示其<a href=\"#\" data-p=\"types\">类型</a>；将鼠标悬停在符号上可查看名称，点击可打开该规则。</li><li><b>新建规则</b>会添加一条：选择类型。</li><li>双击一条规则可打开其详细信息：名称、条件、操作。</li><li>双击条件或操作可在旁边的弹窗中进行编辑；<b>点击+</b>可添加新项。</li><li><b>任意</b>：至少有一个条件需匹配。<b>全部</b>：所有条件均需匹配。</li><li>更改会实时保存；<kbd>Ctrl</kbd> + <kbd>Z</kbd> 可撤销。</li></ul><h3>示例：双管加农炮射程</h3><ol><li>创建一个以文件命名的规则集：<span class=\"mono\">My mod (Ammunition.ndf)</span>。</li><li><b>新建规则</b> &gt; <b>编辑规则</b>。</li><li>条件：<b>描述符标题</b>、<b>以…开头</b>、<span class=\"mono\">Ammo_Canon</span>。</li><li>操作：目标 <span class=\"mono\">MaximumRangeGRU</span>，<b>乘法</b>，<span class=\"mono\">2</span>。</li><li>预览并检查<a href=\"#\" data-p=\"details\">详细信息</a>。</li></ol><h3>添加规则</h3><ul><li>新规则将位于所选规则下方，并立即打开。</li><li>在未设置规则的模组中，新建或粘贴的规则首先会生成一个名为“新规则集”的规则；请根据文件名对其进行重命名。</li><li>已关闭的规则名称会变暗。</li></ul><h3>规则弹窗</h3><ul><li>打开规则：双击该规则、选中它并按<kbd>Enter</kbd>，或右键单击 &gt; <b>配置</b>。</li><li>它会显示名称和<b>已启用</b>，然后<b>是适用于</b>、“条件”和“操作”。</li><li><b>点击完成</b>即可保存。点击“×”、<kbd>Escape</kbd>或点击弹窗外侧，系统会提示是否保存，确认后将关闭弹窗而不保存。</li></ul><h3>条件和操作</h3><ul><li>在侧边弹窗中，‹ 和 › 可分别跳转到上一项或下一项。<kbd>Enter</kbd> 或<b>完成</b>可保存编辑内容；× 或 <kbd>Escape</kbd> 则会放弃编辑内容。规则弹窗中的<b>完成</b>可保存这些内容。</li><li>列表上方的<b>+</b>可添加一项；箭头可移动选中项。</li><li>输入属性、值或公式时会显示建议：<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入，<kbd>Escape</kbd> 关闭，<kbd>Ctrl</kbd>+<kbd>Space</kbd> 打开。将鼠标悬停在建议上可查看其内容。</li><li>每个项目都有一个可选的<b>名称</b>，该名称会显示在列表中并保存在模组文件中。</li><li>在“值”框中，输入 <kbd>Shift</kbd>+<kbd>Enter</kbd> 可添加换行符。</li><li>点击“值”旁的四角按钮，或在框中按 <kbd>Ctrl</kbd>+<kbd>E</kbd>，会在应用中央的单独弹出窗口中打开该值：带有文件编辑器的颜色、提示和检查、折叠及文字大小。<b>完成</b>或 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 将其放回框中；<b>取消</b>或 <kbd>Esc</kbd> 保持原值不变。</li></ul><h3>选择与快捷键</h3><ul><li>组标题上的 ▾ 可折叠或展开该组；双击标题可将其展开。<b>展开全部/折叠全部</b>（右键单击，或 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>）对所有组生效。</li><li>单击可选中单个项目；按住 Ctrl 键单击或按住 Shift 键单击可选中多个项目。按住 Shift 键单击以及 <kbd>Ctrl</kbd>+<kbd>A</kbd> 操作会跳过折叠组中的规则。</li><li><kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd>、<kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>、<kbd>Ctrl</kbd> + <kbd>A</kbd> 以及 <kbd>Delete</kbd> 操作将作用于最后点击的列表（强调色边框）。</li><li>在条件和操作列表中，向上和向下键可移动选定项；按住 Shift 键可扩展选定范围。</li><li>右键单击规则、条件或操作，可执行以下操作：配置、复制、移动、剪切、复制、禁用/启用、删除、新建、粘贴。</li></ul><h3>复制和粘贴</h3><p>项目作为文本通过剪贴板进行复制，因此可以在规则、规则集、模组和旧版桌面应用程序之间移动。粘贴会将每个项目放置到它所属的位置（规则集放入打开的模组中，规则放入打开的规则集中，条件或操作放入打开的规则中），位于所选行下方。</p><h3>撤销</h3><ul><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>，或右键菜单中的“撤销/重做”，可撤销对模组、规则集、规则、条件、操作以及文件列表的所有更改，包括导入操作。</li><li>在单个文本框中输入算作一步。在文本框内，<kbd>Ctrl</kbd>+<kbd>Z</kbd>可撤销该处的输入操作。</li><li>关闭应用程序时，历史记录将被清除。在“设置”中可设置<b>撤销步骤</b>的数量。</li></ul><div class=\"wkcall wkwarn\"><b>注意</b><span>删除组标题时会先询问：其规则将归入另一个组，或归入无组。移动标题会移动其规则。</span></div><div class=\"wkcall\"><b>提示</b><span>若新模组文件中包含本版本未识别的规则类型，该规则将被保留、禁用并标注。</span></div><h3>同时配置多个</h3><ul><li>选中多条规则，然后按 <kbd>Enter</kbd> 或右键 &gt; <b>配置</b>：它们作为一条规则打开，所做的更改会应用到全部规则。</li><li><span class=\"mono\">...</span> 表示它们之间不同的值。除非你更改它，否则保持原样。</li><li>类型不同的规则只显示名称和开关。</li><li>在打开的规则中选中多个条件或动作时，也可以这样做。</li></ul>",
       "machine": true
     },
     "Help.Page.types.Title": {
@@ -17640,8 +17600,8 @@
       "machine": true
     },
     "Help.Page.types.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Does</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit rule</td><td>Changes values in every matching descriptor. The most used.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add descriptor</td><td>Adds a descriptor, exactly as typed.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone descriptor</td><td>Copies a descriptor under a new name, then changes the copy.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove descriptors</td><td>Deletes every matching descriptor. Needs a condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Find and replace</td><td>Replaces a value wherever it appears.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Scale</td><td>Changes a number, then rounds and limits it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formula</td><td>Calculates a value from others: <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Table</td><td>Applies values pasted from a spreadsheet, a row per descriptor.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Lookup</td><td>Changes descriptors based on a list in another file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Texts</td><td>Adds texts to a dictionary file like UNITS.csv, a line per token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>File</td><td>Puts your own file into the mod on export: a picture, video or new NDF file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Check</td><td>Changes nothing; warns when the match count isn't what you expect, catching renames after game updates.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Group</td><td>A heading with one on/off switch for the rules under it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>A named value used in other rules as <span class=\"mono\">{Name}</span>. Change it once, change many rules.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Careful</b><span>Every type but Edit rule changes everything when it has no conditions.</span></div><h3>Details by Type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Good to know</th></tr></thead><tbody><tr><td>Edit rule</td><td>\"Any\" with no conditions matches nothing.</td></tr><tr><td>Add descriptor</td><td>Goes at the file's end, or after a named descriptor. Skipped if the name exists or the text isn't valid. The text box works like the File Editor.</td></tr><tr><td>Clone descriptor</td><td>The copy gets its own GUIDs, the same on every export. Later rules can change it.</td></tr><tr><td>Remove descriptors</td><td>Comments above a removed descriptor stay.</td></tr><tr><td>Find and replace</td><td>\"Whole value only\" skips longer values that merely contain the text.</td></tr><tr><td>Scale</td><td>A step of 1 keeps whole numbers whole.</td></tr><tr><td>Formula</td><td>Skips descriptors missing a value it needs.</td></tr><tr><td>Table</td><td>One column per property. Empty cells are left alone; unknown names go under Skipped. Conditions, if any, limit which descriptors take a row. <b>Read from a file</b> takes the rows from a .csv, .tsv or .txt file instead, by its full path or inside the Mods folder; it is read again at every export.</td></tr><tr><td>Lookup</td><td>The other file must be on the Files tab; it's read as loaded, before its own rules.</td></tr><tr><td>Check</td><td>A failed check doesn't stop the export. Set <b>When it fails</b> to <b>Stop the export</b> to stop it before any file is written; the rule is named on the file's row.</td></tr><tr><td>Group</td><td>Covers every rule down to the next group and can have shared conditions. ▾ folds it; double-click the heading to open it.</td></tr><tr><td>Variable</td><td>Applies to the whole rule set wherever it sits, unless its group is off. <b>Read from a file</b> sets one variable a row (name, then value) from a .csv, .tsv or .txt file, read again at every export.</td></tr><tr><td>Texts</td><td>One <span class=\"mono\">TOKEN;Text</span> per line. Its rule set applies to a dictionary file (a .csv like <span class=\"mono\">UNITS.csv</span> or <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). On the Files tab, the file is exported with the lines added, replacing lines with the same token; not on it, a new file is exported with just your lines. When two mods give one token, the lower wins. Dictionary files go into the mod's <span class=\"mono\">Localisation</span> folder.</td></tr><tr><td>File</td><td>Pick the file and type its place in the mod, like <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Written on export, into the folder holding the GameData (or CommonData) of a file its rule set applies to. EasyNDF keeps its own copy, and Export mod carries it. Export never deletes: a file written earlier stays after the rule is switched off.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Rule sets using anything but plain Edit rules won't work in the old EasyNDF desktop app.</span></div>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>类型</th><th>作用</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit规则</td><td>修改所有匹配描述符中的值。这是最常用的功能。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add描述符</td><td>添加一个描述符，内容与输入完全一致。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone描述符</td><td>将描述符复制到新名称下，然后修改该副本。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove描述符</td><td>删除所有匹配的描述符。需要指定条件。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>查找和替换</td><td>将某个值在其所有出现位置进行替换。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>缩放</td><td>修改数值，然后进行四舍五入并限制其范围。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>公式</td><td>根据其他值计算出一个值：<span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>表格</td><td>应用从电子表格中粘贴的值，每个描述符占一行。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>查找</td><td>根据另一个文件中的列表更改描述符。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>文本</td><td>将文本添加到类似 UNITS.csv 的词典文件中，每行一个词素。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>文件</td><td>在导出时将您自己的文件（图片、视频或新的 NDF 文件）放入模组中。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>检查</td><td>不做任何更改；当匹配计数与预期不符时会发出警告，以检测游戏更新后的重命名情况。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>组</td><td>一个标题，下方有一个用于控制其下规则的开关。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>变量</td><td>在其他规则中以 <span class=\"mono\">{Name}</span> 形式使用的命名值。只需修改一次，即可更改多条规则。</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>注意</b><span>除编辑规则类型外，其他类型在没有条件时都会更改所有内容。</span></div><h3>按类型查看详细信息</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>类型</th><th>须知</th></tr></thead><tbody><tr><td>编辑规则</td><td>没有条件的“Any”不会匹配任何内容。</td></tr><tr><td>添加描述符</td><td>位于文件末尾，或紧跟在命名描述符之后。若名称已存在或文本无效，则跳过。该文本框的工作方式与“文件编辑器”相同。</td></tr><tr><td>克隆描述符</td><td>复制的描述符将拥有独立的GUID，且在每次导出时保持不变。后续规则可对其进行修改。</td></tr><tr><td>删除描述符</td><td>被删除描述符上方的注释将保留。</td></tr><tr><td>查找和替换</td><td>“仅整值”选项会跳过那些仅包含该文本但长度较长的值。</td></tr><tr><td>缩放</td><td>步长为1时，整数将保持为整数。</td></tr><tr><td>公式</td><td>会跳过缺少所需值的描述符。</td></tr><tr><td>表格</td><td>每个属性占一列。空单元格保持原样；未知名称归入“已跳过”一栏。如有条件，则只有满足条件的描述符才会应用对应的行。 <b>从文件读取</b>改为从 .csv、.tsv 或 .txt 文件读取各行，可用完整路径或放在 Mods 文件夹中；每次导出时都会重新读取。</td></tr><tr><td>查找</td><td>另一个文件必须位于“文件”选项卡下；该文件将在其自身规则之前被读取并视为已加载。</td></tr><tr><td>检查</td><td>检查失败不会阻止导出操作。 将<b>失败时</b>设为<b>停止导出</b>，即可在写入任何文件之前停止导出；该规则会显示在文件所在行。</td></tr><tr><td>分组</td><td>涵盖直至下一组的每条规则，并可具有共享条件。▾ 可折叠该组；双击标题可展开。</td></tr><tr><td>变量</td><td>无论位于何处，均适用于整个规则集，除非其所属组被关闭。 <b>从文件读取</b>从 .csv、.tsv 或 .txt 文件中每行设置一个变量（先名称，后值），每次导出时都会重新读取。</td></tr><tr><td>文本</td><td>每行一个 <span class=\"mono\">TOKEN;Text</span>。其规则集适用于词典文件（如 <span class=\"mono\">UNITS.csv</span> 或 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 这样的 .csv 文件）。若该文件在“文件”选项卡中，导出时会加入这些行，并替换具有相同标记的行；若不在，则导出一个仅含您这些行的新文件。当两个模组产生同一个标记时，优先级较低的模组规则生效。词典文件应存放在该模组的 <span class=\"mono\">Localisation</span> 文件夹中。</td></tr><tr><td>文件</td><td>选择文件并输入其在模组中的位置，例如 <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>。该文件在导出时生成，存放在其规则集所适用的文件的 GameData（或 CommonData）文件夹中。EasyNDF 会保留自己的副本，且“导出模组”功能会携带该文件。导出从不删除文件：关闭该规则后，之前写入的文件仍会保留。</td></tr></tbody></table></div><div class=\"wkcall\"><b>提示</b><span>在旧版 EasyNDF 桌面应用中，使用除普通编辑规则以外的任何规则集都将无法正常工作。</span></div>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Does</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit rule</td><td>Changes values in every matching descriptor. The most used.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add descriptor</td><td>Adds a descriptor, exactly as typed.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone descriptor</td><td>Copies a descriptor under a new name, then changes the copy.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove descriptors</td><td>Deletes every matching descriptor. Needs a condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Find and replace</td><td>Replaces a value wherever it appears.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Scale</td><td>Changes a number, then rounds and limits it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formula</td><td>Calculates a value from others: <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Table</td><td>Applies values pasted from a spreadsheet, a row per descriptor.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Lookup</td><td>Changes descriptors based on a list in another file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Texts</td><td>Adds texts to a dictionary file like UNITS.csv, a line per token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>File</td><td>Puts your own file into the mod on export: a picture, video or new NDF file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Check</td><td>Changes nothing; warns when the match count isn't what you expect, catching renames after game updates.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Group</td><td>A heading with one on/off switch for the rules under it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>A named value used in other rules as <span class=\"mono\">{Name}</span>. Change it once, change many rules.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Careful</b><span>Every type but Edit rule changes everything when it has no conditions.</span></div><h3>Details by Type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Good to know</th></tr></thead><tbody><tr><td>Edit rule</td><td>\"Any\" with no conditions matches nothing.</td></tr><tr><td>Add descriptor</td><td>Goes at the file's end, or after a named descriptor. Skipped if the name exists or the text isn't valid. The text box works like the File Editor. <b>Only add when</b> can add it only if a descriptor passes the conditions, or only if none does.</td></tr><tr><td>Clone descriptor</td><td>The copy gets its own GUIDs, the same on every export. Later rules can change it. <b>Copy</b> set to each descriptor that passes the conditions copies every match, named by a pattern such as <code>{Title}_CMD</code>.</td></tr><tr><td>Remove descriptors</td><td>Comments above a removed descriptor stay.</td></tr><tr><td>Find and replace</td><td>\"Whole value only\" skips longer values that merely contain the text.</td></tr><tr><td>Scale</td><td>A step of 1 keeps whole numbers whole.</td></tr><tr><td>Formula</td><td>Skips descriptors missing a value it needs.</td></tr><tr><td>Table</td><td>One column per property. Empty cells are left alone; unknown names go under Skipped. Conditions, if any, limit which descriptors take a row. <b>Read from a file</b> takes the rows from a .csv, .tsv or .txt file instead, by its full path or inside the Mods folder; it is read again at every export.</td></tr><tr><td>Lookup</td><td>The other file must be on the Files tab; it's read as loaded, before its own rules. <b>Source File</b> has its own <b>Applies to</b>, as <b>This File</b> does: with <b>Each object of one type</b>, conditions and <b>Collect</b> see one object at a time, such as one mounted weapon.</td></tr><tr><td>Check</td><td>A failed check doesn't stop the export. Set <b>When it fails</b> to <b>Stop the export</b> to stop it before any file is written; the rule is named on the file's row.</td></tr><tr><td>Group</td><td>Covers the rules in its box and can have shared conditions. Ctrl+Down on the box's last rule takes it out; Ctrl+Up just below the box puts it back, or drag rules in and out. ▾ folds it; double-click the heading to open it.</td></tr><tr><td>Variable</td><td>Applies to the whole rule set wherever it sits, unless its group is off. <b>Read from a file</b> sets one variable a row (name, then value) from a .csv, .tsv or .txt file, read again at every export.</td></tr><tr><td>Texts</td><td>One <span class=\"mono\">TOKEN;Text</span> per line. Its rule set applies to a dictionary file (a .csv like <span class=\"mono\">UNITS.csv</span> or <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). On the Files tab, the file is exported with the lines added, replacing lines with the same token; not on it, a new file is exported with just your lines. When two mods give one token, the lower wins. Dictionary files go into the mod's <span class=\"mono\">Localisation</span> folder.</td></tr><tr><td>File</td><td>Pick the file and type its place in the mod, like <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Written on export, into the folder holding the GameData (or CommonData) of a file its rule set applies to. EasyNDF keeps its own copy, and Export mod carries it. Export never deletes: a file written earlier stays after the rule is switched off.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Rule sets using anything but plain Edit rules won't work in the old EasyNDF desktop app.</span></div>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>类型</th><th>作用</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit规则</td><td>修改所有匹配描述符中的值。这是最常用的功能。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add描述符</td><td>添加一个描述符，内容与输入完全一致。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone描述符</td><td>将描述符复制到新名称下，然后修改该副本。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove描述符</td><td>删除所有匹配的描述符。需要指定条件。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>查找和替换</td><td>将某个值在其所有出现位置进行替换。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>缩放</td><td>修改数值，然后进行四舍五入并限制其范围。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>公式</td><td>根据其他值计算出一个值：<span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>表格</td><td>应用从电子表格中粘贴的值，每个描述符占一行。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>查找</td><td>根据另一个文件中的列表更改描述符。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>文本</td><td>将文本添加到类似 UNITS.csv 的词典文件中，每行一个词素。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>文件</td><td>在导出时将您自己的文件（图片、视频或新的 NDF 文件）放入模组中。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>检查</td><td>不做任何更改；当匹配计数与预期不符时会发出警告，以检测游戏更新后的重命名情况。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>组</td><td>一个标题，下方有一个用于控制其下规则的开关。</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>变量</td><td>在其他规则中以 <span class=\"mono\">{Name}</span> 形式使用的命名值。只需修改一次，即可更改多条规则。</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>注意</b><span>除编辑规则类型外，其他类型在没有条件时都会更改所有内容。</span></div><h3>按类型查看详细信息</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>类型</th><th>须知</th></tr></thead><tbody><tr><td>编辑规则</td><td>没有条件的“Any”不会匹配任何内容。</td></tr><tr><td>添加描述符</td><td>位于文件末尾，或紧跟在命名描述符之后。若名称已存在或文本无效，则跳过。该文本框的工作方式与“文件编辑器”相同。 <b>仅在以下情况添加</b> 可设为仅当有描述符满足条件时添加，或仅当没有描述符满足条件时添加。</td></tr><tr><td>克隆描述符</td><td>复制的描述符将拥有独立的GUID，且在每次导出时保持不变。后续规则可对其进行修改。 将 <b>复制</b> 设为每个满足条件的描述符时，会复制每个匹配项，并按 <code>{Title}_CMD</code> 这样的模式命名。</td></tr><tr><td>删除描述符</td><td>被删除描述符上方的注释将保留。</td></tr><tr><td>查找和替换</td><td>“仅整值”选项会跳过那些仅包含该文本但长度较长的值。</td></tr><tr><td>缩放</td><td>步长为1时，整数将保持为整数。</td></tr><tr><td>公式</td><td>会跳过缺少所需值的描述符。</td></tr><tr><td>表格</td><td>每个属性占一列。空单元格保持原样；未知名称归入“已跳过”一栏。如有条件，则只有满足条件的描述符才会应用对应的行。 <b>从文件读取</b>改为从 .csv、.tsv 或 .txt 文件读取各行，可用完整路径或放在 Mods 文件夹中；每次导出时都会重新读取。</td></tr><tr><td>查找</td><td>另一个文件必须位于“文件”选项卡下；该文件将在其自身规则之前被读取并视为已加载。 <b>源文件</b>与<b>此文件</b>一样有自己的<b>适用于</b>：选择<b>每种类型的每个对象</b>时，条件和<b>收集</b>每次只看一个对象，例如一件挂载武器。</td></tr><tr><td>检查</td><td>检查失败不会阻止导出操作。 将<b>失败时</b>设为<b>停止导出</b>，即可在写入任何文件之前停止导出；该规则会显示在文件所在行。</td></tr><tr><td>分组</td><td>涵盖其框内的规则，并可具有共享条件。在框内最后一条规则上按 Ctrl+下 可将其移出；在框正下方按 Ctrl+上 可将其放回，也可将规则拖入或拖出。▾ 可折叠该组；双击标题可展开。</td></tr><tr><td>变量</td><td>无论位于何处，均适用于整个规则集，除非其所属组被关闭。 <b>从文件读取</b>从 .csv、.tsv 或 .txt 文件中每行设置一个变量（先名称，后值），每次导出时都会重新读取。</td></tr><tr><td>文本</td><td>每行一个 <span class=\"mono\">TOKEN;Text</span>。其规则集适用于词典文件（如 <span class=\"mono\">UNITS.csv</span> 或 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 这样的 .csv 文件）。若该文件在“文件”选项卡中，导出时会加入这些行，并替换具有相同标记的行；若不在，则导出一个仅含您这些行的新文件。当两个模组产生同一个标记时，优先级较低的模组规则生效。词典文件应存放在该模组的 <span class=\"mono\">Localisation</span> 文件夹中。</td></tr><tr><td>文件</td><td>选择文件并输入其在模组中的位置，例如 <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>。该文件在导出时生成，存放在其规则集所适用的文件的 GameData（或 CommonData）文件夹中。EasyNDF 会保留自己的副本，且“导出模组”功能会携带该文件。导出从不删除文件：关闭该规则后，之前写入的文件仍会保留。</td></tr></tbody></table></div><div class=\"wkcall\"><b>提示</b><span>在旧版 EasyNDF 桌面应用中，使用除普通编辑规则以外的任何规则集都将无法正常工作。</span></div>",
       "machine": true
     },
     "Help.Page.applies.Title": {
@@ -18697,6 +18657,186 @@
     "Rules.Menu.ToClipboardJson.Tip": {
       "english": "Copies the mod as text, pictures included: paste it into a message, or into any EasyNDF, older ones too.",
       "text": "将模组复制为文本（包含图片）：可粘贴到消息中，或粘贴到任何 EasyNDF，包括旧版本。",
+      "machine": true
+    },
+    "Units.BaseZipMissing": {
+      "english": "{game} installation directory not found. Please confirm the following file exists:\n`{file}`\nIn Steam, right-click the game, then Properties › Installed Files › Verify integrity of game files. Then choose this folder again.",
+      "text": "未找到 {game} 的安装目录。请确认以下文件存在：\n`{file}`\n在 Steam 中右键单击该游戏，然后选择“属性” › “已安装文件” › “验证游戏文件的完整性”。之后再次选择此文件夹。",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.SourceFile": {
+      "english": "Source File",
+      "text": "源文件",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ThisFile": {
+      "english": "This File",
+      "text": "此文件",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.File": {
+      "english": "File",
+      "text": "文件",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Collect": {
+      "english": "Collect",
+      "text": "收集",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.MatchOn": {
+      "english": "Match on",
+      "text": "匹配依据",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ReadOnly": {
+      "english": "read only",
+      "text": "只读",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ReadOnly.Tip": {
+      "english": "The rule only reads this file; it doesn't change it",
+      "text": "该规则只读取此文件，不会更改它",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Edited": {
+      "english": "edited",
+      "text": "已编辑",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Edited.Tip": {
+      "english": "The rule's actions change this file",
+      "text": "该规则的操作会更改此文件",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Open.Tip": {
+      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "text": "在单独的弹出窗口中打开该值，带有文件编辑器的颜色、提示和检查（Ctrl+E）",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Done.Tip": {
+      "english": "Put the text in the Value box (Ctrl+Enter)",
+      "text": "将文本放入“值”框（Ctrl+Enter）",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Cancel.Tip": {
+      "english": "Close without changing the value (Escape)",
+      "text": "关闭且不更改该值（Esc）",
+      "machine": true
+    },
+    "Rules.CutFaded": {
+      "english": "Cut {what}. Paste to move, or press Esc to cancel.",
+      "text": "已剪切{what}。粘贴即可移动，按 Esc 取消。",
+      "machine": true
+    },
+    "Rules.CutCancelled": {
+      "english": "Cut cancelled: nothing moved.",
+      "text": "已取消剪切：没有移动任何内容。",
+      "machine": true
+    },
+    "Rules.Moved": {
+      "english": "Moved {what}. Ctrl+Z undoes the move.",
+      "text": "已移动{what}。按 Ctrl+Z 可撤销移动。",
+      "machine": true
+    },
+    "Rules.MovedPresets": {
+      "english": "Moved {what} from {from} to {mod}. Ctrl+Z undoes the move.",
+      "text": "已将{what}从 {from} 移至 {mod}。按 Ctrl+Z 可撤销移动。",
+      "machine": true
+    },
+    "Rules.CutSameMod": {
+      "english": "What you cut is in {mod} already. Open another mod and paste there to move it.",
+      "text": "剪切的内容已在 {mod} 中。请打开另一个模组并粘贴到那里以移动。",
+      "machine": true
+    },
+    "Units.SourceRefresh.Tip": {
+      "english": "Refresh source",
+      "text": "刷新来源",
+      "machine": true
+    },
+    "Rules.Editor.Add.When": {
+      "english": "Only add when",
+      "text": "仅在以下情况添加",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.Always": {
+      "english": "Always",
+      "text": "始终",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.Pass": {
+      "english": "A descriptor passes the conditions",
+      "text": "有描述符满足条件",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.None": {
+      "english": "No descriptor passes the conditions",
+      "text": "没有描述符满足条件",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy": {
+      "english": "Copy",
+      "text": "复制",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy.One": {
+      "english": "One descriptor",
+      "text": "一个描述符",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy.Each": {
+      "english": "Each descriptor that passes the conditions",
+      "text": "每个满足条件的描述符",
+      "machine": true
+    },
+    "Rules.Editor.Clone.PatternHint": {
+      "english": "For example {title}_CMD",
+      "text": "例如 {title}_CMD",
+      "machine": true
+    },
+    "Rules.Editor.Clone.EachNote": {
+      "english": "Copies every descriptor that passes the conditions and places each copy after its source. In the name, **{title}** is the source's name. Skipped if a new name exists. Later rules can edit the copies.",
+      "text": "复制每个满足条件的描述符，并将每个副本放在其源之后。名称中的 **{title}** 表示源的名称。如果新名称已存在则跳过。后续规则可以编辑这些副本。",
+      "machine": true
+    },
+    "Help.Reference.ShowAllFound": {
+      "english": "Show all {count}",
+      "text": "显示全部 {count} 个",
+      "machine": true
+    },
+    "Help.Reference.NarrowFound": {
+      "english": "or type more letters to narrow the list.",
+      "text": "或输入更多字母以缩小列表。",
+      "machine": true
+    },
+    "Rules.Editor.Add.Text": {
+      "english": "Descriptor",
+      "text": "描述符",
+      "machine": true
+    },
+    "Rules.Editor.Table.Text": {
+      "english": "Table",
+      "text": "表格",
+      "machine": true
+    },
+    "Rules.Editor.Text.Lines": {
+      "english": "Lines",
+      "text": "行",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Open.Tip": {
+      "english": "Open the text in its own popup (Ctrl+E)",
+      "text": "在单独的弹出窗口中打开文本 (Ctrl+E)",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Done.Tip": {
+      "english": "Put the text back in the rule (Ctrl+Enter)",
+      "text": "将文本放回规则 (Ctrl+Enter)",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Cancel.Tip": {
+      "english": "Close without changing the text (Escape)",
+      "text": "关闭且不更改文本 (Esc)",
       "machine": true
     }
   }

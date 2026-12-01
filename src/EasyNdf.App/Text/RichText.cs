@@ -47,7 +47,7 @@ public static partial class RichText
     }
 
     /// <summary>A piece of code in the text, in the code font at its usual size.</summary>
-    private static Run CodeRun(string text)
+    internal static Run CodeRun(string text)
     {
         var run = new Run(text) { FontSize = 12 };
         run.SetResourceReference(TextElement.FontFamilyProperty, "mono");

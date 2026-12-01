@@ -137,6 +137,17 @@ public partial class UnitsPage
     public bool CanShowDivisions => true;
 
     /// <summary>
+    /// A unit the open mod adds is in no division of the files read (the source has never heard of it): its divisions
+    /// are those the Divisions sub-tab shows it in, with the mod's changes. Any other unit keeps its own.
+    /// </summary>
+    public IReadOnlyList<string> DivisionsOf(Data.Units.Unit unit)
+    {
+        if (unit.Divisions.Count > 0 || !ShowsOpenMod || !OpenMod.Units.Any(added => added.Descriptor == unit.Descriptor)) return unit.Divisions;
+        // worked out each time the pane is drawn: adding the unit to a division changes it at once
+        return Data.Units.UnitReader.DivisionsOfEachUnit(DivisionsShown()).GetValueOrDefault(unit.Descriptor) ?? [];
+    }
+
+    /// <summary>
     /// A division named in the Unit pane is clicked: it is shown on the Divisions sub-tab. The pane names it as the
     /// source's files do, so a division the open mod renamed is found by the name it had.
     /// </summary>

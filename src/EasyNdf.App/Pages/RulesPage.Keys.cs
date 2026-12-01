@@ -175,6 +175,9 @@ public partial class RulesPage
     internal static void BringLineIntoView(System.Windows.Controls.ItemsControl list, int index)
     {
         list.UpdateLayout();
+        // a line the list does not hold (yet): asked for after the list was given fewer lines, as a Details list
+        // showing another file's run, scrolling to it threw
+        if (index < 0 || index >= list.Items.Count) return;
         if (list.ItemContainerGenerator.ContainerFromIndex(index) is FrameworkElement line) { line.BringIntoView(); return; }
         if (PanelOf(list) is System.Windows.Controls.VirtualizingStackPanel panel) panel.BringIndexIntoViewPublic(index);
     }
@@ -254,7 +257,13 @@ public partial class RulesPage
             else if (plain && e.Key == Key.F2) { e.Handled = true; RenameModClicked(this, e); }
             else if (plain && e.Key == Key.Delete) { e.Handled = true; DeleteModClicked(this, e); }
         }
-        else if (activeList is KeyList.Presets or KeyList.Armory)
+        // Escape: what was cut stays where it is
+        if (plain && e.Key == Key.Escape && Model.CancelCut())
+        {
+            e.Handled = true;
+            return;
+        }
+        if (activeList is KeyList.Presets or KeyList.Armory)
         {
             // a rule set moves up or down among those of its group: the rule sets run in the list's order; the Armory's parts are one at a time
             // a group whose heading was clicked last moves among the groups instead
@@ -359,27 +368,31 @@ public partial class RulesPage
         return true;
     }
 
-    /// <summary>Ctrl+X: the selected rules go to the clipboard, then are deleted. A deletion cancelled leaves them copied.</summary>
+    /// <summary>
+    /// Ctrl+X: the selected rules go to the clipboard and fade, as Windows Explorer cuts files; a paste moves them,
+    /// Escape leaves them. Rules the Armory made are cut as before (copied, then deleted, which takes their changes back).
+    /// </summary>
     private async Task CutRules()
     {
         IReadOnlyList<int> picked = Model.SelectedRules;
         if (picked.Count == 0) { Model.Say(Texts.Get("Rules.Rule.SelectToCut"), NoticeKind.Caution); return; }
         int count = picked.Count;
-        // nothing is deleted when the copy failed, as when another program has the clipboard open
-        if (!CopyRules()) return;
-        if (await DeleteSelectedRules()) Model.Say(Texts.Get("Rules.Cut", ("what", RulesModel.CountRules(count))));
+        // nothing is cut when the copy failed, as when another program has the clipboard open
+        if (!CopyRules(say: false)) return;
+        if (picked.Any(Model.IsLocked))
+        {
+            if (await DeleteSelectedRules()) Model.Say(Texts.Get("Rules.Cut", ("what", RulesModel.CountRules(count))));
+            return;
+        }
+        Model.CutSelectedRules(ClipboardText());
     }
 
-    /// <summary>
-    /// Ctrl+X: copies the selected presets, then deletes them. Pasting them into another mod is how presets move between
-    /// mods.
-    /// </summary>
-    private async Task CutPresets()
+    /// <summary>Ctrl+X: the selected rule sets go to the clipboard and fade; a paste in another mod moves them there.</summary>
+    private Task CutPresets()
     {
-        int count = Model.SelectedPresets.Count;
-        if (count == 0) return;
-        if (!CopyPresets()) return;
-        if (await DeleteSelectedPresets()) Model.Say(Texts.Get("Rules.Cut", ("what", RulesModel.Count(count))));
+        if (Model.SelectedPresets.Count == 0 || !CopyPresets(say: false)) return Task.CompletedTask;
+        Model.CutSelectedPresets(ClipboardText());
+        return Task.CompletedTask;
     }
 
     // ---- right-click menus ----

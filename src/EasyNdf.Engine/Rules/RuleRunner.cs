@@ -63,6 +63,7 @@ public sealed partial class RuleRunner
             Name = r?.DisplayName ?? "(unnamed)",
             Kind = r?.KindOrEdit ?? "Edit",
             Enabled = r is null || r.Enabled,
+            OutOfGroup = r?.OutOfGroup == true,
         }).ToList();
         logs = rules.Select(_ => new List<EditLogEntry>()).ToList();
     }
@@ -94,6 +95,8 @@ public sealed partial class RuleRunner
             log = logs[ri];
             tooManyDigitsWarned = false;
 
+            // a rule after a group's box: the group ended above it
+            if (rule.OutOfGroup && kind != "Group") group = null;
             if (kind == "Group")
             {
                 group = new Group(rule.Enabled, Prepare(rule.Conditions), rule.LogicGate == "All");
@@ -124,8 +127,8 @@ public sealed partial class RuleRunner
             {
                 case "Edit": RunEdit(rule, scope, gateIsAll); break;
                 case "Remove": RunRemove(scope, conditions); break;
-                case "Add": RunAdd(rule); break;
-                case "Clone": RunClone(rule); break;
+                case "Add": RunAdd(rule, conditions, gateIsAll); break;
+                case "Clone": RunClone(rule, conditions, gateIsAll); break;
                 case "Replace": RunReplace(rule, scope); break;
                 case "Scale": RunScale(rule, scope); break;
                 case "Formula": RunFormula(rule, scope); break;
@@ -156,6 +159,7 @@ public sealed partial class RuleRunner
             Rule? rule = rules[at];
             if (rule is null) continue;
             if (rule.Kind == "Group") { groupOn = rule.Enabled; continue; }
+            if (rule.OutOfGroup) groupOn = true;
             if (!groupOn || rule.Kind != "Variable" || !rule.Enabled || rule.Params is null) continue;
             bool sharedScope = rule.P.TextOr("VarScope", "RuleSet") != "RuleSet";
             // "Read from a file": each row of the file is one variable, its name and its value
@@ -403,23 +407,26 @@ public sealed partial class RuleRunner
             }
         }
 
-        private List<ObjectValue> ObjectsOfType(NdfValue value, List<ObjectValue> found)
+        private List<ObjectValue> ObjectsOfType(NdfValue value, List<ObjectValue> found) => ObjectsOfType(value, TypeName, found);
+
+        /// <summary>The objects of one type in a value, at any depth, in the order they are written.</summary>
+        public static List<ObjectValue> ObjectsOfType(NdfValue value, string typeName, List<ObjectValue> found)
         {
             switch (value)
             {
                 case ObjectValue obj:
-                    if (obj.TypeName == TypeName) found.Add(obj);
-                    foreach (var p in obj.Properties) ObjectsOfType(p.Value, found);
+                    if (obj.TypeName == typeName) found.Add(obj);
+                    foreach (var p in obj.Properties) ObjectsOfType(p.Value, typeName, found);
                     break;
                 case ListValue list:
-                    foreach (var item in list.Items) ObjectsOfType(item, found);
+                    foreach (var item in list.Items) ObjectsOfType(item, typeName, found);
                     break;
                 case PairValue pair:
-                    ObjectsOfType(pair.First, found);
-                    ObjectsOfType(pair.Second, found);
+                    ObjectsOfType(pair.First, typeName, found);
+                    ObjectsOfType(pair.Second, typeName, found);
                     break;
                 case AssignValue assign:
-                    ObjectsOfType(assign.Value, found);
+                    ObjectsOfType(assign.Value, typeName, found);
                     break;
             }
             return found;
@@ -435,7 +442,7 @@ public sealed partial class RuleRunner
             conditions.Any(c => (gateIsAll || c.MustBeTrue) && c.OperandInUse == Conditions.DescriptorTitle && !Conditions.Test(descriptor, c));
 
         /// <summary>An object inside a descriptor, standing in for one: its title is the descriptor's, its type its own.</summary>
-        private static Declaration StandIn(Declaration top, ObjectValue obj)
+        public static Declaration StandIn(Declaration top, ObjectValue obj)
         {
             string name = "";
             foreach (var p in obj.Properties)
@@ -638,10 +645,23 @@ public sealed partial class RuleRunner
         }
     }
 
-    /// <summary>Add: adds a descriptor written in full, at the end of the file or after a named descriptor.</summary>
-    private void RunAdd(Rule rule)
+    /// <summary>
+    /// The descriptors in the file that pass a rule's conditions (and its group's), without touching them: what Add's
+    /// "Only add when" and Clone's "Each descriptor that passes" look at.
+    /// </summary>
+    private List<Declaration> DescriptorsPassing(List<Condition> conditions, bool gateIsAll) =>
+        [.. work.Where(w => w.IsLiveDescriptor && InGroup(w.Declaration!) && Conditions.Pass(w.Declaration!, conditions, gateIsAll, whenNoConditions: false))
+            .Select(w => w.Declaration!)];
+
+    /// <summary>
+    /// Add: adds a descriptor written in full, at the end of the file or after a named descriptor. "Only add when"
+    /// (When) can make it wait for a descriptor that passes the conditions ("pass"), or for none to pass ("none");
+    /// "always", the default, adds it whatever the file holds, as rules made before the choice did.
+    /// </summary>
+    private void RunAdd(Rule rule, List<Condition> conditions, bool gateIsAll)
     {
         var p = rule.P;
+        string when = p.TextOr("When", "always");
         string text = JsText.Trim(p.Text("Text").Replace("\\n", "\n"));
         string target = JsText.Trim(p.TextOr("Name", ""));
         List<Declaration> declarations = [];
@@ -660,6 +680,13 @@ public sealed partial class RuleRunner
         if (text == "") { NotAdded("The descriptor text is empty."); return; }
         if (error != "") { NotAdded("The descriptor text is not valid NDF. " + error); return; }
         if (declarations.Count == 0) { NotAdded("The text holds no descriptor."); return; }
+        if (when is "pass" or "none")
+        {
+            if (conditions.Count == 0) { NotAdded("\"Only add when\" needs at least one condition."); return; }
+            int passing = DescriptorsPassing(conditions, gateIsAll).Count;
+            if (when == "pass" && passing == 0) { NotAdded("No descriptor passes the conditions."); return; }
+            if (when == "none" && passing > 0) { NotAdded(passing + (passing == 1 ? " descriptor passes" : " descriptors pass") + " the conditions."); return; }
+        }
         string? clash = new[] { target }.Concat(names).FirstOrDefault(x => x != "" && HasName(x));
         if (clash is not null)
         {
@@ -692,12 +719,47 @@ public sealed partial class RuleRunner
         NameLog(label, "Add", where + mismatch);
     }
 
-    /// <summary>Clone: copies a descriptor under a new name, with new GUIDs, and applies the rule's actions to the copy.</summary>
-    private void RunClone(Rule rule)
+    /// <summary>What a Clone rule's new name writes for the source's name, with "Each descriptor that passes".</summary>
+    public const string TitleToken = "{Title}";
+
+    /// <summary>
+    /// Clone: copies a descriptor under a new name, with new GUIDs, and applies the rule's actions to the copy. "Copy"
+    /// (CopyMode) "one", the default, copies the Source named; "each" copies every descriptor that passes the
+    /// conditions, each named by the new name with {Title} standing for the source's name.
+    /// </summary>
+    private void RunClone(Rule rule, List<Condition> conditions, bool gateIsAll)
     {
         var p = rule.P;
-        string from = JsText.Trim(p.TextOr("Source", ""));
-        string to = JsText.Trim(p.TextOr("NewName", ""));
+        string pattern = JsText.Trim(p.TextOr("NewName", ""));
+        if (!p.Is("CopyMode", "each"))
+        {
+            CloneOne(rule, JsText.Trim(p.TextOr("Source", "")), pattern);
+            return;
+        }
+        if (pattern == "" || conditions.Count == 0)
+        {
+            current.Skipped++;
+            FileNote(pattern != "" ? pattern : "(no name)", "Clone", "Not cloned. " + (pattern == ""
+                ? "The rule needs a new name."
+                : "\"Each descriptor that passes\" needs at least one condition."));
+            return;
+        }
+        List<string> sources = [.. DescriptorsPassing(conditions, gateIsAll).Select(d => d.Name).Distinct()];
+        if (sources.Count == 0)
+        {
+            current.Skipped++;
+            FileNote(pattern, "Clone", "Not cloned. No descriptor passes the conditions.");
+            return;
+        }
+        if (!pattern.Contains(TitleToken, StringComparison.Ordinal) && sources.Count > 1)
+            FileNote(pattern, "Clone", "The new name has no " + TitleToken + ", so every copy would get the same name: only the first is made.");
+        foreach (string source in sources) CloneOne(rule, source, pattern.Replace(TitleToken, source, StringComparison.Ordinal));
+    }
+
+    /// <summary>Copies one descriptor, <paramref name="from"/>, as <paramref name="to"/>.</summary>
+    private void CloneOne(Rule rule, string from, string to)
+    {
+        var p = rule.P;
         void NotCloned(string message)
         {
             current.Skipped++;
@@ -1085,6 +1147,36 @@ public sealed partial class RuleRunner
     }
 
     /// <summary>
+    /// What a Lookup rule reads in the other file, as its Applies to there says: each named descriptor (""), each object
+    /// of one type at any depth, standing in for a descriptor as an Edit rule's do ("type"), or the top-level constants
+    /// together, as one descriptor whose properties they are ("constants").
+    /// </summary>
+    private static IEnumerable<Declaration> LookupSources(NdfDocument other, string sourceScope, string typeName)
+    {
+        if (sourceScope == "constants")
+        {
+            var constants = other.Declarations.Where(d => !d.IsUnnamed && d.Value is not ObjectValue).ToList();
+            if (constants.Count > 0)
+                yield return new Declaration
+                {
+                    Name = "",
+                    IsStandIn = true,
+                    IsConstantsStandIn = true,
+                    Label = "(constants)",
+                    Value = new ObjectValue("", constants.Select(d => new Property(d.Name, d.Value)).ToList()),
+                };
+            yield break;
+        }
+        foreach (var sd in other.Declarations)
+        {
+            if (sd.IsUnnamed) continue;
+            if (sourceScope == "type")
+                foreach (var obj in Scope.ObjectsOfType(sd.Value, typeName, [])) yield return Scope.StandIn(sd, obj);
+            else if (sd.Value is ObjectValue) yield return sd;
+        }
+    }
+
+    /// <summary>
     /// Lookup: collects values from descriptors in another loaded file, then edits the descriptors here that match one.
     /// </summary>
     private void RunLookup(Rule rule, Scope scope)
@@ -1135,14 +1227,18 @@ public sealed partial class RuleRunner
             return output;
         }
 
-        foreach (var sd in other.Declarations)
+        foreach (var sd in LookupSources(other, p.TextOr("SourceScope", ""), JsText.Trim(Substitute(p.TextOr("SourceScopeType", "")))))
         {
-            if (sd.IsUnnamed || sd.Value is not ObjectValue || !Conditions.Pass(sd, sourceConditions, p.Is("SourceGate", "All"), true)) continue;
+            if (!Conditions.Pass(sd, sourceConditions, p.Is("SourceGate", "All"), true)) continue;
             sourceCount++;
             if (collect == Conditions.DescriptorTitle)
             {
-                wanted.Add(sd.Name);
-                valueCount++;
+                // the constants together stand in for one descriptor: each constant's name is a title
+                foreach (string title in sd.IsConstantsStandIn ? ((ObjectValue)sd.Value).Properties.Select(c => c.Name) : [sd.Name])
+                {
+                    wanted.Add(title);
+                    valueCount++;
+                }
             }
             else
             {

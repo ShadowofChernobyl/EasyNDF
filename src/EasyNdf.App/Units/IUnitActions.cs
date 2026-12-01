@@ -53,6 +53,12 @@ public interface IUnitActions
     /// <summary>Adds a unit to Compare, and shows Compare.</summary>
     void Compare(Unit unit);
 
+    /// <summary>
+    /// The divisions a unit is in, as the pane names them: the unit's own, read from the files, unless the tab knows
+    /// better (on the Armory tab, a unit the mod adds is in the divisions the mod adds it to).
+    /// </summary>
+    IReadOnlyList<string> DivisionsOf(Unit unit) => unit.Divisions;
+
     /// <summary>Whether a division named in the Unit pane can be opened with a click: on the Armory tab, it can.</summary>
     bool CanShowDivisions => false;
 

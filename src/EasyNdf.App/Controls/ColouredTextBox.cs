@@ -95,8 +95,9 @@ public sealed class ColouredTextBox : FrameworkElement
         double left = textHost.TranslatePoint(new Point(0, 0), this).X;
         // above the sideways scrollbar when the box shows one: the coloured text is drawn over the box, so without this
         // its last line showed through the bar
+        // (the bar is told by the room it takes, not by its visibility, which is still the old one while the box grows)
         double bottom = ActualHeight;
-        if (textHost.ComputedHorizontalScrollBarVisibility == Visibility.Visible)
+        if (textHost.ComputedHorizontalScrollBarVisibility == Visibility.Visible || textHost.ActualHeight - textHost.ViewportHeight > 8)
             bottom = Math.Min(bottom, textHost.TranslatePoint(new Point(0, 0), this).Y + textHost.ViewportHeight);
         var visible = new Rect(left, 0, textHost.ViewportWidth, Math.Max(0, bottom));
         drawing.PushClip(new RectangleGeometry(visible));

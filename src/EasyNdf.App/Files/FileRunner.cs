@@ -1239,8 +1239,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             // a changed variable counts as an edit in what is shown; whether the file's text changed is result.Edits
             entry.Edits = result.AllEdits;
             entry.WarningCount = result.Warnings.Count;
-            // When nothing at all changed, the status already says so.
-            entry.IdleRuleCount = result.AllEdits > 0 ? result.Stats.Count(RunRecord.IsIdle) : 0;
+            // counted when nothing at all changed too: "no edits" alone does not say a rule found nothing, nor point to it
+            entry.IdleRuleCount = result.Stats.Count(RunRecord.IsIdle);
 
             string edits = Texts.Count("Files.Run.Edits", result.AllEdits, ("count", FileStatus.Count(result.AllEdits)));
             // "Hold back files that fail the safety check" off: written anyway, the row still red with what is wrong

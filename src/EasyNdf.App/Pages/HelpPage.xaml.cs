@@ -98,6 +98,13 @@ public partial class HelpPage : UserControl
     /// <param name="offset">How far down to show the page (Back and Forward); its top, or the variable asked for, when null.</param>
     public void Go(string id, bool remember = true, double? offset = null)
     {
+        // "Show all" under a long list of variables found: the same search, every variable listed
+        if (id == ReferencePages.ShowAllFoundId)
+        {
+            showAllFound = true;
+            ShowReferenceIndex();
+            return;
+        }
         // a Reference page needs the File Editor's guide, read once in the background
         if (ReferencePages.IsReference(id) && EditorGuide.IfRead is null)
         {
@@ -457,8 +464,12 @@ public partial class HelpPage : UserControl
     /// <summary>Waits a moment after a key before searching, so typing stays quick.</summary>
     private System.Windows.Threading.DispatcherTimer? referenceSearchWait;
 
+    /// <summary>Whether the search's variables are all listed ("Show all" clicked); a new search lists the first again.</summary>
+    private bool showAllFound;
+
     private void ReferenceFindChanged(object sender, TextChangedEventArgs e)
     {
+        showAllFound = false;
         referenceSearchWait ??= new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(250), System.Windows.Threading.DispatcherPriority.Input, (_, _) =>
         {
             referenceSearchWait!.Stop();
@@ -488,7 +499,7 @@ public partial class HelpPage : UserControl
     private void ShowReferenceIndex()
     {
         if (EditorGuide.IfRead is not ValueGuide guide) return;
-        WikiPage page = ReferencePages.Index(guide, ReferenceFind.Text.Trim());
+        WikiPage page = ReferencePages.Index(guide, ReferenceFind.Text.Trim(), showAllFound);
         (FrameworkElement body, double top, _) = renderer.Render(page.Html);
         body.Margin = new Thickness(0, Math.Max(6, top), 0, 0);
         Body.Content = body;

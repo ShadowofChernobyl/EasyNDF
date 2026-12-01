@@ -118,6 +118,9 @@ public sealed class AppData
             data.State["defaultModsAdded"] = true;
             data.SaveState();
         }
+        // there is always a mod to work in, as deleting mods keeps one: a Mods folder emptied by hand left none, and the
+        // app could not start
+        if (data.Mods.Count == 0) modStore.Add(new Mod { Name = ModStore.BlankModName });
         data.Folders = folders;
         data.Themes = new ThemeStore(folders.Themes);
         data.Languages = new LanguageStore(folders.Languages);
@@ -290,7 +293,8 @@ public sealed class AppData
             + $" {mod.UnitEdits.Count} unit changes, {mod.WeaponEdits.Count} weapon changes, {mod.Weapons.Count} new weapons");
         Saving(() => ModStore.Save(mod));
         savesLater.Remove(mod);
-        TellModsChanged();
+        // only this mod changed: Undo works out its fingerprint alone (UndoHistory.ModsChanged)
+        TellModsChanged(new ModsChange(Only: mod));
     }
 
     /// <summary>The mods with a change that only alters what the Mods tab shows (a folded group), not yet saved.</summary>
@@ -353,4 +357,6 @@ public sealed class AppData
 /// <summary>What changed in the mods, for the tabs that follow them.</summary>
 /// <param name="OpenModChanged">Another mod was opened: files get its presets.</param>
 /// <param name="PresetsAdded">Presets were pasted or imported: files with none may get one now.</param>
-public sealed record ModsChange(bool OpenModChanged = false, bool PresetsAdded = false);
+/// <param name="Only">The one mod whose contents changed, when only one did; null when any may have.</param>
+/// <param name="OrderOnly">Only the Mods tab's order, groups or switches changed: no mod's contents.</param>
+public sealed record ModsChange(bool OpenModChanged = false, bool PresetsAdded = false, Mod? Only = null, bool OrderOnly = false);

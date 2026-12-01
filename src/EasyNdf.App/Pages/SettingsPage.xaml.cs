@@ -79,9 +79,16 @@ public partial class SettingsPage : UserControl
     {
         if (CardsByName.FirstOrDefault(c => c.Name == name).Card is not FrameworkElement card) return;
         UpdateLayout();
+        chosenCategory = name;
         CardScroller.ScrollToVerticalOffset(TopOf(card));
         MarkCategory(name);
     }
+
+    /// <summary>
+    /// The category last clicked in the list: at the page's end, where its card cannot reach the top, it stays marked
+    /// while it shows, rather than the last card.
+    /// </summary>
+    private string? chosenCategory;
 
     /// <summary>Where a card starts on the page, from the page's top.</summary>
     private double TopOf(FrameworkElement card) => card.TranslatePoint(new Point(0, 0), Cards).Y;
@@ -95,7 +102,14 @@ public partial class SettingsPage : UserControl
         string inView = shown[0].Name;
         foreach ((string name, FrameworkElement card) in shown)
             if (TopOf(card) - CardScroller.VerticalOffset <= 40) inView = name;
-        if (CardScroller.VerticalOffset >= CardScroller.ScrollableHeight - 1 && CardScroller.ScrollableHeight > 0) inView = shown[^1].Name;
+        if (CardScroller.VerticalOffset >= CardScroller.ScrollableHeight - 1 && CardScroller.ScrollableHeight > 0)
+        {
+            inView = shown[^1].Name;
+            // the category clicked, scrolled as far as the page goes: still marked while its card shows
+            if (shown.FirstOrDefault(c => c.Name == chosenCategory).Card is FrameworkElement clicked
+                && TopOf(clicked) - CardScroller.VerticalOffset < CardScroller.ViewportHeight) inView = chosenCategory!;
+        }
+        else chosenCategory = null;
         MarkCategory(inView);
     }
 

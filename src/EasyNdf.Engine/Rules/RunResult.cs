@@ -7,6 +7,9 @@ public sealed class RuleStats
     public required string Kind { get; init; }
     public required bool Enabled { get; init; }
 
+    /// <summary>Whether the rule sits after a group's box: the group above it ended before it (<see cref="Rule.OutOfGroup"/>).</summary>
+    public bool OutOfGroup { get; init; }
+
     /// <summary>How many descriptors the rule applied to.</summary>
     public int Matched { get; set; }
 

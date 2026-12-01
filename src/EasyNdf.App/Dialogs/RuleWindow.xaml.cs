@@ -45,8 +45,9 @@ public partial class RuleWindow : UserControl
     private Controls.FileFilterFunnel? scanFunnel;
 
     /// <summary>
-    /// Whether the file filter lets a scanned or listed file (by its scan key) into a dropdown. A file that is not on
-    /// the Files tab passes: the filter has nothing to say about it.
+    /// Whether the file filter lets a scanned or listed file (by its scan key) into a dropdown. With a filter on, the
+    /// dropdown lists what the Files tab would: its files that pass. A file scanned before but not on the Files tab is
+    /// left out then, as the Files tab does not show it either; with no filter on, every scanned file is offered.
     /// </summary>
     private Func<string, bool> FileFilterPass()
     {
@@ -54,7 +55,7 @@ public partial class RuleWindow : UserControl
         if (list is null || (list.ShowOnly == EasyNdf.Data.FileList.ShowOnly.All && list.Search == "")) return _ => true;
         var byKey = new Dictionary<string, FileEntry>();
         foreach (FileEntry entry in ListedFiles()) if (entry.Source is not null) byKey.TryAdd(FileListModel.ScanKey(entry), entry);
-        return key => !byKey.TryGetValue(key, out FileEntry? entry) || Controls.FileFilterFunnel.LetsThrough(list, entry);
+        return key => byKey.TryGetValue(key, out FileEntry? entry) && Controls.FileFilterFunnel.LetsThrough(list, entry);
     }
 
     /// <summary>Reads a file on the Files tab, which scans it (set by the main view).</summary>
@@ -142,6 +143,7 @@ public partial class RuleWindow : UserControl
     {
         if (!IsOpen) return;
         Rows?.Close();
+        CloseTextPopup(keep: false);
         Visibility = Visibility.Collapsed;
         shownRule = null;
         if (history is not null) history.IsPaused = false;
@@ -176,9 +178,12 @@ public partial class RuleWindow : UserControl
         string kind = RuleEditor.KindOf(rule);
         Title.Text = model.IsConfiguringSeveral ? Text.TitleCase.Of(RulesModel.CountRules(model.SeveralCount)) : RuleEditor.TitleOf(kind);
         // the Add Descriptor window is wider, for the descriptor's text: 64rem, or 96% of the app
-        Box.Width = kind == "Add" ? Math.Min(1024, (ActualWidth > 0 ? ActualWidth + 2 * PageBorder : 1280) * 0.96) : UsualWidth();
+        Box.Width = kind == "Add" ? Math.Min(1024, (ActualWidth > 0 ? ActualWidth + 2 * PageBorder : 1280) * 0.96) : UsualWidth(kind);
+        // a Lookup rule's 20 more pixels go evenly to both sides of its framed sections, so they sit in the middle
+        Editor.Margin = kind == "Lookup" ? new Thickness(22, 10, 22, 10) : new Thickness(12, 10, 12, 10);
         ShowScan();
-        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build));
+        CloseTextPopup(keep: false);
+        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build)) { PopOut = OpenTextPopup };
         Editor.Children.Clear();
         bool locked = model.IsOpenRuleLocked;
         if (locked) Editor.Children.Add(LockedBanner(rule));
@@ -333,7 +338,7 @@ public partial class RuleWindow : UserControl
         return scans.ForPreset(preset, mod.Presets, AppData.Current.ScanPickOf(mod, preset), withPreset);
     }
 
-    /// <summary>What fills a rule's "Pick from scan..." dropdowns and a Lookup rule's other file.</summary>
+    /// <summary>What fills a rule's dropdowns of scanned names and a Lookup rule's other file.</summary>
     private ScanLists ScanListsFor(JsonObject rule)
     {
         PropertyScans scans = Scans();
@@ -360,7 +365,8 @@ public partial class RuleWindow : UserControl
         }
         if (sourceKey == "" && sourceFile != "") ReadForLookup(sourceFile);
         return new ScanLists(current.Names, current.Titles, current.Types, files, sourceKey != "", scans.Of(sourceFile).Names,
-            NewFunnel: () => new Controls.FileFilterFunnel(() => FilesModel()), SourceFilesNow: () => ScanListsFor(rule).SourceFiles, FilterChanged: ShowScan);
+            NewFunnel: () => new Controls.FileFilterFunnel(() => FilesModel()), SourceFilesNow: () => ScanListsFor(rule).SourceFiles, FilterChanged: ShowScan,
+            SourceTypes: scans.Of(sourceFile).Types);
     }
 
     /// <summary>The files being read for a Lookup rule's other file, so each is read once.</summary>
@@ -532,12 +538,110 @@ public partial class RuleWindow : UserControl
     {
         if (ActualHeight > 0) Box.Height = Math.Min(832, (ActualHeight + 2 * PageBorder) * 0.92);
         if (shownRule is not null && RuleEditor.KindOf(shownRule) == "Add") Box.Width = Math.Min(1024, (ActualWidth + 2 * PageBorder) * 0.96);
-        else Box.Width = UsualWidth();
+        else Box.Width = UsualWidth(shownRule is null ? "" : RuleEditor.KindOf(shownRule));
         if (Box.HorizontalAlignment == HorizontalAlignment.Left) ShowBeside(true);
+        // the text popup: 760 wide and 92% of the app tall at most, 10 pixels clear of the edges, as a row's Value popup
+        if (ActualWidth > 0) TextPopupBox.Width = Math.Max(200, Math.Min(760, ActualWidth - 20));
+        if (ActualHeight > 0) TextPopupBox.Height = Math.Max(200, Math.Min(832, ActualHeight * 0.92));
     }
 
-    /// <summary>The window's width for every rule but Add Descriptor: 30rem, or less in a window too narrow for that, 10 pixels in from each side.</summary>
-    private double UsualWidth() => ActualWidth > 0 ? Math.Max(200, Math.Min(480, ActualWidth - 20)) : 480;
+    // ---- the text popup ----
+
+    /// <summary>What Done in the text popup does with its text; null while it is closed.</summary>
+    private Action<string>? keepText;
+
+    /// <summary>The text popup's checks and tips for NDF, as the File Editor's; null otherwise.</summary>
+    private EasyNdf.App.Editor.SyntaxProblems? textChecks;
+
+    /// <summary>Whether a rule's text is open in its own popup over the window.</summary>
+    internal bool IsTextPopupOpen => TextLayer.Visibility == Visibility.Visible;
+
+    /// <summary>
+    /// Opens a rule's big text in its own popup: NDF in the File Editor's own text box, with its checks and tips; other
+    /// text (a table, lines of text) in a plain text box of the code font. The rule window is dimmed until Done or Cancel.
+    /// </summary>
+    private void OpenTextPopup(string title, string text, bool ndf, Action<string> keep)
+    {
+        if (IsTextPopupOpen) return;
+        keepText = keep;
+        TextTitle.Text = title;
+        string name = model?.OpenRule is JsonObject rule ? JsonValues.AsText(rule["Name"]) : "";
+        TextRuleName.Text = name.Trim() == "" ? "" : " · " + name;
+        Control box;
+        IInputElement focus;
+        if (ndf)
+        {
+            // its own owner, so Cancel leaves the rule's text as it was
+            var code = new EasyNdf.App.Editor.NdfTextBox(text, new JsonObject());
+            var checks = new EasyNdf.App.Editor.SyntaxProblems(code.InnerEditor);
+            textChecks = checks;
+            MainView.Of(this).EditorTab.GiveTips(code.InnerEditor, checks);
+            checks.Watch(code.InnerEditor.Document, EasyNdf.App.Editor.EditorGuide.IfRead);
+            box = code;
+            focus = code.InnerEditor.TextArea;
+            code.Loaded += (_, _) => code.InnerEditor.CaretOffset = 0;
+        }
+        else
+        {
+            var plain = new TextBox { Text = text };
+            plain.SetResourceReference(StyleProperty, "TextArea");
+            box = plain;
+            focus = plain;
+        }
+        box.PreviewKeyDown += TextPopupKeyDown;
+        TextEditorHost.Content = box;
+        TextLayer.Visibility = Visibility.Visible;
+        FitHeight();
+        box.Loaded += (_, _) => focus.Focus();
+    }
+
+    /// <summary>Ctrl+Enter is Done, Escape Cancel, in the text popup.</summary>
+    private void TextPopupKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            CloseTextPopup(keep: true);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CloseTextPopup(keep: false);
+        }
+    }
+
+    /// <summary>Closes the text popup; with <paramref name="keep"/>, its text goes back into the rule.</summary>
+    private void CloseTextPopup(bool keep)
+    {
+        if (!IsTextPopupOpen) return;
+        string? text = TextEditorHost.Content switch
+        {
+            EasyNdf.App.Editor.NdfTextBox code => code.Text,
+            TextBox plain => plain.Text,
+            _ => null,
+        };
+        Action<string>? write = keepText;
+        keepText = null;
+        textChecks?.Watch(null);
+        textChecks = null;
+        TextEditorHost.Content = null;
+        TextLayer.Visibility = Visibility.Collapsed;
+        if (keep && text is not null) write?.Invoke(text);
+    }
+
+    private void TextDoneClicked(object sender, RoutedEventArgs e) => CloseTextPopup(keep: true);
+
+    private void TextCancelClicked(object sender, RoutedEventArgs e) => CloseTextPopup(keep: false);
+
+    /// <summary>
+    /// The window's width for every rule but Add Descriptor: 30rem, 20 pixels more for a Lookup rule (its framed
+    /// the room goes between its framed sections and the scrollbar), or less in a window too narrow, 10 pixels in from each side.
+    /// </summary>
+    private double UsualWidth(string kind)
+    {
+        double widest = kind == "Lookup" ? 500 : 480;
+        return ActualWidth > 0 ? Math.Max(200, Math.Min(widest, ActualWidth - 20)) : widest;
+    }
 
     private void DoneClicked(object sender, RoutedEventArgs e) => Close();
 
@@ -567,9 +671,11 @@ public partial class RuleWindow : UserControl
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            _ = CancelTopWindow();
+            if (IsTextPopupOpen) CloseTextPopup(keep: false);
+            else _ = CancelTopWindow();
             return;
         }
+        if (IsTextPopupOpen) return;
         if (Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
         bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool plain = Keyboard.Modifiers == ModifierKeys.None;

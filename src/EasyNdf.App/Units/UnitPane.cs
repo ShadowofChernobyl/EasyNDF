@@ -108,7 +108,8 @@ public static class UnitPane
         if (!actions.KnowsOtherUnits) return null;
         var lines = new StackPanel();
         void Line(string text) => lines.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
-        Line(unit.Divisions.Count == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", unit.Divisions.Count));
+        int inDivisions = actions.DivisionsOf(unit).Count;
+        Line(inDivisions == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", inDivisions));
         IReadOnlyList<Unit> sharing = actions.UnitsSharingLoadout(unit);
         if (sharing.Count > 0) Line(Texts.Get("Units.Pane.Linked.SharedLoadout", ("units", string.Join(", ", sharing.Select(other => other.Name)))));
         var sharedWeapons = new List<string>();
@@ -195,8 +196,9 @@ public static class UnitPane
         if (unit.Specialties.Count > 0)
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
-        column.Children.Add(new FoldSection("divisions", Texts.Get("Units.Pane.Divisions"), Texts.Number(unit.Divisions.Count),
-            Tags(unit.Divisions, Texts.Get("Units.Pane.InNoDivision"), AddedTags(unit, UnitField.Divisions, each => each.Divisions),
+        IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
+        column.Children.Add(new FoldSection("divisions", Texts.Get("Units.Pane.Divisions"), Texts.Number(divisions.Count),
+            Tags(divisions, Texts.Get("Units.Pane.InNoDivision"), AddedTags(unit, UnitField.Divisions, each => each.Divisions),
                 actions.CanShowDivisions ? actions.ShowDivisionCalled : null), FoldsKey));
     }
 

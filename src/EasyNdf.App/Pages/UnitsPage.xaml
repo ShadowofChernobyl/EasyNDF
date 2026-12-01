@@ -51,7 +51,11 @@
                 <DockPanel Grid.Column="0">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.Source}" /></controls:Bevel>
-                        <units:SourceChoice x:Name="SourceChoice" />
+                        <!-- the Source list, with ⟳ beside it to read the source again -->
+                        <DockPanel>
+                            <units:SourceRefreshButton x:Name="SourceRefresh" DockPanel.Dock="Right" />
+                            <units:SourceChoice x:Name="SourceChoice" />
+                        </DockPanel>
                         <!-- "Show mods' changes", and the mods that are on under it -->
                         <units:ModChangesSwitch />
                     </StackPanel>

@@ -11,11 +11,13 @@ namespace EasyNdf.App.Mods;
 /// (<see cref="ModConflicts"/>). The open mod is the one being edited; it runs only when it is on, like any other.
 /// Kept with the app's state by mod name ("modOrder", "modsOn"), not in the mods, so a mod file shared stays the same.
 /// The list can have group headings, as a rule list has ("modGroups": the order again, with a heading where each group
-/// starts): a mod is in the group whose heading is above it, and runs only while its group is on too.
+/// starts): a mod is in the group whose heading is above it, and runs only while its group is on too. A group is drawn
+/// as a box; a mod below the box is in no group ("modsOutOfGroup" names those, and the group above ends before them).
+/// Kept before groups had an end, a list has none, and each group runs on to the next heading.
 /// </summary>
 public static class ModStack
 {
-    private const string OrderKey = "modOrder", OnKey = "modsOn", LayoutKey = "modGroups";
+    private const string OrderKey = "modOrder", OnKey = "modsOn", LayoutKey = "modGroups", OutKey = "modsOutOfGroup";
 
     private static AppData Data => AppData.Current;
 
@@ -49,14 +51,26 @@ public static class ModStack
         }
     }
 
-    /// <summary>The group a mod is in: the heading above it; null for none.</summary>
-    public static ModGroup? GroupOf(Mod mod)
+    /// <summary>The group a mod is in: the heading above it, unless a mod below that group's box is between; null for none.</summary>
+    public static ModGroup? GroupOf(Mod mod) => GroupsOf(Layout).GetValueOrDefault(mod);
+
+    /// <summary>
+    /// The group each mod of a list is in (<see cref="Layout"/>): the heading above it, until a mod below the group's box
+    /// ends the group; mods in none are left out.
+    /// </summary>
+    public static Dictionary<Mod, ModGroup> GroupsOf(IReadOnlyList<object> layout)
     {
+        HashSet<string> outside = [.. NamesIn(OutKey)];
+        var groups = new Dictionary<Mod, ModGroup>();
         ModGroup? group = null;
-        foreach (object entry in Layout)
+        foreach (object entry in layout)
             if (entry is ModGroup heading) group = heading;
-            else if (ReferenceEquals(entry, mod)) return group;
-        return null;
+            else if (entry is Mod mod)
+            {
+                if (outside.Contains(mod.Name)) group = null;
+                if (group is not null) groups[mod] = group;
+            }
+        return groups;
     }
 
     /// <summary>Whether a mod runs: it is on, and so is its group.</summary>
@@ -67,18 +81,31 @@ public static class ModStack
     {
         get
         {
-            var running = new List<Mod>();
-            bool groupOn = true;
-            foreach (object entry in Layout)
-                if (entry is ModGroup group) groupOn = group.IsOn;
-                else if (entry is Mod mod && groupOn && IsOn(mod)) running.Add(mod);
-            return running;
+            IReadOnlyList<object> layout = Layout;
+            Dictionary<Mod, ModGroup> groups = GroupsOf(layout);
+            return [.. layout.OfType<Mod>().Where(mod => IsOn(mod) && groups.GetValueOrDefault(mod)?.IsOn != false)];
         }
     }
 
-    /// <summary>Keeps a new list, its mods' order also as "modOrder", for what reads only that.</summary>
-    private static void SaveLayout(List<object> layout)
+    /// <summary>
+    /// Keeps a new list, its mods' order also as "modOrder", for what reads only that. <paramref name="outside"/>, when
+    /// given, names the mods placed below a group's box; then, or otherwise, every mod in no group with a heading above
+    /// it is kept as below a box, so each box stays as it shows whatever moves around it.
+    /// </summary>
+    private static void SaveLayout(List<object> layout, HashSet<string>? outside = null)
     {
+        outside ??= [.. NamesIn(OutKey)];
+        var below = new List<JsonNode?>();
+        bool inGroup = false, headingAbove = false;
+        foreach (object entry in layout)
+            if (entry is ModGroup) inGroup = headingAbove = true;
+            else if (entry is Mod mod)
+            {
+                if (outside.Contains(mod.Name)) inGroup = false;
+                if (!inGroup && headingAbove) below.Add(mod.Name);
+            }
+        if (below.Count > 0) Data.State[OutKey] = new JsonArray([.. below]);
+        else Data.State.Remove(OutKey);
         if (layout.OfType<ModGroup>().Any())
             Data.State[LayoutKey] = new JsonArray([.. layout.Select(entry => entry is ModGroup group
                 ? new JsonObject { ["group"] = group.Name, ["on"] = group.IsOn, ["folded"] = group.IsFolded }
@@ -87,7 +114,8 @@ public static class ModStack
         Data.State[OrderKey] = new JsonArray([.. layout.OfType<Mod>().Select(mod => (JsonNode?)mod.Name)]);
         Data.SaveState();
         ModConflictList.Forget();
-        Data.TellModsChanged();
+        // no mod's contents changed: Undo keeps their fingerprints (UndoHistory.ModsChanged)
+        Data.TellModsChanged(new ModsChange(OrderOnly: true));
     }
 
     /// <summary>Whether a group of that name is in the list.</summary>
@@ -113,6 +141,18 @@ public static class ModStack
         SaveLayout(layout);
     }
 
+    /// <summary>
+    /// A group folded or unfolded: kept, and nothing else is told, as no mod runs differently. Tuned for speed: telling
+    /// every tab the mods changed made each fold take some 300 ms. Keep it that way when tidying.
+    /// </summary>
+    public static void FoldGroup(string name, bool folded)
+    {
+        if (Data.State[LayoutKey] is not JsonArray kept) return;
+        foreach (JsonNode? entry in kept)
+            if (entry is JsonObject heading && (string?)heading["group"] == name) heading["folded"] = folded;
+        Data.SaveState();
+    }
+
     /// <summary>A group's heading deleted: its mods stay where they are, in the group above, or in none.</summary>
     public static void DeleteGroup(string name)
     {
@@ -121,39 +161,45 @@ public static class ModStack
         SaveLayout(layout);
     }
 
-    /// <summary>Moves a mod to the end of a group, or, for none, above the first heading.</summary>
+    /// <summary>Moves a mod to the end of a group's box, or, for none, above the first heading.</summary>
     public static void MoveToGroup(Mod mod, string? name)
     {
         List<object> layout = [.. Layout];
+        HashSet<string> outside = [.. NamesIn(OutKey)];
+        outside.Remove(mod.Name);
         layout.Remove(mod);
         int at;
         if (name is null) at = layout.FindIndex(entry => entry is ModGroup);
         else
         {
             at = layout.FindIndex(entry => entry is ModGroup group && group.Name == name);
-            if (at >= 0) for (at++; at < layout.Count && layout[at] is not ModGroup; at++) { }
+            if (at >= 0) for (at++; at < layout.Count && layout[at] is Mod member && !outside.Contains(member.Name); at++) { }
         }
         layout.Insert(at < 0 ? layout.Count : at, mod);
-        SaveLayout(layout);
+        SaveLayout(layout, outside);
     }
 
     /// <summary>
-    /// Moves a group, its heading and its mods, above the group before it (-1) or below the one after it (+1); false when
-    /// it is already first or last. Mods in no group stay above the first heading.
+    /// Moves a group's box, its heading and its mods, past the part of the list above it (-1) or below it (+1): another
+    /// box, or a mod in no group, which stays in none; false when it is already first or last.
     /// </summary>
     public static bool MoveGroup(string name, int by)
     {
-        List<object> layout = [.. Layout];
-        List<int> heads = [.. layout.Select((entry, i) => (entry, i)).Where(pair => pair.entry is ModGroup).Select(pair => pair.i)];
-        int which = heads.FindIndex(i => ((ModGroup)layout[i]).Name == name), other = which + by;
-        if (which < 0 || other < 0 || other >= heads.Count) return false;
-        int first = Math.Min(which, other);
-        int start = heads[first], middle = heads[first + 1], end = first + 2 < heads.Count ? heads[first + 2] : layout.Count;
-        // the two groups side by side change places
-        List<object> earlier = layout.GetRange(start, middle - start), later = layout.GetRange(middle, end - middle);
-        layout.RemoveRange(start, end - start);
-        layout.InsertRange(start, [.. later, .. earlier]);
-        SaveLayout(layout);
+        IReadOnlyList<object> layout = Layout;
+        Dictionary<Mod, ModGroup> groups = GroupsOf(layout);
+        // the list as its parts: each box, and each mod in no group on its own
+        var parts = new List<List<object>>();
+        foreach (object entry in layout)
+            if (entry is Mod mod && groups.TryGetValue(mod, out ModGroup? group) && parts.Count > 0 && parts[^1][0] is ModGroup heading && ReferenceEquals(heading, group))
+                parts[^1].Add(mod);
+            else parts.Add([entry]);
+        int which = parts.FindIndex(part => part[0] is ModGroup heading && heading.Name == name), other = which + by;
+        if (which < 0 || other < 0 || other >= parts.Count) return false;
+        (parts[which], parts[other]) = (parts[other], parts[which]);
+        // a mod in no group passed by the box stays in none
+        HashSet<string> outside = [.. NamesIn(OutKey)];
+        if (parts[which][0] is Mod passed) outside.Add(passed.Name);
+        SaveLayout([.. parts.SelectMany(part => part)], outside);
         return true;
     }
 
@@ -205,7 +251,7 @@ public static class ModStack
     /// <summary>A mod deleted is let go of: a mod made later under its name starts at the end, and off.</summary>
     public static void Deleted(string name)
     {
-        foreach (string key in new[] { OrderKey, OnKey, LayoutKey })
+        foreach (string key in new[] { OrderKey, OnKey, LayoutKey, OutKey })
             if (Data.State[key] is JsonArray names)
                 Data.State[key] = new JsonArray([.. names.Where(each => !(each is JsonValue value && value.TryGetValue(out string? text) && text == name)).Select(each => each?.DeepClone())]);
         Data.SaveState();
@@ -213,19 +259,102 @@ public static class ModStack
     }
 
     /// <summary>
-    /// Moves a mod up (-1) or down (+1) in the list, past one line: a mod or a group's heading, so a mod moved past a
-    /// heading goes into the group above or below, as a rule does; false when it is already first or last.
+    /// Moves a mod up (-1) or down (+1) in the list, past one line; false when it is already first or last. At a group's
+    /// box edge it crosses the edge instead: down from a box's last mod takes it out, below the box; up from just below
+    /// a box puts it in as its last mod; down onto a heading makes it the group's first mod; up past its own heading
+    /// takes it out, above the box.
     /// </summary>
     public static bool Move(Mod mod, int by)
     {
         List<object> layout = [.. Layout];
+        Dictionary<Mod, ModGroup> groups = GroupsOf(layout);
+        HashSet<string> outside = [.. NamesIn(OutKey)];
         int at = layout.IndexOf(mod), to = at + by;
-        if (at < 0 || to < 0 || to >= layout.Count) return false;
+        if (at < 0) return false;
+        ModGroup? mine = groups.GetValueOrDefault(mod);
+        object? next = to >= 0 && to < layout.Count ? layout[to] : null;
+        ModGroup? nextGroup = next is Mod nextMod ? groups.GetValueOrDefault(nextMod) : next as ModGroup;
+        if (by > 0 && mine is not null && !ReferenceEquals(nextGroup, mine))
+        {
+            // the box's last mod: out, below the box, where it is
+            outside.Add(mod.Name);
+            SaveLayout(layout, outside);
+            return true;
+        }
+        if (by < 0 && mine is null && nextGroup is not null && (next is Mod || next is ModGroup) && at > 0 && HeadingAbove(layout, at))
+        {
+            // just below a box: in, as its last mod, where it is
+            outside.Remove(mod.Name);
+            SaveLayout(layout, outside);
+            return true;
+        }
+        if (to < 0 || to >= layout.Count) return false;
         layout.RemoveAt(at);
         layout.Insert(to, mod);
-        SaveLayout(layout);
+        // down onto a heading: the group's first mod; up past its own heading: out, above the box
+        if (by > 0 && next is ModGroup) outside.Remove(mod.Name);
+        if (by < 0 && next is ModGroup) outside.Add(mod.Name);
+        SaveLayout(layout, outside);
         return true;
     }
+
+    /// <summary>
+    /// A line of the Mods tab's list dragged to a new place (<see cref="Controls.ListDrag"/>): a mod dropped on a group's
+    /// mod joins that group; on a mod in no group, above a heading or under the list, it is in no group; below a
+    /// heading, it is the group's first (its last, when the group is folded). A heading dragged moves its whole box,
+    /// which never goes into another. Every other mod keeps its group.
+    /// </summary>
+    /// <param name="dragged">A <see cref="Mod"/> or a <see cref="ModGroup"/>.</param>
+    /// <param name="target">The mod or heading dropped on; null for the empty part under the list.</param>
+    public static void Drop(object dragged, object? target, Controls.DropSpot spot)
+    {
+        List<object> layout = [.. Layout];
+        Dictionary<Mod, ModGroup> groups = GroupsOf(layout);
+        // the layout's own entries, not the copies the list's lines were made from
+        object? Find(object? entry) => entry switch
+        {
+            Mod mod => layout.FirstOrDefault(each => ReferenceEquals(each, mod)),
+            ModGroup group => layout.OfType<ModGroup>().FirstOrDefault(each => each.Name == group.Name),
+            _ => null,
+        };
+        object? moved = Find(dragged), at = Find(target);
+        if (moved is null || (target is not null && at is null) || ReferenceEquals(moved, at)) return;
+        bool after = spot == Controls.DropSpot.After || at is null;
+        List<object> BoxOf(ModGroup heading) => [heading, .. layout.OfType<Mod>().Where(mod => ReferenceEquals(groups.GetValueOrDefault(mod), heading))];
+        var groupOf = layout.OfType<Mod>().ToDictionary(mod => mod, mod => groups.GetValueOrDefault(mod));
+        List<object> taken;
+        if (moved is ModGroup box)
+        {
+            taken = BoxOf(box);
+            if (at is not null && taken.Contains(at)) return;
+            // a box lands before or after the target's whole box
+            ModGroup? targetBox = at as ModGroup ?? (at is Mod targetMod ? groups.GetValueOrDefault(targetMod) : null);
+            if (targetBox is not null) at = after ? BoxOf(targetBox)[^1] : targetBox;
+        }
+        else
+        {
+            var mod = (Mod)moved;
+            taken = [mod];
+            ModGroup? joins = null;
+            if (at is ModGroup heading)
+            {
+                if (after)
+                {
+                    joins = heading;
+                    if (heading.IsFolded) at = BoxOf(heading)[^1];
+                }
+            }
+            else if (at is Mod targetMod) joins = groups.GetValueOrDefault(targetMod);
+            groupOf[mod] = joins;
+        }
+        foreach (object entry in taken) layout.Remove(entry);
+        int place = at is null ? layout.Count : layout.IndexOf(at) + (after ? 1 : 0);
+        layout.InsertRange(place, taken);
+        SaveLayout(layout, [.. groupOf.Where(pair => pair.Value is null).Select(pair => pair.Key.Name)]);
+    }
+
+    /// <summary>Whether a group's heading is above a place in the list.</summary>
+    private static bool HeadingAbove(List<object> layout, int at) => layout.Take(at).Any(entry => entry is ModGroup);
 
     /// <summary>The Armory's "Mod Being Edited" choices, by game id: kept only once a user chooses one there.</summary>
     private const string ArmoryKey = "armoryMods";
@@ -265,7 +394,7 @@ public static class ModStack
     /// </summary>
     public static void Renamed(string oldName, string newName)
     {
-        foreach (string key in new[] { OrderKey, OnKey, LayoutKey })
+        foreach (string key in new[] { OrderKey, OnKey, LayoutKey, OutKey })
             if (Data.State[key] is JsonArray names)
                 Data.State[key] = new JsonArray([.. names.Select(name => name is JsonValue value && value.TryGetValue(out string? text)
                     ? (JsonNode?)(text == oldName ? newName : text) : name?.DeepClone())]);
@@ -292,6 +421,7 @@ public static class ModStack
         [OrderKey] = Data.State[OrderKey]?.DeepClone(),
         [OnKey] = Data.State[OnKey]?.DeepClone(),
         [LayoutKey] = Data.State[LayoutKey]?.DeepClone(),
+        [OutKey] = Data.State[OutKey]?.DeepClone(),
     };
 
     /// <summary>
@@ -305,6 +435,8 @@ public static class ModStack
         Data.State[OnKey] = saved[OnKey]?.DeepClone();
         if (saved[LayoutKey] is JsonNode layout) Data.State[LayoutKey] = layout.DeepClone();
         else Data.State.Remove(LayoutKey);
+        if (saved[OutKey] is JsonNode outside) Data.State[OutKey] = outside.DeepClone();
+        else Data.State.Remove(OutKey);
         if (isDifferent) ModConflictList.Forget();
     }
 }

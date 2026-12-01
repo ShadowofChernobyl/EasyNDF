@@ -7227,7 +7227,7 @@
     },
     "Help.Reference.Lead": {
       "english": "Every type in WARNO's .ndf files, {types} in all, with the {variables} variables they take: what each one does, the kind of value it takes, its limits and its choices.",
-      "text": "Tous les types présents dans les fichiers .ndf d’WARNO, soit {types} au total, avec les {variables} qu’ils prennent : ce que chacun fait, le type de valeur qu’il prend, ses limites et ses options.",
+      "text": "Tous les types présents dans les fichiers .ndf de WARNO, soit {types} au total, avec les {variables} qu’ils prennent : ce que chacun fait, le type de valeur qu’il prend, ses limites et ses options.",
       "machine": true
     },
     "Help.Reference.HowTo": {
@@ -8781,29 +8781,9 @@
       "text": "Ajouté à la valeur actuelle",
       "machine": true
     },
-    "Rules.Editor.OtherFile": {
-      "english": "Other file",
-      "text": "Autre fichier",
-      "machine": true
-    },
-    "Rules.Editor.CollectFromEach": {
-      "english": "Collect from each",
-      "text": "Collecter à partir de chaque",
-      "machine": true
-    },
     "Rules.Editor.CollectHint.DescriptorTitleOr": {
       "english": "Descriptor Title, or a property name",
       "text": "Titre du descripteur ou nom de propriété",
-      "machine": true
-    },
-    "Rules.Editor.WhereThisMatchesA": {
-      "english": "Where this matches a collected value",
-      "text": "Lorsque cela correspond à une valeur collectée",
-      "machine": true
-    },
-    "Rules.Editor.ExtraConditionsInThis": {
-      "english": "Extra conditions in this file (optional)",
-      "text": "Conditions en plus (facultatif)",
       "machine": true
     },
     "Rules.Editor.Choice.AtLeast.AtLeastThis": {
@@ -8877,8 +8857,8 @@
       "machine": true
     },
     "Rules.Editor.Group.Note": {
-      "english": "Holds the rules below it, up to the next group. They only touch descriptors that also meet these conditions, and disabling the group disables them. With no conditions it is just a heading.",
-      "text": "Contient les règles situées en dessous, jusqu’au groupe suivant. Celles-ci ne s’appliquent qu’aux descripteurs qui remplissent également ces conditions, et la désactivation du groupe les désactive. En l’absence de conditions, il s’agit simplement d’un titre.",
+      "english": "Holds the rules in its box, under it. Ctrl+Down on the box's last rule takes that rule out; Ctrl+Up just below the box puts it back. Rules can also be dragged in and out. They only touch descriptors that also meet these conditions, and disabling the group disables them. With no conditions it is just a heading.",
+      "text": "Contient les règles de son cadre, en dessous. Ctrl+Bas sur la dernière règle du cadre l’en sort ; Ctrl+Haut juste sous le cadre l’y remet. Les règles peuvent aussi y être glissées ou en être sorties. Celles-ci ne s’appliquent qu’aux descripteurs qui remplissent également ces conditions, et la désactivation du groupe les désactive. En l’absence de conditions, il s’agit simplement d’un titre.",
       "machine": true
     },
     "Rules.Editor.Add.Note": {
@@ -9071,11 +9051,6 @@
       "text": "{file} (non analysé)",
       "machine": true
     },
-    "Rules.Editor.Lookup.SourceConditions": {
-      "english": "Descriptors to read in the other file",
-      "text": "À lire dans l’autre fichier",
-      "machine": true
-    },
     "Rules.Editor.ACondition": {
       "english": "a condition",
       "text": "une condition",
@@ -9099,11 +9074,6 @@
     "Rules.Editor.PressPlus": {
       "english": "Press + to add one.",
       "text": "Appuyez sur + pour en ajouter une.",
-      "machine": true
-    },
-    "Rules.Editor.Lookup.ToEdit": {
-      "english": "Descriptors to edit in this file",
-      "text": "À modifier dans ce fichier",
       "machine": true
     },
     "Rules.Editor.Enabled": {
@@ -9139,16 +9109,6 @@
     "Rules.Editor.Gate.All": {
       "english": "All",
       "text": "Toutes",
-      "machine": true
-    },
-    "Rules.Editor.Fill.Tip": {
-      "english": "Pick from the scanned file",
-      "text": "Choisir dans le fichier analysé",
-      "machine": true
-    },
-    "Rules.Editor.Fill": {
-      "english": "Pick from Scan…",
-      "text": "Sélectionner à partir de l’analyse…",
       "machine": true
     },
     "Rules.Mod.NewName": {
@@ -12829,7 +12789,7 @@
     },
     "Units.Sort.Game": {
       "english": "Game's order",
-      "text": "Ordre des jeux",
+      "text": "Comme dans le jeu",
       "machine": true
     },
     "Units.Sort.Name": {
@@ -12839,12 +12799,12 @@
     },
     "Units.Sort.CostLowest": {
       "english": "Cost, lowest first",
-      "text": "Prix, du plus bas au plus élevé",
+      "text": "Coût, le plus bas d’abord",
       "machine": true
     },
     "Units.Sort.CostHighest": {
       "english": "Cost, highest first",
-      "text": "Prix, du plus élevé au plus bas",
+      "text": "Coût, le plus élevé d’abord",
       "machine": true
     },
     "Units.Sort.Nation": {
@@ -17643,8 +17603,8 @@
       "machine": true
     },
     "Help.Page.rules.Html": {
-      "english": "<ul><li>Rules run top to bottom. The switch on the left turns one off.</li><li>The symbol before a rule's name is its <a href=\"#\" data-p=\"types\">type</a>; hover for the name, click to open the rule.</li><li><b>New rule</b> adds one: pick a type.</li><li>Double-click a rule to open it: name, conditions, actions.</li><li>Double-click a condition or action to edit it in the popup beside it; <b>+</b> adds one.</li><li><b>Any</b>: one condition must match. <b>All</b>: every one must.</li><li>Changes save as you go; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li></ul><h3>Example: Double Cannon Range</h3><ol><li>Make a rule set named for the file: <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>New rule</b> &gt; <b>Edit rule</b>.</li><li>Condition: <b>Descriptor Title</b>, <b>Starts With</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action: target <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiply</b>, <span class=\"mono\">2</span>.</li><li>Preview and check <a href=\"#\" data-p=\"details\">Details</a>.</li></ol><h3>Adding Rules</h3><ul><li>A new rule goes below the selected one and opens at once.</li><li>In a mod with no rule set, a new or pasted rule first makes one called \"New rule set\"; rename it after its file.</li><li>A rule that's off has a dimmed name.</li></ul><h3>Rule Popup</h3><ul><li>Open a rule: double-click it, select it and press <kbd>Enter</kbd>, or right-click &gt; <b>Configure</b>.</li><li>It shows name and <b>Enabled</b>, then <b>Applies to</b>, conditions and actions.</li><li><b>Done</b> saves. &times;, <kbd>Escape</kbd> or clicking outside closes without saving, after asking.</li></ul><h3>Conditions and Actions</h3><ul><li>In the side popup, &lsaquo; and &rsaquo; step to the previous or next one. <kbd>Enter</kbd> or <b>Done</b> keeps edits; &times; or <kbd>Escape</kbd> drops them. The rule popup's <b>Done</b> saves them.</li><li><b>+</b> above a list adds one; the arrows move the selection.</li><li>Typing a property, value or formula shows suggestions: <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts, <kbd>Escape</kbd> closes, <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens. Hover a suggestion to see what it is.</li><li>Each has an optional <b>Name</b>, shown in the list and saved in mod files.</li><li>In the Value box, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li></ul><h3>Selecting and Keys</h3><ul><li>A Group heading's ▾ folds or unfolds it; double-click the heading to open it. <b>Expand all</b>/<b>Collapse all</b> (right-click, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>) do every group.</li><li>Click selects; Ctrl-click or Shift-click selects several. Rules in folded groups are skipped by Shift-click and <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd>+<kbd>X</kbd>/<kbd>C</kbd>/<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Delete</kbd> act on the list clicked last (accent border).</li><li>In condition and action lists, Up and Down move the selection; with Shift they extend it.</li><li>Right-click a rule, condition or action for: Configure, Duplicate, Move, Cut, Copy, Disable/Enable, Delete, Create New, Paste.</li></ul><h3>Copy and Paste</h3><p>Items copy as text through the clipboard, so they move between rules, rule sets, mods and the old desktop app. Pasting puts each where it belongs (rule set into the open mod, rule into the open rule set, condition or action into the open rule), below the selected row.</p><h3>Undo</h3><ul><li><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd>, or Undo/Redo on right-click menus, cover every change to mods, rule sets, rules, conditions, actions and the file list, imports included.</li><li>Typing in one box is one step. Inside a text box, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes typing there.</li><li>History clears when the app closes. <b>Undo steps</b> in Settings sets its length.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Deleting a Group heading asks first: its rules then fall under another group, or none. Moving a heading moves its rules.</span></div><div class=\"wkcall\"><b>Tip</b><span>A rule type from a newer mod file that this version doesn't know is kept, switched off and labelled.</span></div><h3>Several at Once</h3><ul><li>Select several rules, then press <kbd>Enter</kbd> or right-click &gt; <b>Configure</b>: they open as one, and a change is made in all of them.</li><li><span class=\"mono\">...</span> stands for a value that differs between them. It stays as it is unless you change it.</li><li>Rules of different types show only their name and switch.</li><li>The same works for several conditions or actions selected in an open rule.</li></ul>",
-      "text": "<ul><li>Les règles s’exécutent de haut en bas. Le commutateur situé à gauche permet de désactiver une règle.</li><li>Le symbole précédant le nom d’une règle indique son <a href=\"#\" data-p=\"types\">type</a> ; survolez-le pour afficher le nom, cliquez dessus pour ouvrir la règle.</li><li><b>Une nouvelle règle</b> ajoute une règle : choisissez un type.</li><li>Double-cliquez sur une règle pour l'ouvrir : nom, conditions, actions.</li><li>Double-cliquez sur une condition ou une action pour la modifier dans la fenêtre contextuelle adjacente ; <b>le signe +</b> permet d’en ajouter une.</li><li><b>N'importe laquelle</b> : une seule condition doit être remplie. <b>Toutes</b> : toutes doivent l'être.</li><li>Les modifications sont enregistrées au fur et à mesure ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule.</li></ul><h3>Exemple : Portée du double canon</h3><ol><li>Créez un ensemble de règles portant le nom du fichier : <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>Nouvelle règle</b> &gt; <b>Modifier la règle</b>.</li><li>Condition : <b>Titre du descripteur</b>, <b>Commence par</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action : cible <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiplier</b>, <span class=\"mono\">2</span>.</li><li>Prévisualisez et vérifiez <a href=\"#\" data-p=\"details\">les détails</a>.</li></ol><h3>Ajout de règles</h3><ul><li>Une nouvelle règle s'affiche sous celle sélectionnée et s'ouvre immédiatement.</li><li>Dans un mod ne comportant aucun ensemble de règles, une règle nouvelle ou collée crée d’abord un ensemble intitulé « Nouvel ensemble de règles » ; renommez-le d’après son fichier.</li><li>Une règle désactivée est signalée par un nom grisé.</li></ul><h3>Fenêtre contextuelle de règle</h3><ul><li>Pour ouvrir une règle : double-cliquez dessus, sélectionnez-la puis appuyez sur <kbd>Entrée</kbd>, ou cliquez avec le bouton droit &gt; <b>Configurer</b>.</li><li>Elle affiche le nom et l’état <b>Activée</b>, puis <b>S’applique à</b>, les conditions et les actions.</li><li><b>Terminé</b> permet d’enregistrer. « × », <kbd>Échap</kbd> ou un clic en dehors de la fenêtre contextuelle permet de fermer sans enregistrer, après confirmation.</li></ul><h3>Conditions et actions</h3><ul><li>Dans la fenêtre contextuelle latérale, les boutons ‹ et › vous permettent de passer à l’élément précédent ou suivant. <kbd>Entrée</kbd> ou <b>Terminé</b> enregistrent les modifications ; × ou <kbd>Échap</kbd> les annulent. Le bouton <b>Terminé</b> de la fenêtre contextuelle de règle les enregistre.</li><li><b>Le signe +</b> au-dessus d’une liste en ajoute une ; les flèches permettent de déplacer la sélection.</li><li>La saisie d’une propriété, d’une valeur ou d’une formule affiche des suggestions : <kbd>Entrée</kbd> ou <kbd>Tab</kbd> permet d’insérer, <kbd>Échap</kbd> permet de fermer, <kbd>Ctrl</kbd>+<kbd>Espace</kbd> permet d’ouvrir. Passez la souris sur une suggestion pour voir de quoi il s’agit.</li><li>Chacune dispose d’un <b>nom</b> facultatif, affiché dans la liste et enregistré dans les fichiers de mods.</li><li>Dans la zone « Valeur », <kbd>Maj</kbd> + <kbd>Entrée</kbd> ajoute un saut de ligne.</li></ul><h3>Sélection et raccourcis clavier</h3><ul><li>Le symbole ▾ d’un en-tête de groupe permet de le replier ou de le déplier ; double-cliquez sur l’en-tête pour l’ouvrir. <b>Les commandes Déplier tout </b>/ <b>Replier tout</b> (clic droit, ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>]</kbd> / <kbd>[</kbd>) s’appliquent à tous les groupes.</li><li>Un clic permet de sélectionner un élément ; Ctrl + clic ou Maj + clic permet d’en sélectionner plusieurs. Les règles situées dans les groupes repliés sont ignorées par Maj + clic et <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd>, <kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Ctrl</kbd> + <kbd>A</kbd> et <kbd>Suppr</kbd> agissent sur la liste sur laquelle vous avez cliqué en dernier (bordure de la couleur d’accent).</li><li>Dans les listes de conditions et d’actions, les touches Haut et Bas permettent de déplacer la sélection ; en combinaison avec la touche Maj, elles permettent de l’étendre.</li><li>Cliquez avec le bouton droit sur une règle, une condition ou une action pour : Configurer, Dupliquer, Déplacer, Couper, Copier, Désactiver/Activer, Supprimer, Créer un nouvel élément, Coller.</li></ul><h3>Copier et coller</h3><p>Les éléments sont copiés sous forme de texte via le presse-papiers, ce qui permet de les déplacer entre les règles, les ensembles de règles, les mods et l’ancienne application de bureau. Le collage place chaque élément à sa place (un ensemble de règles dans le mod ouvert, une règle dans l’ensemble de règles ouvert, une condition ou une action dans la règle ouverte), sous la ligne sélectionnée.</p><h3>Annuler</h3><ul><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>, ou les options « Annuler » / « Rétablir » dans les menus contextuels, s’appliquent à toutes les modifications apportées aux mods, ensembles de règles, règles, conditions, actions et à la liste des fichiers, y compris les importations.</li><li>La saisie dans une zone correspond à une étape. À l’intérieur d’une zone de texte, <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule la saisie effectuée à cet endroit.</li><li>L’historique est effacé à la fermeture de l’application. L’option <b>Étapes de retour en arrière</b> dans les Paramètres permet de définir sa durée.</li></ul><div class=\"wkcall wkwarn\"><b>Attention</b><span>La suppression d’un en-tête de groupe donne lieu à une demande de confirmation préalable ; ses règles sont alors rattachées à un autre groupe, ou à aucun. Le déplacement d’un en-tête entraîne le déplacement de ses règles.</span></div><div class=\"wkcall\"><b>Astuce</b><span>Un type de règle provenant d’un fichier de mod plus récent et non reconnu par cette version est conservé, désactivé et signalé.</span></div><h3>Plusieurs à la fois</h3><ul><li>Sélectionnez plusieurs règles, puis appuyez sur <kbd>Enter</kbd> ou faites un clic droit &gt; <b>Configurer</b> : elles s’ouvrent comme une seule, et une modification s’applique à toutes.</li><li><span class=\"mono\">...</span> représente une valeur qui diffère entre elles. Elle reste telle quelle tant que vous ne la modifiez pas.</li><li>Les règles de types différents n’affichent que leur nom et leur interrupteur.</li><li>Il en va de même pour plusieurs conditions ou actions sélectionnées dans une règle ouverte.</li></ul>",
+      "english": "<ul><li>Rules run top to bottom. The switch on the left turns one off.</li><li>The symbol before a rule's name is its <a href=\"#\" data-p=\"types\">type</a>; hover for the name, click to open the rule.</li><li><b>New rule</b> adds one: pick a type.</li><li>Double-click a rule to open it: name, conditions, actions.</li><li>Double-click a condition or action to edit it in the popup beside it; <b>+</b> adds one.</li><li><b>Any</b>: one condition must match. <b>All</b>: every one must.</li><li>Changes save as you go; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li></ul><h3>Example: Double Cannon Range</h3><ol><li>Make a rule set named for the file: <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>New rule</b> &gt; <b>Edit rule</b>.</li><li>Condition: <b>Descriptor Title</b>, <b>Starts With</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action: target <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiply</b>, <span class=\"mono\">2</span>.</li><li>Preview and check <a href=\"#\" data-p=\"details\">Details</a>.</li></ol><h3>Adding Rules</h3><ul><li>A new rule goes below the selected one and opens at once.</li><li>In a mod with no rule set, a new or pasted rule first makes one called \"New rule set\"; rename it after its file.</li><li>A rule that's off has a dimmed name.</li></ul><h3>Rule Popup</h3><ul><li>Open a rule: double-click it, select it and press <kbd>Enter</kbd>, or right-click &gt; <b>Configure</b>.</li><li>It shows name and <b>Enabled</b>, then <b>Applies to</b>, conditions and actions.</li><li><b>Done</b> saves. &times;, <kbd>Escape</kbd> or clicking outside closes without saving, after asking.</li></ul><h3>Conditions and Actions</h3><ul><li>In the side popup, &lsaquo; and &rsaquo; step to the previous or next one. <kbd>Enter</kbd> or <b>Done</b> keeps edits; &times; or <kbd>Escape</kbd> drops them. The rule popup's <b>Done</b> saves them.</li><li><b>+</b> above a list adds one; the arrows move the selection.</li><li>Typing a property, value or formula shows suggestions: <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts, <kbd>Escape</kbd> closes, <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens. Hover a suggestion to see what it is.</li><li>Each has an optional <b>Name</b>, shown in the list and saved in mod files.</li><li>In the Value box, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line break.</li><li>The four-corners button beside Value, or <kbd>Ctrl</kbd>+<kbd>E</kbd> in the box, opens the value in its own popup in the middle of the app: the File Editor’s colours, tips and checks, folding and text size. <b>Done</b> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> puts it back in the box; <b>Cancel</b> or <kbd>Esc</kbd> leaves the value as it was.</li></ul><h3>Selecting and Keys</h3><ul><li>A Group heading's ▾ folds or unfolds it; double-click the heading to open it. <b>Expand all</b>/<b>Collapse all</b> (right-click, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>/<kbd>[</kbd>) do every group.</li><li>Click selects; Ctrl-click or Shift-click selects several. Rules in folded groups are skipped by Shift-click and <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd>+<kbd>X</kbd>/<kbd>C</kbd>/<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, <kbd>Ctrl</kbd>+<kbd>A</kbd> and <kbd>Delete</kbd> act on the list clicked last (accent border).</li><li>In condition and action lists, Up and Down move the selection; with Shift they extend it.</li><li>Right-click a rule, condition or action for: Configure, Duplicate, Move, Cut, Copy, Disable/Enable, Delete, Create New, Paste.</li></ul><h3>Copy and Paste</h3><p>Items copy as text through the clipboard, so they move between rules, rule sets, mods and the old desktop app. Pasting puts each where it belongs (rule set into the open mod, rule into the open rule set, condition or action into the open rule), below the selected row.</p><h3>Undo</h3><ul><li><kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd>, or Undo/Redo on right-click menus, cover every change to mods, rule sets, rules, conditions, actions and the file list, imports included.</li><li>Typing in one box is one step. Inside a text box, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes typing there.</li><li>History clears when the app closes. <b>Undo steps</b> in Settings sets its length.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Deleting a Group heading asks first: its rules then fall under another group, or none. Moving a heading moves its rules.</span></div><div class=\"wkcall\"><b>Tip</b><span>A rule type from a newer mod file that this version doesn't know is kept, switched off and labelled.</span></div><h3>Several at Once</h3><ul><li>Select several rules, then press <kbd>Enter</kbd> or right-click &gt; <b>Configure</b>: they open as one, and a change is made in all of them.</li><li><span class=\"mono\">...</span> stands for a value that differs between them. It stays as it is unless you change it.</li><li>Rules of different types show only their name and switch.</li><li>The same works for several conditions or actions selected in an open rule.</li></ul>",
+      "text": "<ul><li>Les règles s’exécutent de haut en bas. Le commutateur situé à gauche permet de désactiver une règle.</li><li>Le symbole précédant le nom d’une règle indique son <a href=\"#\" data-p=\"types\">type</a> ; survolez-le pour afficher le nom, cliquez dessus pour ouvrir la règle.</li><li><b>Une nouvelle règle</b> ajoute une règle : choisissez un type.</li><li>Double-cliquez sur une règle pour l'ouvrir : nom, conditions, actions.</li><li>Double-cliquez sur une condition ou une action pour la modifier dans la fenêtre contextuelle adjacente ; <b>le signe +</b> permet d’en ajouter une.</li><li><b>N'importe laquelle</b> : une seule condition doit être remplie. <b>Toutes</b> : toutes doivent l'être.</li><li>Les modifications sont enregistrées au fur et à mesure ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule.</li></ul><h3>Exemple : Portée du double canon</h3><ol><li>Créez un ensemble de règles portant le nom du fichier : <span class=\"mono\">My mod (Ammunition.ndf)</span>.</li><li><b>Nouvelle règle</b> &gt; <b>Modifier la règle</b>.</li><li>Condition : <b>Titre du descripteur</b>, <b>Commence par</b>, <span class=\"mono\">Ammo_Canon</span>.</li><li>Action : cible <span class=\"mono\">MaximumRangeGRU</span>, <b>Multiplier</b>, <span class=\"mono\">2</span>.</li><li>Prévisualisez et vérifiez <a href=\"#\" data-p=\"details\">les détails</a>.</li></ol><h3>Ajout de règles</h3><ul><li>Une nouvelle règle s'affiche sous celle sélectionnée et s'ouvre immédiatement.</li><li>Dans un mod ne comportant aucun ensemble de règles, une règle nouvelle ou collée crée d’abord un ensemble intitulé « Nouvel ensemble de règles » ; renommez-le d’après son fichier.</li><li>Une règle désactivée est signalée par un nom grisé.</li></ul><h3>Fenêtre contextuelle de règle</h3><ul><li>Pour ouvrir une règle : double-cliquez dessus, sélectionnez-la puis appuyez sur <kbd>Entrée</kbd>, ou cliquez avec le bouton droit &gt; <b>Configurer</b>.</li><li>Elle affiche le nom et l’état <b>Activée</b>, puis <b>S’applique à</b>, les conditions et les actions.</li><li><b>Terminé</b> permet d’enregistrer. « × », <kbd>Échap</kbd> ou un clic en dehors de la fenêtre contextuelle permet de fermer sans enregistrer, après confirmation.</li></ul><h3>Conditions et actions</h3><ul><li>Dans la fenêtre contextuelle latérale, les boutons ‹ et › vous permettent de passer à l’élément précédent ou suivant. <kbd>Entrée</kbd> ou <b>Terminé</b> enregistrent les modifications ; × ou <kbd>Échap</kbd> les annulent. Le bouton <b>Terminé</b> de la fenêtre contextuelle de règle les enregistre.</li><li><b>Le signe +</b> au-dessus d’une liste en ajoute une ; les flèches permettent de déplacer la sélection.</li><li>La saisie d’une propriété, d’une valeur ou d’une formule affiche des suggestions : <kbd>Entrée</kbd> ou <kbd>Tab</kbd> permet d’insérer, <kbd>Échap</kbd> permet de fermer, <kbd>Ctrl</kbd>+<kbd>Espace</kbd> permet d’ouvrir. Passez la souris sur une suggestion pour voir de quoi il s’agit.</li><li>Chacune dispose d’un <b>nom</b> facultatif, affiché dans la liste et enregistré dans les fichiers de mods.</li><li>Dans la zone « Valeur », <kbd>Maj</kbd> + <kbd>Entrée</kbd> ajoute un saut de ligne.</li><li>Le bouton aux quatre coins à côté de Valeur, ou <kbd>Ctrl</kbd>+<kbd>E</kbd> dans la zone, ouvre la valeur dans sa propre fenêtre au milieu de l’application : couleurs, infobulles et vérifications de l’éditeur de fichiers, repli et taille du texte. <b>Terminé</b> ou <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> la remet dans la zone ; <b>Annuler</b> ou <kbd>Échap</kbd> laisse la valeur telle quelle.</li></ul><h3>Sélection et raccourcis clavier</h3><ul><li>Le symbole ▾ d’un en-tête de groupe permet de le replier ou de le déplier ; double-cliquez sur l’en-tête pour l’ouvrir. <b>Les commandes Déplier tout </b>/ <b>Replier tout</b> (clic droit, ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>]</kbd> / <kbd>[</kbd>) s’appliquent à tous les groupes.</li><li>Un clic permet de sélectionner un élément ; Ctrl + clic ou Maj + clic permet d’en sélectionner plusieurs. Les règles situées dans les groupes repliés sont ignorées par Maj + clic et <kbd>Ctrl</kbd>+<kbd>A</kbd>.</li><li><kbd>Ctrl</kbd> + <kbd>X</kbd> / <kbd>C</kbd> / <kbd>V</kbd>, <kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Ctrl</kbd> + <kbd>A</kbd> et <kbd>Suppr</kbd> agissent sur la liste sur laquelle vous avez cliqué en dernier (bordure de la couleur d’accent).</li><li>Dans les listes de conditions et d’actions, les touches Haut et Bas permettent de déplacer la sélection ; en combinaison avec la touche Maj, elles permettent de l’étendre.</li><li>Cliquez avec le bouton droit sur une règle, une condition ou une action pour : Configurer, Dupliquer, Déplacer, Couper, Copier, Désactiver/Activer, Supprimer, Créer un nouvel élément, Coller.</li></ul><h3>Copier et coller</h3><p>Les éléments sont copiés sous forme de texte via le presse-papiers, ce qui permet de les déplacer entre les règles, les ensembles de règles, les mods et l’ancienne application de bureau. Le collage place chaque élément à sa place (un ensemble de règles dans le mod ouvert, une règle dans l’ensemble de règles ouvert, une condition ou une action dans la règle ouverte), sous la ligne sélectionnée.</p><h3>Annuler</h3><ul><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>, ou les options « Annuler » / « Rétablir » dans les menus contextuels, s’appliquent à toutes les modifications apportées aux mods, ensembles de règles, règles, conditions, actions et à la liste des fichiers, y compris les importations.</li><li>La saisie dans une zone correspond à une étape. À l’intérieur d’une zone de texte, <kbd>Ctrl</kbd>+<kbd>Z</kbd> annule la saisie effectuée à cet endroit.</li><li>L’historique est effacé à la fermeture de l’application. L’option <b>Étapes de retour en arrière</b> dans les Paramètres permet de définir sa durée.</li></ul><div class=\"wkcall wkwarn\"><b>Attention</b><span>La suppression d’un en-tête de groupe donne lieu à une demande de confirmation préalable ; ses règles sont alors rattachées à un autre groupe, ou à aucun. Le déplacement d’un en-tête entraîne le déplacement de ses règles.</span></div><div class=\"wkcall\"><b>Astuce</b><span>Un type de règle provenant d’un fichier de mod plus récent et non reconnu par cette version est conservé, désactivé et signalé.</span></div><h3>Plusieurs à la fois</h3><ul><li>Sélectionnez plusieurs règles, puis appuyez sur <kbd>Enter</kbd> ou faites un clic droit &gt; <b>Configurer</b> : elles s’ouvrent comme une seule, et une modification s’applique à toutes.</li><li><span class=\"mono\">...</span> représente une valeur qui diffère entre elles. Elle reste telle quelle tant que vous ne la modifiez pas.</li><li>Les règles de types différents n’affichent que leur nom et leur interrupteur.</li><li>Il en va de même pour plusieurs conditions ou actions sélectionnées dans une règle ouverte.</li></ul>",
       "machine": true
     },
     "Help.Page.types.Title": {
@@ -17653,8 +17613,8 @@
       "machine": true
     },
     "Help.Page.types.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Does</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit rule</td><td>Changes values in every matching descriptor. The most used.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add descriptor</td><td>Adds a descriptor, exactly as typed.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone descriptor</td><td>Copies a descriptor under a new name, then changes the copy.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove descriptors</td><td>Deletes every matching descriptor. Needs a condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Find and replace</td><td>Replaces a value wherever it appears.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Scale</td><td>Changes a number, then rounds and limits it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formula</td><td>Calculates a value from others: <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Table</td><td>Applies values pasted from a spreadsheet, a row per descriptor.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Lookup</td><td>Changes descriptors based on a list in another file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Texts</td><td>Adds texts to a dictionary file like UNITS.csv, a line per token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>File</td><td>Puts your own file into the mod on export: a picture, video or new NDF file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Check</td><td>Changes nothing; warns when the match count isn't what you expect, catching renames after game updates.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Group</td><td>A heading with one on/off switch for the rules under it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>A named value used in other rules as <span class=\"mono\">{Name}</span>. Change it once, change many rules.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Careful</b><span>Every type but Edit rule changes everything when it has no conditions.</span></div><h3>Details by Type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Good to know</th></tr></thead><tbody><tr><td>Edit rule</td><td>\"Any\" with no conditions matches nothing.</td></tr><tr><td>Add descriptor</td><td>Goes at the file's end, or after a named descriptor. Skipped if the name exists or the text isn't valid. The text box works like the File Editor.</td></tr><tr><td>Clone descriptor</td><td>The copy gets its own GUIDs, the same on every export. Later rules can change it.</td></tr><tr><td>Remove descriptors</td><td>Comments above a removed descriptor stay.</td></tr><tr><td>Find and replace</td><td>\"Whole value only\" skips longer values that merely contain the text.</td></tr><tr><td>Scale</td><td>A step of 1 keeps whole numbers whole.</td></tr><tr><td>Formula</td><td>Skips descriptors missing a value it needs.</td></tr><tr><td>Table</td><td>One column per property. Empty cells are left alone; unknown names go under Skipped. Conditions, if any, limit which descriptors take a row. <b>Read from a file</b> takes the rows from a .csv, .tsv or .txt file instead, by its full path or inside the Mods folder; it is read again at every export.</td></tr><tr><td>Lookup</td><td>The other file must be on the Files tab; it's read as loaded, before its own rules.</td></tr><tr><td>Check</td><td>A failed check doesn't stop the export. Set <b>When it fails</b> to <b>Stop the export</b> to stop it before any file is written; the rule is named on the file's row.</td></tr><tr><td>Group</td><td>Covers every rule down to the next group and can have shared conditions. ▾ folds it; double-click the heading to open it.</td></tr><tr><td>Variable</td><td>Applies to the whole rule set wherever it sits, unless its group is off. <b>Read from a file</b> sets one variable a row (name, then value) from a .csv, .tsv or .txt file, read again at every export.</td></tr><tr><td>Texts</td><td>One <span class=\"mono\">TOKEN;Text</span> per line. Its rule set applies to a dictionary file (a .csv like <span class=\"mono\">UNITS.csv</span> or <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). On the Files tab, the file is exported with the lines added, replacing lines with the same token; not on it, a new file is exported with just your lines. When two mods give one token, the lower wins. Dictionary files go into the mod's <span class=\"mono\">Localisation</span> folder.</td></tr><tr><td>File</td><td>Pick the file and type its place in the mod, like <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Written on export, into the folder holding the GameData (or CommonData) of a file its rule set applies to. EasyNDF keeps its own copy, and Export mod carries it. Export never deletes: a file written earlier stays after the rule is switched off.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Rule sets using anything but plain Edit rules won't work in the old EasyNDF desktop app.</span></div>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Effet</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit la règle</td><td>Modifie les valeurs dans chaque descripteur correspondant. C'est la méthode la plus utilisée.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add un descripteur</td><td>Ajoute un descripteur, exactement tel qu’il a été saisi.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone un descripteur</td><td>Copie un descripteur sous un nouveau nom, puis modifie la copie.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Supprimer les descripteurs</td><td>Supprime tous les descripteurs correspondants. Nécessite une condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Rechercher et remplacer</td><td>Remplace une valeur partout où elle apparaît.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Mise à l'échelle</td><td>Modifie un nombre, puis l'arrondit et le limite.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formule</td><td>Calcule une valeur à partir d'autres valeurs : <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Tableau</td><td>Applique les valeurs copiées depuis une feuille de calcul, à raison d’une ligne par descripteur.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Recherche</td><td>Modifie les descripteurs en fonction d’une liste contenue dans un autre fichier.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Textes</td><td>Ajoute des textes à un fichier de dictionnaire tel que UNITS.csv, à raison d’une ligne par token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>Fichier</td><td>Intègre votre propre fichier au mod lors de l'exportation : une image, une vidéo ou un nouveau fichier NDF.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Vérification</td><td>Ne modifie rien ; vous avertit lorsque le nombre de correspondances ne correspond pas à vos attentes, en détectant les changements de nom suite aux mises à jour du jeu.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Groupe</td><td>Un en-tête doté d’un bouton marche/arrêt pour les règles qu’il contient.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>Une valeur nommée utilisée dans d’autres règles sous la forme <span class=\"mono\">{Name}</span>. Modifiez-la une seule fois pour modifier de nombreuses règles.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Attention</b><span>Tous les types, à l’exception de Modifier la règle, modifient tout lorsqu’ils ne comportent aucune condition.</span></div><h3>Détails par type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Bon à savoir</th></tr></thead><tbody><tr><td>Règle d’édition</td><td>« N'importe quel » sans condition ne correspond à rien.</td></tr><tr><td>Ajouter un descripteur</td><td>S'insère à la fin du fichier ou après un descripteur nommé. Ignoré si le nom existe déjà ou si le texte n'est pas valide. La zone de texte fonctionne comme l'éditeur de fichiers.</td></tr><tr><td>Cloner un descripteur</td><td>La copie reçoit ses propres GUID, identiques à chaque exportation. Les règles suivantes peuvent les modifier.</td></tr><tr><td>Supprimer des descripteurs</td><td>Les commentaires situés au-dessus d’un descripteur supprimé sont conservés.</td></tr><tr><td>Rechercher et remplacer</td><td>L'option « Valeur entière uniquement » ignore les valeurs plus longues qui contiennent simplement le texte.</td></tr><tr><td>Échelle</td><td>Un pas de 1 permet de conserver les nombres entiers tels quels.</td></tr><tr><td>Formule</td><td>Ignore les descripteurs auxquels il manque une valeur nécessaire.</td></tr><tr><td>Tableau</td><td>Une colonne par propriété. Les cellules vides sont laissées telles quelles ; les noms inconnus sont classés sous « Ignorés ». Les conditions, s’il y en a, limitent les descripteurs qui reçoivent une ligne. <b>Lire depuis un fichier</b> prend plutôt les lignes d’un fichier .csv, .tsv ou .txt, par son chemin complet ou dans le dossier Mods ; il est relu à chaque export.</td></tr><tr><td>Recherche</td><td>L'autre fichier doit se trouver dans l'onglet « Fichiers » ; il est lu dès son chargement, avant l'application de ses propres règles.</td></tr><tr><td>Vérification</td><td>Une vérification qui échoue n'interrompt pas l'exportation. Réglez <b>En cas d’échec</b> sur <b>Arrêter l’export</b> pour l’arrêter avant qu’aucun fichier ne soit écrit ; la règle est nommée sur la ligne du fichier.</td></tr><tr><td>Groupe</td><td>Couvre toutes les règles jusqu’au groupe suivant et peut comporter des conditions communes. ▾ permet de le réduire ; double-cliquez sur l’en-tête pour l’ouvrir.</td></tr><tr><td>Variable</td><td>S'applique à l'ensemble des règles, quel que soit son emplacement, sauf si son groupe est désactivé. <b>Lire depuis un fichier</b> définit une variable par ligne (nom, puis valeur) à partir d’un fichier .csv, .tsv ou .txt, relu à chaque export.</td></tr><tr><td>Textes</td><td>Un <span class=\"mono\">TOKEN;Text</span> par ligne. Son ensemble de règles s’applique à un fichier de dictionnaire (un fichier .csv tel que <span class=\"mono\">UNITS.csv</span> ou <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). S’il figure dans l’onglet « Fichiers », il est exporté avec les lignes ajoutées, en remplaçant les lignes comportant le même token ; sinon, un nouveau fichier est exporté avec vos seules lignes. Lorsque deux mods donnent lieu à un même token, c’est le plus bas qui prévaut. Les fichiers de dictionnaire sont placés dans le dossier <span class=\"mono\">Localisation</span> du mod.</td></tr><tr><td>Fichier</td><td>Sélectionnez le fichier et indiquez son emplacement dans le mod, par exemple <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Créé lors de l’exportation, dans le dossier contenant les données GameData (ou CommonData) d’un fichier auquel son ensemble de règles s’applique. EasyNDF en conserve sa propre copie, et la fonction « Exporter le mod » la transfère. L’exportation ne supprime jamais rien : un fichier écrit auparavant reste en place après la désactivation de la règle.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Astuce</b><span>Les ensembles de règles utilisant autre chose que les règles Edit simples ne fonctionneront pas dans l’ancienne application de bureau EasyNDF.</span></div>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Does</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit rule</td><td>Changes values in every matching descriptor. The most used.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add descriptor</td><td>Adds a descriptor, exactly as typed.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone descriptor</td><td>Copies a descriptor under a new name, then changes the copy.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Remove descriptors</td><td>Deletes every matching descriptor. Needs a condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Find and replace</td><td>Replaces a value wherever it appears.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Scale</td><td>Changes a number, then rounds and limits it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formula</td><td>Calculates a value from others: <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Table</td><td>Applies values pasted from a spreadsheet, a row per descriptor.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Lookup</td><td>Changes descriptors based on a list in another file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Texts</td><td>Adds texts to a dictionary file like UNITS.csv, a line per token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>File</td><td>Puts your own file into the mod on export: a picture, video or new NDF file.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Check</td><td>Changes nothing; warns when the match count isn't what you expect, catching renames after game updates.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Group</td><td>A heading with one on/off switch for the rules under it.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>A named value used in other rules as <span class=\"mono\">{Name}</span>. Change it once, change many rules.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Careful</b><span>Every type but Edit rule changes everything when it has no conditions.</span></div><h3>Details by Type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Good to know</th></tr></thead><tbody><tr><td>Edit rule</td><td>\"Any\" with no conditions matches nothing.</td></tr><tr><td>Add descriptor</td><td>Goes at the file's end, or after a named descriptor. Skipped if the name exists or the text isn't valid. The text box works like the File Editor. <b>Only add when</b> can add it only if a descriptor passes the conditions, or only if none does.</td></tr><tr><td>Clone descriptor</td><td>The copy gets its own GUIDs, the same on every export. Later rules can change it. <b>Copy</b> set to each descriptor that passes the conditions copies every match, named by a pattern such as <code>{Title}_CMD</code>.</td></tr><tr><td>Remove descriptors</td><td>Comments above a removed descriptor stay.</td></tr><tr><td>Find and replace</td><td>\"Whole value only\" skips longer values that merely contain the text.</td></tr><tr><td>Scale</td><td>A step of 1 keeps whole numbers whole.</td></tr><tr><td>Formula</td><td>Skips descriptors missing a value it needs.</td></tr><tr><td>Table</td><td>One column per property. Empty cells are left alone; unknown names go under Skipped. Conditions, if any, limit which descriptors take a row. <b>Read from a file</b> takes the rows from a .csv, .tsv or .txt file instead, by its full path or inside the Mods folder; it is read again at every export.</td></tr><tr><td>Lookup</td><td>The other file must be on the Files tab; it's read as loaded, before its own rules. <b>Source File</b> has its own <b>Applies to</b>, as <b>This File</b> does: with <b>Each object of one type</b>, conditions and <b>Collect</b> see one object at a time, such as one mounted weapon.</td></tr><tr><td>Check</td><td>A failed check doesn't stop the export. Set <b>When it fails</b> to <b>Stop the export</b> to stop it before any file is written; the rule is named on the file's row.</td></tr><tr><td>Group</td><td>Covers the rules in its box and can have shared conditions. Ctrl+Down on the box's last rule takes it out; Ctrl+Up just below the box puts it back, or drag rules in and out. ▾ folds it; double-click the heading to open it.</td></tr><tr><td>Variable</td><td>Applies to the whole rule set wherever it sits, unless its group is off. <b>Read from a file</b> sets one variable a row (name, then value) from a .csv, .tsv or .txt file, read again at every export.</td></tr><tr><td>Texts</td><td>One <span class=\"mono\">TOKEN;Text</span> per line. Its rule set applies to a dictionary file (a .csv like <span class=\"mono\">UNITS.csv</span> or <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). On the Files tab, the file is exported with the lines added, replacing lines with the same token; not on it, a new file is exported with just your lines. When two mods give one token, the lower wins. Dictionary files go into the mod's <span class=\"mono\">Localisation</span> folder.</td></tr><tr><td>File</td><td>Pick the file and type its place in the mod, like <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Written on export, into the folder holding the GameData (or CommonData) of a file its rule set applies to. EasyNDF keeps its own copy, and Export mod carries it. Export never deletes: a file written earlier stays after the rule is switched off.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Rule sets using anything but plain Edit rules won't work in the old EasyNDF desktop app.</span></div>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Effet</th></tr></thead><tbody><tr><td><span class=\"wksym\" style=\"color:var(--muted)\">✎</span>Edit la règle</td><td>Modifie les valeurs dans chaque descripteur correspondant. C'est la méthode la plus utilisée.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-add)\">⊞</span>Add un descripteur</td><td>Ajoute un descripteur, exactement tel qu’il a été saisi.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">⧉</span>Clone un descripteur</td><td>Copie un descripteur sous un nouveau nom, puis modifie la copie.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--d-del)\">⊟</span>Supprimer les descripteurs</td><td>Supprime tous les descripteurs correspondants. Nécessite une condition.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-param)\">⇄</span>Rechercher et remplacer</td><td>Remplace une valeur partout où elle apparaît.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-number)\">⇅</span>Mise à l'échelle</td><td>Modifie un nombre, puis l'arrondit et le limite.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-func)\">ƒ</span>Formule</td><td>Calcule une valeur à partir d'autres valeurs : <span class=\"mono\">round(0.8 * MaximumRangeGRU, 25)</span>.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-field)\">▦</span>Tableau</td><td>Applique les valeurs copiées depuis une feuille de calcul, à raison d’une ligne par descripteur.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-const)\">⌕</span>Recherche</td><td>Modifie les descripteurs en fonction d’une liste contenue dans un autre fichier.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">¶</span>Textes</td><td>Ajoute des textes à un fichier de dictionnaire tel que UNITS.csv, à raison d’une ligne par token.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-keyword)\">❏</span>Fichier</td><td>Intègre votre propre fichier au mod lors de l'exportation : une image, une vidéo ou un nouveau fichier NDF.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--ok)\">✓</span>Vérification</td><td>Ne modifie rien ; vous avertit lorsque le nombre de correspondances ne correspond pas à vos attentes, en détectant les changements de nom suite aux mises à jour du jeu.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--accent)\">🗀</span>Groupe</td><td>Un en-tête doté d’un bouton marche/arrêt pour les règles qu’il contient.</td></tr><tr><td><span class=\"wksym\" style=\"color:var(--s-string)\">𝑥</span>Variable</td><td>Une valeur nommée utilisée dans d’autres règles sous la forme <span class=\"mono\">{Name}</span>. Modifiez-la une seule fois pour modifier de nombreuses règles.</td></tr></tbody></table></div><div class=\"wkcall wkwarn\"><b>Attention</b><span>Tous les types, à l’exception de Modifier la règle, modifient tout lorsqu’ils ne comportent aucune condition.</span></div><h3>Détails par type</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Type</th><th>Bon à savoir</th></tr></thead><tbody><tr><td>Règle d’édition</td><td>« N'importe quel » sans condition ne correspond à rien.</td></tr><tr><td>Ajouter un descripteur</td><td>S'insère à la fin du fichier ou après un descripteur nommé. Ignoré si le nom existe déjà ou si le texte n'est pas valide. La zone de texte fonctionne comme l'éditeur de fichiers. <b>Ajouter seulement si</b> permet de l'ajouter seulement si un descripteur remplit les conditions, ou seulement si aucun ne les remplit.</td></tr><tr><td>Cloner un descripteur</td><td>La copie reçoit ses propres GUID, identiques à chaque exportation. Les règles suivantes peuvent les modifier. Avec <b>Copier</b> réglé sur chaque descripteur qui remplit les conditions, chaque correspondance est copiée et nommée selon un modèle comme <code>{Title}_CMD</code>.</td></tr><tr><td>Supprimer des descripteurs</td><td>Les commentaires situés au-dessus d’un descripteur supprimé sont conservés.</td></tr><tr><td>Rechercher et remplacer</td><td>L'option « Valeur entière uniquement » ignore les valeurs plus longues qui contiennent simplement le texte.</td></tr><tr><td>Échelle</td><td>Un pas de 1 permet de conserver les nombres entiers tels quels.</td></tr><tr><td>Formule</td><td>Ignore les descripteurs auxquels il manque une valeur nécessaire.</td></tr><tr><td>Tableau</td><td>Une colonne par propriété. Les cellules vides sont laissées telles quelles ; les noms inconnus sont classés sous « Ignorés ». Les conditions, s’il y en a, limitent les descripteurs qui reçoivent une ligne. <b>Lire depuis un fichier</b> prend plutôt les lignes d’un fichier .csv, .tsv ou .txt, par son chemin complet ou dans le dossier Mods ; il est relu à chaque export.</td></tr><tr><td>Recherche</td><td>L'autre fichier doit se trouver dans l'onglet « Fichiers » ; il est lu dès son chargement, avant l'application de ses propres règles. <b>Fichier source</b> a son propre <b>S'applique à</b>, comme <b>Ce fichier</b> : avec <b>Chaque objet d’un type donné</b>, les conditions et <b>Collecter</b> voient un objet à la fois, par exemple une seule arme montée.</td></tr><tr><td>Vérification</td><td>Une vérification qui échoue n'interrompt pas l'exportation. Réglez <b>En cas d’échec</b> sur <b>Arrêter l’export</b> pour l’arrêter avant qu’aucun fichier ne soit écrit ; la règle est nommée sur la ligne du fichier.</td></tr><tr><td>Groupe</td><td>Couvre les règles de son cadre et peut comporter des conditions communes. Ctrl+Bas sur la dernière règle du cadre l’en sort ; Ctrl+Haut juste sous le cadre l’y remet, ou glissez les règles dedans et dehors. ▾ permet de le réduire ; double-cliquez sur l’en-tête pour l’ouvrir.</td></tr><tr><td>Variable</td><td>S'applique à l'ensemble des règles, quel que soit son emplacement, sauf si son groupe est désactivé. <b>Lire depuis un fichier</b> définit une variable par ligne (nom, puis valeur) à partir d’un fichier .csv, .tsv ou .txt, relu à chaque export.</td></tr><tr><td>Textes</td><td>Un <span class=\"mono\">TOKEN;Text</span> par ligne. Son ensemble de règles s’applique à un fichier de dictionnaire (un fichier .csv tel que <span class=\"mono\">UNITS.csv</span> ou <span class=\"mono\">INTERFACE_OUTGAME.csv</span>). S’il figure dans l’onglet « Fichiers », il est exporté avec les lignes ajoutées, en remplaçant les lignes comportant le même token ; sinon, un nouveau fichier est exporté avec vos seules lignes. Lorsque deux mods donnent lieu à un même token, c’est le plus bas qui prévaut. Les fichiers de dictionnaire sont placés dans le dossier <span class=\"mono\">Localisation</span> du mod.</td></tr><tr><td>Fichier</td><td>Sélectionnez le fichier et indiquez son emplacement dans le mod, par exemple <span class=\"mono\">GameData/Assets/2D/Interface/Logo.png</span>. Créé lors de l’exportation, dans le dossier contenant les données GameData (ou CommonData) d’un fichier auquel son ensemble de règles s’applique. EasyNDF en conserve sa propre copie, et la fonction « Exporter le mod » la transfère. L’exportation ne supprime jamais rien : un fichier écrit auparavant reste en place après la désactivation de la règle.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Astuce</b><span>Les ensembles de règles utilisant autre chose que les règles Edit simples ne fonctionneront pas dans l’ancienne application de bureau EasyNDF.</span></div>",
       "machine": true
     },
     "Help.Page.applies.Title": {
@@ -18710,6 +18670,186 @@
     "Rules.Menu.ToClipboardJson.Tip": {
       "english": "Copies the mod as text, pictures included: paste it into a message, or into any EasyNDF, older ones too.",
       "text": "Copie le mod comme texte, images comprises : collez-le dans un message, ou dans n’importe quel EasyNDF, y compris les anciens.",
+      "machine": true
+    },
+    "Units.BaseZipMissing": {
+      "english": "{game} installation directory not found. Please confirm the following file exists:\n`{file}`\nIn Steam, right-click the game, then Properties › Installed Files › Verify integrity of game files. Then choose this folder again.",
+      "text": "Dossier d’installation de {game} introuvable. Vérifiez que le fichier suivant existe :\n`{file}`\nDans Steam, faites un clic droit sur le jeu, puis Propriétés › Fichiers installés › Vérifier l’intégrité des fichiers du jeu. Choisissez ensuite de nouveau ce dossier.",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.SourceFile": {
+      "english": "Source File",
+      "text": "Fichier source",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ThisFile": {
+      "english": "This File",
+      "text": "Ce fichier",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.File": {
+      "english": "File",
+      "text": "Fichier",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Collect": {
+      "english": "Collect",
+      "text": "Collecter",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.MatchOn": {
+      "english": "Match on",
+      "text": "Correspondance sur",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ReadOnly": {
+      "english": "read only",
+      "text": "lecture seule",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.ReadOnly.Tip": {
+      "english": "The rule only reads this file; it doesn't change it",
+      "text": "La règle lit seulement ce fichier ; elle ne le modifie pas",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Edited": {
+      "english": "edited",
+      "text": "modifié",
+      "machine": true
+    },
+    "Rules.Editor.Lookup.Edited.Tip": {
+      "english": "The rule's actions change this file",
+      "text": "Les actions de la règle modifient ce fichier",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Open.Tip": {
+      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "text": "Ouvrir la valeur dans sa propre fenêtre, avec les couleurs, les infobulles et les vérifications de l’éditeur de fichiers (Ctrl+E)",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Done.Tip": {
+      "english": "Put the text in the Value box (Ctrl+Enter)",
+      "text": "Mettre le texte dans la zone Valeur (Ctrl+Entrée)",
+      "machine": true
+    },
+    "Rules.Row.ValuePopup.Cancel.Tip": {
+      "english": "Close without changing the value (Escape)",
+      "text": "Fermer sans modifier la valeur (Échap)",
+      "machine": true
+    },
+    "Rules.CutFaded": {
+      "english": "Cut {what}. Paste to move, or press Esc to cancel.",
+      "text": "{what} coupé(s). Collez pour déplacer, ou appuyez sur Échap pour annuler.",
+      "machine": true
+    },
+    "Rules.CutCancelled": {
+      "english": "Cut cancelled: nothing moved.",
+      "text": "Couper annulé : rien n’a été déplacé.",
+      "machine": true
+    },
+    "Rules.Moved": {
+      "english": "Moved {what}. Ctrl+Z undoes the move.",
+      "text": "{what} déplacé(s). Ctrl+Z annule le déplacement.",
+      "machine": true
+    },
+    "Rules.MovedPresets": {
+      "english": "Moved {what} from {from} to {mod}. Ctrl+Z undoes the move.",
+      "text": "{what} déplacé(s) de {from} vers {mod}. Ctrl+Z annule le déplacement.",
+      "machine": true
+    },
+    "Rules.CutSameMod": {
+      "english": "What you cut is in {mod} already. Open another mod and paste there to move it.",
+      "text": "Ce que vous avez coupé est déjà dans {mod}. Ouvrez un autre mod et collez-le pour le déplacer.",
+      "machine": true
+    },
+    "Units.SourceRefresh.Tip": {
+      "english": "Refresh source",
+      "text": "Actualiser la source",
+      "machine": true
+    },
+    "Rules.Editor.Add.When": {
+      "english": "Only add when",
+      "text": "Ajouter seulement si",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.Always": {
+      "english": "Always",
+      "text": "Toujours",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.Pass": {
+      "english": "A descriptor passes the conditions",
+      "text": "Un descripteur remplit les conditions",
+      "machine": true
+    },
+    "Rules.Editor.Add.When.None": {
+      "english": "No descriptor passes the conditions",
+      "text": "Aucun descripteur ne remplit les conditions",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy": {
+      "english": "Copy",
+      "text": "Copier",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy.One": {
+      "english": "One descriptor",
+      "text": "Un descripteur",
+      "machine": true
+    },
+    "Rules.Editor.Clone.Copy.Each": {
+      "english": "Each descriptor that passes the conditions",
+      "text": "Chaque descripteur qui remplit les conditions",
+      "machine": true
+    },
+    "Rules.Editor.Clone.PatternHint": {
+      "english": "For example {title}_CMD",
+      "text": "Par exemple {title}_CMD",
+      "machine": true
+    },
+    "Rules.Editor.Clone.EachNote": {
+      "english": "Copies every descriptor that passes the conditions and places each copy after its source. In the name, **{title}** is the source's name. Skipped if a new name exists. Later rules can edit the copies.",
+      "text": "Copie chaque descripteur qui remplit les conditions et place chaque copie après sa source. Dans le nom, **{title}** est le nom de la source. Ignoré si un nouveau nom existe déjà. Les règles suivantes peuvent modifier les copies.",
+      "machine": true
+    },
+    "Help.Reference.ShowAllFound": {
+      "english": "Show all {count}",
+      "text": "Tout afficher ({count})",
+      "machine": true
+    },
+    "Help.Reference.NarrowFound": {
+      "english": "or type more letters to narrow the list.",
+      "text": "ou tapez d’autres lettres pour réduire la liste.",
+      "machine": true
+    },
+    "Rules.Editor.Add.Text": {
+      "english": "Descriptor",
+      "text": "Descripteur",
+      "machine": true
+    },
+    "Rules.Editor.Table.Text": {
+      "english": "Table",
+      "text": "Tableau",
+      "machine": true
+    },
+    "Rules.Editor.Text.Lines": {
+      "english": "Lines",
+      "text": "Lignes",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Open.Tip": {
+      "english": "Open the text in its own popup (Ctrl+E)",
+      "text": "Ouvrir le texte dans sa propre fenêtre (Ctrl+E)",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Done.Tip": {
+      "english": "Put the text back in the rule (Ctrl+Enter)",
+      "text": "Remettre le texte dans la règle (Ctrl+Entrée)",
+      "machine": true
+    },
+    "Rules.Editor.TextPopup.Cancel.Tip": {
+      "english": "Close without changing the text (Escape)",
+      "text": "Fermer sans modifier le texte (Échap)",
       "machine": true
     }
   }

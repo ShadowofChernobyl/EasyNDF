@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using EasyNdf.App.Text;
 using EasyNdf.App.Editor;
 using EasyNdf.Engine.Editing;
+using ICSharpCode.AvalonEdit;
 
 namespace EasyNdf.App.Pages;
 
@@ -132,6 +133,22 @@ public partial class EditorPage
         if (view.Shown is null || HelpIdAt(view, view.Editor.CaretOffset) is not string id) return false;
         MainView.Of(this).ShowHelpPage(id);
         return true;
+    }
+
+    /// <summary>
+    /// Gives a text box outside the File Editor (a condition's or action's Value in its own popup) the File Editor's tips:
+    /// on names and their values, types, references (their file and line), keywords and problems, with "Open in Help".
+    /// The guide is given when read; until then the tips show the problems alone.
+    /// </summary>
+    internal async void GiveTips(TextEditor editor, SyntaxProblems checks)
+    {
+        var v = new FileView(editor) { SyntaxProblems = checks, WantsGuide = true, Guide = EditorGuide.IfRead };
+        checks.TipAt = (offset, problem) => TipAt(v, offset, problem);
+        // the names of every listed file are gathered, so references name their file and line
+        ListedNames.Start([.. Files?.Entries ?? []]);
+        if (v.Guide is not null) return;
+        v.Guide = await EditorGuide.Get();
+        checks.Guide = v.Guide;
     }
 
     private object? TipAt(FileView v, int offset, ProblemMark? problem)

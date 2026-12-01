@@ -180,9 +180,17 @@ public sealed class SourceChoice : ComboBox
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Texts.Get("Units.ChooseGameFolder.Title") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true || selection is null) return;
-        if (!await selection.AddFolder(dialog.FolderName))
-            await MainView.Of(this).Messages.Tell(Texts.Get("Units.NotAGameFolder", ("folder", dialog.FolderName)), DialogIcon.Error);
+        if (await selection.AddFolder(dialog.FolderName)) return;
+        // the game's folder without the file mods are made from (a Steam install missing it): say which file, and how to get it back
+        string message = Data.Game.GameInstall.MissingBaseZip(dialog.FolderName) is string baseZip
+            ? Texts.Get("Units.BaseZipMissing", ("game", Data.Game.GameTitle.OfFolder(GameFolderOfBaseZip(baseZip)).Name), ("file", baseZip))
+            : Texts.Get("Units.NotAGameFolder", ("folder", dialog.FolderName));
+        await MainView.Of(this).Messages.Tell(message, DialogIcon.Error);
     }
+
+    /// <summary>The game's folder a base.zip path is in: three folders up (Mods\ModData\base.zip).</summary>
+    private static string GameFolderOfBaseZip(string baseZip) =>
+        System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(baseZip)))!;
 
     /// <summary>
     /// A category's heading in the list, such as "Mods": its name in the middle, bold and dim, with a dashed line on

@@ -49,8 +49,10 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     /// <summary>
     /// Ctrl+Up and Ctrl+Down on the rule sets: every selected rule set moves one place up or down among those of its
-    /// group (or of no group), and so runs earlier or later. One that would pass the first or last of them, or run into
-    /// another selected one held there, stays where it is.
+    /// group (or of no group), and so runs earlier or later. At its box's edge it crosses into the next part of the list
+    /// instead: down from a box's last rule set into the next box as its first, up from a box's first into the part
+    /// above as its last (the rule sets in no group are above every box, as they run first). One that would pass the
+    /// list's top or bottom, or run into another selected one held there, stays where it is.
     /// </summary>
     public void MoveSelectedPresets(int direction)
     {
@@ -65,6 +67,11 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         {
             List<ModPreset> section = [.. Presets.Where(other => GroupOf(other) == GroupOf(preset))];
             int at = section.IndexOf(preset), to = at + direction;
+            if ((to < 0 || to >= section.Count) && CrossPresetGroupEdge(preset, GroupOf(preset), direction))
+            {
+                moved = true;
+                continue;
+            }
             if (to < 0 || to >= section.Count || held.Contains(section[to]))
             {
                 held.Add(preset);
@@ -78,6 +85,26 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         if (!moved) return;
         Data.Save(OpenMod);
         Refresh();
+    }
+
+    /// <summary>
+    /// A rule set at its part's edge moved on: into the next part of the list (no group, then each group in order), as
+    /// the first of it going down and the last going up. False at the list's top or bottom.
+    /// </summary>
+    private bool CrossPresetGroupEdge(ModPreset preset, string? group, int direction)
+    {
+        List<string?> parts = [null, .. OpenMod.PresetGroups.Select(each => (string?)each.Name)];
+        int at = parts.IndexOf(group), to = at + direction;
+        if (at < 0 || to < 0 || to >= parts.Count) return false;
+        string? target = parts[to];
+        HashSet<string> groups = [.. OpenMod.PresetGroups.Select(each => each.Name)];
+        List<ModPreset> members = [.. Presets.Where(other => !ReferenceEquals(other, preset) && (other.Group is string name && groups.Contains(name) ? name : null) == target)];
+        OpenMod.Presets.Remove(preset);
+        preset.Group = target;
+        int place = members.Count == 0 ? OpenMod.Presets.Count
+            : direction > 0 ? OpenMod.Presets.IndexOf(members[0]) : OpenMod.Presets.IndexOf(members[^1]) + 1;
+        OpenMod.Presets.Insert(place, preset);
+        return true;
     }
 
     /// <summary>The open mod's groups of rule sets, in name order, as listed.</summary>
@@ -142,7 +169,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         if (OpenMod.PresetGroups.FirstOrDefault(group => group.Name == name) is not PresetGroup group || group.IsFolded == folded) return;
         group.IsFolded = folded;
-        Data.Save(OpenMod);
+        // Tuned for speed: a fold changes no run, so it is saved later and no other tab is told, as a rule group's fold
+        Data.SaveLater(OpenMod);
         Refresh();
     }
 
@@ -226,7 +254,24 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     public static string NoPresetsText => Texts.Get("Rules.NoPresetsInThis");
 
     /// <summary>Gives a notification of what the last action did.</summary>
-    public void Say(string message, NoticeKind kind = NoticeKind.Done) => Notices.Say(message, kind);
+    public void Say(string message, NoticeKind kind = NoticeKind.Done)
+    {
+        // a move's paste says nothing of its own: the move says it all in one message
+        if (sayingHeld) { held = (message, kind); return; }
+        Notices.Say(message, kind);
+    }
+
+    /// <summary>Whether messages are held back (a move's paste), and the last one held.</summary>
+    private bool sayingHeld;
+    private (string Message, NoticeKind Kind)? held;
+
+    /// <summary>Pastes without a message; the one it would have given, if any, is returned.</summary>
+    private (bool PresetsAdded, (string Message, NoticeKind Kind)? Said) PasteQuietly(string text)
+    {
+        (sayingHeld, held) = (true, null);
+        try { return (PasteText(text), held); }
+        finally { (sayingHeld, held) = (false, null); }
+    }
 
     // ---- mods ----
 
@@ -568,8 +613,9 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         if (shift && ruleAnchor >= 0 && ruleAnchor < Rules.Count)
         {
             selectedRules.Clear();
+            bool[] hidden = HiddenRules();
             for (int i = Math.Min(ruleAnchor, index); i <= Math.Max(ruleAnchor, index); i++)
-                if (!IsHidden(i)) selectedRules.Add(i);
+                if (!hidden[i]) selectedRules.Add(i);
             CurrentRule = index;
         }
         else if (control)
@@ -676,7 +722,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     /// <summary>
     /// Ctrl+Up and Ctrl+Down (the HTML app's <c>opMove</c>): every selected rule moves one place up or down. A rule that
-    /// would pass the top or bottom, or run into another selected rule held there, stays where it is.
+    /// would pass the top or bottom, or run into another selected rule held there, stays where it is. At a group's box
+    /// edge, a rule crosses the edge first (<see cref="CrossGroupEdge"/>): one press takes it out or puts it in.
     /// </summary>
     public void MoveSelectedRules(int direction)
     {
@@ -689,6 +736,13 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         foreach (int place in direction < 0 ? picked : picked.Reverse())
         {
             int other = place + direction;
+            // a selected rule next to it at the edge holds it, as at the top or bottom
+            if (!placed.Contains(other) && CrossGroupEdge(place, direction, GroupHeadOf(Rules)) is int crossed and >= 0)
+            {
+                placed.Add(crossed);
+                movedTo[place] = crossed;
+                continue;
+            }
             if (other < 0 || other >= Rules.Count || placed.Contains(other))
             {
                 placed.Add(place);
@@ -708,75 +762,43 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Ctrl+Up and Ctrl+Down, or a heading's arrows, when group headings are selected: each of those groups moves past
-    /// the group above or below it, with all its rules, so no rule changes group. Rules before the first group belong to
-    /// none, so a group never moves above them. Other selected rules stay selected where they go.
+    /// Ctrl+Up and Ctrl+Down, or a heading's arrows, when group headings are selected: each of those groups' boxes moves
+    /// past the part of the list above or below it (another box, or a rule in no group), with all its rules, so no rule
+    /// changes group. A rule in no group passed stays in none. Other selected rules stay selected where they go.
     /// </summary>
     public void MoveSelectedGroups(int direction)
     {
         if (OpenPreset?.IsArmoryPreset == true && RefusedForLocked(Enumerable.Range(0, Rules.Count))) return;
-        List<(int Start, int End)> groups = GroupBlocks();
+        List<(int Start, int End)> parts = ListParts();
         var picked = new HashSet<int>(SelectedRules);
         List<JsonNode?> selected = [.. picked.Select(place => Rules[place])];
         JsonNode? current = CurrentRule < Rules.Count ? Rules[CurrentRule] : null;
-        var held = new HashSet<int>(); // groups that stay where they are, by their place in the list of groups
-        IEnumerable<int> order = direction < 0 ? Enumerable.Range(0, groups.Count) : Enumerable.Range(0, groups.Count).Reverse();
-        foreach (int group in order)
+        // the parts as lists of rules, moved as wholes; boxes picked by their heading
+        List<List<JsonNode?>> blocks = [.. parts.Select(part => Enumerable.Range(part.Start, part.End - part.Start + 1).Select(place => Rules[place]).ToList())];
+        HashSet<List<JsonNode?>> movers = [.. blocks.Where((block, i) => IsHeading(block[0]) && picked.Contains(parts[i].Start))];
+        var held = new HashSet<List<JsonNode?>>();
+        foreach (List<JsonNode?> block in direction < 0 ? blocks.ToList() : Enumerable.Reverse(blocks).ToList())
         {
-            if (!picked.Contains(groups[group].Start)) continue;
-            int other = group + direction;
-            if (other < 0 || other >= groups.Count || held.Contains(other))
+            if (!movers.Contains(block)) continue;
+            int at = blocks.IndexOf(block), to = at + direction;
+            if (to < 0 || to >= blocks.Count || held.Contains(blocks[to]))
             {
-                held.Add(group);
+                held.Add(block);
                 continue;
             }
-            SwapBlocks(groups, Math.Min(group, other));
-            groups = GroupBlocks();
-            held.Add(other);
+            // a rule in no group passed by a box stays in none: it is marked so, wherever it lands
+            foreach (JsonNode? rule in blocks[to]) if (!IsHeading(blocks[to][0]) && rule is JsonObject passed) passed[OutOfGroupKey] = true;
+            (blocks[at], blocks[to]) = (blocks[to], blocks[at]);
         }
+        List<JsonNode?> order = [.. blocks.SelectMany(block => block)];
+        for (int place = 0; place < order.Count; place++) Rules[place] = null;
+        for (int place = 0; place < order.Count; place++) Rules[place] = order[place];
         selectedRules.Clear();
         foreach (JsonNode? rule in selected) selectedRules.Add(Rules.IndexOf(rule));
         CurrentRule = current is null ? CurrentRule : Rules.IndexOf(current);
         ruleAnchor = CurrentRule;
         if (CurrentRule < Rules.Count) Reveal(CurrentRule);
         SaveRules();
-    }
-
-    /// <summary>Each group in the list, as the place of its heading and of its last rule, from the top.</summary>
-    private List<(int Start, int End)> GroupBlocks()
-    {
-        var groups = new List<(int Start, int End)>();
-        for (int place = 0; place < Rules.Count; place++)
-        {
-            if (!IsGroupHeading(place)) continue;
-            if (groups.Count > 0) groups[^1] = (groups[^1].Start, place - 1);
-            groups.Add((place, Rules.Count - 1));
-        }
-        return groups;
-    }
-
-    /// <summary>Swaps a group with the group below it, each with all its rules.</summary>
-    private void SwapBlocks(List<(int Start, int End)> groups, int upper)
-    {
-        (int upperStart, int upperEnd) = groups[upper];
-        (int lowerStart, int lowerEnd) = groups[upper + 1];
-        List<JsonNode?> upperRules = TakeRules(upperStart, upperEnd);
-        // the lower group's rules are now where the upper group's began
-        List<JsonNode?> lowerRules = TakeRules(upperStart, upperStart + lowerEnd - lowerStart);
-        int at = upperStart;
-        foreach (JsonNode? rule in lowerRules.Concat(upperRules)) Rules.Insert(at++, rule);
-    }
-
-    /// <summary>Takes the rules from one place to another, both included, out of the list.</summary>
-    private List<JsonNode?> TakeRules(int first, int last)
-    {
-        var taken = new List<JsonNode?>();
-        for (int place = first; place <= last; place++)
-        {
-            taken.Add(Rules[first]);
-            Rules.RemoveAt(first);
-        }
-        return taken;
     }
 
     /// <summary>Swaps two rules.</summary>
@@ -812,7 +834,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     public void SelectAllRules()
     {
         selectedRules.Clear();
-        for (int i = 0; i < Rules.Count; i++) if (!IsHidden(i)) selectedRules.Add(i);
+        bool[] hidden = HiddenRules();
+        for (int i = 0; i < Rules.Count; i++) if (!hidden[i]) selectedRules.Add(i);
         if (!selectedRules.Contains(CurrentRule)) CurrentRule = 0;
         Refresh();
     }
@@ -932,37 +955,46 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>Whether a rule is a Group's heading.</summary>
     public bool IsGroupHeading(int index) => (string?)Rules[index]?["Kind"] == "Group";
 
-    /// <summary>Some rules' places, with every rule under a group heading among them, up to the next heading.</summary>
+    /// <summary>Some rules' places, with every rule in a selected heading's box among them (not those below the box).</summary>
     public List<int> WithRulesUnderGroups(IReadOnlyList<int> places)
     {
+        int[] head = GroupHeadOf(Rules);
         var all = new SortedSet<int>();
         foreach (int place in places)
         {
             all.Add(place);
             if (!IsGroupHeading(place)) continue;
-            for (int under = place + 1; under < Rules.Count && !IsGroupHeading(under); under++) all.Add(under);
+            for (int under = place + 1; under < Rules.Count && head[under] == place; under++) all.Add(under);
         }
         return [.. all];
     }
 
-    /// <summary>A rule hidden inside a folded group (the HTML app's <c>ruleHidden</c>).</summary>
+    /// <summary>A rule hidden inside a folded group's box (the HTML app's <c>ruleHidden</c>); a rule below the box shows.</summary>
     public bool IsHidden(int index)
     {
         if (index >= Rules.Count || IsGroupHeading(index)) return false;
-        for (int above = index - 1; above >= 0; above--)
-            if (IsGroupHeading(above)) return Rules[above]!["Collapsed"]?.GetValue<bool>() == true;
-        return false;
+        int heading = GroupHeadOf(Rules)[index];
+        return heading >= 0 && Rules[heading]!["Collapsed"]?.GetValue<bool>() == true;
     }
 
-    /// <summary>Unfolds the group that holds a rule, so a rule just added or moved stays in view.</summary>
+    /// <summary>
+    /// Which rules are hidden in a folded group's box, all worked out at once. Tuned for speed: asking
+    /// <see cref="IsHidden"/> rule by rule works the groups out again for each, slow with a division's thousands of rules.
+    /// </summary>
+    private bool[] HiddenRules()
+    {
+        int[] head = GroupHeadOf(Rules);
+        var hidden = new bool[Rules.Count];
+        for (int i = 0; i < Rules.Count; i++) hidden[i] = head[i] >= 0 && Rules[head[i]]!["Collapsed"]?.GetValue<bool>() == true;
+        return hidden;
+    }
+
+    /// <summary>Unfolds the group whose box holds a rule, so a rule just added or moved stays in view.</summary>
     private void Reveal(int index)
     {
-        for (int above = index; above >= 0; above--)
-            if (IsGroupHeading(above))
-            {
-                if (above != index) Rules[above]!["Collapsed"] = false;
-                return;
-            }
+        if (index >= Rules.Count || IsGroupHeading(index)) return;
+        int heading = GroupHeadOf(Rules)[index];
+        if (heading >= 0) Rules[heading]!["Collapsed"] = false;
     }
 
     /// <summary>Gives every copied Clone rule a new seed, so the copy makes different GUIDs from the rule it was copied from.</summary>
@@ -984,6 +1016,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         // a rule added counts as just added only until the window opens on it, before anything else is saved
         added = null;
+        TidyGroupEnds();
         if (IsEditingRule) { Refresh(); return; }
         // the save tells every tab, this one too: its lists are drawn once, after the save, not also as it is told
         isSavingRules = true;
@@ -1133,17 +1166,29 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         KeepRowSelectionsFor(OpenRule);
 
         var rows = new List<RuleRow>();
-        bool inGroup = false, groupOff = false, folded = false;
+        // each rule's group: the heading above it, unless a rule marked out of it ended the group (RulesModel.GroupEnds.cs)
+        int[] head = GroupHeadOf(rules);
+        // how many rules each heading has, counted once: a division's preset has hundreds of rules in many groups
+        var memberCount = new int[rules.Count];
+        foreach (int each in head) if (each >= 0) memberCount[each]++;
         for (int i = 0; i < rules.Count; i++)
         {
             if (rules[i] is not JsonObject rule) continue;
             bool isGroup = (string?)rule["Kind"] == "Group";
-            if (isGroup) { inGroup = true; groupOff = rule["Enabled"]?.GetValue<bool>() == false; folded = rule["Collapsed"]?.GetValue<bool>() == true; }
-            else if (inGroup && folded) continue;
-            bool off = rule["Enabled"]?.GetValue<bool>() == false || (!isGroup && inGroup && groupOff);
-            int hidden = 0;
-            if (isGroup && folded) for (int k = i + 1; k < rules.Count && (string?)rules[k]?["Kind"] != "Group"; k++) hidden++;
-            rows.Add(new RuleRow { Index = i, Rule = rule, IsSelected = selectedRules.Contains(i), IsInGroup = !isGroup && inGroup, IsOff = off, HiddenCount = hidden, IsLocked = IsLocked(i) });
+            JsonNode? heading = head[i] >= 0 ? rules[head[i]] : null;
+            if (heading?["Collapsed"]?.GetValue<bool>() == true) continue;
+            bool off = rule["Enabled"]?.GetValue<bool>() == false || heading?["Enabled"]?.GetValue<bool>() == false;
+            int members = isGroup ? memberCount[i] : 0;
+            bool folded = isGroup && rule["Collapsed"]?.GetValue<bool>() == true;
+            Controls.GroupBoxPart part = isGroup ? (folded || members == 0 ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top)
+                : heading is null ? Controls.GroupBoxPart.None
+                : i + 1 >= rules.Count || head[i + 1] != head[i] ? Controls.GroupBoxPart.Bottom : Controls.GroupBoxPart.Middle;
+            rows.Add(new RuleRow
+            {
+                Index = i, Rule = rule, IsSelected = selectedRules.Contains(i), IsInGroup = heading is not null, BoxPart = part, IsOff = off,
+                Heading = isGroup ? rule : heading as JsonObject,
+                HiddenCount = folded ? members : 0, IsLocked = IsLocked(i), IsCut = IsCut(rule),
+            });
         }
         ShowRows(rows);
         Changed();

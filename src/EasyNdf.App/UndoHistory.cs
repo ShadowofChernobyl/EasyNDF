@@ -81,8 +81,34 @@ public sealed class UndoHistory
     public void ModsChanged(ModsChange change)
     {
         bool onlyOpened = change.OpenModChanged && !change.PresetsAdded && modsPrintsShape is not null && ShapeOf(data.Mods).SequenceEqual(modsPrintsShape);
-        if (!onlyOpened) modsPrints = null;
+        // Tuned for speed: working out every mod's fingerprint again took a third of a second with a large mod (some
+        // 3,000 rules) beside the one changed. Only the one changed is worked out again; a change to the order alone
+        // changes none. Keep it that way when tidying.
+        if (onlyOpened || (change.OrderOnly && SameModsAsPrinted())) { }
+        else if (change.Only is Mod changed && SameModsAsPrinted() && IndexOf(changed) is int at and >= 0)
+        {
+            List<string> prints = [.. modsPrints!];
+            prints[at] = PrintOf(changed);
+            modsPrints = prints;
+            modsPrintsShape = ShapeOf(data.Mods);
+        }
+        else modsPrints = null;
         Mark();
+    }
+
+    /// <summary>Whether the fingerprints kept are of these mods, in this order (none added, taken away or moved).</summary>
+    private bool SameModsAsPrinted() =>
+        modsPrints is not null && printedMods is not null && printedMods.Count == data.Mods.Count
+        && printedMods.Zip(data.Mods).All(pair => ReferenceEquals(pair.First, pair.Second));
+
+    /// <summary>The mods <see cref="modsPrints"/> are of, in order; null when not known (put back from Undo).</summary>
+    private List<Mod>? printedMods;
+
+    /// <summary>Where a mod is among the mods, or -1.</summary>
+    private int IndexOf(Mod mod)
+    {
+        for (int i = 0; i < data.Mods.Count; i++) if (ReferenceEquals(data.Mods[i], mod)) return i;
+        return -1;
     }
 
     /// <summary>
@@ -290,6 +316,7 @@ public sealed class UndoHistory
             files.PutBack([.. state.Rows.Select(row => row.ToSaved())]);
             modsPrints = state.ModPrints;
             modsPrintsShape = null;
+            printedMods = null;
             // not as another mod opened: the rows keep the presets they had
             data.TellModsChanged();
         }
@@ -329,6 +356,7 @@ public sealed class UndoHistory
         {
             modsPrints = [.. data.Mods.Select(PrintOf)];
             modsPrintsShape = ShapeOf(data.Mods);
+            printedMods = [.. data.Mods];
         }
         return modsPrints;
     }
