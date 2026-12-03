@@ -1,4 +1,38 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.1.6</h2>
+<h3>Fixed</h3>
+<ul>
+  <li>Mods tab: folding a group, moving a line or editing a rule with a large mod loaded takes under 100 ms instead of about 300 ms.</li>
+  <li>Mods tab: Cut shows one message instead of two.</li>
+  <li>Settings: clicking Language or Data marks that category instead of Debug.</li>
+  <li>Help: a one-letter search of Types and Variables no longer freezes the tab.</li>
+  <li>Armory: units made in the Armory name their divisions.</li>
+  <li>Deck numbers: an entry DeckSerializer.ndf already has, when the source is an earlier export, is not added again.</li>
+  <li>An error when Details scrolled to a line not yet shown.</li>
+  <li>An error at start with an empty Mods folder.</li>
+  <li>Rule popups: the Value box no longer shows a line under its sideways scrollbar.</li>
+  <li>German, French, Russian and Chinese: "Game's order" reads right, and the cost choices fit their dropdown.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+  <li>Cut (Ctrl+X) fades the rules or rule sets, and Paste moves them, also between mods, as one Undo step. Escape cancels a cut.</li>
+  <li>Add Units keeps its filters from one opening to the next while the app runs.</li>
+  <li>Every rule type picks scanned names from one dropdown, with Custom to type a name, in place of Pick from Scan. With a file filter on, only the files that pass are listed.</li>
+  <li>The Lookup rule popup is 20 pixels wider.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+  <li>Mods tab: drag mods, rule sets and rules to a new place, into a group or out of one. Escape cancels.</li>
+  <li>Mods tab: groups are boxes with an end. Ctrl+Down on a box's last item takes it out; Ctrl+Up just below puts it back.</li>
+  <li>Rule popups: a Value, a descriptor, a table and a Text rule's lines open in a larger popup (the corners button or Ctrl+E).</li>
+  <li>Add Descriptor: "Only add when": always, when a descriptor passes the conditions, or when none passes.</li>
+  <li>Clone Descriptor: copy one descriptor or each that passes the conditions, named by a {Title} pattern.</li>
+  <li>Lookup rule: Source File and This File sections, and an Applies to for the other file.</li>
+  <li>A Refresh source button beside the Source list on Files, Armory and Weapons.</li>
+  <li>The game-not-found banner names a missing base.zip.</li>
+  <li>A file whose rules made no edits says how many rules changed nothing.</li>
+  <li>Settings › Debug: Export log (off by default). Each Preview and Export lists what every rule looked at, why it passed or was skipped, and each edit. Open Export Log opens it.</li>
+</ul>
 <h2>1.1.5</h2>
 <h3>Fixed</h3>
 <ul>
