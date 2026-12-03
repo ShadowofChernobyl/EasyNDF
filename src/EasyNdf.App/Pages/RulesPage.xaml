@@ -79,8 +79,8 @@
             <Setter Property="Foreground" Value="{DynamicResource ink}" />
         </Style>
         <!--
-          a group's box: a sunken frame around its heading and its members, 4 pixels in from the list's sides and 3 from
-          the lines above and below it; each line draws its part of the frame (Controls/GroupBoxPart.cs)
+          a group's box: a sunken frame around its heading and its members, against the list's sides and the lines
+          above and below it, as the lines were before boxes; each line draws its part of the frame (Controls/GroupBoxPart.cs)
         -->
         <Style x:Key="GroupBoxEdge" TargetType="controls:Bevel">
             <Setter Property="TopLeft" Value="{DynamicResource lo}" />
@@ -89,19 +89,15 @@
             <Style.Triggers>
                 <DataTrigger Binding="{Binding BoxPart}" Value="Top">
                     <Setter Property="Edges" Value="1,1,1,0" />
-                    <Setter Property="Margin" Value="4,3,4,0" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BoxPart}" Value="Middle">
                     <Setter Property="Edges" Value="1,0,1,0" />
-                    <Setter Property="Margin" Value="4,0" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BoxPart}" Value="Bottom">
                     <Setter Property="Edges" Value="1,0,1,1" />
-                    <Setter Property="Margin" Value="4,0,4,3" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding BoxPart}" Value="Whole">
                     <Setter Property="Edges" Value="1" />
-                    <Setter Property="Margin" Value="4,3" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>

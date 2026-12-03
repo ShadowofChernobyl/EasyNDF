@@ -30,6 +30,32 @@ public sealed class RuleStats
     public bool OffByGroup { get; set; }
 }
 
+/// <summary>
+/// One item a rule looked at, for the Export log (<see cref="RunOptions.TraceSteps"/>): a descriptor, or whatever its
+/// Applies to walks (an object of one type, the file's constants), whether it passed the rule's conditions, and the edits
+/// the rule made to it. Every edit is kept, however many the rule makes.
+/// </summary>
+public sealed class ScopeStep(string item, bool passed, string reason)
+{
+    public string Item { get; } = item;
+
+    /// <summary>Whether the rule went on to edit it: its conditions passed (and, for a Lookup, it matched a collected value).</summary>
+    public bool Passed { get; internal set; } = passed;
+
+    /// <summary>
+    /// Why it passed or not: the rule's conditions, each with ✓ or ✗ and the value found, or the group's when the group
+    /// left it out.
+    /// </summary>
+    public string Reason { get; internal set; } = reason;
+    public List<EditLogEntry> Edits { get; } = [];
+
+    /// <summary>Why the rule's actions left a value as it was: the target not found, already that value, held at the Maximum.</summary>
+    public List<string> Notes { get; } = [];
+
+    /// <summary>What the rule did to it that is not a value changed: removed, added, cloned, a variable changed.</summary>
+    public List<string> Done { get; } = [];
+}
+
 /// <summary>A warning shown on the Files tab after a run.</summary>
 /// <param name="Rule">The rule's name.</param>
 /// <param name="Message">What went wrong, for the user.</param>
@@ -56,6 +82,18 @@ public sealed class RunResult
 
     public required List<RunWarning> Warnings { get; init; }
 
+    /// <summary>
+    /// One list per rule, in the order of the rules, of each item it looked at (<see cref="RunOptions.TraceSteps"/>); null
+    /// when not asked for.
+    /// </summary>
+    public List<List<ScopeStep>>? Steps { get; init; }
+
+    /// <summary>
+    /// One list per rule, in the order of the rules, of what the Export log says of the rule as a whole: why it did not
+    /// run, a Check's result, a Lookup's values collected, a variable's value; null when steps are not kept.
+    /// </summary>
+    public List<List<string>>? RuleNotes { get; init; }
+
     /// <summary>The variables as the last rule left them, by name: a rule's action may change one.</summary>
     public IReadOnlyDictionary<string, string> Variables { get; init; } = new Dictionary<string, string>();
 
@@ -71,6 +109,12 @@ public sealed class RunOptions
 {
     /// <summary>Produce the exported text. Without it, only counts and logs are made (for Preview).</summary>
     public bool WantText { get; init; } = true;
+
+    /// <summary>
+    /// Keep each item every rule looks at, with whether it passed and every edit made to it (<see cref="RunResult.Steps"/>),
+    /// for the Export log. Off unless asked for: a large mod's rules look at a great many items.
+    /// </summary>
+    public bool TraceSteps { get; init; }
 
     /// <summary>How many edit log entries each rule keeps. Counting goes on past it.</summary>
     public int LogLimit { get; init; } = 500;

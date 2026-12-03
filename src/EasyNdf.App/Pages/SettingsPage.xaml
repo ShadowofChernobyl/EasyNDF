@@ -365,6 +365,13 @@
                         <controls:SettingRow Label="{t:Text Settings.LogFiles}" Note="{t:Text Settings.LogFiles.Note}">
                             <Button Content="{t:Text Settings.OpenLogFolder}" ToolTip="{t:Text Settings.OpenLogFolder.Tip}" Click="OpenLogFolderClicked" HorizontalAlignment="Left" />
                         </controls:SettingRow>
+                        <!-- what every rule did on the last Preview or Export, zipped in ExportLog.zip in the data folder (Files/ExportLog.cs) -->
+                        <controls:SettingRow Label="{t:Text Settings.ExportLog}" Note="{t:Text Settings.ExportLog.Note}">
+                            <controls:WrapRow Gap="6">
+                                <CheckBox x:Name="ExportLogSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="exportLog" VerticalAlignment="Center" />
+                                <Button x:Name="OpenExportLogButton" Content="{t:Text Settings.OpenExportLog}" ToolTip="{t:Text Settings.OpenExportLog.Tip}" Click="OpenExportLogClicked" />
+                            </controls:WrapRow>
+                        </controls:SettingRow>
                     </controls:SettingGrid>
                 </StackPanel>
             </controls:Bevel>

@@ -30,6 +30,10 @@ public sealed partial class RuleRunner
     private readonly Dictionary<string, string> variables = [];
     private readonly List<RuleStats> stats;
     private readonly List<List<EditLogEntry>> logs;
+    // the Export log's: each item each rule looked at (RunOptions.TraceSteps), and what it says of each rule as a
+    // whole; null when not asked for
+    private readonly List<List<ScopeStep>>? steps;
+    private readonly List<List<string>>? ruleNotes;
     private readonly List<RunWarning> warnings = [];
     private readonly OrderedDictionary<string, string> renamed = new();
     private readonly Dictionary<string, NdfDocument> otherFilesRead = [];
@@ -37,9 +41,13 @@ public sealed partial class RuleRunner
     // the rule that is running
     private List<EditLogEntry> log = [];
     private RuleStats current = null!;
+    // the rule's items looked at, the one it is editing now, and what is said of the rule, for the Export log
+    private List<ScopeStep>? currentSteps;
+    private List<string>? currentRuleNotes;
+    private ScopeStep? step;
     private Group? group;
 
-    private sealed record Group(bool On, List<Condition> Conditions, bool GateIsAll);
+    private sealed record Group(bool On, List<Condition> Conditions, bool GateIsAll, string Name = "");
 
     private RuleRunner(NdfDocument document, List<Rule?> rules, RunOptions options)
     {
@@ -66,6 +74,11 @@ public sealed partial class RuleRunner
             OutOfGroup = r?.OutOfGroup == true,
         }).ToList();
         logs = rules.Select(_ => new List<EditLogEntry>()).ToList();
+        if (options.TraceSteps)
+        {
+            steps = rules.Select(_ => new List<ScopeStep>()).ToList();
+            ruleNotes = rules.Select(_ => new List<string>()).ToList();
+        }
     }
 
     /// <summary>Runs the rules over a loaded file.</summary>
@@ -93,13 +106,16 @@ public sealed partial class RuleRunner
             string kind = rule.KindOrEdit;
             current = stats[ri];
             log = logs[ri];
+            currentSteps = steps?[ri];
+            currentRuleNotes = ruleNotes?[ri];
+            step = null;
             tooManyDigitsWarned = false;
 
             // a rule after a group's box: the group ended above it
             if (rule.OutOfGroup && kind != "Group") group = null;
             if (kind == "Group")
             {
-                group = new Group(rule.Enabled, Prepare(rule.Conditions), rule.LogicGate == "All");
+                group = new Group(rule.Enabled, Prepare(rule.Conditions), rule.LogicGate == "All", current.Name);
                 if (group.On) WarnAboutNumberConditions(group.Conditions, current.Name);
                 continue;
             }
@@ -160,19 +176,33 @@ public sealed partial class RuleRunner
             if (rule is null) continue;
             if (rule.Kind == "Group") { groupOn = rule.Enabled; continue; }
             if (rule.OutOfGroup) groupOn = true;
+            if (rule.Kind == "Variable" && rule.Enabled && !groupOn) ruleNotes?[at].Add("not set: its group is off");
             if (!groupOn || rule.Kind != "Variable" || !rule.Enabled || rule.Params is null) continue;
             bool sharedScope = rule.P.TextOr("VarScope", "RuleSet") != "RuleSet";
             // "Read from a file": each row of the file is one variable, its name and its value
             if (DataFileRows(rule, "Variable") is List<List<string>> rows)
             {
                 foreach ((string rowName, string rowValue) in VariableRows(rows))
-                    if (!(shared is not null && sharedScope && shared.ContainsKey(rowName))) variables[rowName] = rowValue;
+                {
+                    bool given = shared is not null && sharedScope && shared.ContainsKey(rowName);
+                    if (!given) variables[rowName] = rowValue;
+                    ruleNotes?[at].Add("{" + rowName + "} = " + (given ? shared![rowName] + " (as an earlier rule set left it)" : rowValue));
+                }
                 continue;
             }
             string name = JsText.Trim(rule.P.TextOr("VarName", ""));
-            if (name == "") continue;
-            if (shared is not null && rule.P.TextOr("VarScope", "RuleSet") != "RuleSet" && shared.ContainsKey(name)) continue;
+            if (name == "")
+            {
+                ruleNotes?[at].Add("not set: it has no name");
+                continue;
+            }
+            if (shared is not null && rule.P.TextOr("VarScope", "RuleSet") != "RuleSet" && shared.ContainsKey(name))
+            {
+                ruleNotes?[at].Add("{" + name + "} = " + shared[name] + " (as an earlier rule set left it)");
+                continue;
+            }
             variables[name] = JsText.Trim(rule.P.Text("Value"));
+            ruleNotes?[at].Add("{" + name + "} = " + variables[name]);
         }
     }
 
@@ -250,6 +280,10 @@ public sealed partial class RuleRunner
         }
         variables[name] = changed;
         current.VariableChanges++;
+        // the Export log: on the item it was changed for, or on the rule when it is changed once
+        string changeSaid = "{" + name + "}: " + old + " → " + changed;
+        if (step is not null) step.Done.Add(changeSaid);
+        else currentRuleNotes?.Add(changeSaid);
         string comment = action.Comment is { Enabled: true } said && JsText.Trim(said.Text ?? "") != "" ? " (" + Substitute(said.Text) + ")" : "";
         if (log.Count < options.LogLimit) log.Add(new EditLogEntry("{" + name + "}", "Variable", old, changed + comment, IsNote: false));
     }
@@ -277,6 +311,8 @@ public sealed partial class RuleRunner
     private void FileNote(string label, string target, string message)
     {
         if (log.Count < options.LogLimit) log.Add(new EditLogEntry(label, target, "", message, IsNote: true));
+        // the Export log: what is said of the rule as a whole (Not run, a Check's result, a Lookup's values collected)
+        if (currentRuleNotes is not null && label == current?.Name) currentRuleNotes.Add(message);
     }
 
     /// <summary>
@@ -328,6 +364,7 @@ public sealed partial class RuleRunner
         {
             Log = log,
             LogLimit = options.LogLimit,
+            Step = step,
             RuleName = ruleName,
             Renamed = renamed,
             ModName = modName,
@@ -337,6 +374,7 @@ public sealed partial class RuleRunner
                 string message = "\"" + Shorten(old) + "\" was left alone: it has more digits than this calculation can keep exactly. " +
                     "Adding, subtracting and multiplying whole numbers works at any length.";
                 FileNote(d.LogName, "Number", message);
+                step?.Notes.Add(old.Length > 40 ? old[..37] + "... was left alone: too many digits" : old + " was left alone: too many digits");
                 if (!tooManyDigitsWarned)
                 {
                     tooManyDigitsWarned = true;
@@ -350,6 +388,31 @@ public sealed partial class RuleRunner
     private bool tooManyDigitsWarned;
 
     private static string Shorten(string text) => text.Length > 120 ? text[..117] + "..." : text;
+
+    /// <summary>An item the rule looked at, with why it passed or not, kept for the Export log; null when steps are not kept.</summary>
+    private ScopeStep? Look(Declaration item, bool passed, List<Condition> conditions, bool gateIsAll, bool whenNoConditions)
+    {
+        if (currentSteps is null) return null;
+        var looked = new ScopeStep(item.LogName, passed, Conditions.Explain(item, conditions, gateIsAll, whenNoConditions));
+        currentSteps.Add(looked);
+        return looked;
+    }
+
+    /// <summary>An item the rule's group left out, with the group's conditions, for the Export log.</summary>
+    private void LookOutOfGroup(Declaration item)
+    {
+        if (currentSteps is null || group is null) return;
+        string why = "left out by group [" + group.Name + "]: " + Conditions.Explain(item, group.Conditions, group.GateIsAll, whenNoConditions: true);
+        currentSteps.Add(new ScopeStep(item.LogName, passed: false, why));
+    }
+
+    /// <summary>Applies the rule to an item, its edits kept on the item last looked at (or the one given) for the Export log.</summary>
+    private void Apply(Action<WorkItem> apply, WorkItem w, ScopeStep? on = null)
+    {
+        step = on ?? currentSteps?.LastOrDefault();
+        try { apply(w); }
+        finally { step = null; }
+    }
 
     private void Tally(EditContext c)
     {
@@ -400,9 +463,16 @@ public sealed partial class RuleRunner
             {
                 foreach (var w in runner.work.ToList())
                 {
-                    if (!w.IsLiveDescriptor || !runner.InGroup(w.Declaration!) ||
-                        !Conditions.Pass(w.Declaration!, conditions, gateIsAll, whenNoConditions)) continue;
-                    apply(w);
+                    if (!w.IsLiveDescriptor) continue;
+                    if (!runner.InGroup(w.Declaration!))
+                    {
+                        runner.LookOutOfGroup(w.Declaration!);
+                        continue;
+                    }
+                    bool passed = Conditions.Pass(w.Declaration!, conditions, gateIsAll, whenNoConditions);
+                    runner.Look(w.Declaration!, passed, conditions, gateIsAll, whenNoConditions);
+                    if (!passed) continue;
+                    runner.Apply(apply, w);
                 }
             }
         }
@@ -468,20 +538,32 @@ public sealed partial class RuleRunner
             foreach (var w in runner.work.ToList())
             {
                 if (w.IsRemoved || w.IsAdded || !runner.InGroup(w.Declaration!)) continue;
-                if (TitleRulesOut(w.Declaration!)) continue;
+                if (TitleRulesOut(w.Declaration!))
+                {
+                    // the Export log: none of its objects can pass, so none is looked at
+                    runner.Trace(w.Declaration!.LogName, false, "its " + TypeName + " objects not looked at: " +
+                        Conditions.Explain(w.Declaration!, conditions.Where(c => c.OperandInUse == Conditions.DescriptorTitle).ToList(), gateIsAll: true, whenNoConditions: true));
+                    continue;
+                }
                 var found = ObjectsOfType(w.Declaration!.Value, []);
                 if (found.Count == 0) continue;
 
                 var hits = new List<int>();
+                var looked = new List<ScopeStep?>();
                 for (int k = 0; k < found.Count; k++)
-                    if (Conditions.Pass(StandIn(w.Declaration, found[k]), conditions, gateIsAll, whenNoConditions)) hits.Add(k);
+                {
+                    var standIn = StandIn(w.Declaration, found[k]);
+                    bool passed = Conditions.Pass(standIn, conditions, gateIsAll, whenNoConditions);
+                    looked.Add(runner.Look(standIn, passed, conditions, gateIsAll, whenNoConditions));
+                    if (passed) hits.Add(k);
+                }
                 if (hits.Count == 0) continue;
 
                 // Conditions were read before anything changed; the edits go into the rule's own copy.
                 Declaration own = w.Own();
                 var mine = ObjectsOfType(own.Value, []);
                 foreach (int k in hits)
-                    apply(new WorkItem { Declaration = StandIn(own, mine[k]), IsOwnCopy = true });
+                    runner.Apply(apply, new WorkItem { Declaration = StandIn(own, mine[k]), IsOwnCopy = true }, looked[k]);
             }
         }
 
@@ -501,13 +583,20 @@ public sealed partial class RuleRunner
             };
 
             var probe = AllConstants();
-            if (!runner.InGroup(probe) || !Conditions.Pass(probe, conditions, gateIsAll, whenNoConditions)) return;
+            if (!runner.InGroup(probe))
+            {
+                runner.LookOutOfGroup(probe);
+                return;
+            }
+            bool passed = Conditions.Pass(probe, conditions, gateIsAll, whenNoConditions);
+            ScopeStep? looked = runner.Look(probe, passed, conditions, gateIsAll, whenNoConditions);
+            if (!passed) return;
 
             foreach (var w in constants) w.Own();
             var standIn = AllConstants();
             // each constant's property, kept before the actions run: Remove Property takes some out of the list
             List<Property> before = [.. ((ObjectValue)standIn.Value).Properties];
-            apply(new WorkItem { Declaration = standIn, IsOwnCopy = true });
+            runner.Apply(apply, new WorkItem { Declaration = standIn, IsOwnCopy = true }, looked);
             var properties = ((ObjectValue)standIn.Value).Properties;
             for (int k = 0; k < before.Count; k++)
             {
@@ -584,6 +673,7 @@ public sealed partial class RuleRunner
             w.IsRemoved = true;
             current.Matched++;
             current.Edits++;
+            step?.Done.Add("removed from the file");
             FileNote(w.Declaration!.Name, "Remove", "Removed from the file.");
         });
     }
@@ -596,19 +686,29 @@ public sealed partial class RuleRunner
     private void RemoveObjectsFromLists(Scope scope)
     {
         var toRemove = new Dictionary<NdfValue, string>(ReferenceEqualityComparer.Instance);
-        scope.ForEach(whenNoConditions: false, w => toRemove[w.Declaration!.Value] = w.Declaration.LogName);
+        removing = steps is null ? null : new Dictionary<NdfValue, ScopeStep>(ReferenceEqualityComparer.Instance);
+        scope.ForEach(whenNoConditions: false, w =>
+        {
+            toRemove[w.Declaration!.Value] = w.Declaration.LogName;
+            if (removing is not null && step is not null) removing[w.Declaration.Value] = step;
+        });
         if (toRemove.Count == 0) return;
 
         // the matching objects are in the descriptors' own copies, which ForEach has just made
         foreach (var w in work.Where(w => w.IsOwnCopy && !w.IsRemoved))
             RemoveFromLists(w.Declaration!.Value, toRemove);
 
-        foreach (var (_, label) in toRemove)
+        foreach (var (value, label) in toRemove)
         {
             current.Skipped++;
+            if (removing?.GetValueOrDefault(value) is ScopeStep left) left.Notes.Add("not removed: it is not in a list");
             FileNote(label, "Remove", "Not removed. It is not in a list.");
         }
+        removing = null;
     }
+
+    // the Export log: the item each object a Remove rule takes out of its list was looked at as
+    private Dictionary<NdfValue, ScopeStep>? removing;
 
     /// <summary>
     /// Looks through a value for lists holding objects to remove, takes them out, and crosses them off
@@ -627,6 +727,7 @@ public sealed partial class RuleRunner
                     NdfValue item = list.Items[index];
                     if (toRemove.Remove(item, out string? label))
                     {
+                        if (removing?.GetValueOrDefault(item) is ScopeStep taken) taken.Done.Add("removed from its list");
                         list.RemoveItemAt(index);
                         current.Matched++;
                         current.Edits++;
@@ -671,10 +772,13 @@ public sealed partial class RuleRunner
 
         var names = declarations.Where(d => !d.IsUnnamed).Select(d => d.Name).ToList();
         string label = target != "" ? target : names.FirstOrDefault() is { Length: > 0 } n ? n : "(no name)";
+        // the Export log: "Only add when", with the descriptors that pass
+        string whenSaid = when == "always" ? "Only add when: Always" : "";
         void NotAdded(string message)
         {
             current.Skipped++;
             FileNote(label, "Add", "Not added. " + message);
+            Trace(label, false, (whenSaid != "" ? whenSaid + "; " : "") + "not added: " + message);
         }
 
         if (text == "") { NotAdded("The descriptor text is empty."); return; }
@@ -683,7 +787,11 @@ public sealed partial class RuleRunner
         if (when is "pass" or "none")
         {
             if (conditions.Count == 0) { NotAdded("\"Only add when\" needs at least one condition."); return; }
-            int passing = DescriptorsPassing(conditions, gateIsAll).Count;
+            List<Declaration> passingNow = DescriptorsPassing(conditions, gateIsAll);
+            int passing = passingNow.Count;
+            if (currentSteps is not null)
+                whenSaid = "Only add when " + (when == "pass" ? "a descriptor passes" : "no descriptor passes") + ": " +
+                    (passing == 0 ? "none passes" : passing + " pass (" + string.Join(", ", passingNow.Take(5).Select(d => d.LogName)) + (passing > 5 ? ", ..." : "") + ")");
             if (when == "pass" && passing == 0) { NotAdded("No descriptor passes the conditions."); return; }
             if (when == "none" && passing > 0) { NotAdded(passing + (passing == 1 ? " descriptor passes" : " descriptors pass") + " the conditions."); return; }
         }
@@ -692,6 +800,7 @@ public sealed partial class RuleRunner
         {
             current.Skipped++;
             NameLog(label, "Add", "Not added. \"" + clash + "\" is already in the file.");
+            Trace(label, false, (whenSaid != "" ? whenSaid + "; " : "") + "not added: \"" + clash + "\" is already in the file");
             return;
         }
 
@@ -717,6 +826,16 @@ public sealed partial class RuleRunner
             ? " Note: the name field does not match the name in the text (\"" + names[0] + "\")."
             : "";
         NameLog(label, "Add", where + mismatch);
+        Trace(label, true, whenSaid)?.Done.Add(where.TrimEnd('.') + mismatch);
+    }
+
+    /// <summary>An item a rule worked on outside its Applies to (an Add's, a Clone's, a Table's row), for the Export log; null when steps are not kept.</summary>
+    private ScopeStep? Trace(string item, bool passed, string reason)
+    {
+        if (currentSteps is null) return null;
+        var traced = new ScopeStep(item, passed, reason);
+        currentSteps.Add(traced);
+        return traced;
     }
 
     /// <summary>What a Clone rule's new name writes for the source's name, with "Each descriptor that passes".</summary>
@@ -739,31 +858,43 @@ public sealed partial class RuleRunner
         if (pattern == "" || conditions.Count == 0)
         {
             current.Skipped++;
-            FileNote(pattern != "" ? pattern : "(no name)", "Clone", "Not cloned. " + (pattern == ""
+            string message = "Not cloned. " + (pattern == ""
                 ? "The rule needs a new name."
-                : "\"Each descriptor that passes\" needs at least one condition."));
+                : "\"Each descriptor that passes\" needs at least one condition.");
+            FileNote(pattern != "" ? pattern : "(no name)", "Clone", message);
+            currentRuleNotes?.Add(message);
             return;
         }
-        List<string> sources = [.. DescriptorsPassing(conditions, gateIsAll).Select(d => d.Name).Distinct()];
+        List<Declaration> passing = DescriptorsPassing(conditions, gateIsAll);
+        List<string> sources = [.. passing.Select(d => d.Name).Distinct()];
         if (sources.Count == 0)
         {
             current.Skipped++;
             FileNote(pattern, "Clone", "Not cloned. No descriptor passes the conditions.");
+            currentRuleNotes?.Add("Not cloned. No descriptor passes the conditions.");
             return;
         }
         if (!pattern.Contains(TitleToken, StringComparison.Ordinal) && sources.Count > 1)
+        {
             FileNote(pattern, "Clone", "The new name has no " + TitleToken + ", so every copy would get the same name: only the first is made.");
-        foreach (string source in sources) CloneOne(rule, source, pattern.Replace(TitleToken, source, StringComparison.Ordinal));
+            currentRuleNotes?.Add("The new name has no " + TitleToken + ", so every copy would get the same name: only the first is made.");
+        }
+        foreach (string source in sources)
+            CloneOne(rule, source, pattern.Replace(TitleToken, source, StringComparison.Ordinal),
+                currentSteps is null ? "" : Conditions.Explain(passing.First(d => d.Name == source), conditions, gateIsAll, whenNoConditions: false));
     }
 
     /// <summary>Copies one descriptor, <paramref name="from"/>, as <paramref name="to"/>.</summary>
-    private void CloneOne(Rule rule, string from, string to)
+    /// <param name="why">For the Export log: why the source was copied (the conditions it passes); empty for the Source named.</param>
+    private void CloneOne(Rule rule, string from, string to, string why = "")
     {
         var p = rule.P;
+        string copyOf = "copy of " + (from != "" ? from : "(no source)") + (why != "" ? "; " + why : "");
         void NotCloned(string message)
         {
             current.Skipped++;
             FileNote(to != "" ? to : "(no name)", "Clone", "Not cloned. " + message);
+            Trace(to != "" ? to : "(no name)", false, copyOf + "; not cloned: " + message);
         }
 
         if (from == "" || to == "") { NotCloned("The rule needs a source name and a new name."); return; }
@@ -772,6 +903,7 @@ public sealed partial class RuleRunner
         {
             current.Skipped++;
             NameLog(to, "Clone", "Not cloned. \"" + to + "\" is already in the file.");
+            Trace(to, false, copyOf + "; not cloned: \"" + to + "\" is already in the file");
             return;
         }
 
@@ -838,9 +970,13 @@ public sealed partial class RuleRunner
         NameLog(to, "Clone", fromGame
             ? "Cloned from the game's \"" + from + "\": it is not in the file, as an earlier mod removed it."
             : "Cloned from \"" + from + "\".");
+        // the Export log: the copy is the item, its actions' edits on it
+        step = Trace(to, true, fromGame ? copyOf + " (the game's: an earlier mod removed it)" : copyOf);
+        step?.Done.Add("cloned");
         var c = NewContext();
         if (copy.Value is ObjectValue)
             foreach (var a in PrepareActions(rule)) ActionApplier.Apply(copy, a, c);
+        step = null;
         work.Insert(sourceAt + 1, new WorkItem { Declaration = copy, IsOwnCopy = true, IsClone = true });
         current.Matched++;
         current.Edits += 1 + c.Edits;
@@ -901,7 +1037,11 @@ public sealed partial class RuleRunner
 
         scope.ForEach(whenNoConditions: true, w =>
         {
-            if (!AnyHit(w.Declaration!.Value)) return;
+            if (!AnyHit(w.Declaration!.Value))
+            {
+                step?.Notes.Add("\"" + find + "\" not found" + (anyPart ? "" : " as a whole value"));
+                return;
+            }
             var d = w.Own();
             int replaced = 0;
 
@@ -915,7 +1055,12 @@ public sealed partial class RuleRunner
                     : (v is ScalarValue { Kind: ScalarKind.String } && old != find ? old[0] + replacement + old[0] : replacement);
                 if (changed == old) return v;
                 replaced++;
-                if (log.Count < options.LogLimit) log.Add(EditLogEntry.OfChange(d.LogName, "Replace", old, changed));
+                if (log.Count < options.LogLimit || step is not null)
+                {
+                    var entry = EditLogEntry.OfChange(d.LogName, "Replace", old, changed);
+                    if (log.Count < options.LogLimit) log.Add(entry);
+                    step?.Edits.Add(entry);
+                }
 
                 var (text, trailing) = CommentText.SplitTrailingComment(changed);
                 var kind = IsQuoted(text) ? ScalarKind.String : NumberText.IsPlainNumber(text) ? ScalarKind.Number : ScalarKind.Raw;
@@ -1105,11 +1250,19 @@ public sealed partial class RuleRunner
         {
             if (!w.IsLiveDescriptor || !byName.TryGetValue(w.Declaration!.Name, out var row)) continue;
             seenRows.Add(w.Declaration.Name);
-            if (!InGroup(w.Declaration)) continue;
+            if (!InGroup(w.Declaration))
+            {
+                LookOutOfGroup(w.Declaration);
+                continue;
+            }
             // the rule's own conditions, when it has any: a row is applied only to a descriptor that also meets them
-            if (!Conditions.Pass(w.Declaration, conditions, gateIsAll, whenNoConditions: true)) continue;
+            bool passed = Conditions.Pass(w.Declaration, conditions, gateIsAll, whenNoConditions: true);
+            if (Look(w.Declaration, passed, conditions, gateIsAll, whenNoConditions: true) is ScopeStep looked)
+                looked.Reason = "its row in the table" + (looked.Reason == "no conditions" ? "" : "; " + looked.Reason);
+            if (!passed) continue;
 
             var d = w.Own();
+            step = currentSteps?.LastOrDefault();
             var c = NewContext();
             for (int k = 1; k < header.Count; k++)
             {
@@ -1121,6 +1274,7 @@ public sealed partial class RuleRunner
                     c.Skipped++;
                     string message = "\"" + header[k] + "\" was left alone. " + NumberText.NotANumberMessage(Substitute(cell));
                     FileNote(d.Name, "Table", message);
+                    step?.Notes.Add(message);
                     if (!warned)
                     {
                         warned = true;
@@ -1135,6 +1289,7 @@ public sealed partial class RuleRunner
                     FileNote(d.Name, "Table", "No property named \"" + header[k] + "\" in this descriptor.");
                 }
             }
+            step = null;
             current.Matched++;
             Tally(c);
         }
@@ -1143,6 +1298,7 @@ public sealed partial class RuleRunner
             if (seenRows.Contains(name)) continue;
             current.Skipped++;
             FileNote(name, "Table", "No descriptor with this name in the file.");
+            Trace(name, false, "its row in the table; no descriptor with this name in the file");
         }
     }
 
@@ -1206,6 +1362,8 @@ public sealed partial class RuleRunner
 
         var sourceConditions = Prepare(p.Conditions("SourceConditions"));
         var wanted = new HashSet<string>();
+        // for the Export log: the source descriptor each collected value came from (the first one)
+        Dictionary<string, string>? origin = steps is null ? null : new(StringComparer.Ordinal);
         string collect = p.TextOr("Collect", Conditions.DescriptorTitle);
         int sourceCount = 0, valueCount = 0;
 
@@ -1237,6 +1395,7 @@ public sealed partial class RuleRunner
                 foreach (string title in sd.IsConstantsStandIn ? ((ObjectValue)sd.Value).Properties.Select(c => c.Name) : [sd.Name])
                 {
                     wanted.Add(title);
+                    origin?.TryAdd(title, sd.LogName);
                     valueCount++;
                 }
             }
@@ -1247,7 +1406,11 @@ public sealed partial class RuleRunner
                 foreach (var x in Flatten(found))
                 {
                     valueCount++;
-                    foreach (string f in Forms(CanonicalWriter.PrimitiveText(x))) wanted.Add(f);
+                    foreach (string f in Forms(CanonicalWriter.PrimitiveText(x)))
+                    {
+                        wanted.Add(f);
+                        origin?.TryAdd(f, sd.LogName);
+                    }
                 }
             }
         }
@@ -1257,13 +1420,21 @@ public sealed partial class RuleRunner
         scope.ForEach(whenNoConditions: true, w =>
         {
             bool matches;
-            if (matchOn == Conditions.DescriptorTitle) matches = wanted.Contains(w.Declaration!.Name);
+            List<string> mine;
+            if (matchOn == Conditions.DescriptorTitle)
+            {
+                mine = [w.Declaration!.Name];
+                matches = wanted.Contains(w.Declaration!.Name);
+            }
             else
             {
                 var found = new List<NdfValue>();
                 Conditions.Collect(w.Declaration!.Value, matchOn, found);
-                matches = Flatten(found).Any(x => Forms(CanonicalWriter.PrimitiveText(x)).Any(wanted.Contains));
+                mine = [.. Flatten(found).SelectMany(x => Forms(CanonicalWriter.PrimitiveText(x)))];
+                matches = mine.Any(wanted.Contains);
             }
+            // the Export log: the match decides, after the conditions
+            if (step is not null && origin is not null) LookupReason(step, matches, matchOn, mine, origin, file);
             if (!matches) return;
             var d = w.Own();
             var c = NewContext();
@@ -1275,6 +1446,30 @@ public sealed partial class RuleRunner
         static string Count(int n, string one, string many) => n.ToString("N0", CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many);
         FileNote(current.Name, "Lookup", Count(valueCount, "value", "values") + " collected from " + Count(sourceCount, "descriptor", "descriptors") + " in \"" + file + "\"; " +
             Count(current.Matched, "descriptor", "descriptors") + " matched here.");
+    }
+
+    /// <summary>
+    /// What a Lookup's match said of an item, added to its reason in the Export log: the value that matched and the
+    /// source descriptor it was collected from, or the values it has that none collected matched.
+    /// </summary>
+    private static void LookupReason(ScopeStep looked, bool matches, string matchOn, List<string> mine, Dictionary<string, string> origin, string file)
+    {
+        string on = matchOn == Conditions.DescriptorTitle ? "Descriptor Title" : matchOn;
+        string match;
+        if (matches)
+        {
+            string value = mine.First(origin.ContainsKey);
+            // the descriptor's own title starts the log's line already
+            match = $"Lookup: {on}{(matchOn == Conditions.DescriptorTitle ? "" : " " + value)} ✓ collected from {origin[value]} in {file}";
+        }
+        else
+        {
+            looked.Passed = false;
+            string had = matchOn == Conditions.DescriptorTitle ? "" : mine.Count == 0 ? " (not found)"
+                : " (is " + string.Join(", ", mine.Distinct().Take(3)) + (mine.Distinct().Count() > 3 ? ", ..." : "") + ")";
+            match = $"Lookup: {on}{had} ✗ not collected from {file}";
+        }
+        looked.Reason = looked.Reason == "no conditions" ? match : looked.Reason + "; " + match;
     }
 
     /// <summary>Check: changes nothing; warns when the number of matching descriptors is not as expected.</summary>
@@ -1307,11 +1502,14 @@ public sealed partial class RuleRunner
             "exactly" => n == want,
             _ => n >= want,
         };
-        if (ok) return;
-
         string expected = mode == "none"
             ? "no matching descriptors"
             : (mode == "atMost" ? "at most " : mode == "exactly" ? "exactly " : "at least ") + JsNumber.ToText(want);
+        if (ok)
+        {
+            currentRuleNotes?.Add("Passed. Expected " + expected + ", found " + n + ".");
+            return;
+        }
         string note = JsText.Trim(p.TextOr("Message", "")) != "" ? JsText.Trim(Substitute(p.Text("Message"))) + " " : "";
         string text = note + "Expected " + expected + ", found " + n + ".";
         // "Stop the export": the app stops the export before any file is written (FileRunner.FailedStoppingChecks)
@@ -1368,6 +1566,8 @@ public sealed partial class RuleRunner
             Logs = logs,
             Warnings = warnings,
             Variables = new Dictionary<string, string>(variables),
+            Steps = steps,
+            RuleNotes = ruleNotes,
         };
     }
 

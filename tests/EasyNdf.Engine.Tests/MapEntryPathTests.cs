@@ -83,6 +83,34 @@ public class MapEntryPathTests
         return next < 0 ? text[start..] : text[start..next];
     }
 
+    [Theory]
+    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A, 5022)", 0)] // there already, as an earlier export left it
+    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A,5022)", 0)]
+    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_B, 5023)", 1)]
+    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A, 5024)", 1)] // another number: not the same entry
+    [InlineData("DivisionIds", "(Descriptor_Deck_Division_X_multi, 453)", 0)]
+    [InlineData("DivisionIds", "(Descriptor_Deck_Division_Y_multi, 454)", 1)]
+    [InlineData("Others", "(A, 1)", 1)] // any other MAP takes the entry again, as before
+    public void A_deck_number_already_in_the_file_is_not_added_again(string map, string entry, int edits)
+    {
+        const string decks = "unnamed TDeckSerializerEntries\n(\n    DivisionIds = MAP\n    [\n        (Descriptor_Deck_Division_X_multi, 453),\n    ]\n    UnitIds = MAP\n    [\n        ($/GFX/Unit/Descriptor_Unit_A, 5022),\n    ]\n    Others = MAP\n    [\n        (A, 1),\n    ]\n)\n";
+        var rule = new Rule
+        {
+            Name = "deck number",
+            Kind = "Edit",
+            LogicGate = "All",
+            Params = new() { ["Scope"] = "type", ["ScopeType"] = "TDeckSerializerEntries" },
+            Actions = [new RuleAction { Target = map, Operator = "Insert [array]", Value = "LastIndex: " + entry }],
+        };
+
+        RunResult result = Run(decks, rule);
+
+        Assert.Equal(edits, result.Edits);
+        Assert.All(result.Stats, stats => Assert.Equal(0, stats.Skipped));
+        if (edits == 0) Assert.Equal(decks, result.Text);
+        else Assert.Contains(entry, result.Text!, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_unit_is_added_to_one_division_of_the_map_only()
     {

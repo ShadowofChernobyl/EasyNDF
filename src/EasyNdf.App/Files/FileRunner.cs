@@ -113,12 +113,17 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         using IDisposable longWork = Memory.DuringLongWork();
         try
         {
+            // the Export log (Settings, Debug), when it is on: what every rule did, written when the run ends
+            exportLog = ExportLog.Start(write);
             if (write)
             {
                 // Check rules set to stop the export run first, on their own: one that fails stops it before any file is written
                 if (await FailedStoppingChecks(list) is { Count: > 0 } failed)
                 {
                     SayStopped(failed);
+                    foreach ((FileEntry stoppedIn, RunWarning warning) in failed)
+                        exportLog?.Note($"Export stopped before any file was written: {stoppedIn.Name}, Check rule \"{warning.Rule}\": {warning.Message}");
+                    exportLog?.Stopped();
                     return;
                 }
                 await GiveDeckNumbers(list);
@@ -167,6 +172,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         }
         finally
         {
+            // written before the buttons come back, so a new run does not start while it is zipped
+            if (exportLog is not null) await exportLog.Finish(list.Count, finished.Count < list.Count);
+            exportLog = null;
             model.IsBusy = false;
         }
         // after the buttons come back, which clears the note
@@ -1162,6 +1170,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>Runs one file's preset, and writes the result when exporting. It runs in the background.</summary>
     private void RunOne(FileEntry entry, bool write, bool everyFile, FileWork work)
     {
+        // the export check's findings, for the Export log
+        List<RunValueError> valueErrorsFound = [];
         try
         {
             if (work.IsNamesFile)
@@ -1201,9 +1211,11 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                     ImpactsMade() ?? ImpactNames.For(entry.Game, entry.ExportFolder is null ? null : ExportPathOf(entry), entry.Source),
                     Editor.GameClasses.For(entry.Game, entry.ExportFolder is null ? null : ExportPathOf(entry), entry.Source)))
                 : [];
+            valueErrorsFound = valueErrors;
             // the files DeckSerializer.ndf's names are looked up in, as this run makes them, for the check after it
             if (DeckNameFiles.Contains(entry.Name)) lock (madeTexts) madeTexts[entry.Name] = result.Text ?? work.Content.Text();
             clock.Stop();
+            exportLog?.Add(entry, result, SourcesOf(stack), clock.ElapsedMilliseconds);
             lock (conflictsFound) conflictsFound[entry.Key] = ConflictsIn(entry.Name, stack, result, stages ?? [], ruleCounts);
 
             string? text = result.Text;
@@ -1280,6 +1292,10 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             // Whatever goes wrong with one file is said on its row, and the run goes on with the next, as in the HTML app.
             entry.Message = Texts.Get("Files.Run.Failed", ("problem", error.Message));
             entry.IsError = true;
+        }
+        finally
+        {
+            exportLog?.Result(entry, valueErrorsFound);
         }
     }
 
@@ -1375,6 +1391,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
     // ---- running the mods one after the other ----
 
+    /// <summary>The Export log of the run going on, when the setting is on; null otherwise.</summary>
+    private ExportLog? exportLog;
+
     /// <summary>What each file run found of mods changing the same values, by the file's key, given to the Mods tab when the run ends.</summary>
     private readonly Dictionary<string, List<ConflictedValue>> conflictsFound = new(StringComparer.Ordinal);
 
@@ -1419,6 +1438,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 DecimalPlaces = settings.DecimalPlaces,
                 GameOriginal = gameOriginal,
                 Segments = SegmentsOf(part, entry),
+                TraceSteps = exportLog is not null && ruleCounts is not null,
             });
             results.Add(result);
             if (result.ParseError != "" || result.Text is null) break;
@@ -1458,6 +1478,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             Stats = [.. results.SelectMany(result => result.Stats)],
             Logs = [.. results.SelectMany(result => result.Logs)],
             Warnings = [.. results.SelectMany(result => result.Warnings)],
+            Steps = results.All(result => result.Steps is not null) ? [.. results.SelectMany(result => result.Steps!)] : null,
+            RuleNotes = results.All(result => result.RuleNotes is not null) ? [.. results.SelectMany(result => result.RuleNotes!)] : null,
         };
     }
 
