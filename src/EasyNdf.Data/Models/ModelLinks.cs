@@ -50,9 +50,8 @@ public sealed partial class ModelLinks(GameDataFiles files)
         // else the model its depiction draws up close: Alternatives_<BlackHoleKey> in DepictionAlternatives.ndf
         foreach (string? key in new[] { look.Depiction, look.Mimetic })
             if (key is not null && AlternativesMesh(key) is string descriptor && MeshPathOf(descriptor) is ModelFile drawn) return [drawn];
-        // Steel Division 2: the model its depiction draws up close
-        if (look.SteelDivisionDepiction is string gfx && SteelDivisionModel(gfx) is string model) return [new ModelFile(model)];
-        return [];
+        // Steel Division 2: the models its depiction draws up close
+        return look.SteelDivisionDepiction is string gfx ? [.. SteelDivisionModels(gfx).Select(path => new ModelFile(path))] : [];
     }
 
     // ---- Steel Division 2 ----
@@ -66,46 +65,98 @@ public sealed partial class ModelLinks(GameDataFiles files)
     private List<string>? steelDivisionUnitFiles;
 
     /// <summary>
-    /// The model a Steel Division 2 depiction (Gfx_Tiger_E, or Gfx_Tiger_E_Autogen in the generated depictions) draws
-    /// up close: its first DepictionDescriptor_LOD_High's MeshDescriptor (Modele_Tiger_E), whose FileName is the
-    /// model's path ("GameData:Assets\3D\Units\GER\Char\Tiger_E_GER\Tiger_E_GER.Ase2NdfBin") or a constant holding one.
-    /// The path is given from "Assets/" on, with forward slashes; null when it cannot be found.
+    /// The models a Steel Division 2 depiction draws up close. A vehicle's (Gfx_Tiger_E, or Gfx_Tiger_E_Autogen in the
+    /// generated depictions) names its model's descriptor (Modele_Tiger_E). A gun's own model is its ammunition boxes,
+    /// the gun a depiction hung on it (Gfx_PaK_36_Weapon): the gun is given, not its boxes and crew. A squad's
+    /// (Gfx_PzGrenadier_1941_GR_Squad) has a depiction for each soldier: each different one is given. Paths are given
+    /// from "Assets/" on, with forward slashes; none when they cannot be found.
     /// </summary>
-    public string? SteelDivisionModel(string gfx)
+    public IReadOnlyList<string> SteelDivisionModels(string gfx)
+    {
+        if (DepictionText(gfx) is not (string text, string block)) return [];
+        List<Match> own = [.. SteelDivisionHigh().Matches(block).Cast<Match>()];
+        if (own.Count == 0 && SteelDivisionAnyMesh().Match(block) is { Success: true } first) own.Add(first);
+        // a squad's soldiers, or a vehicle's own model
+        if (!own.Any(IsFromTemplate) || gfx.EndsWith("_Squad", StringComparison.Ordinal)) return Paths(gfx.EndsWith("_Squad", StringComparison.Ordinal) ? own : own.Take(1));
+        // drawn from a template: a gun's boxes, unless what hangs on it is no gun
+        var hung = new List<Match>();
+        foreach (string part in SubDepictionsOf(text, block))
+            if (DepictionText(part) is (_, string partBlock) && SteelDivisionHigh().Match(partBlock) is { Success: true } mesh && !IsFromTemplate(mesh)) hung.Add(mesh);
+        IReadOnlyList<string> guns = Paths(hung);
+        return guns.Count > 0 ? guns : Paths(own.Take(1));
+    }
+
+    private static bool IsFromTemplate(Match mesh) => mesh.Groups[2].Success || mesh.Groups[3].Success;
+
+    private IReadOnlyList<string> Paths(IEnumerable<Match> meshes) =>
+        [.. meshes.Select(mesh => mesh.Groups[2].Success ? ModdingAssets.Normalised(mesh.Groups[2].Value)
+            : mesh.Groups[3].Success ? SteelDivisionConstant(mesh.Groups[3].Value) : SteelDivisionPathOf(mesh.Groups[1].Value))
+            .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    private const string GeneratedVehicles = "Generated/Gameplay/Gfx/Depictions/GeneratedDepictionVehicles.ndf", GeneratedSquads = "Generated/Gameplay/Gfx/Infanterie/GeneratedDepictionInfantry.ndf";
+
+    /// <summary>The depiction file read last: a gun's parts are in the file of its own.</summary>
+    private (string Path, string? Text) depictionFileRead = ("", null);
+
+    /// <summary>A depiction's file and its own part of it: in a file of its name or its gun's, else among the generated ones; null when none has it.</summary>
+    private (string Text, string Block)? DepictionText(string gfx)
     {
         steelDivisionUnitFiles ??= [.. files.PathsWithModWhere(path => path.Contains("/Gameplay/Gfx/Units/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase))];
+        if (!gfx.StartsWith("Gfx_", StringComparison.Ordinal)) return null;
         string stem = gfx["Gfx_".Length..];
-        if (stem.EndsWith("_Autogen", StringComparison.Ordinal)) stem = stem[..^"_Autogen".Length];
-        // the depiction: in a file of its own name, else among the generated depictions
-        IEnumerable<string?> texts = steelDivisionUnitFiles.Where(path => path.EndsWith("/" + stem + "_Depiction.ndf", StringComparison.OrdinalIgnoreCase)).Select(files.ReadPath)
-            .Append(files.Read("Generated/Gameplay/Gfx/Depictions/GeneratedDepictionVehicles.ndf"));
-        foreach (string? text in texts)
+        foreach (string end in new[] { "_Autogen", "_Weapon" })
+            if (stem.EndsWith(end, StringComparison.Ordinal)) stem = stem[..^end.Length];
+        // each is read only when the ones before do not have it: the generated ones are large
+        IEnumerable<string> own = steelDivisionUnitFiles.Where(path => path.EndsWith("/" + stem + "_Depiction.ndf", StringComparison.OrdinalIgnoreCase));
+        foreach (string path in own.Append(GeneratedVehicles).Append(GeneratedSquads))
         {
-            if (text is null) continue;
+            if (depictionFileRead.Path != path) depictionFileRead = (path, path == GeneratedVehicles || path == GeneratedSquads ? files.Read(path) : files.ReadPath(path));
+            if (depictionFileRead.Text is not string text) continue;
             Match declaration = Regex.Match(text, @"(?m)^(?:export\s+)?" + Regex.Escape(gfx) + @"\s+is\b");
             if (!declaration.Success) continue;
             Match next = NextDeclaration().Match(text, declaration.Index + declaration.Length);
-            string block = text[declaration.Index..(next.Success ? next.Index : text.Length)];
-            Match close = SteelDivisionHigh().Match(block);
-            if (!close.Success) close = SteelDivisionAnyMesh().Match(block);
-            if (close.Success) return SteelDivisionPathOf(close.Groups[1].Value);
+            return (text, text[declaration.Index..(next.Success ? next.Index : text.Length)]);
         }
         return null;
     }
 
-    /// <summary>A Steel Division 2 model descriptor's path ("Assets/3D/...Ase2NdfBin"); null when no unit file has it.</summary>
-    private string? SteelDivisionPathOf(string descriptor)
+    /// <summary>The depictions hung on one, in its order: each SubDepiction_... it names, whose Depiction is another of the file, and those written in place.</summary>
+    private static IEnumerable<string> SubDepictionsOf(string text, string block)
     {
-        if (SteelDivisionResolved(descriptor) is string known) return known;
+        foreach (Match name in SubDepictionName().Matches(block))
+        {
+            Match declared = Regex.Match(text, @"(?m)^(?:export\s+)?" + Regex.Escape(name.Value) + @"\s+is\s+TSubDepiction\s*\([^()]*?\bDepiction\s*=\s*~?/?(\w+)");
+            if (declared.Success) yield return declared.Groups[1].Value;
+        }
+        foreach (Match inPlace in SubDepictionInPlace().Matches(block)) yield return inPlace.Groups[1].Value;
+    }
+
+    [GeneratedRegex("""\bSubDepiction_\w+""")]
+    private static partial Regex SubDepictionName();
+
+    [GeneratedRegex("""\bTSubDepiction\s*\([^()]*?\bDepiction\s*=\s*~?/?(\w+)""")]
+    private static partial Regex SubDepictionInPlace();
+
+    /// <summary>A Steel Division 2 model descriptor's path ("Assets/3D/...Ase2NdfBin"); null when no unit file has it.</summary>
+    private string? SteelDivisionPathOf(string descriptor) =>
         // a vehicle's descriptor usually sits in a file of its own name (Modele_Tiger_E in Tiger_E.ndf)
-        string ownFile = "/" + (descriptor.StartsWith("Modele_", StringComparison.Ordinal) ? descriptor["Modele_".Length..] : descriptor) + ".ndf";
-        foreach (string path in steelDivisionUnitFiles!.Where(path => path.EndsWith(ownFile, StringComparison.OrdinalIgnoreCase)).Concat(steelDivisionUnitFiles!))
+        SteelDivisionFound(() => SteelDivisionResolved(descriptor), descriptor.StartsWith("Modele_", StringComparison.Ordinal) ? descriptor["Modele_".Length..] : descriptor);
+
+    /// <summary>The path a constant holds (ModelFile_MotRifles_BUL); the soldiers' are together in one file. Null when no unit file has it.</summary>
+    private string? SteelDivisionConstant(string name) =>
+        SteelDivisionFound(() => steelDivisionPaths.TryGetValue(name, out string? path) ? ModdingAssets.Normalised(path) : null, "Gfx_infanterie");
+
+    /// <summary>What is looked for, reading the unit files one after the other, the one of a name first, until one gives it.</summary>
+    private string? SteelDivisionFound(Func<string?> lookUp, string firstFile)
+    {
+        if (lookUp() is string known) return known;
+        foreach (string path in steelDivisionUnitFiles!.Where(path => path.EndsWith("/" + firstFile + ".ndf", StringComparison.OrdinalIgnoreCase)).Concat(steelDivisionUnitFiles!))
         {
             if (!filesRead.Add(path)) continue;
             if (files.ReadPath(path) is not string text) continue;
             foreach (Match file in SteelDivisionFileLine().Matches(text)) steelDivisionFiles.TryAdd(file.Groups[1].Value, file.Groups[2].Value);
             foreach (Match constant in SteelDivisionPathConstant().Matches(text)) steelDivisionPaths.TryAdd(constant.Groups[1].Value, constant.Groups[2].Value);
-            if (SteelDivisionResolved(descriptor) is string found) return found;
+            if (lookUp() is string found) return found;
         }
         return null;
     }
@@ -118,12 +169,16 @@ public sealed partial class ModelLinks(GameDataFiles files)
         return steelDivisionPaths.TryGetValue(file, out string? path) ? ModdingAssets.Normalised(path) : null;
     }
 
-    /// <summary>A Steel Division 2 depiction's close model: DepictionDescriptor_LOD_High( MeshDescriptor = Modele_... ).</summary>
-    [GeneratedRegex("""DepictionDescriptor_LOD_High\s*\(\s*MeshDescriptor\s*=\s*~?/?([A-Za-z0-9_]+)""")]
+    /// <summary>
+    /// A Steel Division 2 depiction's close model: DepictionDescriptor_LOD_High( MeshDescriptor = Modele_... ) (group 1),
+    /// or a template's, with the model's path (group 2) or the constant that holds it (group 3):
+    /// LOD_InfantryHigh( MeshDescriptor = TemplateMeshDescriptor_X( ModelFile = ModelFile_X ) ).
+    /// </summary>
+    [GeneratedRegex("""DepictionDescriptor_LOD_(?:Infantry)?High\s*\(\s*MeshDescriptor\s*=\s*~?/?([A-Za-z0-9_]+)(?:\s*\(\s*ModelFile\s*=\s*(?:["']([^"']+)["']|~?/?([A-Za-z0-9_]+)))?""")]
     private static partial Regex SteelDivisionHigh();
 
     /// <summary>Any model a Steel Division 2 depiction names, for one with no LOD_High.</summary>
-    [GeneratedRegex("""MeshDescriptor\s*=\s*~?/?([A-Za-z0-9_]+)""")]
+    [GeneratedRegex("""MeshDescriptor\s*=\s*~?/?([A-Za-z0-9_]+)(?:\s*\(\s*ModelFile\s*=\s*(?:["']([^"']+)["']|~?/?([A-Za-z0-9_]+)))?""")]
     private static partial Regex SteelDivisionAnyMesh();
 
     /// <summary>A Steel Division 2 model descriptor (a TResource… such as TResourceMultiMaterialMeshWithLod): its name, then its FileName, a path in quotes or a constant's name.</summary>

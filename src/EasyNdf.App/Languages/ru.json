@@ -1314,6 +1314,66 @@
       "text": "Удалить дивизию…",
       "machine": true
     },
+    "Divisions.Menu.Reset": {
+      "english": "Reset to Default…",
+      "text": "Сбросить к исходному…",
+      "machine": true
+    },
+    "Divisions.Reset.Ask": {
+      "english": "Reset {division} to the game's values? {mod}'s changes to it are undone.",
+      "text": "Вернуть {division} значения игры? Изменения мода {mod} будут отменены.",
+      "machine": true
+    },
+    "Divisions.Reset.Do": {
+      "english": "Reset",
+      "text": "Сбросить",
+      "machine": true
+    },
+    "Divisions.Reset.AskOthers": {
+      "english": "Reset {division}? {count} mod changes it too.|Reset {division}? {count} mods change it too.",
+      "text": "Сбросить {division}? Её меняет и {count} мод.|Сбросить {division}? Её меняют и {count} мода.|Сбросить {division}? Её меняют и {count} модов.",
+      "machine": true
+    },
+    "Divisions.Reset.Later": {
+      "english": "Those that run later still change it: move {mod} below them on the Mods tab.",
+      "text": "То, что выполняется позже, всё равно её изменит: переместите {mod} ниже на вкладке «Моды».",
+      "machine": true
+    },
+    "Divisions.Reset.RunsLater": {
+      "english": "runs later",
+      "text": "выполняется позже",
+      "machine": true
+    },
+    "Divisions.Reset.Rules": {
+      "english": "{count} rule|{count} rules",
+      "text": "{count} правило|{count} правила|{count} правил",
+      "machine": true
+    },
+    "Divisions.Reset.RuleSets": {
+      "english": "rule sets",
+      "text": "наборы правил",
+      "machine": true
+    },
+    "Divisions.Reset.Game": {
+      "english": "Give the Game's Values",
+      "text": "Задать значения игры",
+      "machine": true
+    },
+    "Divisions.Reset.OnlyThis": {
+      "english": "Undo This Mod's Changes",
+      "text": "Отменить изменения этого мода",
+      "machine": true
+    },
+    "Divisions.Pane.Emblem.None": {
+      "english": "No Emblem",
+      "text": "Без эмблемы",
+      "machine": true
+    },
+    "Divisions.Rule.UnitsAsGame": {
+      "english": "units as the game has them",
+      "text": "юниты как в игре",
+      "machine": true
+    },
     "Divisions.Menu.Revert": {
       "english": "Undo the Mod's Changes…",
       "text": "Отменить изменения мода…",
@@ -16531,6 +16591,16 @@
       "text": "3D-модели для игры «Steel Division 2» взяты из Modding Assets — бесплатного инструмента Steam, который не установлен. В Steam: Библиотека, Инструменты, Steel Division 2 Modding Assets.",
       "machine": true
     },
+    "Units.Model.EmptyAssets": {
+      "english": "Steel Division 2's Modding Assets have no models in {folder}. In Steam: Library, Tools, Steel Division 2 Modding Assets, Properties, Installed Files, Verify integrity.",
+      "text": "В Modding Assets для Steel Division 2 нет моделей в папке {folder}. В Steam: Библиотека, Инструменты, Steel Division 2 Modding Assets, Свойства, Установленные файлы, Проверить целостность.",
+      "machine": true
+    },
+    "Units.Model.Fire.NotSteelDivision": {
+      "english": "Firing isn't shown for Steel Division 2",
+      "text": "Стрельба для Steel Division 2 не показывается",
+      "machine": true
+    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "Файлы игры имеют имена {model}, однако в ресурсах для модификации Steel Division 2 их нет: там содержатся модели юнитов, которые были в игре на момент её выпуска.",
@@ -17810,8 +17880,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it. Steel Division 2's models need its free Modding Assets from Steam.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>Показать 3D-модель… —</b> открывает модель юнита или оружия из файлов игры.</p><p>Щёлкните правой кнопкой мыши по юниту или оружию, чтобы открыть его. Для просмотра моделей из Steel Division 2 требуются бесплатные ресурсы для модов, доступные на Steam.</p><h3>Управление видом</h3><ul><li><b>Перетаскивайте,</b> чтобы поворачивать и наклонять, <b>перетаскивайте с нажатой правой кнопкой мыши</b>, чтобы перемещаться, <b>прокручивайте</b>, чтобы изменять масштаб.</li><li>Клавиши со стрелками — поворот и наклон, <kbd>+</kbd> и <kbd>-</kbd> — изменение масштаба, <kbd>Home</kbd> — сброс вида.</li><li><b>Спереди</b>, <b>Сбоку</b>, <b>Сверху</b> и <b>Сзади —</b> переход к соответствующим ракурсам. Указанные размеры представлены в формате «длина × ширина × высота».</li></ul><h3>Башни и подвижные детали</h3><ul><li>Каждая башня указана в списке справа, а точки стрельбы и центр отмечены на модели.</li><li><b>Кнопка Прицелиться</b> поворачивает и поднимает башню в пределах её возможностей. <b>Кнопка Огонь</b> (или <kbd>F</kbd>) запускает залп с характерными для игры вспышками и звуковыми эффектами.</li><li>Транспортные средства могут <b>двигаться</b>, поднимая облако пыли; роторы вертолётов вращаются, а двигатели самолётов работают.</li><li>В разделе <b>Изменения мода</b> отображается юнит в том виде, в каком его создаёт открытый мод, до экспорта.</li></ul><h3>Параметры просмотра</h3><p><b>Вращающаяся платформа</b>, <b>Наземная сетка</b>, <b>Пол</b>, <b>Каркас</b> и <b>Скрыть эффекты</b>. Кнопка <b>Копировать изображение</b> позволяет скопировать вид для вставки в другое место.</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>Показать 3D-модель… —</b> открывает модель юнита или оружия из файлов игры.</p><p>Щёлкните правой кнопкой мыши по юниту или оружию, чтобы открыть его.</p><h3>Управление видом</h3><ul><li><b>Перетаскивайте,</b> чтобы поворачивать и наклонять, <b>перетаскивайте с нажатой правой кнопкой мыши</b>, чтобы перемещаться, <b>прокручивайте</b>, чтобы изменять масштаб.</li><li>Клавиши со стрелками — поворот и наклон, <kbd>+</kbd> и <kbd>-</kbd> — изменение масштаба, <kbd>Home</kbd> — сброс вида.</li><li><b>Спереди</b>, <b>Сбоку</b>, <b>Сверху</b> и <b>Сзади —</b> переход к соответствующим ракурсам. Указанные размеры представлены в формате «длина × ширина × высота».</li></ul><h3>Башни и подвижные детали</h3><ul><li>Каждая башня указана в списке справа, а точки стрельбы и центр отмечены на модели.</li><li><b>Кнопка Прицелиться</b> поворачивает и поднимает башню в пределах её возможностей. <b>Кнопка Огонь</b> (или <kbd>F</kbd>) запускает залп с характерными для игры вспышками и звуковыми эффектами.</li><li>Транспортные средства могут <b>двигаться</b>, поднимая облако пыли; роторы вертолётов вращаются, а двигатели самолётов работают.</li><li>В разделе <b>Изменения мода</b> отображается юнит в том виде, в каком его создаёт открытый мод, до экспорта.</li></ul><h3>Параметры просмотра</h3><p><b>Вращающаяся платформа</b>, <b>Наземная сетка</b>, <b>Пол</b>, <b>Каркас</b> и <b>Скрыть эффекты</b>. Кнопка <b>Копировать изображение</b> позволяет скопировать вид для вставки в другое место.</p>",
       "machine": true
     },
     "Help.Group.Settings": {

@@ -15,7 +15,8 @@ public static class DivisionChanges
     /// <param name="game">The game's divisions.</param>
     /// <param name="mod">The mod.</param>
     /// <param name="rosters">The units of generated divisions; without it, a generated division has only the units the user added.</param>
-    public static List<Division> Apply(IReadOnlyList<Division> game, Mod mod, DivisionRosters? rosters = null)
+    /// <param name="source">The divisions as the game has them, when <paramref name="game"/> is as other rules make them.</param>
+    public static List<Division> Apply(IReadOnlyList<Division> game, Mod mod, DivisionRosters? rosters = null, IReadOnlyList<Division>? source = null)
     {
         Dictionary<string, Division> byDescriptor = game.GroupBy(division => division.Descriptor).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var divisions = new List<Division>();
@@ -23,7 +24,8 @@ public static class DivisionChanges
         foreach (Division division in game.Where(division => division.IsForMultiplayer))
         {
             ModDivision? change = mod.Divisions.FirstOrDefault(each => !each.IsNew && each.Descriptor == division.Descriptor);
-            divisions.Add(change is null ? division : change.Apply(division, fronts));
+            divisions.Add(change is null ? division : change.Apply(division, fronts,
+                change.AsGame.Count > 0 ? source?.FirstOrDefault(each => each.Descriptor == division.Descriptor) : null));
         }
         foreach (ModDivision added in mod.Divisions.Where(each => each.IsNew))
             if (byDescriptor.TryGetValue(added.StartsFrom, out Division? start)) divisions.Add(WithGeneratedBattlegroup(added.Apply(StartOf(added, start, rosters), fronts), added, rosters));
@@ -257,13 +259,14 @@ public static class DivisionChanges
 
     /// <summary>
     /// Renames a division shown: the mod's new division, or a game division (kept as a change; the game's own name
-    /// given again lets the change go when it changes nothing else).
+    /// given again lets the change go when it changes nothing else, and no other rule renames it).
     /// </summary>
-    public static void Rename(Mod mod, IReadOnlyList<Division> game, string descriptor, string name)
+    /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
+    public static void Rename(Mod mod, IReadOnlyList<Division> game, string descriptor, string name, Division? madeBefore = null)
     {
         ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
-        string gameName = game.FirstOrDefault(division => division.Descriptor == descriptor)?.Name ?? "";
-        entry.Name = !entry.IsNew && name == gameName ? "" : name.Trim();
+        entry.Name = name.Trim();
+        if (game.FirstOrDefault(division => division.Descriptor == descriptor) is Division start) entry.ForgetUnchangedDetails(start, madeBefore);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 
@@ -280,6 +283,7 @@ public static class DivisionChanges
         copy.Descriptor = ModDivision.NewDescriptor(name, taken);
         copy.IsNew = true;
         copy.IsRemoved = false;
+        copy.AsGame.Clear();
         // a deck number of its own, as two divisions cannot share one in deck codes
         copy.DeckNumber = NewDivisionStart.NextDeckNumber(game, mod);
         copy.Name = name.Trim();
@@ -313,19 +317,56 @@ public static class DivisionChanges
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 
+    /// <summary>
+    /// "Reset to Default": the mod's own changes to a game division go, and what the other rules that run make of it is
+    /// set back to the game's, as the mod's change to it. Steel Division 2's units are written in several files, and
+    /// are left as other rules make them.
+    /// </summary>
+    /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
+    public static void Reset(Mod mod, IReadOnlyList<Division> game, string descriptor, Division? madeBefore)
+    {
+        mod.Divisions.RemoveAll(each => !each.IsNew && each.Descriptor == descriptor);
+        if (madeBefore is null || game.FirstOrDefault(division => division.Descriptor == descriptor) is not Division start) return;
+        ModDivision entry = AddChange(mod, descriptor);
+        foreach (string change in ModDivision.Differences(start, madeBefore).Where(change => CanReset(change, start, mod.Game))) entry.SetAsGame(change, start);
+        if (entry.ChangesNothing) mod.Divisions.Remove(entry);
+    }
+
+    /// <summary>Whether a detail other rules change can be set back to the game's in a game.</summary>
+    private static bool CanReset(string change, Division start, GameTitle game) => change.Split(':')[0] switch
+    {
+        "Units" => game != GameTitle.SteelDivision2 && DivisionChangeRules.Writes(game, DivisionDetail.Units),
+        "Battlegroup" or "BattlegroupName" => start.Battlegroup is not null && DivisionChangeRules.Writes(game, DivisionDetail.Battlegroup),
+        "Name" => DivisionChangeRules.Writes(game, DivisionDetail.Name),
+        "Nation" => DivisionChangeRules.Writes(game, DivisionDetail.Nation),
+        "Type" => DivisionChangeRules.Writes(game, DivisionDetail.Type),
+        "Tags" => DivisionChangeRules.Writes(game, DivisionDetail.Tags),
+        "Summary" => DivisionChangeRules.Writes(game, DivisionDetail.Summary),
+        "History" => DivisionChangeRules.Writes(game, DivisionDetail.History),
+        "Points" => DivisionChangeRules.Writes(game, DivisionDetail.Points),
+        "Phases" => DivisionChangeRules.Writes(game, DivisionDetail.Phases),
+        "Economy" => DivisionChangeRules.Writes(game, DivisionDetail.Economy),
+        "ListOrder" => DivisionChangeRules.Writes(game, DivisionDetail.ListOrder),
+        "Emblem" => DivisionChangeRules.Writes(game, DivisionDetail.Emblem),
+        "Standout" => DivisionChangeRules.Writes(game, DivisionDetail.Standout),
+        "Costs" => DivisionChangeRules.Writes(game, DivisionDetail.Costs),
+        _ => false,
+    };
+
     /// <summary>Whether the mod takes a game division out of the game's list.</summary>
     public static bool IsRemoved(Mod mod, string descriptor) => EntryOf(mod, descriptor) is { IsRemoved: true };
 
     /// <summary>
     /// Changes a division shown's details (its nation, type, points, place in the list, emblem, standout units or
     /// costs), in the mod's new division or in its change to the game's. Details set back as the starting division has
-    /// them are let go of, and so is a change left changing nothing.
+    /// them are let go of, unless other rules change them, and so is a change left changing nothing.
     /// </summary>
-    public static void ChangeDetails(Mod mod, IReadOnlyList<Division> game, string descriptor, Action<ModDivision> change)
+    /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
+    public static void ChangeDetails(Mod mod, IReadOnlyList<Division> game, string descriptor, Action<ModDivision> change, Division? madeBefore = null)
     {
         ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
         change(entry);
-        entry.ForgetUnchangedDetails(game.First(division => division.Descriptor == entry.StartsFrom));
+        entry.ForgetUnchangedDetails(game.First(division => division.Descriptor == entry.StartsFrom), madeBefore);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 

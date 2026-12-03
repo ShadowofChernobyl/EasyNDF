@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
+using EasyNdf.Data;
 using EasyNdf.Data.Divisions;
 
 namespace EasyNdf.App.Divisions;
@@ -18,6 +19,7 @@ public static class DivisionMarks
     private static Dictionary<string, Division> game = new(StringComparer.Ordinal);
     private static string modName = "";
     private static IReadOnlyList<JsonNode?> rules = [];
+    private static IReadOnlyList<Mod> others = [];
 
     /// <summary>
     /// For a generated division shown, the division as its generation makes it, before the user's own changes: what its
@@ -30,8 +32,11 @@ public static class DivisionMarks
 
     /// <summary>What the marks compare with: the game's divisions, the division shown, the mod and its Armory presets' rules.</summary>
     /// <param name="generatedBefore">For a generated division shown, the division as its generation makes it; null for any other.</param>
-    public static void Use(IReadOnlyList<Division> gameDivisions, Division? chosen, string mod, IReadOnlyList<JsonNode?> presetRules, Division? generatedBefore = null)
+    /// <param name="otherMods">The other mods that run, for a value the open mod has no Armory rule for.</param>
+    public static void Use(IReadOnlyList<Division> gameDivisions, Division? chosen, string mod, IReadOnlyList<JsonNode?> presetRules, Division? generatedBefore = null,
+        IReadOnlyList<Mod>? otherMods = null)
     {
+        others = otherMods ?? [];
         generated = generatedBefore;
         game = [];
         foreach (Division division in gameDivisions) game.TryAdd(division.Descriptor, division);
@@ -82,20 +87,38 @@ public static class DivisionMarks
     private static string WasTip(Division shown) =>
         generated?.Descriptor == shown.Descriptor ? "Divisions.Changed.Generated.Tip" : "Units.Changed.Game.Tip";
 
-    /// <summary>"Changed by the mod: its rules", from the Armory presets' rules for the changes; the mod alone when none is (another preset's rule).</summary>
+    /// <summary>
+    /// "Changed by the mod: its rules", from the Armory presets' rules for the changes: the open mod's, else those of the
+    /// other mods that run. When none has any, a rule set changes it: the mods that have one for the divisions' files
+    /// are named, the open mod when none of the others has.
+    /// </summary>
     private static string ByTip(Division shown, IEnumerable<string> changes)
     {
         HashSet<string> wanted = [.. changes];
-        List<string> names = [.. rules
+        List<string> own = RuleNames(rules, shown, wanted);
+        if (own.Count > 0) return Texts.Get("Units.Changed.ByRules.Tip", ("mod", modName), ("rules", string.Join(", ", own)));
+        // the last to run is the one that counts
+        foreach (Mod mod in others.Reverse())
+            if (RuleNames(ArmoryPresets.RulesOf(mod), shown, wanted) is { Count: > 0 } theirs)
+                return Texts.Get("Units.Changed.ByRules.Tip", ("mod", mod.Name), ("rules", string.Join(", ", theirs)));
+        List<string> withRuleSets = [.. others.Where(HasRuleSetForDivisions).Select(mod => mod.Name)];
+        if (AppData.Current.OpenMod is Mod open && (withRuleSets.Count == 0 || HasRuleSetForDivisions(open))) withRuleSets.Insert(0, modName);
+        return Texts.Get("Units.Changed.By.Tip", ("mod", string.Join(" / ", withRuleSets)));
+    }
+
+    /// <summary>Whether a mod has a rule set for one of the files divisions are read from.</summary>
+    public static bool HasRuleSetForDivisions(Mod mod) => DivisionFiles.Any(file =>
+        Files.FileRunner.RuleSetsFor(new EasyNdf.Data.FileList.FileEntry { Id = -1, Name = file, Game = mod.Game, Source = file }, mod).Any(set => set.Rules.Count > 0));
+
+    private static readonly string[] DivisionFiles = ["Divisions.ndf", "DivisionRules.ndf", "DivisionCostMatrix.ndf"];
+
+    private static List<string> RuleNames(IReadOnlyList<JsonNode?> from, Division shown, HashSet<string> wanted) =>
+        [.. from
             .Where(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] == shown.Descriptor
                 && wanted.Contains((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey] ?? ""))
             .Select(rule => (string?)rule?["Name"] ?? "")
             .Where(name => name != "")
             .Distinct()];
-        return names.Count == 0
-            ? Texts.Get("Units.Changed.By.Tip", ("mod", modName))
-            : Texts.Get("Units.Changed.ByRules.Tip", ("mod", modName), ("rules", string.Join(", ", names)));
-    }
 
     /// <summary>
     /// A value to change (a box, a dropdown) marked when the mod changed it: "*" after it in the headings' colour, both

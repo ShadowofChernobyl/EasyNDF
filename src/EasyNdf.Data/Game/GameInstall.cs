@@ -59,17 +59,16 @@ public static class GameInstall
     }
 
     /// <summary>
-    /// A Steam tool's folder, such as "Steel Division 2 Modding Assets": under steamapps\common in Steam's own folder,
-    /// else in any library Steam lists. Null when it is not found.
+    /// Every folder of a Steam tool, such as "Steel Division 2 Modding Assets": under steamapps\common in Steam's own
+    /// folder, then in each library Steam lists. A tool moved to another drive can leave an empty one behind.
     /// </summary>
-    public static string? FindTool(string folderName, IEnumerable<string>? steamFolders = null)
+    public static IEnumerable<string> FindTools(string folderName, IEnumerable<string>? steamFolders = null)
     {
         foreach (string library in SteamLibraries(steamFolders ?? DefaultSteamFolders()))
         {
             string candidate = Path.Combine(library, "steamapps", "common", folderName);
-            if (Directory.Exists(candidate)) return candidate;
+            if (Directory.Exists(candidate)) yield return candidate;
         }
-        return null;
     }
 
     /// <summary>

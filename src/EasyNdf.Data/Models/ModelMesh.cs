@@ -57,7 +57,28 @@ public sealed record ModelPart(ModelVertex[] Vertices, int[] Indexes, ModelMater
 /// <summary>A material's textures, as the material names them in its TextureDico; null where it has none.</summary>
 /// <param name="Colour">Its colour texture (DiffuseTextureNoAlpha), such as "GameData:/Assets/3D/Units/US/Char/M1A1_Abrams/M1A1_Abrams.png".</param>
 /// <param name="Normal">Its normal map (NormalTexture), which gives the flat parts their small bumps and dents.</param>
-public sealed record ModelMaterial(string? Colour, string? Normal);
+public sealed record ModelMaterial(string? Colour, string? Normal)
+{
+    /// <summary>Whether the textures are whole texture files in the archives (a Steel Division 2 model's), painted with the areas below.</summary>
+    public bool IsPacked { get; init; }
+
+    /// <summary>The part of the colour texture it is painted with.</summary>
+    public TextureArea ColourArea { get; init; }
+
+    /// <summary>The part of the normal map.</summary>
+    public TextureArea NormalArea { get; init; }
+
+    /// <summary>Whether the colour texture's fourth channel is how see-through it is; it is something else (a shine) when not.</summary>
+    public bool HasAlpha { get; init; } = true;
+}
+
+/// <summary>A part of a texture as a vertex stores it, in 256ths of the texture's size: its corner, then its width and height less one.</summary>
+public readonly record struct TextureArea(byte X, byte Y, byte WidthLessOne, byte HeightLessOne)
+{
+    /// <summary>The area's pixels in a texture of a size.</summary>
+    public (int X, int Y, int Width, int Height) Of(int width, int height) =>
+        (X * width / 256, Y * height / 256, Math.Max(1, (WidthLessOne + 1) * width / 256), Math.Max(1, (HeightLessOne + 1) * height / 256));
+}
 
 /// <summary>A node of a model: its name, its parent and where it sits.</summary>
 /// <param name="Name">Its name, such as "tourelle_01", "roue_d1" or "fx_tourelle1_tir_01".</param>

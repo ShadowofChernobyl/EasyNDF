@@ -246,6 +246,101 @@ public class DivisionChangeRulesTests
     }
 
     [Fact]
+    public void A_detail_set_to_the_games_value_over_another_mods_is_kept_and_written()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        Division start = game.Single(division => division.Descriptor == Armored);
+        // another mod that runs changes the emblem, the points and the name
+        Division made = start with { EmblemTexture = "Texture_Division_Emblem__vide", EmblemSource = "x", ActivationPoints = start.ActivationPoints + 5, Name = "Other" };
+        var mod = new Mod { Name = "Test" };
+
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => (change.EmblemTexture, change.EmblemSource) = (start.EmblemTexture, start.EmblemSource), made);
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.ActivationPoints = start.ActivationPoints, made);
+        DivisionChanges.Rename(mod, game, Armored, start.Name, made);
+
+        ModDivision entry = ModDivision.FromJson(mod.Divisions.Single().ToJson());
+        Assert.Equal(["Emblem", "Name", "Points"], entry.AsGame.Order());
+        Division shown = entry.Apply(made);
+        Assert.Equal((start.EmblemTexture, start.EmblemSource, start.ActivationPoints, start.Name), (shown.EmblemTexture, shown.EmblemSource, shown.ActivationPoints, shown.Name));
+        JsonArray rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit);
+        Assert.Equal(["Emblem", "Name", "Points"], rules.Select(rule => (string?)rule!["Armory"]?["Change"]).Where(change => change is not null).Distinct().Order());
+        // it stays when another detail changes while the other mod is off, and goes with its rule
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.ListOrder = 3, start);
+        Assert.Equal(start.EmblemTexture, mod.Divisions.Single().EmblemTexture);
+        mod.Divisions.Single().LetGoOf("Emblem", start);
+        Assert.Null(mod.Divisions.Single().EmblemTexture);
+        Assert.DoesNotContain("Emblem", mod.Divisions.Single().AsGame);
+        // with nothing else changing it, the game's value is no change, as before
+        var alone = new Mod { Name = "Alone" };
+        DivisionChanges.ChangeDetails(alone, game, Armored, change => change.EmblemTexture = start.EmblemTexture, start);
+        Assert.Empty(alone.Divisions);
+    }
+
+    [Fact]
+    public void Reset_gives_the_games_values_over_what_another_mod_changes()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        Division start = game.Single(division => division.Descriptor == Armored);
+        // another mod, run before, changes details and units; its rules are run on the files for real
+        var other = new Mod { Name = "Other" };
+        DivisionChanges.ChangeDetails(other, game, Armored, change => change.ActivationPoints = 70);
+        DivisionChanges.Rename(other, game, Armored, "Other name");
+        DivisionChanges.RemoveUnit(other, game, Armored, start.Units[0].Unit);
+        DivisionChanges.SetRule(other, game, Armored, start.Units[^1] with { Cards = start.Units[^1].Cards + 3 });
+        IReadOnlyList<ChangedFile> byOther = Run(other, game, []);
+        Division made = Read(zip, byOther).Single(division => division.Descriptor == Armored);
+        Assert.Contains("Units", ModDivision.Differences(start, made));
+
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.ListOrder = 99);
+        DivisionChanges.Reset(mod, game, Armored, made);
+
+        // as the Armory shows it, and as the files are after both mods
+        Division shown = DivisionChanges.Apply([made], ModWithCopyOf(mod), null, game).Single();
+        Assert.Empty(ModDivision.Differences(start, shown).Except(["Name", "Tags"]));
+        Assert.Equal(start.Name, shown.Name);
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+        Assert.DoesNotContain("Units", ModDivision.Differences(start, exported));
+        Assert.DoesNotContain("Points", ModDivision.Differences(start, exported));
+        Assert.Equal(start.ListOrder, exported.ListOrder);
+        // deleting its rule lets the units go; with nothing else changing the division, a reset leaves nothing
+        mod.Divisions.Single().LetGoOf("Units", start);
+        Assert.DoesNotContain("Units", mod.Divisions.Single().AsGame);
+        DivisionChanges.Reset(mod, game, Armored, start);
+        Assert.Empty(mod.Divisions);
+    }
+
+    /// <summary>A mod whose divisions went through its mod file.</summary>
+    private static Mod ModWithCopyOf(Mod mod)
+    {
+        var copy = new Mod { Name = mod.Name };
+        copy.Divisions.AddRange(mod.Divisions.Select(each => each.Copy()));
+        return copy;
+    }
+
+    /// <summary>The division files as a mod's division rules leave them, on the files as an earlier mod left them.</summary>
+    private static List<ChangedFile> Run(Mod mod, List<Division> game, IReadOnlyList<ChangedFile> before)
+    {
+        JsonArray rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit);
+        var changed = new List<ChangedFile>();
+        foreach ((string path, string text) in Files())
+        {
+            var engine = new NdfEngine();
+            engine.Load(before.FirstOrDefault(file => file.Path == path)?.Text ?? text);
+            RunResult result = engine.Run(RuleLoading.LoadForEngine(DivisionChangeRules.ForFile(rules, Path.GetFileName(path))), new RunOptions());
+            Assert.Equal("", result.ParseError);
+            changed.Add(new ChangedFile(path, result.Text!));
+        }
+        return changed;
+    }
+
+    [Fact]
     public void A_type_changed_alone_changes_the_type_tag_too()
     {
         using var temp = new TemporaryFolder();

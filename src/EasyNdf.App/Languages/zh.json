@@ -1314,6 +1314,66 @@
       "text": "删除师团…",
       "machine": true
     },
+    "Divisions.Menu.Reset": {
+      "english": "Reset to Default…",
+      "text": "重置为默认值…",
+      "machine": true
+    },
+    "Divisions.Reset.Ask": {
+      "english": "Reset {division} to the game's values? {mod}'s changes to it are undone.",
+      "text": "将 {division} 重置为游戏的值？{mod} 对它的更改将被撤销。",
+      "machine": true
+    },
+    "Divisions.Reset.Do": {
+      "english": "Reset",
+      "text": "重置",
+      "machine": true
+    },
+    "Divisions.Reset.AskOthers": {
+      "english": "Reset {division}? {count} mod changes it too.|Reset {division}? {count} mods change it too.",
+      "text": "重置 {division}？另有 {count} 个模组也更改它。",
+      "machine": true
+    },
+    "Divisions.Reset.Later": {
+      "english": "Those that run later still change it: move {mod} below them on the Mods tab.",
+      "text": "之后运行的仍会更改它：请在“模组”选项卡中将 {mod} 移到它们下方。",
+      "machine": true
+    },
+    "Divisions.Reset.RunsLater": {
+      "english": "runs later",
+      "text": "之后运行",
+      "machine": true
+    },
+    "Divisions.Reset.Rules": {
+      "english": "{count} rule|{count} rules",
+      "text": "{count} 条规则",
+      "machine": true
+    },
+    "Divisions.Reset.RuleSets": {
+      "english": "rule sets",
+      "text": "规则集",
+      "machine": true
+    },
+    "Divisions.Reset.Game": {
+      "english": "Give the Game's Values",
+      "text": "使用游戏的值",
+      "machine": true
+    },
+    "Divisions.Reset.OnlyThis": {
+      "english": "Undo This Mod's Changes",
+      "text": "撤销此模组的更改",
+      "machine": true
+    },
+    "Divisions.Pane.Emblem.None": {
+      "english": "No Emblem",
+      "text": "无徽标",
+      "machine": true
+    },
+    "Divisions.Rule.UnitsAsGame": {
+      "english": "units as the game has them",
+      "text": "单位与游戏相同",
+      "machine": true
+    },
     "Divisions.Menu.Revert": {
       "english": "Undo the Mod's Changes…",
       "text": "撤销模组更改…",
@@ -16531,6 +16591,16 @@
       "text": "《Steel Division 2》的3D模型来自其“Modding Assets”（模组资源库），这是一个免费的Steam工具，但尚未安装。在Steam中：游戏库 > 工具 > Steel Division 2 Modding Assets。",
       "machine": true
     },
+    "Units.Model.EmptyAssets": {
+      "english": "Steel Division 2's Modding Assets have no models in {folder}. In Steam: Library, Tools, Steel Division 2 Modding Assets, Properties, Installed Files, Verify integrity.",
+      "text": "《Steel Division 2》的 Modding Assets 在 {folder} 中没有模型。在 Steam 中：游戏库 > 工具 > Steel Division 2 Modding Assets > 属性 > 已安装文件 > 验证完整性。",
+      "machine": true
+    },
+    "Units.Model.Fire.NotSteelDivision": {
+      "english": "Firing isn't shown for Steel Division 2",
+      "text": "《Steel Division 2》不显示开火",
+      "machine": true
+    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "游戏文件名为{model}，但《Steel Division 2》的模组资源中并不包含该文件：这些资源仅包含游戏首发时所含单位的模型。",
@@ -17810,8 +17880,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it. Steel Division 2's models need its free Modding Assets from Steam.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。《钢铁师团2》的模型需要从 Steam 下载其免费的模组资源包。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以<b>行驶</b>，并扬起尘土；直升机的旋翼旋转，飞机引擎运转。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以<b>行驶</b>，并扬起尘土；直升机的旋翼旋转，飞机引擎运转。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
       "machine": true
     },
     "Help.Group.Settings": {

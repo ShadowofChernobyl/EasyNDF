@@ -56,7 +56,7 @@ public partial class ModelViewer : UserControl
     {
         public GameArchives Archives { get; } = archives;
 
-        /// <summary>Where models are read from: WARNO's mesh packs (a game mod's own first, then the game's), or Steel Division 2's Modding Assets.</summary>
+        /// <summary>Where models are read from: WARNO's mesh packs (a game mod's own first, then the game's), or Steel Division 2's pack.</summary>
         public IReadOnlyList<IModelPack> Packs { get; } = packs;
         public GameDataFiles GameFiles { get; } = files;
         public ModelLinks Links { get; } = new(files);
@@ -247,11 +247,14 @@ public partial class ModelViewer : UserControl
                 static bool Wanted(ArchiveFile file) =>
                     MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name) || IsSoundFile(file.Name) || FxTextures.IsEffectTextureFile(file.Name);
                 bool steelDivision = shown.Source.Game == GameTitle.SteelDivision2;
-                // Steel Division 2's models and their textures come from its Modding Assets, not its archives
-                GameArchives archives = GameArchives.Open(shown.Source.GameFolder, steelDivision ? _ => false : Wanted);
+                GameArchives archives = GameArchives.Open(shown.Source.GameFolder, steelDivision ? file => SteelDivisionPack.IsNeeded(file.Name) : Wanted);
                 IReadOnlyList<IModelPack> packs;
-                if (steelDivision)
-                    packs = [ModdingAssets.Find(shown.Source.GameFolder) ?? throw new InvalidDataException(Texts.Get("Units.Model.NoAssets"))];
+                if (steelDivision && SteelDivisionPack.Open(archives) is SteelDivisionPack units) packs = [units];
+                // archives without the pack: Steel Division 2's Modding Assets have some of its models
+                else if (steelDivision)
+                    packs = [ModdingAssets.Find(shown.Source.GameFolder) ?? throw new InvalidDataException(
+                        ModdingAssets.FolderWithoutModels(shown.Source.GameFolder) is string empty
+                            ? Texts.Get("Units.Model.EmptyAssets", ("folder", empty)) : Texts.Get("Units.Model.NoAssets"))];
                 else
                 {
                     // a game mod's own models and textures, as the game's mod tools build them into its Gen folder
@@ -262,7 +265,10 @@ public partial class ModelViewer : UserControl
                 }
                 var gameFiles = new GameDataFiles(GameInstall.BaseZipOf(shown.Source.GameFolder), shown.Source.Mod?.Folder, changedOnDisk: found?.Files);
                 var open = new OpenFiles(archives, packs, gameFiles);
-                return (open, shown.FindModels(open.Links));
+                IReadOnlyList<ModelFile> found3D = shown.FindModels(open.Links);
+                // a squad's soldiers the Modding Assets have come first: they lack many models
+                if (packs is [ModdingAssets assets]) found3D = [.. found3D.OrderBy(model => assets.Has(model.Path) ? 0 : 1)];
+                return (open, found3D);
             });
             UnitDepiction? read = shown.DepictionKey is string key ? await Task.Run(() => opened.Depictions.Read(key)) : null;
             // the depiction files read take some 24 MB, and are not needed again
@@ -666,6 +672,11 @@ public partial class ModelViewer : UserControl
         panel.Children.Add(Heading(Texts.Get("Units.Model.Aim", ("number", turret.Number))));
         fireButton = turret.Fires ? new Button { Content = Texts.Get("Units.Model.Fire"), ToolTip = Texts.Get("Units.Model.Fire.Tip"), MinWidth = 72 } : null;
         if (fireButton is not null) fireButton.Click += (_, _) => Fire(turret);
+        if (fireButton is not null && !CanFire)
+        {
+            fireButton.IsEnabled = false;
+            Controls.OffReason.SetText(fireButton, Texts.Get("Units.Model.Fire.NotSteelDivision"));
+        }
         if (!turret.CanAim)
         {
             var note = new TextBlock { Text = Texts.Get(subject?.Flies == true ? "Units.Model.FixedAircraft" : "Units.Model.Fixed"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
@@ -761,6 +772,10 @@ public partial class ModelViewer : UserControl
     // ---- firing ----
 
     private Button? fireButton;
+
+    /// <summary>Whether firing shows anything: Steel Division 2's effects and sounds are not read.</summary>
+    private bool CanFire => subject?.Source.Game != GameTitle.SteelDivision2;
+
     private readonly HashSet<ViewTurret> firing = [];
 
     /// <summary>
@@ -772,7 +787,7 @@ public partial class ModelViewer : UserControl
     /// </summary>
     private void Fire(ViewTurret turret)
     {
-        if (scene is null || !turret.Fires || !firing.Add(turret)) return;
+        if (scene is null || !CanFire || !turret.Fires || !firing.Add(turret)) return;
         SalvoPattern salvo = turret.Salvo;
         SoundChoice? sound = turret.Weapon?.Look?.Sound;
         bool stream = turret.Weapon?.FiresContinuously == true;
@@ -964,16 +979,17 @@ public partial class ModelViewer : UserControl
         movementEffects.Clear();
     }
 
-    /// <summary>A model's parts' pictures, from the atlas in its pictures' folder; a Steel Division 2 model's from the PNG files its materials name.</summary>
+    /// <summary>A model's parts' pictures, from the atlas in its pictures' folder; a Steel Division 2 model's from the texture files (or the Modding Assets' PNG files) its materials name.</summary>
     private static List<MaterialPictures> PicturesOf(OpenFiles reading, ModelMesh model)
     {
         if (reading.Packs.OfType<ModdingAssets>().FirstOrDefault() is ModdingAssets assets) return AssetPictures.Of(assets, model);
-        var textures = ModelTextures.For(reading.Archives, model);
+        Func<ModelMaterial, MaterialPictures> picturesOf = model.Parts.Any(part => part.Material.IsPacked)
+            ? new SteelDivisionPictures(reading.Archives).PicturesOf : ModelTextures.For(reading.Archives, model).PicturesOf;
         var byMaterial = new Dictionary<ModelMaterial, MaterialPictures>();
         List<MaterialPictures> each = [];
         foreach (ModelPart part in model.Parts)
         {
-            if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = textures.PicturesOf(part.Material);
+            if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = picturesOf(part.Material);
             each.Add(maps);
         }
         return each;

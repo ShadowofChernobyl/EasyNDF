@@ -86,7 +86,7 @@ public partial class UnitsPage
     /// and multiplayer either way; the game's campaign divisions have no units of their own to show.
     /// </summary>
     private List<Division> DivisionsShown() =>
-        ShowsOpenMod ? DivisionChanges.Apply(DivisionsBeforeArmoryChanges, OpenMod, Rosters) : [.. DivisionsBeforeArmoryChanges.Where(division => division.IsForMultiplayer)];
+        ShowsOpenMod ? DivisionChanges.Apply(DivisionsBeforeArmoryChanges, OpenMod, Rosters, GameDivisions) : [.. DivisionsBeforeArmoryChanges.Where(division => division.IsForMultiplayer)];
 
     /// <summary>The generated divisions' units, made from the units shown (<see cref="DivisionRosters"/>), and what they were made from.</summary>
     private (DivisionRosters Rosters, object? Units, object? Game)? rosters;
@@ -122,6 +122,9 @@ public partial class UnitsPage
     /// Armory to show the division changes on: the game's own until the mod's values are read.
     /// </summary>
     private IReadOnlyList<Division> DivisionsBeforeArmoryChanges => loaded?.Catalog.Divisions ?? [];
+
+    /// <summary>A division as the rules other than the open mod's own Armory changes make it; null when there is none.</summary>
+    private Division? MadeBefore(string descriptor) => DivisionsBeforeArmoryChanges.FirstOrDefault(division => division.Descriptor == descriptor);
 
     /// <summary>Sets up the parts of the tab that show divisions, once, as the tab is built.</summary>
     private void PrepareDivisions()

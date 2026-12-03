@@ -12,18 +12,18 @@ namespace EasyNdf.Data.Models;
 /// archive, so opening the pack takes a moment and little memory.
 /// </summary>
 /// <remarks>
-/// The layout was worked out by reading the pack: nothing about it is published. Steel Division 2's pack has the same
-/// tables, but its vertices are packed in a way not yet read.
+/// The layout was worked out by reading the pack: nothing about it is published. Steel Division 2's pack is read by
+/// <see cref="SteelDivisionPack"/>.
 /// </remarks>
 public sealed class MeshPack : IModelPack
 {
     /// <summary>One model in the pack's name tree: its path, its mesh's number and its nodes' number.</summary>
-    private sealed record Entry(string Path, int Mesh, int Nodes);
+    internal sealed record Entry(string Path, int Mesh, int Nodes);
 
     private readonly FileStream stream;
     private readonly long packStart;
     private readonly uint[] header;
-    private readonly Dictionary<string, Entry> entries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Entry> entries;
     private readonly List<string> vertexKinds;
     private readonly PackedMaterials materials;
 
@@ -35,8 +35,8 @@ public sealed class MeshPack : IModelPack
         if (!head.AsSpan(0, 8).SequenceEqual("MESHPCPC"u8)) throw new InvalidDataException("not a mesh pack");
         header = new uint[128];
         for (int i = 0; i < header.Length; i++) header[i] = BitConverter.ToUInt32(head, i * 4);
-        ReadNameTree();
-        vertexKinds = ReadVertexKinds();
+        entries = ReadNameTree(Read(header[13], (int)header[14]));
+        vertexKinds = ReadVertexKinds(Read(header[16], (int)header[17]), (int)header[18]);
         materials = new PackedMaterials(Read(header[19], (int)header[20]));
     }
 
@@ -96,7 +96,7 @@ public sealed class MeshPack : IModelPack
     }
 
     /// <summary>A path as the pack lists it: "Assets/3D/...", with forward slashes.</summary>
-    private static string Normalised(string path)
+    internal static string Normalised(string path)
     {
         string slashed = path.Replace('\\', '/');
         return slashed.StartsWith("GameData:/", StringComparison.OrdinalIgnoreCase) ? slashed["GameData:/".Length..] : slashed.TrimStart('/');
@@ -122,9 +122,9 @@ public sealed class MeshPack : IModelPack
     /// The name tree (header words 13 and 14): folders hold folders or models, each entry a jump to its children, its
     /// length and its name; a model's entry also holds its bounding box, its mesh's number and its nodes' number.
     /// </summary>
-    private void ReadNameTree()
+    internal static Dictionary<string, Entry> ReadNameTree(byte[] tree)
     {
-        byte[] tree = Read(header[13], (int)header[14]);
+        var entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
         void Walk(int start, int end, string parent)
         {
             while (start + 8 <= end)
@@ -146,14 +146,14 @@ public sealed class MeshPack : IModelPack
             }
         }
         Walk(tree[0], tree.Length, "");
+        return entries;
     }
 
     /// <summary>The kinds of vertex (header words 16 to 18), such as "Position_3f__TexCoord0_2wn__...": what each vertex holds, in order.</summary>
-    private List<string> ReadVertexKinds()
+    internal static List<string> ReadVertexKinds(byte[] bytes, int count)
     {
-        byte[] bytes = Read(header[16], (int)header[17]);
         var kinds = new List<string>();
-        for (int i = 0; i < header[18]; i++)
+        for (int i = 0; i < count; i++)
             kinds.Add(Encoding.ASCII.GetString(bytes, 4 + i * 256, 252).TrimEnd('\0').Replace("$/M3D/System/VertexType/TVertex__", ""));
         return kinds;
     }
@@ -170,8 +170,14 @@ public sealed class MeshPack : IModelPack
             using var zstd = new ZstdSharp.Decompressor();
             return zstd.Unwrap(block.AsSpan(16)).ToArray();
         }
+        return UnpackZlib(block);
+    }
+
+    /// <summary>A block packed with zlib after its unpacked length.</summary>
+    internal static byte[] UnpackZlib(byte[] block)
+    {
         int full = BitConverter.ToInt32(block, 0);
-        using var zlib = new ZLibStream(new MemoryStream(block, 4, length - 4), CompressionMode.Decompress);
+        using var zlib = new ZLibStream(new MemoryStream(block, 4, block.Length - 4), CompressionMode.Decompress);
         var bytes = new byte[full];
         zlib.ReadExactly(bytes);
         return bytes;
@@ -196,7 +202,7 @@ public sealed class MeshPack : IModelPack
             int indexHead = BitConverter.ToUInt16(partEntries, p * 8 + 4), vertexHead = BitConverter.ToUInt16(partEntries, p * 8 + 6);
             byte[] indexEntry = Read(header[28] + indexHead * 16L, 16), vertexEntry = Read(header[33] + vertexHead * 16L, 16);
             ModelVertex[] vertices = ReadVertices(vertexEntry);
-            int[] indexes = ReadIndexes(indexEntry, vertices.Length);
+            int[] indexes = ReadIndexes(Unpack(header[31] + BitConverter.ToUInt32(indexEntry, 0), BitConverter.ToInt32(indexEntry, 4)), BitConverter.ToInt32(indexEntry, 8), vertices.Length);
             foreach (ModelVertex vertex in vertices)
             {
                 low = Vector3.Min(low, vertex.Position);
@@ -217,7 +223,12 @@ public sealed class MeshPack : IModelPack
     {
         int count = BitConverter.ToInt32(entry, 8);
         string kind = vertexKinds[(int)(BitConverter.ToUInt32(entry, 12) & 0xFFFF)];
-        byte[] bytes = Unpack(header[36] + BitConverter.ToUInt32(entry, 0), BitConverter.ToInt32(entry, 4));
+        return ReadVertices(Unpack(header[36] + BitConverter.ToUInt32(entry, 0), BitConverter.ToInt32(entry, 4)), count, kind);
+    }
+
+    /// <summary>The vertices in an unpacked block, laid out as their kind of vertex says.</summary>
+    internal static ModelVertex[] ReadVertices(byte[] bytes, int count, string kind)
+    {
         int stride = bytes.Length / Math.Max(1, count);
         int offset = 0, position = -1, texture = -1, tangent = -1, binormal = -1, normal = -1, node = -1, weight = -1;
         foreach (string attribute in kind.Split("__"))
@@ -266,10 +277,8 @@ public sealed class MeshPack : IModelPack
     /// A part's triangles: stored as differences from the vertex number before, 16 bits each (wrapping round past
     /// 65535) or 32.
     /// </summary>
-    private int[] ReadIndexes(byte[] entry, int vertexCount)
+    internal static int[] ReadIndexes(byte[] bytes, int count, int vertexCount)
     {
-        int count = BitConverter.ToInt32(entry, 8);
-        byte[] bytes = Unpack(header[31] + BitConverter.ToUInt32(entry, 0), BitConverter.ToInt32(entry, 4));
         int bytesEach = bytes.Length / Math.Max(1, count), running = 0;
         var indexes = new int[count];
         for (int i = 0; i < count; i++)
@@ -290,8 +299,13 @@ public sealed class MeshPack : IModelPack
     {
         byte[] entry = Read(header[38] + nodesNumber * 8L, 8);
         byte[] block = Read(header[41] + BitConverter.ToInt32(entry, 0), BitConverter.ToInt32(entry, 4));
+        return ReadNodes(block, BitConverter.ToInt32(block, 16));
+    }
+
+    /// <summary>The nodes in a block, whose names start at <paramref name="nameAt"/>.</summary>
+    internal static List<ModelNode> ReadNodes(byte[] block, int nameAt)
+    {
         int count = BitConverter.ToInt32(block, 4), matrices = BitConverter.ToInt32(block, 8), parents = BitConverter.ToInt32(block, 12);
-        int nameAt = BitConverter.ToInt32(block, 16);
         var nodes = new List<ModelNode>(count);
         for (int n = 0; n < count; n++)
         {
@@ -311,7 +325,7 @@ public sealed class MeshPack : IModelPack
     }
 
     /// <summary>Marks the parts that are track strips (see <see cref="ModelPart.IsTrackStrip"/>), and their vertices.</summary>
-    private static void MarkTrackStrips(List<ModelPart> parts, List<ModelNode> nodes)
+    internal static void MarkTrackStrips(List<ModelPart> parts, List<ModelNode> nodes)
     {
         bool IsTrackNode(int node) => node < nodes.Count && (nodes[node].Name.StartsWith("roue_elev", StringComparison.Ordinal) || nodes[node].Name.StartsWith("chenille", StringComparison.Ordinal));
         for (int p = 0; p < parts.Count; p++)

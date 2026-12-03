@@ -1314,6 +1314,66 @@
       "text": "Division löschen…",
       "machine": true
     },
+    "Divisions.Menu.Reset": {
+      "english": "Reset to Default…",
+      "text": "Auf Standard zurücksetzen…",
+      "machine": true
+    },
+    "Divisions.Reset.Ask": {
+      "english": "Reset {division} to the game's values? {mod}'s changes to it are undone.",
+      "text": "{division} auf die Werte des Spiels zurücksetzen? Die Änderungen von {mod} daran werden rückgängig gemacht.",
+      "machine": true
+    },
+    "Divisions.Reset.Do": {
+      "english": "Reset",
+      "text": "Zurücksetzen",
+      "machine": true
+    },
+    "Divisions.Reset.AskOthers": {
+      "english": "Reset {division}? {count} mod changes it too.|Reset {division}? {count} mods change it too.",
+      "text": "{division} zurücksetzen? {count} Mod ändert sie ebenfalls.|{division} zurücksetzen? {count} Mods ändern sie ebenfalls.",
+      "machine": true
+    },
+    "Divisions.Reset.Later": {
+      "english": "Those that run later still change it: move {mod} below them on the Mods tab.",
+      "text": "Was später läuft, ändert sie weiterhin: {mod} auf der Registerkarte „Mods“ darunter verschieben.",
+      "machine": true
+    },
+    "Divisions.Reset.RunsLater": {
+      "english": "runs later",
+      "text": "läuft später",
+      "machine": true
+    },
+    "Divisions.Reset.Rules": {
+      "english": "{count} rule|{count} rules",
+      "text": "{count} Regel|{count} Regeln",
+      "machine": true
+    },
+    "Divisions.Reset.RuleSets": {
+      "english": "rule sets",
+      "text": "Regelsätze",
+      "machine": true
+    },
+    "Divisions.Reset.Game": {
+      "english": "Give the Game's Values",
+      "text": "Werte des Spiels setzen",
+      "machine": true
+    },
+    "Divisions.Reset.OnlyThis": {
+      "english": "Undo This Mod's Changes",
+      "text": "Änderungen dieses Mods rückgängig machen",
+      "machine": true
+    },
+    "Divisions.Pane.Emblem.None": {
+      "english": "No Emblem",
+      "text": "Kein Emblem",
+      "machine": true
+    },
+    "Divisions.Rule.UnitsAsGame": {
+      "english": "units as the game has them",
+      "text": "Einheiten wie im Spiel",
+      "machine": true
+    },
     "Divisions.Menu.Revert": {
       "english": "Undo the Mod's Changes…",
       "text": "Änderungen der Mods rückgängig machen…",
@@ -16531,6 +16591,16 @@
       "text": "Die 3D-Modelle von „Steel Division 2“ stammen aus den „Modding Assets“, einem kostenlosen Steam-Tool, das nicht installiert ist. In Steam: Bibliothek, Tools, „Steel Division 2 Modding Assets“.",
       "machine": true
     },
+    "Units.Model.EmptyAssets": {
+      "english": "Steel Division 2's Modding Assets have no models in {folder}. In Steam: Library, Tools, Steel Division 2 Modding Assets, Properties, Installed Files, Verify integrity.",
+      "text": "Die „Modding Assets“ von Steel Division 2 enthalten keine Modelle in {folder}. In Steam: Bibliothek, Tools, „Steel Division 2 Modding Assets“, Eigenschaften, Installierte Dateien, Dateien auf Fehler überprüfen.",
+      "machine": true
+    },
+    "Units.Model.Fire.NotSteelDivision": {
+      "english": "Firing isn't shown for Steel Division 2",
+      "text": "Das Feuern wird für Steel Division 2 nicht dargestellt",
+      "machine": true
+    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "Die Dateien des Spiels tragen den Namen {model}, doch die Modding-Assets von „Steel Division 2“ enthalten diese nicht: Sie enthalten die Modelle der Einheiten, die das Spiel bei seiner Veröffentlichung hatte.",
@@ -17810,8 +17880,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it. Steel Division 2's models need its free Modding Assets from Steam.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>3D-Modell anzeigen…</b> öffnet das Modell einer Einheit oder Waffe aus den Spiel-Dateien.</p><p>Klicken Sie mit der rechten Maustaste auf eine Einheit oder Waffe, um sie zu öffnen. Für die Modelle von „Steel Division 2“ sind die kostenlosen Modding-Assets von Steam erforderlich.</p><h3>Bewegen der Ansicht</h3><ul><li><b>Ziehen Sie</b>, um zu drehen und zu neigen, <b>ziehen Sie mit der rechten Maustaste</b>, um die Ansicht zu verschieben, und <b>scrollen Sie,</b> um zu zoomen.</li><li>Mit den Pfeiltasten können Sie drehen und neigen, mit <kbd>+</kbd> und <kbd>-</kbd> zoomen und mit <kbd>Home</kbd> die Ansicht zurücksetzen.</li><li><b>Vorderseite</b>, <b>Seite</b>, <b>Oben</b> und <b>Rückseite</b> springen zu den entsprechenden Ansichten. Die angezeigte Größe entspricht Länge × Breite × Höhe.</li></ul><h3>Türme und bewegliche Teile</h3><ul><li>Jeder Turm ist auf der rechten Seite aufgeführt, wobei seine Schusspunkte und der Mittelpunkt auf dem Modell markiert sind.</li><li><b>Mit Zielen</b> wird ein Turm innerhalb seiner Grenzen gedreht und angehoben. <b>Mit Feuer</b> (oder <kbd>F</kbd>) wird eine Salve mit den im Spiel vorgesehenen Lichtblitzen und Geräuschen abgefeuert.</li><li>Fahrzeuge können <b>fahren</b> und dabei Staub aufwirbeln; die Rotoren von Hubschraubern drehen sich und Flugzeugtriebwerke laufen.</li><li><b>„Mod-Änderungen</b> anzeigen“ zeigt die Einheit so an, wie sie im offenen Mod erstellt wurde, bevor Sie sie exportieren.</li></ul><h3>Ansichtsoptionen</h3><p><b>Drehteller</b>, <b>Bodenraster</b>, <b>Boden</b>, <b>Drahtgitter</b> und <b>Effekte ausblenden</b>. <b>Mit Bild kopieren</b> kopieren Sie die Ansicht, um sie an anderer Stelle einzufügen.</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>3D-Modell anzeigen…</b> öffnet das Modell einer Einheit oder Waffe aus den Spiel-Dateien.</p><p>Klicken Sie mit der rechten Maustaste auf eine Einheit oder Waffe, um sie zu öffnen.</p><h3>Bewegen der Ansicht</h3><ul><li><b>Ziehen Sie</b>, um zu drehen und zu neigen, <b>ziehen Sie mit der rechten Maustaste</b>, um die Ansicht zu verschieben, und <b>scrollen Sie,</b> um zu zoomen.</li><li>Mit den Pfeiltasten können Sie drehen und neigen, mit <kbd>+</kbd> und <kbd>-</kbd> zoomen und mit <kbd>Home</kbd> die Ansicht zurücksetzen.</li><li><b>Vorderseite</b>, <b>Seite</b>, <b>Oben</b> und <b>Rückseite</b> springen zu den entsprechenden Ansichten. Die angezeigte Größe entspricht Länge × Breite × Höhe.</li></ul><h3>Türme und bewegliche Teile</h3><ul><li>Jeder Turm ist auf der rechten Seite aufgeführt, wobei seine Schusspunkte und der Mittelpunkt auf dem Modell markiert sind.</li><li><b>Mit Zielen</b> wird ein Turm innerhalb seiner Grenzen gedreht und angehoben. <b>Mit Feuer</b> (oder <kbd>F</kbd>) wird eine Salve mit den im Spiel vorgesehenen Lichtblitzen und Geräuschen abgefeuert.</li><li>Fahrzeuge können <b>fahren</b> und dabei Staub aufwirbeln; die Rotoren von Hubschraubern drehen sich und Flugzeugtriebwerke laufen.</li><li><b>„Mod-Änderungen</b> anzeigen“ zeigt die Einheit so an, wie sie im offenen Mod erstellt wurde, bevor Sie sie exportieren.</li></ul><h3>Ansichtsoptionen</h3><p><b>Drehteller</b>, <b>Bodenraster</b>, <b>Boden</b>, <b>Drahtgitter</b> und <b>Effekte ausblenden</b>. <b>Mit Bild kopieren</b> kopieren Sie die Ansicht, um sie an anderer Stelle einzufügen.</p>",
       "machine": true
     },
     "Help.Group.Settings": {

@@ -158,13 +158,13 @@ public sealed partial class DivisionChangeRules
     {
         if (game != GameTitle.SteelDivision2) return;
         string division = shown.Descriptor;
-        if (change.Phases is not null && !change.Phases.SequenceEqual(before.Phases))
+        if (change.Phases is not null && (!change.Phases.SequenceEqual(before.Phases) || change.AsGame.Contains("Phases")))
         {
             if (!change.IsNew) changeBeingWritten = "Phases";
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Phases", ("from", PhasesSummary(before.Phases)), ("to", PhasesSummary(change.Phases))),
                 Action("PhaseList", "Set To [list, object]", PhaseListText(change.Phases)));
         }
-        if (change.Economy is string economy && economy != before.Economy)
+        if (change.Economy is string economy && (economy != before.Economy || change.AsGame.Contains("Economy")))
         {
             if (!change.IsNew) changeBeingWritten = "Economy";
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Economy", ("from", before.Economy), ("to", economy)),
