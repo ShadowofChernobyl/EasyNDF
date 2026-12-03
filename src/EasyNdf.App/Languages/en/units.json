@@ -937,6 +937,8 @@
   "Units.Model.EmptyModel": "The game draws nothing for this: its model, {model}, is empty.",
   "Units.Model.NotInPack": "The game's files name {model}, but it isn't among the game's 3D models.",
   "Units.Model.NoAssets": "Steel Division 2's 3D models come from its Modding Assets, a free Steam tool that isn't installed. In Steam: Library, Tools, Steel Division 2 Modding Assets.",
+  "Units.Model.EmptyAssets": "Steel Division 2's Modding Assets have no models in {folder}. In Steam: Library, Tools, Steel Division 2 Modding Assets, Properties, Installed Files, Verify integrity.",
+  "Units.Model.Fire.NotSteelDivision": "Firing isn't shown for Steel Division 2",
   "Units.Model.NotInAssets": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
   "Units.Model.CannotRead": "The model couldn't be read: {problem}",
   "Units.Model.CannotDraw": "This computer can't draw 3D models here: {problem}",

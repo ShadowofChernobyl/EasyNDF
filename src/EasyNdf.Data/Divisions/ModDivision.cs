@@ -152,9 +152,11 @@ public sealed class ModDivision
     /// Each nation's front, where the game's divisions of it are all on one (<see cref="SteelDivisionDivisions.FrontsOf"/>):
     /// a new nation takes its front tag with it. None in WARNO.
     /// </param>
-    public Division Apply(Division start, IReadOnlyDictionary<string, string>? fronts = null)
+    /// <param name="game">The division as the game has it, when <paramref name="start"/> is as other rules make it.</param>
+    public Division Apply(Division start, IReadOnlyDictionary<string, string>? fronts = null, Division? game = null)
     {
-        IEnumerable<DivisionUnit> kept = KeepsUnits ? start.Units.Where(unit => !Removed.Contains(unit.Unit)) : [];
+        IReadOnlyList<DivisionUnit> startUnits = !IsNew && game is not null && AsGame.Contains("Units") ? game.Units : start.Units;
+        IEnumerable<DivisionUnit> kept = KeepsUnits ? startUnits.Where(unit => !Removed.Contains(unit.Unit)) : [];
         List<DivisionUnit> units = [.. kept.Select(unit => Added.FirstOrDefault(added => added.Unit == unit.Unit) ?? unit)];
         units.AddRange(Added.Where(added => !units.Any(unit => unit.Unit == added.Unit)));
         Division applied = !IsNew
@@ -269,28 +271,117 @@ public sealed class ModDivision
     }
 
     /// <summary>
-    /// Lets go of each detail set back as the starting division has it, so a change that changes nothing else can go
-    /// (see <see cref="ChangesNothing"/>).
+    /// The details (as <see cref="DivisionChangeRules.ChangeKey"/> names the changes, such as "Emblem" or
+    /// "Costs:Tanks") set to the game's own value over what another mod, or the mod's rule sets, make of them: kept,
+    /// and written as rules, although they are as the game has them. "Units" is the whole list of units: the game's,
+    /// with this one's own changes, whatever other rules make of it.
     /// </summary>
-    public void ForgetUnchangedDetails(Division start)
+    public HashSet<string> AsGame { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Lets go of each detail set back as the starting division has it, so a change that changes nothing else can go
+    /// (see <see cref="ChangesNothing"/>); one that other rules change is kept (<see cref="AsGame"/>).
+    /// </summary>
+    /// <param name="start">The division as the game has it.</param>
+    /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
+    public void ForgetUnchangedDetails(Division start, Division? madeBefore = null)
     {
         // a new division's details are its own: let go of, they would become those of the division it was made from
         if (IsNew) return;
-        if (Country == start.Country && Side == start.Side) (Country, Side) = (null, null);
-        if (TypeToken == start.TypeToken) TypeToken = null;
-        if (Summary == start.Summary) Summary = null;
-        if (History == start.History) History = null;
-        if (ActivationPoints == start.ActivationPoints) ActivationPoints = null;
-        if (Phases is not null && Phases.SequenceEqual(start.Phases)) Phases = null;
-        if (Economy == start.Economy) Economy = null;
-        if (ListOrder == start.ListOrder) ListOrder = null;
-        if (EmblemTexture == start.EmblemTexture) (EmblemTexture, EmblemSource) = (null, null);
-        if (StandoutUnits is not null && StandoutUnits.SequenceEqual(start.StandoutUnits)) StandoutUnits = null;
-        if (Tags is not null && Tags.SequenceEqual(start.Tags)) Tags = null;
-        if (Costs is not null && SameCosts(Costs, start.Costs)) Costs = null;
-        if (!IsNew && Name == start.Name) Name = "";
-        if (BattlegroupCards is not null && start.Battlegroup is not null && BattlegroupCards.SequenceEqual(start.Battlegroup.Cards)) BattlegroupCards = null;
-        if (start.Battlegroup is not null && BattlegroupName == start.Battlegroup.Name) BattlegroupName = "";
+        Division made = madeBefore ?? start;
+        if (GoesBack("Nation", Country is not null || Side is not null, Country == start.Country && Side == start.Side, made.Country == start.Country && made.Side == start.Side)) (Country, Side) = (null, null);
+        if (GoesBack("Type", TypeToken is not null, TypeToken == start.TypeToken, made.TypeToken == start.TypeToken)) TypeToken = null;
+        if (GoesBack("Summary", Summary is not null, Summary == start.Summary, made.Summary == start.Summary)) Summary = null;
+        if (GoesBack("History", History is not null, History == start.History, made.History == start.History)) History = null;
+        if (GoesBack("Points", ActivationPoints is not null, ActivationPoints == start.ActivationPoints, made.ActivationPoints == start.ActivationPoints)) ActivationPoints = null;
+        if (GoesBack("Phases", Phases is not null, Phases?.SequenceEqual(start.Phases) == true, made.Phases.SequenceEqual(start.Phases))) Phases = null;
+        if (GoesBack("Economy", Economy is not null, Economy == start.Economy, made.Economy == start.Economy)) Economy = null;
+        if (GoesBack("ListOrder", ListOrder is not null, ListOrder == start.ListOrder, made.ListOrder == start.ListOrder)) ListOrder = null;
+        if (GoesBack("Emblem", EmblemTexture is not null, EmblemTexture == start.EmblemTexture, made.EmblemTexture == start.EmblemTexture)) (EmblemTexture, EmblemSource) = (null, null);
+        if (GoesBack("Standout", StandoutUnits is not null, StandoutUnits?.SequenceEqual(start.StandoutUnits) == true, made.StandoutUnits.SequenceEqual(start.StandoutUnits))) StandoutUnits = null;
+        if (GoesBack("Tags", Tags is not null, Tags?.SequenceEqual(start.Tags) == true, made.Tags.SequenceEqual(start.Tags))) Tags = null;
+        foreach ((string category, List<int> costs) in Costs ?? [])
+        {
+            IReadOnlyList<int> game = start.Costs.GetValueOrDefault(category) ?? [];
+            GoesBack("Costs:" + category, true, costs.SequenceEqual(game), game.SequenceEqual(made.Costs.GetValueOrDefault(category) ?? []));
+        }
+        AsGame.RemoveWhere(change => change.StartsWith("Costs:", StringComparison.Ordinal) && Costs?.ContainsKey(change["Costs:".Length..]) != true);
+        if (Costs is not null && SameCosts(Costs, start.Costs) && !Costs.Keys.Any(category => AsGame.Contains("Costs:" + category))) Costs = null;
+        if (GoesBack("Name", Name != "", Name == start.Name, made.Name == start.Name)) Name = "";
+        if (GoesBack("Battlegroup", BattlegroupCards is not null, start.Battlegroup is not null && BattlegroupCards?.SequenceEqual(start.Battlegroup.Cards) == true,
+            SameCards(start, made))) BattlegroupCards = null;
+        if (GoesBack("BattlegroupName", BattlegroupName != "", BattlegroupName == start.Battlegroup?.Name, made.Battlegroup?.Name == start.Battlegroup?.Name)) BattlegroupName = "";
+    }
+
+    private static bool SameCards(Division one, Division other) =>
+        one.Battlegroup is null ? other.Battlegroup is null : other.Battlegroup is not null && one.Battlegroup.Cards.SequenceEqual(other.Battlegroup.Cards);
+
+    /// <summary>Which of a division's details, and its units and battlegroup, two forms of it have differently, named as <see cref="AsGame"/> names them.</summary>
+    public static List<string> Differences(Division one, Division other)
+    {
+        var found = new List<string>();
+        void Add(string change, bool same) { if (!same) found.Add(change); }
+        Add("Name", one.Name == other.Name);
+        Add("Nation", one.Country == other.Country && one.Side == other.Side);
+        Add("Type", one.TypeToken == other.TypeToken);
+        Add("Tags", one.Tags.SequenceEqual(other.Tags));
+        Add("Summary", one.Summary == other.Summary);
+        Add("History", one.History == other.History);
+        Add("Points", one.ActivationPoints == other.ActivationPoints);
+        Add("Phases", one.Phases.SequenceEqual(other.Phases));
+        Add("Economy", one.Economy == other.Economy);
+        Add("ListOrder", one.ListOrder == other.ListOrder);
+        Add("Emblem", one.EmblemTexture == other.EmblemTexture && one.EmblemFile == other.EmblemFile);
+        Add("Standout", one.StandoutUnits.SequenceEqual(other.StandoutUnits));
+        foreach (string category in one.Costs.Keys.Union(other.Costs.Keys))
+            Add("Costs:" + category, (one.Costs.GetValueOrDefault(category) ?? []).SequenceEqual(other.Costs.GetValueOrDefault(category) ?? []));
+        Add("Units", one.Units.Count == other.Units.Count && one.Units.All(unit => other.Units.Any(each => IsSameRule(unit, each))));
+        Add("Battlegroup", SameCards(one, other));
+        Add("BattlegroupName", one.Battlegroup?.Name == other.Battlegroup?.Name);
+        return found;
+    }
+
+    /// <summary>Sets one of those to the game's value, kept and written over what other rules make of it (<see cref="AsGame"/>).</summary>
+    public void SetAsGame(string change, Division game)
+    {
+        AsGame.Add(change);
+        switch (change)
+        {
+            case "Name": Name = game.Name; break;
+            case "Nation": (Country, Side) = (game.Country, game.Side); break;
+            case "Type": TypeToken = game.TypeToken; break;
+            case "Tags": Tags = [.. game.Tags]; break;
+            case "Summary": Summary = game.Summary; break;
+            case "History": History = game.History; break;
+            case "Points": ActivationPoints = game.ActivationPoints; break;
+            case "Phases": Phases = [.. game.Phases]; break;
+            case "Economy": Economy = game.Economy; break;
+            case "ListOrder": ListOrder = game.ListOrder; break;
+            case "Emblem": (EmblemTexture, EmblemSource, EmblemFile) = (game.EmblemTexture, game.EmblemSource ?? "", null); break;
+            case "Standout": StandoutUnits = [.. game.StandoutUnits]; break;
+            case "Battlegroup": BattlegroupCards = [.. game.Battlegroup!.Cards]; break;
+            case "BattlegroupName": BattlegroupName = game.Battlegroup!.Name; break;
+            default:
+                if (change.StartsWith("Costs:", StringComparison.Ordinal))
+                    (Costs ??= [])[change["Costs:".Length..]] = [.. game.Costs.GetValueOrDefault(change["Costs:".Length..]) ?? []];
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Whether a detail goes back to the game's: it is set, as the game has it, and nothing else changes it. One kept
+    /// as the game's before stays so, as what changes it may be off for now.
+    /// </summary>
+    private bool GoesBack(string change, bool isSet, bool isGames, bool isMadeSo)
+    {
+        if (!isSet || !isGames)
+        {
+            AsGame.Remove(change);
+            return false;
+        }
+        if (isMadeSo && !AsGame.Contains(change)) return true;
+        AsGame.Add(change);
+        return false;
     }
 
     /// <summary>Whether two divisions' costs are the same: the same categories, each with the same costs.</summary>
@@ -343,6 +434,7 @@ public sealed class ModDivision
     public void LetGoOf(string change, Division start)
     {
         string[] parts = change.Split(':');
+        AsGame.Remove(change);
         switch (parts[0])
         {
             case "Name": Name = ""; break;
@@ -408,7 +500,8 @@ public sealed class ModDivision
 
     /// <summary>Whether it changes nothing: a change to a game division that keeps its name, its units and its place in the list.</summary>
     public bool ChangesNothing =>
-        !IsNew && Name == "" && !IsRemoved && Added.Count == 0 && Removed.Count == 0 && !ChangesDetails && BattlegroupCards is null && BattlegroupName == "";
+        !IsNew && Name == "" && !IsRemoved && Added.Count == 0 && Removed.Count == 0 && !ChangesDetails && BattlegroupCards is null && BattlegroupName == ""
+        && !AsGame.Contains("Units");
 
     /// <summary>A copy that shares nothing with this one, so changing one leaves the other as it was.</summary>
     public ModDivision Copy() => FromJson(ToJson());
@@ -509,6 +602,7 @@ public sealed class ModDivision
             foreach ((string category, List<int> each) in Costs) costs[category] = new JsonArray([.. each.Select(cost => (JsonNode)JsonValue.Create(cost))]);
             json["Costs"] = costs;
         }
+        if (AsGame.Count > 0) json["AsGame"] = new JsonArray([.. AsGame.Order(StringComparer.Ordinal).Select(change => (JsonNode)JsonValue.Create(change))]);
         return json;
     }
 
@@ -533,6 +627,7 @@ public sealed class ModDivision
         if (json["Tags"] is JsonArray tags) division.Tags = [.. tags.Select(JsonValues.AsText).Where(tag => tag != "")];
         if (json["Costs"] is JsonObject costs)
             division.Costs = costs.ToDictionary(cost => cost.Key, cost => (cost.Value as JsonArray ?? []).Select(each => WholeNumber(each) ?? 0).ToList());
+        if (json["AsGame"] is JsonArray asGame) division.AsGame.UnionWith(asGame.Select(JsonValues.AsText).Where(change => change != ""));
     }
 
     /// <summary>A text of the mod file; null where it has none.</summary>

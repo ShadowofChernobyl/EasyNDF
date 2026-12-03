@@ -208,7 +208,8 @@ public partial class UnitsPage
     /// rule, and name the Armory presets' rules.
     /// </summary>
     private void UseDivisionMarks() =>
-        DivisionMarks.Use(gameUnits?.Catalog.Divisions ?? [], chosenDivision, OpenMod.Name, ShowsOpenMod ? ArmoryPresets.RulesOf(OpenMod) : [], GeneratedBeforeChanges());
+        DivisionMarks.Use(gameUnits?.Catalog.Divisions ?? [], chosenDivision, OpenMod.Name, ShowsOpenMod ? ArmoryPresets.RulesOf(OpenMod) : [], GeneratedBeforeChanges(),
+            ArmoryShowsModChanges ? [.. ModStack.RunningFor(Game).Where(mod => !ReferenceEquals(mod, OpenMod))] : []);
 
     /// <summary>
     /// The generated division chosen as its generation makes it, before the user's own changes to its units; null when

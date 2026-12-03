@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Dialogs;
+using EasyNdf.App.Mods;
 using EasyNdf.App.Divisions;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
@@ -91,6 +92,7 @@ public partial class UnitsPage : IDivisionEditing
             isRemoved ? null : new MenuChoice(Texts.Get("Divisions.Transports.TakeAll"), () => TakeEveryUnitsTransports(division), IsEnabled: noUnits is null,
                 Tip: noUnits ?? Texts.Get("Divisions.Transports.TakeAll.Tip")),
             isRemoved ? null : Menus.Line,
+            CanResetDivision(division, inMod) ? new MenuChoice(Texts.Get("Divisions.Menu.Reset"), () => _ = ResetDivision(division, inMod)) : null,
             inMod is { IsNew: false } ? new MenuChoice(Texts.Get("Divisions.Menu.Revert"), () => _ = RevertDivision(division, inMod)) : null,
             new MenuChoice(Texts.Get("Units.Menu.CopyName"), () => UnitsPage.Copy(division.Descriptor), Key: division.Descriptor),
         ];
@@ -300,7 +302,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         string name = await MainView.Of(this).Messages.AskName(Texts.Get("Divisions.Rename.Ask", ("division", division.Name)), division.Name);
         if (name == "" || name == division.Name) return;
-        ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name));
+        ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)));
     }
 
     /// <summary>A copy of a division, as a new division in the mod named as the user types, shown once made.</summary>
@@ -354,6 +356,89 @@ public partial class UnitsPage : IDivisionEditing
         ChangeDivisions(mod => mod.Divisions.RemoveAll(each => each.Descriptor == inMod.Descriptor));
     }
 
+    /// <summary>Whether a game division is not as the game has it, by the open mod's changes or by what else runs.</summary>
+    private bool CanResetDivision(Division division, ModDivision? inMod) =>
+        inMod is { IsNew: false } || (ArmoryShowsModChanges && inMod is null && OthersChange(division.Descriptor));
+
+    /// <summary>Whether what runs besides the open mod's own Armory changes makes a game division other than the game has it.</summary>
+    private bool OthersChange(string descriptor) =>
+        ArmoryShowsModChanges && GameDivisions.FirstOrDefault(each => each.Descriptor == descriptor) is Division game
+        && MadeBefore(descriptor) is Division made && ModDivision.Differences(game, made).Count > 0;
+
+    /// <summary>
+    /// "Reset to Default…": a game division back as the game has it. When other mods change it too, they are listed (in a
+    /// list that scrolls, as a user may have a great many on), and the user chooses: the game's values, set over theirs,
+    /// or only the open mod's changes undone.
+    /// </summary>
+    private async Task ResetDivision(Division division, ModDivision? inMod)
+    {
+        string descriptor = division.Descriptor;
+        if (!OthersChange(descriptor))
+        {
+            if (await MainView.Of(this).Messages.Confirm(Texts.Get("Divisions.Reset.Ask", ("division", division.Name), ("mod", OpenMod.Name)), Texts.Get("Divisions.Reset.Do"), DialogIcon.Warning))
+                ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, null));
+            return;
+        }
+        List<(string Mod, string What, bool Later)> others = OthersThatChange(descriptor);
+        DialogAnswer answer = await MainView.Of(this).Messages.Ask(
+            Texts.Count("Divisions.Reset.AskOthers", others.Count, ("division", division.Name)) + (others.Any(each => each.Later) ? "\n" + Texts.Get("Divisions.Reset.Later", ("mod", OpenMod.Name)) : ""),
+            new DialogOptions
+            {
+                Icon = DialogIcon.Question,
+                Extra = OthersList(others),
+                Ok = Texts.Get("Divisions.Reset.Game"),
+                Alternative = inMod is null ? null : Texts.Get("Divisions.Reset.OnlyThis"),
+            });
+        if (answer.Choice == DialogChoice.Ok)
+        {
+            Division? made = MadeBefore(descriptor);
+            ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, made));
+        }
+        else if (answer.Choice == DialogChoice.Alternative) ChangeDivisions(mod => mod.Divisions.RemoveAll(each => !each.IsNew && each.Descriptor == descriptor));
+    }
+
+    /// <summary>
+    /// What changes a division besides the open mod's own Armory changes, what runs after the open mod first: each mod with how many
+    /// Armory rules it has for it, or "rule sets" for one that only has rule sets for the divisions' files; and whether
+    /// it runs after the open mod.
+    /// </summary>
+    private List<(string Mod, string What, bool Later)> OthersThatChange(string descriptor)
+    {
+        var found = new List<(string, string, bool)>();
+        bool later = false;
+        foreach (Mod mod in ModStack.RunningFor(Game))
+        {
+            bool open = ReferenceEquals(mod, OpenMod);
+            int rules = open ? 0 : ArmoryPresets.RulesOf(mod).Count(rule => (string?)rule?["Kind"] != "Group"
+                && (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] == descriptor);
+            if (rules > 0) found.Add((mod.Name, Texts.Count("Divisions.Reset.Rules", rules), later));
+            else if (DivisionMarks.HasRuleSetForDivisions(mod)) found.Add((mod.Name, Texts.Get("Divisions.Reset.RuleSets"), later && !open));
+            if (open) later = true;
+        }
+        return [.. found.OrderBy(each => each.Item3 ? 0 : 1)];
+    }
+
+    /// <summary>The mods that change a division, a line each, in a box that scrolls past eight.</summary>
+    private static Controls.Bevel OthersList(List<(string Mod, string What, bool Later)> others)
+    {
+        var lines = new StackPanel();
+        foreach ((string mod, string what, bool later) in others)
+        {
+            var line = new DockPanel { Margin = new Thickness(6, 2, 6, 2) };
+            var right = new TextBlock { Text = what + (later ? " · " + Texts.Get("Divisions.Reset.RunsLater") : ""), Margin = new Thickness(16, 0, 0, 0) };
+            right.SetResourceReference(TextBlock.ForegroundProperty, later ? "caution" : "muted");
+            DockPanel.SetDock(right, Dock.Right);
+            line.Children.Add(right);
+            line.Children.Add(new TextBlock { Text = mod, TextTrimming = TextTrimming.CharacterEllipsis });
+            lines.Children.Add(line);
+        }
+        var frame = new Controls.Bevel { Margin = new Thickness(0, 8, 0, 4), Child = new ScrollViewer { MaxHeight = 168, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = lines } };
+        frame.SetResourceReference(Controls.Bevel.TopLeftProperty, "lo");
+        frame.SetResourceReference(Controls.Bevel.BottomRightProperty, "hi");
+        frame.SetResourceReference(Controls.Bevel.BackgroundProperty, "well");
+        return frame;
+    }
+
     /// <summary>
     /// Chooses a division just made (or one a rule on the Rules tab is for), with all its categories, on the Divisions
     /// sub-tab unless Battlegroups shows, and remembers it for next time.
@@ -399,7 +484,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (chosenDivision is null) return false;
         string division = chosenDivision.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division, name));
+        return ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division, name, MadeBefore(division)));
     }
 
     /// <inheritdoc/>
@@ -440,7 +525,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (chosenDivision is null) return false;
         string division = chosenDivision.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, division, change));
+        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, division, change, MadeBefore(division)));
     }
 
     /// <summary>
@@ -457,7 +542,9 @@ public partial class UnitsPage : IDivisionEditing
         IEnumerable<Division> withEmblem = GameDivisions.Where(division => division.EmblemSource is not null).GroupBy(division => division.EmblemTexture).Select(group => group.First());
         foreach (Division owner in withEmblem.OrderBy(division => division.Name, StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true)))
         {
-            var choice = new Button { Content = new DivisionEmblem(owner.EmblemSource, 36, keepsRoom: true), Padding = new Thickness(2), Margin = new Thickness(1), ToolTip = owner.Name };
+            var choice = new Button { Content = new DivisionEmblem(owner.EmblemSource, 36, keepsRoom: true), Padding = new Thickness(2), Margin = new Thickness(1),
+                // the game's blank emblem, whichever division uses it
+                ToolTip = owner.EmblemTexture == "Texture_Division_Emblem__vide" ? Texts.Get("Divisions.Pane.Emblem.None") : owner.Name };
             Division taken = owner;
             choice.Click += (_, _) =>
             {

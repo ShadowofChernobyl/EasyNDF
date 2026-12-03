@@ -29,7 +29,7 @@ public partial class UnitsPage
         if (GameDivisions.Count == 0 || loaded is null) return [];
         IReadOnlyList<Mod> mods = ModStack.RunningFor(Game);
         IReadOnlyList<Division> divisions = DivisionsBeforeArmoryChanges;
-        foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters);
+        foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters, GameDivisions);
         var lastToChange = new Dictionary<string, Mod>(StringComparer.Ordinal);
         foreach (Mod mod in mods)
             foreach (ModDivision entry in mod.Divisions.Where(entry => !entry.IsRemoved)) lastToChange[entry.Descriptor] = mod;

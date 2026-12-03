@@ -5,7 +5,7 @@ namespace EasyNdf.Data.Models;
 
 /// <summary>
 /// Steel Division 2's models, from its Modding Assets: a free Steam tool (Library, Tools, "Steel Division 2 Modding
-/// Assets") installed beside the game. Its Assets\3D\Units folder holds a zip for each nation's category
+/// Assets") installed beside the game. Its Mods\Assets\3D\Units folder holds a zip for each nation's category
 /// (GER\Char.zip), whose entries are the models (.Ase2NdfBin, see <see cref="AseModel"/>) and their textures (.png),
 /// each under the rest of its path in the game: "Assets/3D/Units/GER/Char/Tiger_E_GER/Tiger_E_GER.Ase2NdfBin" is
 /// "Tiger_E_GER/Tiger_E_GER.Ase2NdfBin" in GER\Char.zip. Zips are opened as they are first needed.
@@ -29,14 +29,24 @@ public sealed class ModdingAssets : IModelPack
     /// The Modding Assets for a Steel Division 2 game folder: beside it under steamapps\common, else in any Steam
     /// library; null when none is installed.
     /// </summary>
-    public static ModdingAssets? Find(string gameFolder)
+    /// <param name="gameFolder">The game's folder.</param>
+    /// <param name="steamFolders">Where Steam is looked for (tests pass their own).</param>
+    public static ModdingAssets? Find(string gameFolder, IEnumerable<string>? steamFolders = null) =>
+        Folders(gameFolder, steamFolders).Select(AssetsIn).FirstOrDefault(each => each is not null) is string found ? new ModdingAssets(found) : null;
+
+    /// <summary>A folder of the Modding Assets that has no models where they are looked for; null when there is no folder at all.</summary>
+    public static string? FolderWithoutModels(string gameFolder, IEnumerable<string>? steamFolders = null) => Folders(gameFolder, steamFolders).FirstOrDefault();
+
+    private static IEnumerable<string> Folders(string gameFolder, IEnumerable<string>? steamFolders)
     {
         string? beside = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gameFolder));
-        string? found = beside is not null && IsAssetsFolder(Path.Combine(beside, FolderName)) ? Path.Combine(beside, FolderName) : GameInstall.FindTool(FolderName);
-        return found is not null && IsAssetsFolder(found) ? new ModdingAssets(found) : null;
+        if (beside is not null && Directory.Exists(Path.Combine(beside, FolderName))) yield return Path.Combine(beside, FolderName);
+        foreach (string tool in GameInstall.FindTools(FolderName, steamFolders)) yield return tool;
     }
 
-    private static bool IsAssetsFolder(string candidate) => Directory.Exists(Path.Combine(candidate, "Assets", "3D", "Units"));
+    /// <summary>The folder in a tool's folder that has Assets\3D\Units: Mods, as Steam installs it, or the folder itself.</summary>
+    private static string? AssetsIn(string tool) =>
+        new[] { Path.Combine(tool, "Mods"), tool }.FirstOrDefault(each => Directory.Exists(Path.Combine(each, "Assets", "3D", "Units")));
 
     /// <summary>Whether it has the file at a path in the game, such as a model or a texture.</summary>
     public bool Has(string path) => Entry(path) is not null;

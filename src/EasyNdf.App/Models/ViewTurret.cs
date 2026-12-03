@@ -45,6 +45,9 @@ internal sealed class ViewTurret
     /// <summary>How far it turns each way, in degrees (180 for all the way round).</summary>
     public double TurnLimit { get; init; } = 180;
 
+    /// <summary>Which way it points at rest, in degrees from straight ahead: what it turns, it turns from there.</summary>
+    public double Base { get; init; }
+
     /// <summary>How far its gun goes down, in degrees (below zero).</summary>
     public double LowestRaise { get; init; }
 

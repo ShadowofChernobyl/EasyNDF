@@ -116,4 +116,54 @@ public class ModelLinksTests
         Assert.Equal(new ModelFile("Assets/3D/Units/CAN/Avion/SilverStar_Mk3AT/SilverStar_Mk3AT.fbx", "Assets/3D/Units/CAN/Avion/SilverStar_Mk3AT"),
             links.MeshPath("Modele_SilverStar_Mk3AT_RKT_CAN"));
     }
+
+    [Fact]
+    public void Steel_Division_guns_and_squads_give_the_gun_and_the_soldiers()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, new Dictionary<string, string>
+        {
+            ["Gameplay/Gfx/Units/GER/Canon/PaK.ndf"] = "export ModelFile_PaK is 'GameData:Assets\\3D\\Units\\GER\\Canon\\PaK\\PaK.Ase2NdfBin'\nModele_PaK is TResourceMultiMaterialMeshWithLod\n(\n    FileName = ModelFile_PaK\n)\n",
+            ["Gameplay/Gfx/Units/GER/Canon/PaK_Depiction.ndf"] = """
+                export ModelFile_Boxes is 'GameData:Assets\3D\Units\GER\Canon\PaK\Boxes.Ase2NdfBin'
+                Gfx_PaK_1 is TDepictionTemplate
+                (
+                    DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor = TemplateMeshDescriptor_PaK( ModelFile = ModelFile_Crew ) ) ]
+                )
+                Gfx_PaK_Weapon is TDepictionTemplate
+                (
+                    DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor =  Modele_PaK ) ]
+                )
+                SubDepiction_Servant_1_PaK is TSubDepiction( Anchor = 'servant_G' Depiction = Gfx_PaK_1 )
+                SubDepiction_Gun_PaK is TSubDepiction( Anchor = 'Canon_AT' Depiction = Gfx_PaK_Weapon )
+                Gfx_PaK is TTimelyReceiverFactoryCarrier
+                (
+                    DepictionTemplate = TDepictionTemplate
+                    (
+                        DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor = TemplateMeshDescriptor_PaK( ModelFile = ModelFile_Boxes) ) ]
+                        SubDepictions = [SubDepiction_Servant_1_PaK, SubDepiction_Gun_PaK]
+                    )
+                )
+                """.Replace("\r\n", "\n"),
+            ["Gameplay/Gfx/Units/Common/Gfx_infanterie.ndf"] = "export ModelFile_Squad is 'GameData:Assets\\3D\\Units\\GER\\Infanterie\\A.Ase2NdfBin'\nexport ModelFile_Squad_Secondary is 'GameData:Assets\\3D\\Units\\GER\\Infanterie\\B.Ase2NdfBin'\n",
+            ["Generated/Gameplay/Gfx/Infanterie/GeneratedDepictionInfantry.ndf"] = """
+                Gfx_Squad_Squad is TWeaponModelHolder
+                (
+                    WeaponModels =
+                    [
+                        TDepictionTemplate( DepictionAlternatives = [ DepictionDescriptor_LOD_InfantryHigh( MeshDescriptor = TemplateMeshDescriptor_Squad( ModelFile = ModelFile_Squad ) ) ] ),
+                        TDepictionTemplate( DepictionAlternatives = [ DepictionDescriptor_LOD_InfantryHigh( MeshDescriptor = TemplateMeshDescriptor_Squad( ModelFile = ModelFile_Squad ) ) ] ),
+                        TDepictionTemplate( DepictionAlternatives = [ DepictionDescriptor_LOD_InfantryHigh( MeshDescriptor = TemplateMeshDescriptor_Squad( ModelFile = ModelFile_Squad_Secondary ) ) ] ),
+                    ]
+                )
+                """.Replace("\r\n", "\n"),
+        });
+        using var files = new GameDataFiles(zip, null);
+        var links = new ModelLinks(files);
+
+        Assert.Equal(["Assets/3D/Units/GER/Canon/PaK/PaK.Ase2NdfBin"], links.SteelDivisionModels("Gfx_PaK"));
+        Assert.Equal(["Assets/3D/Units/GER/Infanterie/A.Ase2NdfBin", "Assets/3D/Units/GER/Infanterie/B.Ase2NdfBin"], links.SteelDivisionModels("Gfx_Squad_Squad"));
+        Assert.Empty(links.SteelDivisionModels("Gfx_None"));
+    }
 }

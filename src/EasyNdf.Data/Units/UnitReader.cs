@@ -226,7 +226,9 @@ public static class UnitReader
         string? mimetic = Text(fields.Find("MimeticName"));
         string? depiction = Text(fields.Find("BlackHoleKey"));
         // Steel Division 2's apparence names its depiction (~/Gfx_...), which names the models
-        string? gfx = fields.Find("Depiction") is ScalarValue { Kind: ScalarKind.Reference } named && LastPart(named.Text) is string last
+        // and its squads name their soldiers' (GfxWeaponModels = ~/Gfx_..._Squad)
+        string? gfx = DepictionOf("Depiction") ?? DepictionOf("GfxWeaponModels");
+        string? DepictionOf(string field) => fields.Find(field) is ScalarValue { Kind: ScalarKind.Reference } named && LastPart(named.Text) is string last
             && last.StartsWith("Gfx_", StringComparison.Ordinal) ? last : null;
         return mesh is null && mimetic is null && depiction is null && gfx is null ? null : new UnitLook(mesh, mimetic, depiction, gfx);
     }
@@ -586,7 +588,7 @@ public static class UnitReader
         double? lowest = Number(Own(turret, "AngleRotationMinPitch"));
         double? highest = Number(Own(turret, "AngleRotationMaxPitch"));
         double? speed = Number(Own(turret, "VitesseRotation"));
-        return turn is null && lowest is null && highest is null && speed is null ? null : new TurretMotion(turn, lowest, highest, speed);
+        return turn is null && lowest is null && highest is null && speed is null ? null : new TurretMotion(turn, lowest, highest, speed, Number(Own(turret, "AngleRotationBase")));
     }
 
     /// <summary>The N of Steel Division 2's "weapon_effet_tagN"; 0 when it is not one.</summary>

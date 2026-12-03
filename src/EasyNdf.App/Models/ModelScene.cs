@@ -142,6 +142,7 @@ internal sealed class ModelScene
             TurnNode = moves && centre >= 0 && turnLimit >= 5 && HasPartsUnder(centre) ? centre : -1,
             RaiseNode = moves && raiseNode >= 0 && highest - lowest >= 2 && HasPartsUnder(raiseNode) ? raiseNode : -1,
             TurnLimit = turnLimit,
+            Base = Degrees(motion?.Base) ?? 0,
             LowestRaise = lowest,
             HighestRaise = highest,
             DegreesASecond = Degrees(motion?.Speed) ?? 60,
@@ -366,7 +367,7 @@ internal sealed class ModelScene
         foreach (ViewTurret turret in Turrets)
         {
             // a turret turns about its own up axis; its gun rises when turned back about its own side axis, and recoils back along its barrel
-            Add(turret.TurnNode, Matrix4x4.CreateRotationZ((float)(turret.Turn * Math.PI / 180)));
+            Add(turret.TurnNode, Matrix4x4.CreateRotationZ((float)((turret.Base + turret.Turn) * Math.PI / 180)));
             Add(turret.RaiseNode, Matrix4x4.CreateRotationY((float)(-turret.Raise * Math.PI / 180)));
             if (turret.RecoilNode >= 0 && turret.RecoilAmount > 0) Add(turret.RecoilNode, Matrix4x4.CreateTranslation(turret.RecoilBack * (float)turret.RecoilAmount));
         }

@@ -44,7 +44,8 @@ public sealed record LoadoutTurret(int Index, string Tag, string Type, IReadOnly
 /// <param name="LowestPitch">How far its gun goes down (AngleRotationMinPitch), below zero.</param>
 /// <param name="HighestPitch">How far its gun goes up (AngleRotationMaxPitch).</param>
 /// <param name="Speed">How fast it turns, in radians a second (VitesseRotation).</param>
-public sealed record TurretMotion(double? TurnLimit, double? LowestPitch, double? HighestPitch, double? Speed);
+/// <param name="Base">Which way it points at rest, turned from straight ahead (AngleRotationBase), as a rear gun does; its limit is each way from there.</param>
+public sealed record TurretMotion(double? TurnLimit, double? LowestPitch, double? HighestPitch, double? Speed, double? Base = null);
 
 /// <summary>A weapon mounted on a turret (a TMountedWeaponDescriptor).</summary>
 /// <param name="Turret">Its turret's place in the loadout.</param>

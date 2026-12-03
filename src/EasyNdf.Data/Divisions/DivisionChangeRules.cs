@@ -158,7 +158,7 @@ public sealed partial class DivisionChangeRules
         if (entry.Costs is not null) yield return DivisionDetail.Costs;
         if (entry.Phases is not null) yield return DivisionDetail.Phases;
         if (entry.Economy is not null) yield return DivisionDetail.Economy;
-        if (entry.Added.Count > 0 || entry.Removed.Count > 0) yield return DivisionDetail.Units;
+        if (entry.Added.Count > 0 || entry.Removed.Count > 0 || entry.AsGame.Contains("Units")) yield return DivisionDetail.Units;
         if (entry.BattlegroupCards is not null || entry.BattlegroupName != "" || entry.BattlegroupGeneration is not null) yield return DivisionDetail.Battlegroup;
     }
 
@@ -362,7 +362,14 @@ public sealed partial class DivisionChangeRules
         changeBeingWritten = "TakenOut";
         if (change.IsRemoved)
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.TakenOutOfList"), Action("DivisionTags", "Remove [array]", "DEFAULT"));
-        UnitRules(game, shown, ruleName: game.RuleName);
+        if (change.AsGame.Contains("Units"))
+        {
+            // the whole list in one rule: other rules may have put units in, taken them out or changed them
+            changeBeingWritten = "Units";
+            Edit(RulesFile, game.RuleName, Line(shown, "Divisions.Rule.UnitsAsGame"),
+                Action("UnitRuleList", "Set To [list, object]", GeneratedUnitLists.ListText(shown.Units)), forDivision: division);
+        }
+        else UnitRules(game, shown, ruleName: game.RuleName);
         BattlegroupRules(change, game, shown);
     }
 
@@ -371,32 +378,33 @@ public sealed partial class DivisionChangeRules
     {
         string division = shown.Descriptor;
         changeBeingWritten = "Points";
-        if (change.ActivationPoints is int points && points != before.ActivationPoints && Writes(game, DivisionDetail.Points))
+        if (change.ActivationPoints is int points && (points != before.ActivationPoints || change.AsGame.Contains("Points")) && Writes(game, DivisionDetail.Points))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Points", ("from", before.ActivationPoints), ("to", points)),
                 Action("MaxActivationPoints", "Set To [int, float, string, boolean]", Whole(points)));
         changeBeingWritten = "ListOrder";
-        if (change.ListOrder is double order && order != before.ListOrder && Writes(game, DivisionDetail.ListOrder))
+        if (change.ListOrder is double order && (order != before.ListOrder || change.AsGame.Contains("ListOrder")) && Writes(game, DivisionDetail.ListOrder))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.ListOrder", ("from", Decimal(before.ListOrder)), ("to", Decimal(order))),
                 Action("InterfaceOrder", "Set To [int, float, string, boolean]", Decimal(order)));
         changeBeingWritten = "Type";
         // the type is one of the division's tags too, which the game may filter by: they change with it
-        if (change.TypeToken is string type && type != before.TypeToken && Writes(game, DivisionDetail.Type))
+        if (change.TypeToken is string type && (type != before.TypeToken || change.AsGame.Contains("Type")) && Writes(game, DivisionDetail.Type))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Type", ("from", before.TypeToken), ("to", type)),
                 Action("TypeToken", "Set To [int, float, string, boolean]", Quoted(type)),
                 Action("DivisionTags", "Set To [list, object]", TagsWithNation(before, shown)));
         changeBeingWritten = "Nation";
-        bool nationChanged = (change.Country is not null && change.Country != before.Country) || (change.Side is not null && change.Side != before.Side);
+        bool nationChanged = (change.Country is not null && change.Country != before.Country) || (change.Side is not null && change.Side != before.Side)
+            || change.AsGame.Contains("Nation");
         if (nationChanged && Writes(game, DivisionDetail.Nation))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Nation", ("from", before.Country), ("to", shown.Country)), NationActions(before, shown));
         changeBeingWritten = "Tags";
         // after the nation and type: tags set by hand take the place of those they give
-        if (change.Tags is not null && !change.Tags.SequenceEqual(before.Tags) && Writes(game, DivisionDetail.Tags))
+        if (change.Tags is not null && (!change.Tags.SequenceEqual(before.Tags) || change.AsGame.Contains("Tags")) && Writes(game, DivisionDetail.Tags))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Tags", ("from", string.Join(", ", before.Tags)), ("to", string.Join(", ", shown.Tags))),
                 Action("DivisionTags", "Set To [list, object]", TagsText(shown.Tags)));
-        if (Writes(game, DivisionDetail.Summary)) TextRule(change.Summary, before.Summary, division, shown, "summary", SummaryProperty, "Summary", "Divisions.Rule.Summary");
-        if (Writes(game, DivisionDetail.History)) TextRule(change.History, before.History, division, shown, "history", "HistoryTextToken", "History", "Divisions.Rule.History");
+        if (Writes(game, DivisionDetail.Summary)) TextRule(change.Summary, change.AsGame.Contains("Summary") ? null : before.Summary, division, shown, "summary", SummaryProperty, "Summary", "Divisions.Rule.Summary");
+        if (Writes(game, DivisionDetail.History)) TextRule(change.History, change.AsGame.Contains("History") ? null : before.History, division, shown, "history", "HistoryTextToken", "History", "Divisions.Rule.History");
         changeBeingWritten = "Standout";
-        if (change.StandoutUnits is not null && !change.StandoutUnits.SequenceEqual(before.StandoutUnits) && Writes(game, DivisionDetail.Standout))
+        if (change.StandoutUnits is not null && (!change.StandoutUnits.SequenceEqual(before.StandoutUnits) || change.AsGame.Contains("Standout")) && Writes(game, DivisionDetail.Standout))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Standout", ("units", string.Join(", ", shown.StandoutUnits.Select(unitName)))),
                 Action("StandoutUnits", "Set To [list, object]", UnitList(shown.StandoutUnits)));
         EmblemRules(change, before, shown);
@@ -406,7 +414,7 @@ public sealed partial class DivisionChangeRules
             foreach ((string category, List<int> costs) in change.Costs)
             {
                 IReadOnlyList<int> was = before.Costs.GetValueOrDefault(category) ?? [];
-                if (was.SequenceEqual(costs) || CostKey(before, category) is not string key) continue;
+                if ((was.SequenceEqual(costs) && !change.AsGame.Contains("Costs:" + category)) || CostKey(before, category) is not string key) continue;
                 changeBeingWritten = "Costs:" + category;
                 Rule(new JsonObject
                 {
@@ -491,7 +499,7 @@ public sealed partial class DivisionChangeRules
             ((JsonObject)picture[ArmoryKey]!)[PicturePathKey] = path;
             return;
         }
-        if (change.EmblemFile is null && change.EmblemTexture is string other && other != before.EmblemTexture && Writes(game, DivisionDetail.Emblem))
+        if (change.EmblemFile is null && change.EmblemTexture is string other && (other != before.EmblemTexture || change.AsGame.Contains("Emblem")) && Writes(game, DivisionDetail.Emblem))
         {
             JsonObject picture = Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.GameEmblem", ("texture", other == "" ? "–" : other)),
                 Action("EmblemTexture", "Set To [int, float, string, boolean]", Quoted(other)));
@@ -763,7 +771,7 @@ public sealed partial class DivisionChangeRules
         if (game.Battlegroup is not Battlegroup before || shown.Battlegroup is not Battlegroup after) return;
         string division = shown.Descriptor;
         changeBeingWritten = "BattlegroupName";
-        if (change.BattlegroupName != "" && change.BattlegroupName != before.Name)
+        if (change.BattlegroupName != "" && (change.BattlegroupName != before.Name || change.AsGame.Contains("BattlegroupName")))
         {
             string token = TextToken(division, "battlegroup");
             JsonObject rule = Edit(DecksFile, before.Descriptor, Line(shown, "Divisions.Rule.BattlegroupName", ("from", before.Name), ("to", after.Name)),
@@ -771,7 +779,7 @@ public sealed partial class DivisionChangeRules
             ((JsonObject)rule[ArmoryKey]!)[TextsKey] = new JsonObject { [token] = after.Name };
         }
         changeBeingWritten = "Battlegroup";
-        if (change.BattlegroupCards is not null && !change.BattlegroupCards.SequenceEqual(before.Cards))
+        if (change.BattlegroupCards is not null && (!change.BattlegroupCards.SequenceEqual(before.Cards) || change.AsGame.Contains("Battlegroup")))
         {
             NewCardRules(shown, after.Cards);
             Edit(DecksFile, before.Descriptor, Line(shown, "Divisions.Rule.Battlegroup", ("from", before.Cards.Count), ("to", after.Cards.Count)),
@@ -856,7 +864,7 @@ public sealed partial class DivisionChangeRules
     /// A text the change gives a game division (its summary or history): a rule giving it a token of its own, the text
     /// kept for the export's UNITS.csv. The game's token is not reused, so the game's text for it stays as it is.
     /// </summary>
-    private void TextRule(string? text, string was, string division, Division shown, string kind, string target, string change, string title)
+    private void TextRule(string? text, string? was, string division, Division shown, string kind, string target, string change, string title)
     {
         if (text is null || text == was) return;
         changeBeingWritten = change;

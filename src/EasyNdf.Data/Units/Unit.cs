@@ -256,7 +256,7 @@ public sealed class Unit
 /// <param name="Depiction">Its BlackHoleKey, the name its depiction is registered under; null when it has none.</param>
 /// <param name="SteelDivisionDepiction">
 /// Steel Division 2's: the depiction its TApparenceModelModuleDescriptor names (Depiction = ~/Gfx_Tiger_E), which
-/// names its models; null in WARNO, and when it names none.
+/// names its models, or a squad's (GfxWeaponModels = ~/Gfx_PzGrenadier_GR_Squad); null in WARNO, and when it names none.
 /// </param>
 public sealed record UnitLook(string? Mesh, string? Mimetic, string? Depiction, string? SteelDivisionDepiction = null);
 

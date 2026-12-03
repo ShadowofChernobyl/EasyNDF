@@ -195,7 +195,7 @@ public partial class UnitsPage
     /// <summary>Renames a division, as its menu does once the name is typed.</summary>
     internal void RenameNow(Data.Divisions.Division division, string name)
     {
-        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name));
+        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)));
     }
 
     /// <summary>Duplicates a division, as its menu does once the name is typed.</summary>

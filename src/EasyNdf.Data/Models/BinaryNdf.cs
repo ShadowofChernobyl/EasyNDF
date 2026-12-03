@@ -165,6 +165,9 @@ public sealed class BinaryNdf
             case 0x18: return reader.ReadInt16();
             case 0x19: return reader.ReadUInt16();
             case 0x1A: return new Guid(reader.ReadBytes(16));
+            case 0x1F: return new Vector2(reader.ReadInt32(), reader.ReadInt32());
+            case 0x21: return new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            case 0x22: return new List<object?> { Value(reader, reader.ReadInt32(), strings), Value(reader, reader.ReadInt32(), strings) };
             default: throw new InvalidDataException("a value of kind 0x" + kind.ToString("X"));
         }
     }
