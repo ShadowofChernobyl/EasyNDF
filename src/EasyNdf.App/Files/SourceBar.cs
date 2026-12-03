@@ -20,6 +20,9 @@ public sealed class SourceBar : Bevel
     private readonly Button addButton = new() { IsEnabled = false };
     private readonly TextBlock label = new() { FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
 
+    /// <summary>⟳ beside the list: reads the source again.</summary>
+    private readonly SourceRefreshButton refresh = new() { Margin = new Thickness(-4, 0, 8, 0) };
+
     /// <summary>Builds the bar; <see cref="Selection"/> gives it the sources.</summary>
     public SourceBar()
     {
@@ -39,8 +42,10 @@ public sealed class SourceBar : Bevel
         DockPanel.SetDock(listedCount, Dock.Right);
         DockPanel.SetDock(label, Dock.Left);
         DockPanel.SetDock(list, Dock.Left);
+        DockPanel.SetDock(refresh, Dock.Left);
+        refresh.MatchHeightOf(list);
         DockPanel.SetDock(addButton, Dock.Left);
-        Child = new DockPanel { Children = { listedCount, label, list, addButton, path } };
+        Child = new DockPanel { Children = { listedCount, label, list, refresh, addButton, path } };
         ShowTexts();
         Texts.LanguageChanged += ShowTexts;
     }
@@ -71,6 +76,7 @@ public sealed class SourceBar : Bevel
         {
             if (list.Selection is not null) list.Selection.Changed -= ShowChosen;
             list.Selection = value;
+            refresh.Selection = value;
             if (value is not null) value.Changed += ShowChosen;
             ShowChosen();
         }

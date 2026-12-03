@@ -72,7 +72,10 @@ public partial class AddUnitsWindow : UserControl
     /// <summary>Whether a unit is on the game's first side (NATO, the Allies), for its nation's mark.</summary>
     public bool IsFirstSide(Unit unit) => unit.Side == UnitNames.SidesOf(game)[0];
 
-    /// <summary>Opens the window on some units, with nothing ticked and the filters as at first.</summary>
+    /// <summary>
+    /// Opens the window on some units, with nothing ticked and the filters as they were left last time the app ran it
+    /// (each kept only where the units have that choice): adding units one batch after another needs them set once.
+    /// </summary>
     /// <param name="title">The window's title, such as "Add Units to Compare".</param>
     /// <param name="choices">The units to pick from.</param>
     /// <param name="fromGame">The game they are from, for its sides, factories and nations.</param>
@@ -86,7 +89,20 @@ public partial class AddUnitsWindow : UserControl
         vanillaUnits = vanilla ?? new HashSet<string>();
         Start(title, choices, fromGame, chosen);
         add = addUnits;
-        ChooseFactory(factory);
+        // the type asked for (the tab the window was opened from) wins over the one left last time
+        ChooseFactory(factory != "" ? factory : left.Factory);
+    }
+
+    /// <summary>The filters as the window was last closed, while the app runs: side, type, nation, role, vanilla or modded, and order.</summary>
+    private static (string Side, string Factory, string Nation, string Role, string Modded, string Order) left = ("", "", "", "", "", "");
+
+    /// <summary>Notes the filters as they are, for the next opening.</summary>
+    private void KeepFilters() => left = (side, Chosen(FactoryChoice), Chosen(NationChoice), Chosen(RoleChoice), Chosen(ModdedChoice), UnitOrder.Chosen(SortChoice));
+
+    /// <summary>A filter set to the choice of that code, when it has one; left as it is otherwise.</summary>
+    private static void ChooseCode(ComboBox choice, string code)
+    {
+        if (choice.Items.OfType<ComboBoxItem>().FirstOrDefault(each => (string?)each.Tag == code) is ComboBoxItem item) choice.SelectedItem = item;
     }
 
     /// <summary>The type filter set to a type, when the units have it; the list follows.</summary>
@@ -109,7 +125,7 @@ public partial class AddUnitsWindow : UserControl
         units = choices;
         game = fromGame;
         alreadyChosen = chosen;
-        side = "";
+        side = UnitNames.SidesOf(fromGame).Contains(left.Side) ? left.Side : "";
         ticked.Clear();
         tickedTiles.SetAll([]);
         fillingLists = true;
@@ -120,6 +136,11 @@ public partial class AddUnitsWindow : UserControl
         UnitOrder.Fill(SortChoice);
         FillModdedChoice();
         FillChoice(RoleChoice, Texts.Get("Units.AllRoles"), units.Where(unit => unit.Role != "").GroupBy(unit => unit.Role).Select(group => (group.Key, UnitNames.RoleOf(group.First()))).OrderBy(role => role.Item2, StringComparer.Create(Texts.Catalog.Culture, true)));
+        // the filters as they were left last time, where these units have the choice
+        ChooseCode(NationChoice, left.Nation);
+        ChooseCode(RoleChoice, left.Role);
+        ChooseCode(SortChoice, left.Order);
+        if (vanillaUnits.Count > 0) ChooseCode(ModdedChoice, left.Modded);
         fillingLists = false;
         FillList();
         ShowAddButton();
@@ -302,6 +323,7 @@ public partial class AddUnitsWindow : UserControl
     /// </summary>
     private void Close()
     {
+        if (IsOpen) KeepFilters();
         Visibility = Visibility.Collapsed;
         UnitList.ItemsSource = null;
         units = [];

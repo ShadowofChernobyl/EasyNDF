@@ -59,6 +59,8 @@
   "Help.Reference.TypesFound": "{count} Type|{count} Types",
   "Help.Reference.VariablesFound": "{count} Variable|{count} Variables",
   "Help.Reference.InType": "in {type}",
+  "Help.Reference.ShowAllFound": "Show all {count}",
+  "Help.Reference.NarrowFound": "or type more letters to narrow the list.",
   "Help.Tutorials": "Tutorials",
   "Help.Tutorials.Tip": "Pick a tutorial to start",
   "Help.Tutorials.Start": "Start"

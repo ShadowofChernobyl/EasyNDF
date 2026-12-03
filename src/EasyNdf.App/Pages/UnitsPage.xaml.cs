@@ -125,6 +125,10 @@ public partial class UnitsPage : UserControl
         sources = shared;
         sources.Changed += SourceChanged;
         SourceChoice.Selection = shared;
+        SourceRefresh.Selection = shared;
+        SourceRefresh.MatchHeightOf(SourceChoice);
+        shared.RefreshAsked -= ReadSourceAgain;
+        shared.RefreshAsked += ReadSourceAgain;
         WeaponsView.UseSources(shared);
         ShowSource();
     }
@@ -149,8 +153,25 @@ public partial class UnitsPage : UserControl
         if (!sources.HasLooked) ShowMessage(Texts.Get("Units.LookingForGames"), offerChooser: false);
         await sources.LookOnceAsync();
         // reading a game's units and pictures takes a while, and the user should know what started it
-        if (sources.Chosen is null)
-            ShowMessage(Texts.Get(sources.Sources.Count == 0 ? "Units.NoGame" : "Units.ChooseSourceFirst"), offerChooser: sources.Sources.Count == 0);
+        if (sources.Chosen is not null) return;
+        if (sources.Sources.Count > 0)
+        {
+            ShowMessage(Texts.Get("Units.ChooseSourceFirst"), offerChooser: false);
+            return;
+        }
+        // a game Steam has, missing the file mods are made from, is named with that file, as choosing its folder does
+        (Data.Game.GameTitle Game, string File)? missing = await Task.Run(() => Data.Game.GameTitle.All
+            .Select(game => Data.Game.GameInstall.MissingBaseZipIn(game) is string file ? (game, file) : ((Data.Game.GameTitle, string)?)null)
+            .FirstOrDefault(found => found is not null));
+        if (sources.Chosen is not null) return;
+        ShowMessage(missing is var (game, file) ? Texts.Get("Units.BaseZipMissing", ("game", game.Name), ("file", file)) : Texts.Get("Units.NoGame"), offerChooser: true);
+    }
+
+    /// <summary>⟳ beside the Source: the source chosen is read again, as it is on disk now; with none chosen, the games are looked for again.</summary>
+    private void ReadSourceAgain()
+    {
+        if (sources.Chosen is UnitSource chosen) lastRead = Read(chosen);
+        else if (started) _ = LookForGames();
     }
 
     /// <summary>A source was chosen in the list: it is shown in the heading and read, unless it is shown already.</summary>
@@ -274,7 +295,10 @@ public partial class UnitsPage : UserControl
     private void ShowMessage(string text, bool offerChooser)
     {
         StopReading();
-        MessageText.Text = text;
+        // a line in backticks (a file's path) in the code font
+        MessageText.Inlines.Clear();
+        MessageText.Inlines.AddRange(Text.RichText.Pieces(text, bold: run => new System.Windows.Documents.Bold(new System.Windows.Documents.Run(run)),
+            code: Text.RichText.CodeRun, plain: run => new System.Windows.Documents.Run(run)));
         ChooseFolderButton.Visibility = offerChooser ? Visibility.Visible : Visibility.Collapsed;
         MessageArea.Visibility = Visibility.Visible;
         CountText.Text = "";

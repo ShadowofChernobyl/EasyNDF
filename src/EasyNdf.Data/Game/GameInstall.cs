@@ -21,6 +21,19 @@ public static class GameInstall
     public static string BaseZipOf(string gameFolder) => Path.Combine(gameFolder, "Mods", "ModData", "base.zip");
 
     /// <summary>
+    /// For a chosen folder that has a game's Data\PC (or is a mod's folder two below one) but no Mods\ModData\base.zip:
+    /// where that file should be. Null for a complete game folder, and for a folder that is no game's at all.
+    /// </summary>
+    public static string? MissingBaseZip(string folder)
+    {
+        string trimmed = folder.TrimEnd('\\', '/');
+        foreach (string? candidate in new[] { trimmed, Path.GetDirectoryName(Path.GetDirectoryName(trimmed)) })
+            if (candidate is not null && Directory.Exists(Path.Combine(candidate, "Data", "PC")))
+                return File.Exists(BaseZipOf(candidate)) ? null : BaseZipOf(candidate);
+        return null;
+    }
+
+    /// <summary>
     /// A game's folder: under steamapps\common in Steam's own folder, else in any library Steam lists. Null when it is
     /// not found. <paramref name="steamFolders"/> replaces where Steam is looked for (tests pass their own).
     /// </summary>
@@ -31,6 +44,17 @@ public static class GameInstall
             string candidate = Path.Combine(library, "steamapps", "common", game.SteamFolderName);
             if (IsGameFolder(candidate)) return candidate;
         }
+        return null;
+    }
+
+    /// <summary>
+    /// Where a game Steam has installed is missing its Mods\ModData\base.zip (so <see cref="Find"/> does not count it):
+    /// that file's path, in the first library holding the game's Data\PC; null when no library has such a game.
+    /// </summary>
+    public static string? MissingBaseZipIn(GameTitle game, IEnumerable<string>? steamFolders = null)
+    {
+        foreach (string library in SteamLibraries(steamFolders ?? DefaultSteamFolders()))
+            if (MissingBaseZip(Path.Combine(library, "steamapps", "common", game.SteamFolderName)) is string missing) return missing;
         return null;
     }
 

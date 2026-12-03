@@ -31,6 +31,12 @@ public sealed class RuleEditor
     /// <summary>The lists of rows built, so the window can draw them again after a change.</summary>
     public List<RowListView> Lists { get; } = [];
 
+    /// <summary>
+    /// Opens a text in its own popup over the window: its title, the text, whether it is NDF (the File Editor's text box)
+    /// and what Done does with the text; set by the window.
+    /// </summary>
+    public Action<string, string, bool, Action<string>>? PopOut { get; set; }
+
     /// <summary>The rule's name box, for the tutorial to point at.</summary>
     internal TextBox? NameBox { get; private set; }
 
@@ -41,7 +47,7 @@ public sealed class RuleEditor
     internal ComboBox? GateBox { get; private set; }
 
     /// <param name="model">The Rules tab's data.</param>
-    /// <param name="scan">The property names, descriptor names and types of the scanned file, for the "Pick from scan..." dropdowns.</param>
+    /// <param name="scan">The property names, descriptor names and types of the scanned file, for the dropdowns of scanned names.</param>
     /// <param name="changed">Tells the window the rule was changed.</param>
     /// <param name="rebuild">Builds the window again, after a change that alters what it shows.</param>
     public RuleEditor(RulesModel model, ScanLists scan, Action changed, Action rebuild)
@@ -173,12 +179,17 @@ public sealed class RuleEditor
     {
         AddRow(Texts.Get("Rules.Editor.DescriptorName"), TextField("Name", Texts.Get("Rules.Editor.NameHint.NameOfThe"), mono: true));
         var where = new List<FrameworkElement?> { Choice("Position", [("end", Texts.Get("Rules.Editor.Choice.End.AtTheEnd")), ("after", Texts.Get("Rules.Editor.Choice.After.AfterADescriptor"))], rebuildAfter: true) };
+        CheckBox? afterCustom = null;
         if (JsonValues.AsText(parameters["Position"]) == "after")
         {
-            where.Add(TextField("After", Texts.Get("Rules.Editor.AfterHint.DescriptorToAdd"), mono: true));
-            where.Add(Fill("After", scan.Titles));
+            // one field: the scanned descriptors as a dropdown, or with Custom on, a text box for a name typed
+            FrameworkElement after = PickField("After", scan.Titles, Texts.Get("Rules.Editor.AfterHint.DescriptorToAdd"), out CheckBox custom);
+            FlexRow.SetGrow(after, 1);
+            custom.VerticalAlignment = VerticalAlignment.Center;
+            where.Add(after);
+            afterCustom = custom;
         }
-        AddRow(Texts.Get("Rules.Editor.Where"), [.. where]);
+        AddRow(Texts.Get("Rules.Editor.Where"), [.. where, afterCustom]);
         // .rcm: the descriptor's text, in the File Editor's editor, 12rem tall at least and taking the room left
         var text = new Editor.NdfTextBox(JsonValues.AsText(parameters["Text"]), parameters)
         {
@@ -187,17 +198,37 @@ public sealed class RuleEditor
         };
         text.TextChanged += typed => { parameters["Text"] = typed; changed(); };
         FlexColumn.SetGrowBasis(text, 192);
+        AddTextHead(Texts.Get("Rules.Editor.Add.Text"), text, () => text.Text, text.Replace, ndf: true);
         parts.Add(text);
+        // "Only add when": always (the default, as rules made before it), or only when a descriptor passes the
+        // conditions, or only when none does; the conditions show for the last two
+        AddRow(Texts.Get("Rules.Editor.Add.When"), Choice("When",
+        [
+            ("always", Texts.Get("Rules.Editor.Add.When.Always")),
+            ("pass", Texts.Get("Rules.Editor.Add.When.Pass")),
+            ("none", Texts.Get("Rules.Editor.Add.When.None")),
+        ], rebuildAfter: true));
+        if (JsonValues.AsText(parameters["When"]) is "pass" or "none") AddConditions(Texts.Get("Rules.Editor.Conditions"), null);
         AddNote(Note("Rules.Editor.Add.Note"));
     }
 
     private void BuildClone()
     {
-        AddRow(Texts.Get("Rules.Editor.DescriptorToCopy"), TextField("Source", Texts.Get("Rules.Editor.SourceHint.ExistingDescriptorName"), mono: true), Fill("Source", scan.Titles));
-        AddRow(Texts.Get("Rules.Editor.NameOfTheCopy"), TextField("NewName", Texts.Get("Rules.Editor.NewNameHint.NewDescriptorName"), mono: true));
+        // "Copy": one descriptor named (the default, as rules made before it), or each descriptor that passes the
+        // conditions, named by a pattern
+        AddRow(Texts.Get("Rules.Editor.Clone.Copy"), Choice("CopyMode",
+        [
+            ("one", Texts.Get("Rules.Editor.Clone.Copy.One")),
+            ("each", Texts.Get("Rules.Editor.Clone.Copy.Each")),
+        ], rebuildAfter: true));
+        bool each = JsonValues.AsText(parameters["CopyMode"]) == "each";
+        if (!each) AddPick(Texts.Get("Rules.Editor.DescriptorToCopy"), "Source", scan.Titles, Texts.Get("Rules.Editor.SourceHint.ExistingDescriptorName"));
+        AddRow(Texts.Get("Rules.Editor.NameOfTheCopy"), TextField("NewName",
+            each ? Texts.Get("Rules.Editor.Clone.PatternHint", ("title", EasyNdf.Engine.Rules.RuleRunner.TitleToken)) : Texts.Get("Rules.Editor.NewNameHint.NewDescriptorName"), mono: true));
         AddRow(Texts.Get("Rules.Editor.IDs"), Tick("NewIds", Texts.Get("Rules.Editor.NewIds")));
+        if (each) AddConditions(Texts.Get("Rules.Editor.Conditions"), null);
         AddActions(Texts.Get("Rules.Editor.ActionsAppliedToThe"));
-        AddNote(Note("Rules.Editor.Clone.Note"));
+        AddNote(Note(each ? "Rules.Editor.Clone.EachNote" : "Rules.Editor.Clone.Note", ("title", EasyNdf.Engine.Rules.RuleRunner.TitleToken)));
     }
 
     private void BuildRemove()
@@ -218,7 +249,7 @@ public sealed class RuleEditor
 
     private void BuildScale()
     {
-        AddRow(Texts.Get("Rules.Editor.Target"), Coloured(TextField("Target", Texts.Get("Rules.Editor.TargetHint.PropertyNameOr"), mono: true), RuleTextKind.Path), Fill("Target", scan.Names));
+        AddPick(Texts.Get("Rules.Editor.Target"), "Target", scan.Names, Texts.Get("Rules.Editor.TargetHint.PropertyNameOr"), RuleTextKind.Path);
         AddRow(Texts.Get("Rules.Editor.Operation"),
             Choice("Op", [("Multiply", Texts.Get("Rules.Editor.Choice.Multiply.MultiplyBy")), ("Add", Texts.Get("Rules.Editor.Choice.Add.Add")), ("Subtract", Texts.Get("Rules.Editor.Choice.Subtract.Subtract")), ("Divide", Texts.Get("Rules.Editor.Choice.Divide.DivideBy")), ("None", Texts.Get("Rules.Editor.Choice.None.NoneOnlyRound"))]),
             TextField("Value", Texts.Get("Rules.Editor.ValueHint.Number"), mono: true));
@@ -231,7 +262,7 @@ public sealed class RuleEditor
 
     private void BuildFormula()
     {
-        AddRow(Texts.Get("Rules.Editor.Target"), Coloured(TextField("Target", Texts.Get("Rules.Editor.TargetHint.PropertyNameOr"), mono: true), RuleTextKind.Path), Fill("Target", scan.Names));
+        AddPick(Texts.Get("Rules.Editor.Target"), "Target", scan.Names, Texts.Get("Rules.Editor.TargetHint.PropertyNameOr"), RuleTextKind.Path);
         TextBox formula = Coloured(TextField("Expression", Texts.Get("Rules.Editor.FormulaHint", ("sample", "round(0.8 * MaximumRangeGRU, 25)")), mono: true), RuleTextKind.Formula);
         Suggestions.Attach(formula, RuleSuggestions.Formula(scan.Names, () => RuleSuggestions.VariablesOf(model)));
         AddRow(Texts.Get("Rules.Editor.Formula"), formula);
@@ -250,6 +281,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         table.Height = 12 * 17.390625 + 8 + 2;
         // a data file gives the table instead: the box keeps its text, unused
         table.IsEnabled = JsonValues.AsText(parameters["DataFile"]).Trim() == "";
+        AddTextHead(Texts.Get("Rules.Editor.Table.Text"), table, () => table.Text, typed => table.Text = typed, ndf: false);
         parts.Add(table);
         AddNote(Note("Rules.Editor.Table.Note"));
         // a row is applied only to a descriptor that also meets these
@@ -265,8 +297,10 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         if (sourceFile != "" && !scan.SourceFileIsScanned && files.All(file => file.Value != sourceFile))
             files.Add(new(sourceFile, Texts.Get("Rules.Editor.Lookup.NotScanned", ("file", sourceFile))));
         AddNote(Note("Rules.Editor.Lookup.Note"));
+        // the other file's settings, then this file's, each framed under a bar naming the file (FrameSection)
+        int sourceStart = parts.Count;
         ComboBox otherFile = Choice("SourceFile", files, rebuildAfter: true);
-        if (scan.NewFunnel is null) AddRow(Texts.Get("Rules.Editor.OtherFile"), otherFile);
+        if (scan.NewFunnel is null) AddRow(Texts.Get("Rules.Editor.Lookup.File"), otherFile);
         else
         {
             // the file filter's funnel joined to the dropdown's right, as on the Editor tab: the same filter
@@ -292,18 +326,83 @@ AddNote(Note("Rules.Editor.Formula.Note"));
             DockPanel.SetDock(funnel, Dock.Right);
             joined.Children.Add(funnel);
             joined.Children.Add(otherFile);
-            otherFile.ToolTip ??= Texts.Get("Rules.Editor.OtherFile");
-            AddRow(Texts.Get("Rules.Editor.OtherFile"), joined);
+            otherFile.ToolTip ??= Texts.Get("Rules.Editor.Lookup.File");
+            AddRow(Texts.Get("Rules.Editor.Lookup.File"), joined);
         }
-        AddList(RulesModel.SourceConditions, Texts.Get("Rules.Editor.Lookup.SourceConditions"), Gate("SourceGate", inParams: true), Texts.Get("Rules.Editor.ACondition"), Texts.Get("Rules.Editor.NoConditions") + " " + Texts.Get("Rules.Editor.PressPlus"));
-        AddRow(Texts.Get("Rules.Editor.CollectFromEach"), TextField("Collect", Texts.Get("Rules.Editor.CollectHint.DescriptorTitleOr"), mono: true), Fill("Collect", ["Descriptor Title", .. scan.SourceNames]));
-        parts.Add(new TextBlock { Text = Texts.Get("Rules.Editor.Lookup.ToEdit"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 6, 0, 0) }.Themed(TextBlock.ForegroundProperty, "accent"));
+        // what is read there: each descriptor, each object of one type, or the constants, as on this file's side
+        AddScope("Lookup", "Source", scan.SourceTypes ?? []);
+        AddList(RulesModel.SourceConditions, Texts.Get("Rules.Editor.Conditions"), Gate("SourceGate", inParams: true), Texts.Get("Rules.Editor.ACondition"), Texts.Get("Rules.Editor.NoConditions") + " " + Texts.Get("Rules.Editor.PressPlus"));
+        AddPick(Texts.Get("Rules.Editor.Lookup.Collect"), "Collect", ["Descriptor Title", .. scan.SourceNames]);
+        FrameSection(sourceStart, Texts.Get("Rules.Editor.Lookup.SourceFile"), sourceFile, edited: false);
+
+        int thisStart = parts.Count;
         // what is edited here: each descriptor, each object of one type, or the constants, as an Edit rule's
         AddScope("Lookup");
-        AddRow(Texts.Get("Rules.Editor.WhereThisMatchesA"), TextField("MatchOn", Texts.Get("Rules.Editor.CollectHint.DescriptorTitleOr"), mono: true), Fill("MatchOn", ["Descriptor Title", .. scan.Names]));
+        AddPick(Texts.Get("Rules.Editor.Lookup.MatchOn"), "MatchOn", ["Descriptor Title", .. scan.Names]);
         AddNote(Note("Rules.Editor.Lookup.ReferenceNote"));
-        AddConditions(Texts.Get("Rules.Editor.ExtraConditionsInThis"), null);
+        AddConditions(Texts.Get("Rules.Editor.ConditionsOptional"), null);
         AddActions(Texts.Get("Rules.Editor.Actions"));
+        FrameSection(thisStart, Texts.Get("Rules.Editor.Lookup.ThisFile"), ThisFileName(), edited: true);
+    }
+
+    /// <summary>The file the open rule set applies to, for the This File bar: its first, and how many more; "" for none.</summary>
+    private string ThisFileName()
+    {
+        IReadOnlyList<string> files = model.OpenPreset is EasyNdf.Data.ModPreset ruleSet ? EasyNdf.Data.FileList.RuleSetFiles.Named(ruleSet) : [];
+        return files.Count switch
+        {
+            0 => "",
+            1 => files[0],
+            _ => files[0] + " " + Texts.Count("Rules.AppliesTo.Others", files.Count - 1, ("count", Texts.Number(files.Count - 1))),
+        };
+    }
+
+    /// <summary>
+    /// Frames the parts built since <paramref name="start"/> as one section: a raised bar with its heading, the file it
+    /// is about, and whether the rule only reads that file or edits it; then the parts in a sunken frame under it. Each
+    /// part is framed on its own, its frame reaching over the gap to the next, so a list in it still grows with the window.
+    /// </summary>
+    private void FrameSection(int start, string heading, string file, bool edited)
+    {
+        var title = new TextBlock { Text = heading, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center }.Themed(TextBlock.ForegroundProperty, "accent");
+        var name = new TextBlock { Text = file, Margin = new Thickness(8, 0, 8, 0), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, ToolTip = file == "" ? null : file }.Themed(TextBlock.ForegroundProperty, "muted");
+        name.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
+        var role = new TextBlock { Text = Texts.Get(edited ? "Rules.Editor.Lookup.Edited" : "Rules.Editor.Lookup.ReadOnly"), ToolTip = Texts.Get(edited ? "Rules.Editor.Lookup.Edited.Tip" : "Rules.Editor.Lookup.ReadOnly.Tip"), VerticalAlignment = VerticalAlignment.Center }.Themed(TextBlock.ForegroundProperty, edited ? "caution" : "ok");
+        var line = new DockPanel();
+        DockPanel.SetDock(title, Dock.Left);
+        DockPanel.SetDock(role, Dock.Right);
+        line.Children.Add(title);
+        line.Children.Add(role);
+        line.Children.Add(name);
+        var bar = new Controls.Bevel { Padding = new Thickness(8, 4, 8, 4), Child = line };
+        bar.SetResourceReference(Controls.Bevel.TopLeftProperty, "hi");
+        bar.SetResourceReference(Controls.Bevel.BottomRightProperty, "lo");
+        bar.SetResourceReference(Controls.Bevel.BackgroundProperty, "sel");
+        // the bar is the frame's top; the gap under it is the frame's too
+        var top = new Controls.Bevel { Child = bar, Margin = new Thickness(0, 4, 0, -6), Edges = new Thickness(1, 1, 1, 0) };
+        top.SetResourceReference(Controls.Bevel.TopLeftProperty, "lo");
+        top.SetResourceReference(Controls.Bevel.BottomRightProperty, "hi");
+
+        int end = parts.Count;
+        for (int i = start; i < end; i++)
+        {
+            UIElement part = parts[i];
+            bool last = i == end - 1;
+            var frame = new Controls.Bevel
+            {
+                Child = part,
+                Edges = new Thickness(1, 0, 1, last ? 1 : 0),
+                // the frame covers the gap to the next part, so the sides run on without a break
+                Padding = new Thickness(8, i == start ? 8 : 0, 8, last ? 8 : 6),
+                Margin = new Thickness(0, 0, 0, last ? 0 : -6),
+            };
+            frame.SetResourceReference(Controls.Bevel.TopLeftProperty, "lo");
+            frame.SetResourceReference(Controls.Bevel.BottomRightProperty, "hi");
+            double basis = FlexColumn.GetGrowBasis(part);
+            if (!double.IsNaN(basis)) FlexColumn.SetGrowBasis(frame, basis + frame.Padding.Top + frame.Padding.Bottom + (last ? 1 : 0));
+            parts[i] = frame;
+        }
+        parts.Insert(start, top);
     }
 
     private void BuildText()
@@ -312,6 +411,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         // as tall as the Table rule's box: twelve lines of the code font
         var lines = TextArea(FileAndTextRules.LinesKey, "MYMOD_UNIT_NAME;Long Range Patrol\nMYMOD_WEAPON_NAME;81 mm Mortar");
         lines.Height = 12 * 17.390625 + 8 + 2;
+        AddTextHead(Texts.Get("Rules.Editor.Text.Lines"), lines, () => lines.Text, typed => lines.Text = typed, ndf: false);
         parts.Add(lines);
         int count = FileAndTextRules.LinesOf(JsonValues.AsText(parameters[FileAndTextRules.LinesKey])).Count;
         AddNote(Plain(Texts.Count("Rules.Editor.Text.Count", count)));
@@ -415,24 +515,33 @@ AddNote(Note("Rules.Editor.Formula.Note"));
     }
 
     /// <summary>.rscope: what the rule applies to: each descriptor, each object of one type, or the top-level constants.</summary>
-    private void AddScope(string kind)
+    /// <param name="kind">The rule's type.</param>
+    /// <param name="prefix">"Source" for a Lookup rule's other file, whose settings are SourceScope and SourceScopeType.</param>
+    /// <param name="types">The types to choose among; the scanned file's when null.</param>
+    private void AddScope(string kind, string prefix = "", IReadOnlyList<string>? types = null)
     {
-        string scope = JsonValues.AsText(parameters["Scope"]);
+        string scope = JsonValues.AsText(parameters[prefix + "Scope"]);
         if (scope is not ("constants" or "type")) scope = "";
         var row = new FlexRow { Gap = 8, LineGap = 4 };
         row.Children.Add(new TextBlock { Text = Texts.Get("Rules.Editor.AppliesTo") }.Themed(TextBlock.ForegroundProperty, "muted"));
-        ComboBox choice = Choice("Scope", [("", Texts.Get("Rules.Editor.Choice.None.EachDescriptor")), ("type", Texts.Get("Rules.Editor.Choice.Type.EachObjectOf")), ("constants", Texts.Get("Rules.Editor.Choice.Constants.TopLevelConstants"))], rebuildAfter: true);
+        ComboBox choice = Choice(prefix + "Scope", [("", Texts.Get("Rules.Editor.Choice.None.EachDescriptor")), ("type", Texts.Get("Rules.Editor.Choice.Type.EachObjectOf")), ("constants", Texts.Get("Rules.Editor.Choice.Constants.TopLevelConstants"))], rebuildAfter: true);
         FlexRow.SetGrow(choice, 1);
         row.Children.Add(choice);
         if (scope == "type")
         {
-            TextBox type = TextField("ScopeType", Texts.Get("Rules.Editor.ScopeTypeHint.ObjectTypeFor"), mono: true);
-            FlexRow.SetBasis(type, FlexRow.FullLine);
-            row.Children.Add(type);
-            if (Fill("ScopeType", scan.Types) is ComboBox fill) row.Children.Add(fill);
+            // one field: the types as a dropdown, or with Custom on, a text box for one typed
+            FrameworkElement type = PickField(prefix + "ScopeType", types ?? scan.Types, Texts.Get("Rules.Editor.ScopeTypeHint.ObjectTypeFor"), out CheckBox custom);
+            custom.Margin = new Thickness(8, 0, 0, 0);
+            custom.VerticalAlignment = VerticalAlignment.Center;
+            var line = new DockPanel();
+            DockPanel.SetDock(custom, Dock.Right);
+            line.Children.Add(custom);
+            line.Children.Add(type);
+            FlexRow.SetBasis(line, FlexRow.FullLine);
+            row.Children.Add(line);
         }
         parts.Add(row);
-        ScopeRow = row;
+        if (prefix == "") ScopeRow = row;
         if (scope == "type")
             AddNote(Note(kind == "Remove" ? "Rules.Editor.Scope.RemoveTypeNote" : "Rules.Editor.Scope.TypeNote"));
         else if (scope == "constants")
@@ -576,26 +685,77 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         return tick;
     }
 
-    /// <summary>"Pick from scan...": a name from the scanned file goes into a setting. None when the scan has no names.</summary>
-    private ComboBox? Fill(string key, IReadOnlyList<string> names)
+
+    /// <summary>A setting chosen from the scanned names, under a label with Custom at its right, as the action popup's Target is.</summary>
+    private void AddPick(string label, string key, IReadOnlyList<string> names, string? hint = null, RuleTextKind? colour = null)
     {
-        if (names.Count == 0) return null;
-        var fill = new ComboBox { ToolTip = Texts.Get("Rules.Editor.Fill.Tip") };
-        fill.Items.Add(new ComboBoxItem { Content = Texts.Get("Rules.Editor.Fill"), Tag = "" });
-        foreach (string name in names) fill.Items.Add(new ComboBoxItem { Content = name, Tag = name });
-        NarrowChoices.OfItems(fill);
-        fill.SelectedIndex = 0;
-        fill.SelectionChanged += (_, _) =>
-        {
-            if (fill.SelectedItem is not ComboBoxItem { Tag: string name } || name == "") return;
-            parameters[key] = name;
-            changed();
-            rebuild();
-        };
-        return fill;
+        FrameworkElement field = PickField(key, names, hint ?? Texts.Get("Rules.Editor.CollectHint.DescriptorTitleOr"), out CheckBox custom, colour);
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 3) };
+        DockPanel.SetDock(custom, Dock.Right);
+        head.Children.Add(custom);
+        head.Children.Add(Label(label));
+        field.ToolTip ??= label;
+        var row = new StackPanel();
+        row.Children.Add(head);
+        row.Children.Add(field);
+        parts.Add(row);
+    }
+
+    /// <summary>
+    /// One field for a name: a dropdown of the scanned names, where a name the scan does not have stays chosen, marked
+    /// "(not in scan)"; or, with its Custom tick on (the setting's key + "Custom"), a text box to type one. A rule from
+    /// before Custom had a tick starts with it on when its name is not among the scanned ones, as it was typed.
+    /// </summary>
+    /// <param name="colour">How a typed name is coloured, as a property path is in a Target; plain when null.</param>
+    private FrameworkElement PickField(string key, IReadOnlyList<string> names, string hint, out CheckBox custom, RuleTextKind? colour = null)
+    {
+        string current = JsonValues.AsText(parameters[key]);
+        bool typed = parameters[key + "Custom"] is null
+            ? current != "" && names.Count > 1 && !names.Contains(current) && !Mixed.Is(parameters[key])
+            : Mixed.IsOn(parameters[key + "Custom"]);
+        var tick = new CheckBox { Content = Texts.Get("Rules.Row.Custom"), IsChecked = Mixed.Is(parameters[key + "Custom"]) ? null : typed, ToolTip = Texts.Get("Rules.Row.Custom.Tip") };
+        tick.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
+        tick.Click += (_, _) => { parameters[key + "Custom"] = tick.IsChecked == true; changed(); rebuild(); };
+        custom = tick;
+        // nothing scanned to choose among: the name is typed
+        if (typed || names.Count == 0) return colour is RuleTextKind kind ? Coloured(TextField(key, hint, mono: true), kind) : TextField(key, hint, mono: true);
+        var options = names.Select(name => new ChoiceOption(name, name)).ToList();
+        if (current != "" && !Mixed.Is(parameters[key]) && !names.Contains(current)) options.Add(new ChoiceOption(current, current, Texts.Get("Rules.Row.NotInScan")));
+        // none chosen yet (a new Scale rule's Target): an empty first line, dim with the hint, rather than a name the rule never had
+        if (current == "" && !Mixed.Is(parameters[key])) options.Insert(0, new ChoiceOption("", "", hint));
+        ComboBox choice = Choice(key, options, rebuildAfter: false);
+        choice.SetResourceReference(Control.FontFamilyProperty, "mono");
+        return choice;
     }
 
     // ---- text ----
+
+    /// <summary>
+    /// A label over a big text box, with the four-corners button at its right that opens the text in its own popup, as a
+    /// row's Value has; Ctrl+E in the box does too. Done in the popup puts its text back in the box.
+    /// </summary>
+    private void AddTextHead(string label, Control box, Func<string> read, Action<string> write, bool ndf)
+    {
+        void Open()
+        {
+            if (box.IsEnabled) PopOut?.Invoke(label, read(), ndf, write);
+        }
+        Button pop = PopOutButton.Make(Texts.Get("Rules.Editor.TextPopup.Open.Tip"), Open);
+        pop.IsEnabled = box.IsEnabled;
+        var head = new DockPanel();
+        DockPanel.SetDock(pop, Dock.Right);
+        head.Children.Add(pop);
+        TextBlock text = Label(label);
+        text.VerticalAlignment = VerticalAlignment.Bottom;
+        head.Children.Add(text);
+        parts.Add(head);
+        box.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.E || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+            e.Handled = true;
+            Open();
+        };
+    }
 
     /// <summary>.prow: a label, then its controls on a wrapping line, 3 pixels under it.</summary>
     private void AddRow(string label, params FrameworkElement?[] controls)
@@ -652,7 +812,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
     }
 }
 
-/// <summary>What a scanned file gives the rule window's "Pick from scan..." dropdowns.</summary>
+/// <summary>What a scanned file gives the rule window's dropdowns of scanned names.</summary>
 /// <param name="Names">The open preset's scanned file's property names.</param>
 /// <param name="Titles">Its descriptors' names.</param>
 /// <param name="Types">Its objects' types.</param>
@@ -662,9 +822,11 @@ AddNote(Note("Rules.Editor.Formula.Note"));
 /// <param name="NewFunnel">Makes the file filter's funnel for the other file's dropdown; null for none.</param>
 /// <param name="SourceFilesNow">The other file's choices again, after the file filter changed.</param>
 /// <param name="FilterChanged">Tells the window the file filter changed in the editor's funnel.</param>
+/// <param name="SourceTypes">The object types of a Lookup rule's other file, for its Applies to there.</param>
 public sealed record ScanLists(IReadOnlyList<string> Names, IReadOnlyList<string> Titles, IReadOnlyList<string> Types,
     IReadOnlyList<ChoiceOption> SourceFiles, bool SourceFileIsScanned, IReadOnlyList<string> SourceNames,
-    Func<Controls.FileFilterFunnel>? NewFunnel = null, Func<IReadOnlyList<ChoiceOption>>? SourceFilesNow = null, Action? FilterChanged = null)
+    Func<Controls.FileFilterFunnel>? NewFunnel = null, Func<IReadOnlyList<ChoiceOption>>? SourceFilesNow = null, Action? FilterChanged = null,
+    IReadOnlyList<string>? SourceTypes = null)
 {
     /// <summary>No file scanned.</summary>
     public static readonly ScanLists None = new([], [], [], [], false, []);

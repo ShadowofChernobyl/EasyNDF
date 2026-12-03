@@ -42,9 +42,9 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     /// with the same name, type, switch, group and fold. Then this line can be kept, and only its selection changed.
     /// </summary>
     public bool ShowsTheSameAs(RuleRow other) =>
-        Index == other.Index && ReferenceEquals(Rule, other.Rule) && IsInGroup == other.IsInGroup && IsOff == other.IsOff
+        Index == other.Index && ReferenceEquals(Rule, other.Rule) && IsInGroup == other.IsInGroup && BoxPart == other.BoxPart && IsOff == other.IsOff
         && HiddenCount == other.HiddenCount && IsLocked == other.IsLocked && Name == other.shownName && Kind == other.shownKind
-        && IsOn == other.shownIsOn && IsFolded == other.shownIsFolded && Shows == other.shownShows;
+        && IsOn == other.shownIsOn && IsFolded == other.shownIsFolded && Shows == other.shownShows && IsCut == other.IsCut;
 
     /// <summary>
     /// What the line showed when it was made. The rule is changed in place when its window saves it, so a line kept
@@ -62,6 +62,15 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
 
     /// <summary>Whether the rule sits under a Group's heading.</summary>
     public required bool IsInGroup { get; init; }
+
+    /// <summary>Which part of its group's box the line is (<see cref="Controls.GroupBoxPart"/>); none for a rule in no group.</summary>
+    public Controls.GroupBoxPart BoxPart { get; init; }
+
+    /// <summary>The heading of the group the rule is in (the rule itself for a heading); null for a rule in no group.</summary>
+    public JsonObject? Heading { get; init; }
+
+    /// <summary>Whether the rule is cut and waits for a paste to move it: its line is faded.</summary>
+    public bool IsCut { get; init; }
 
     /// <summary>Whether the rule is switched off, or its group is.</summary>
     public required bool IsOff { get; init; }

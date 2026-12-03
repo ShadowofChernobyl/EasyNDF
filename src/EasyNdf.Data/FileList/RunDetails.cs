@@ -111,6 +111,8 @@ public sealed class RunDetails
         for (int index = 0; index < rules.Count; index++)
         {
             if (modStarts.Contains(index)) group = -1;
+            // a rule after a group's box: the group ended above it
+            if (rules[index].OutOfGroup && rules[index].Kind != "Group") group = -1;
             if (rules[index].Kind == "Group")
             {
                 group = index;
@@ -259,6 +261,7 @@ public sealed class RunDetails
                 if (groupListed) lines.Add(new RuleLine(index, IsGroup: true));
                 continue;
             }
+            if (Stats[index].OutOfGroup && groupOf[index] < 0) { group = -1; groupListed = true; }
             if (!Shows(index, filter, find)) continue;
             if (!narrowed && groupOf[index] >= 0 && folded.Contains(groupOf[index])) continue;
             if (!groupListed && group >= 0 && groupOf[index] == group)

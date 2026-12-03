@@ -371,6 +371,29 @@ public partial class FilesPage : UserControl
         SourceBar.Selection = sources;
         sources.Changed += ShowSourceCount;
         sources.Changed += () => _ = FollowSource();
+        sources.RefreshAsked += () => _ = ReadSourceAgain();
+    }
+
+    /// <summary>
+    /// ⟳ beside the Source: the source's files are listed again while "Add the source's files" is on (files it gained
+    /// are added), and those of its rows read from its folder are read again, as they are on disk now. Files taken from
+    /// the game's base.zip are kept as they were read when listed.
+    /// </summary>
+    private async Task ReadSourceAgain()
+    {
+        if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source || Model.IsBusy) return;
+        if (source.Key == sourceListed)
+        {
+            // listed again on top of what is there: rows already listed are kept as they are (their rules, switches and
+            // edits), only files the source gained are added
+            (sourceListed, sourceListedStart) = (null, null);
+            await FollowSource();
+        }
+        string start = StartOf(source);
+        foreach (FileEntry entry in Model.Entries.ToList())
+            if (entry.Scanned && entry.ArchivedContent is null && entry.Source is string path && path.StartsWith(start, StringComparison.OrdinalIgnoreCase))
+                await ReadInBackground(entry);
+        ShowSourceCount();
     }
 
     /// <summary>A mod source's .ndf files: those of its GameData folder, each of the source's game.</summary>

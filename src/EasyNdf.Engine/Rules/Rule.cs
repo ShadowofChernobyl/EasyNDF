@@ -42,6 +42,12 @@ public sealed class Rule
     /// <summary>A rule is switched off only by an explicit false.</summary>
     [JsonConverter(typeof(OnlyFalseIsFalseConverter))] public bool Enabled { get; set; } = true;
 
+    /// <summary>
+    /// A rule placed after a group's box: the group above it ends before it, so it and the rules after it, up to the
+    /// next group, are in no group. Rules made before groups had an end leave it out, and stay in the group above.
+    /// </summary>
+    [JsonConverter(typeof(TruthyConverter))] public bool OutOfGroup { get; set; }
+
     /// <summary>"All" means every condition must match; anything else means one is enough.</summary>
     [JsonConverter(typeof(LooseTextConverter))] public string? LogicGate { get; set; }
 

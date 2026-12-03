@@ -111,6 +111,12 @@ public sealed class EditContext
     public required List<EditLogEntry> Log { get; init; }
     public required int LogLimit { get; init; }
 
+    /// <summary>The item the rule is editing, for the Export log; null when steps are not kept.</summary>
+    public ScopeStep? Step { get; init; }
+
+    /// <summary>Why an action left a value as it was, for the Export log; nothing when steps are not kept.</summary>
+    public void Why(string note) => Step?.Notes.Add(note);
+
     /// <summary>The name of the rule that is running, for the renamed-descriptor check.</summary>
     public required string RuleName { get; init; }
 
@@ -211,6 +217,7 @@ public sealed partial class ActionApplier
         if (descriptor.IsStandIn && (target == Conditions.DescriptorTitle || (descriptor.IsConstantsStandIn && target == Conditions.DescriptorType)))
         {
             context.Skipped++;
+            context.Why(target + ": " + (descriptor.IsConstantsStandIn ? "the constants have none" : "an object has no title of its own"));
             return;
         }
         if (target == Conditions.DescriptorTitle || target == Conditions.DescriptorType)
@@ -225,7 +232,14 @@ public sealed partial class ActionApplier
         }
         Walk(descriptor.Value);
         if (op == RemovePropertyOperator && !removedAny) context.Skipped++;
+        if (!reached) context.Why(fullTarget + " not found");
     }
+
+    // whether the target was found, for the Export log's "not found"
+    private bool reached;
+
+    // the Scale rule's Minimum or Maximum that held the value, for the Export log
+    private string? heldBy;
 
     // ---- helpers ----
 
@@ -235,8 +249,11 @@ public sealed partial class ActionApplier
     private void Note(string oldText, string newText)
     {
         context.Edits++;
-        if (context.Log.Count < context.LogLimit)
-            context.Log.Add(EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText));
+        bool kept = context.Log.Count < context.LogLimit;
+        if (!kept && context.Step is null) return;
+        var entry = EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText);
+        if (kept) context.Log.Add(entry);
+        context.Step?.Edits.Add(entry);
     }
 
     /// <summary>The text actions: Append, Prepend and Remove. Null when the operation does not apply to text.</summary>
@@ -262,8 +279,17 @@ public sealed partial class ActionApplier
         var obj = descriptor.Value as ObjectValue;
         string current = isTitle ? descriptor.Name : obj?.TypeName ?? "";
         string? changed = TextOperation(current);
-        if (changed == current) return;
-        if (changed is null) { context.Skipped++; return; }
+        if (changed == current)
+        {
+            context.Why(target + " is already " + current);
+            return;
+        }
+        if (changed is null)
+        {
+            context.Skipped++;
+            context.Why(target + ": " + op + " does not apply to it, or its text is empty");
+            return;
+        }
 
         // A comment written after the name or type is kept beside it, not inside it.
         var (name, comment) = CommentText.SplitTrailingComment(changed);
@@ -303,6 +329,7 @@ public sealed partial class ActionApplier
                 bool setsOrCalculates = Arithmetic.Operations.ContainsKey(op) || op is "Set To" or "Scale" or "Formula";
                 if (keyIsTarget && pair.Second.IsPrimitive && setsOrCalculates)
                 {
+                    reached = true;
                     pair.Second = EditPrimitive(pair.Second);
                     break;
                 }
@@ -310,6 +337,7 @@ public sealed partial class ActionApplier
                 // writes the whole value
                 if (keyIsTarget && SetsWholeValues && pair.Second is ListValue or ObjectValue)
                 {
+                    reached = true;
                     pair.Second = SetWhole(pair.Second);
                     break;
                 }
@@ -338,6 +366,7 @@ public sealed partial class ActionApplier
         }
         if (name == target)
         {
+            reached = true;
             // a single value under the name is set as plain Set To sets it; flags (A | B) and pairs ((1, 2)) are set whole
             if (SetsWholeValues && node is ListValue or ObjectValue or PairValue) return SetWhole(node);
             // a list an earlier action wrote in full (Set To [list, object]) is read back, so it can be added to
@@ -518,17 +547,20 @@ public sealed partial class ActionApplier
         if (ObjectAtPath() is not ObjectValue obj || target == "")
         {
             context.Skipped++;
+            context.Why(fullTarget + " not added: the object it goes in was not found");
             return;
         }
         if (obj.Properties.Any(property => property.Name == target))
         {
             context.Skipped++;
+            context.Why(fullTarget + " not added: it is there already");
             return;
         }
         var (text, comment) = CommentText.SplitTrailingComment(JsText.Trim(WithLineBreaks(value)));
         if (text == "")
         {
             context.Skipped++;
+            context.Why(fullTarget + " not added: the value is empty");
             return;
         }
         ScalarValue written = ScalarValue.Written(text);
@@ -574,7 +606,12 @@ public sealed partial class ActionApplier
         if (Arithmetic.Operations.TryGetValue(op, out var calculate))
         {
             double number = NumberText.ParseTyped(value);
-            if (!NumberText.IsPlainNumber(old) || double.IsNaN(number)) { context.Skipped++; return node; }
+            if (!NumberText.IsPlainNumber(old) || double.IsNaN(number))
+            {
+                context.Skipped++;
+                context.Why(fullTarget + " " + old + " is not a number");
+                return node;
+            }
             string typed = JsText.Trim(value);
             double result = calculate(JsNumber.ParsePlain(old), number);
 
@@ -629,7 +666,12 @@ public sealed partial class ActionApplier
         else if (op is "Scale" or "Formula")
         {
             double? result = op == "Scale" ? ScaleResult(old) : FormulaResult(old);
-            if (result is null) { context.Skipped++; return node; }
+            if (result is null)
+            {
+                context.Skipped++;
+                context.Why(fullTarget + " " + old + (op == "Scale" ? " is not a number" : ": a value the formula needs is missing"));
+                return node;
+            }
             if (!double.IsFinite(result.Value)) { context.Skipped++; return node; }
             if (Arithmetic.HasTooManyDigits(old) || Arithmetic.IsUnsafe(result.Value))
             {
@@ -638,7 +680,11 @@ public sealed partial class ActionApplier
                 return node;
             }
             written = new ScalarValue(ScalarKind.Number, Arithmetic.Format(result.Value, old.Contains('.')));
-            if (written.Text == old) return node;
+            if (written.Text == old)
+            {
+                context.Why(fullTarget + " stays " + old + (heldBy is not null ? ": held at the " + heldBy : ": already the result"));
+                return node;
+            }
         }
         else
         {
@@ -646,7 +692,11 @@ public sealed partial class ActionApplier
         }
 
         // The value is already what the rule would make it: nothing is written, counted or commented.
-        if (written.Text == old && extraComment == "") return node;
+        if (written.Text == old && extraComment == "")
+        {
+            context.Why(fullTarget + " is already " + old);
+            return node;
+        }
 
         written.AddedComment = CommentText.JoinComments(extraComment, (node.AddedComment ?? "") + CommentFor(old));
         if (node.LeadingComments is not null) written.LeadingComments = node.LeadingComments;
@@ -671,8 +721,9 @@ public sealed partial class ActionApplier
         {
             r = Arithmetic.LimitDecimals(r, context.DecimalPlaces);
         }
-        if (s.Min is not null && r < s.Min) r = s.Min.Value;
-        if (s.Max is not null && r > s.Max) r = s.Max.Value;
+        heldBy = null;
+        if (s.Min is not null && r < s.Min) (r, heldBy) = (s.Min.Value, "Minimum");
+        if (s.Max is not null && r > s.Max) (r, heldBy) = (s.Max.Value, "Maximum");
         return r;
     }
 
@@ -707,13 +758,23 @@ public sealed partial class ActionApplier
                 string text = JsText.Trim(CanonicalWriter.Write(item));
                 return text == wanted || (item is ScalarValue { Kind: ScalarKind.String } && JsText.Slice(text, 1, -1) == wanted);
             });
-            if (index < 0) { context.Skipped++; return; }
+            if (index < 0)
+            {
+                context.Skipped++;
+                context.Why(fullTarget + ": no item " + wanted + " to remove");
+                return;
+            }
             list.RemoveItemAt(index);
         }
         else
         {
             int colon = value.IndexOf(':');
-            if (colon < 0) { context.Skipped++; return; }
+            if (colon < 0)
+            {
+                context.Skipped++;
+                context.Why(fullTarget + ": " + op + " needs \"index: value\"");
+                return;
+            }
             string indexText = JsText.Trim(value[..colon]);
             string itemText = JsText.Trim(WithLineBreaks(value[(colon + 1)..]));
             int length = list.Items.Count;
@@ -738,15 +799,36 @@ public sealed partial class ActionApplier
             {
                 index = ParseWhole(indexText);
             }
-            else { context.Skipped++; return; }
-            if (index < 0 || index > (insert ? length : length - 1)) { context.Skipped++; return; }
+            else
+            {
+                context.Skipped++;
+                context.Why(fullTarget + ": \"" + indexText + "\" is not an index");
+                return;
+            }
+            if (index < 0 || index > (insert ? length : length - 1))
+            {
+                context.Skipped++;
+                context.Why(fullTarget + ": index " + index + " is outside the list (" + length + " items)");
+                return;
+            }
 
             var (body, trailingComment) = SplitItemComment(itemText);
             var item = ScalarValue.Written(body);
             item.TrailingLineComment = trailingComment;
             int at = (int)index;
 
-            if (op == "Replace" && trailingComment is null && JsText.Trim(CanonicalWriter.Write(list.Items[at])) == body) return; // already that value
+            if (op == "Replace" && trailingComment is null && JsText.Trim(CanonicalWriter.Write(list.Items[at])) == body)
+            {
+                context.Why(fullTarget + " item " + at + " is already " + body);
+                return; // already that value
+            }
+
+            // DeckSerializer.ndf's numbers for deck codes: a source that is an earlier export already has the Armory's entries
+            if (insert && (target is "UnitIds" or "DivisionIds") && list.TypeName == "MAP" && HasItem(list, body))
+            {
+                context.Why(fullTarget + " already has " + body);
+                return;
+            }
 
             if (insert)
             {
@@ -800,6 +882,13 @@ public sealed partial class ActionApplier
     {
         string bare = WithoutWhiteSpace(wanted);
         return bare == "" ? -1 : list.Items.FindIndex(item => WithoutWhiteSpace(CanonicalWriter.Write(item)).Contains(bare, StringComparison.Ordinal));
+    }
+
+    /// <summary>Whether an item is the same as the given text, spaces and line breaks aside.</summary>
+    private static bool HasItem(ListValue list, string text)
+    {
+        string bare = WithoutWhiteSpace(text);
+        return list.Items.Any(item => WithoutWhiteSpace(CanonicalWriter.Write(item)) == bare);
     }
 
     private static string WithoutWhiteSpace(string text)

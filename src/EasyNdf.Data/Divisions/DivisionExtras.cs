@@ -360,6 +360,8 @@ public static class DivisionExtras
                 groupIsOn = !JsonValues.IsFalse(rule["Enabled"]);
                 continue;
             }
+            // a rule after a group's box: the group ended above it
+            if (JsonValues.IsTruthy(rule["OutOfGroup"])) groupIsOn = true;
             if (groupIsOn && !JsonValues.IsFalse(rule["Enabled"])) yield return rule;
         }
     }

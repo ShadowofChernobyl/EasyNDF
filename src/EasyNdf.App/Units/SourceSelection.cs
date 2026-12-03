@@ -51,6 +51,19 @@ public sealed class SourceSelection
         Changed?.Invoke();
     }
 
+    /// <summary>Raised when a Source list's ⟳ asks for the source to be read again: each tab reads it again its own way.</summary>
+    public event Action? RefreshAsked;
+
+    /// <summary>
+    /// ⟳: looks again for the games and their mods (a mod made or removed outside the app shows), then has every tab
+    /// read the chosen source again, as it is on disk now.
+    /// </summary>
+    public void Refresh()
+    {
+        LookAgain();
+        RefreshAsked?.Invoke();
+    }
+
     /// <summary>Chooses a source.</summary>
     public void Choose(UnitSource source)
     {

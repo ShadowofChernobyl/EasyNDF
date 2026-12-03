@@ -43,7 +43,7 @@ public partial class MessageOverlay : UserControl
     /// </summary>
     public Task<DialogAnswer> Ask(string message, DialogOptions options)
     {
-        Message.Text = message;
+        ShowMessage(message);
         IconBox.Visibility = options.Icon == DialogIcon.None ? Visibility.Collapsed : Visibility.Visible;
         ErrorIcon.Visibility = options.Icon == DialogIcon.Error ? Visibility.Visible : Visibility.Collapsed;
         WarningIcon.Visibility = options.Icon == DialogIcon.Warning ? Visibility.Visible : Visibility.Collapsed;
@@ -83,6 +83,55 @@ public partial class MessageOverlay : UserControl
             Input.SelectAll();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
         return answer.Task;
+    }
+
+    /// <summary>
+    /// Shows the message's words. A line wholly in backticks (`D:\Steam\…\base.zip`) is shown in the code font, in a
+    /// sunken box of its own as the app's fields are, so a path reads apart from the sentence around it.
+    /// </summary>
+    private void ShowMessage(string message)
+    {
+        MessageMore.Children.Clear();
+        string[] lines = message.Split('\n');
+        int first = Array.FindIndex(lines, IsCodeLine);
+        MessageMore.Visibility = first < 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (first < 0) { Message.Text = message; return; }
+        Message.Text = string.Join('\n', lines[..first]).TrimEnd();
+        var words = new List<string>();
+        foreach (string line in lines[first..])
+        {
+            if (!IsCodeLine(line)) { words.Add(line); continue; }
+            AddWords(words);
+            MessageMore.Children.Add(CodeBox(line.Trim()[1..^1]));
+        }
+        AddWords(words);
+    }
+
+    /// <summary>Whether a line of a message is code alone: in backticks, with none inside.</summary>
+    private static bool IsCodeLine(string line)
+    {
+        string trimmed = line.Trim();
+        return trimmed.Length > 2 && trimmed[0] == '`' && trimmed.IndexOf('`', 1) == trimmed.Length - 1;
+    }
+
+    /// <summary>The plain lines gathered since the last code line, as one wrapped text under it; then none are left.</summary>
+    private void AddWords(List<string> words)
+    {
+        string text = string.Join('\n', words).Trim();
+        words.Clear();
+        if (text != "") MessageMore.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+    }
+
+    /// <summary>A code line's box: sunken, the page's colour inside, the code font at its usual size, wrapping when long.</summary>
+    private static Controls.Bevel CodeBox(string code)
+    {
+        var text = new TextBlock { Text = code, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        text.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
+        var box = new Controls.Bevel { Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 10, 0, 10), Child = text };
+        box.SetResourceReference(Controls.Bevel.TopLeftProperty, "lo");
+        box.SetResourceReference(Controls.Bevel.BottomRightProperty, "hi");
+        box.SetResourceReference(Controls.Bevel.BackgroundProperty, "bg");
+        return box;
     }
 
     /// <summary>Whether the question's first button waits for something to be typed (<see cref="DialogOptions.NeedsInput"/>).</summary>

@@ -36,7 +36,10 @@
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                 <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.Source}" /></controls:Bevel>
                 <!-- the same Source list as the Units sub-tab's: choosing in one chooses in both -->
-                <units:SourceChoice x:Name="SourceChoice" />
+                <DockPanel>
+                    <units:SourceRefreshButton x:Name="SourceRefresh" DockPanel.Dock="Right" />
+                    <units:SourceChoice x:Name="SourceChoice" />
+                </DockPanel>
                 <!-- "Show mods' changes", the same as the Units sub-tab's -->
                 <units:ModChangesSwitch />
                 <!-- the source's folder; it takes no room until a source is chosen -->

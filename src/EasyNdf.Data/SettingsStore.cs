@@ -92,6 +92,8 @@ public sealed class SettingsStore(string settingsFolder)
         // the desktop app's own: a log file for each session (Settings, Debug), and how many sessions' files are kept
         ["logOn"] = false,
         ["logKeep"] = "10",
+        // the desktop app's own: what every rule did on the last Preview or Export, zipped in ExportLog.zip (Settings, Debug)
+        ["exportLog"] = false,
     };
 
     /// <summary>The settings: what was saved, over the defaults (a setting added in a later version gets its default).</summary>

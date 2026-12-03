@@ -162,6 +162,7 @@ public partial class RowWindow : UserControl
     public void Close()
     {
         if (!IsOpen) return;
+        CloseValuePopup(keep: false);
         KeepSeveral();
         Visibility = Visibility.Collapsed;
         row = null;
@@ -178,6 +179,12 @@ public partial class RowWindow : UserControl
     public async Task Cancel()
     {
         if (!IsOpen) return;
+        // the Value popup over it closes first, leaving the value as it was
+        if (IsValuePopupOpen)
+        {
+            CloseValuePopup(keep: false);
+            return;
+        }
         if (row is not null && rowBeforeEditing is not null && !JsonNode.DeepEquals(row, rowBeforeEditing))
         {
             if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Rules.DiscardChanges"), Texts.Get("Rules.Discard"), DialogIcon.Warning)) return;
@@ -193,7 +200,94 @@ public partial class RowWindow : UserControl
         // 30rem wide and at most 92% of the app tall, or less in a small window, so its Done button always shows
         if (ActualWidth > 0) Box.Width = Math.Max(200, Math.Min(480, ActualWidth - 20));
         if (ActualHeight > 0) Box.MaxHeight = Math.Max(160, ActualHeight * 0.92);
+        // the Value popup: in the middle, 760 wide and 92% of the app tall at most, 10 pixels clear of the edges
+        if (ActualWidth > 0) ValueBox.Width = Math.Max(200, Math.Min(760, ActualWidth - 20));
+        if (ActualHeight > 0) ValueBox.Height = Math.Max(200, Math.Min(832, ActualHeight * 0.92));
     }
+
+    // ---- the Value popup ----
+
+    /// <summary>The row's Value box, which the Value popup reads and writes back to.</summary>
+    private TextBox? valueBox;
+
+    /// <summary>The Value popup's checks and tips, as the File Editor's; null while it is closed.</summary>
+    private Editor.SyntaxProblems? valueChecks;
+
+    /// <summary>Whether the Value popup is open over the window.</summary>
+    internal bool IsValuePopupOpen => ValueLayer.Visibility == Visibility.Visible;
+
+    /// <summary>The four-corners button beside Value: opens the value in its own popup.</summary>
+    private Button ValuePopButton() => Controls.PopOutButton.Make(Texts.Get("Rules.Row.ValuePopup.Open.Tip"), OpenValuePopup);
+
+    /// <summary>
+    /// Opens the Value popup: the value in the File Editor's own text box (colours, line numbers, folding, the text size
+    /// dropdown), with its checks and tips; an NDF value (a list or an object to set, insert or replace) is checked as
+    /// NDF, a plain one only coloured. The rest of the app is dimmed until Done or Cancel.
+    /// </summary>
+    private void OpenValuePopup()
+    {
+        if (row is null || valueBox is null || IsValuePopupOpen) return;
+        var text = new Editor.NdfTextBox(valueBox.Text, row);
+        ValueEditorHost.Content = text;
+        string name = JsonValues.AsText(row["Name"]);
+        ValueRowName.Text = name.Trim() == "" ? "" : " · " + name;
+        bool isNdf = list == RulesModel.Actions && JsonValues.AsText(row["Operator"]) is "Set To [list, object]" or "Insert [array]" or "Replace [array]";
+        var checks = new Editor.SyntaxProblems(text.InnerEditor) { AsDeclaration = isNdf ? AsDeclaration : _ => null };
+        valueChecks = checks;
+        MainView.Of(this).EditorTab.GiveTips(text.InnerEditor, checks);
+        checks.Watch(text.InnerEditor.Document, Editor.EditorGuide.IfRead);
+        text.InnerEditor.PreviewKeyDown += ValuePopupKeyDown;
+        ValueLayer.Visibility = Visibility.Visible;
+        Place();
+        text.Loaded += (_, _) =>
+        {
+            text.InnerEditor.TextArea.Focus();
+            text.InnerEditor.CaretOffset = 0;
+        };
+    }
+
+    /// <summary>
+    /// A value made into a declaration for the check: "Value is " in front, and an Insert's or Replace's index
+    /// ("LastIndex:", "2:", "LastIndex-1:") left out, as it is not NDF.
+    /// </summary>
+    private static (string Text, int Shift)? AsDeclaration(string value)
+    {
+        System.Text.RegularExpressions.Match index = System.Text.RegularExpressions.Regex.Match(value, @"^\s*(?:FirstIndex|LastIndex|-?\d+)(?:\s*[-+]\s*\d+)?\s*:");
+        int start = index.Success ? index.Length : 0;
+        const string head = "Value is ";
+        return (head + value[start..], start - head.Length);
+    }
+
+    /// <summary>Ctrl+Enter is Done, Escape Cancel, in the Value popup's text.</summary>
+    private void ValuePopupKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            CloseValuePopup(keep: true);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CloseValuePopup(keep: false);
+        }
+    }
+
+    /// <summary>Closes the Value popup; with <paramref name="keep"/>, its text goes into the Value box.</summary>
+    private void CloseValuePopup(bool keep)
+    {
+        if (!IsValuePopupOpen) return;
+        if (keep && ValueEditorHost.Content is Editor.NdfTextBox text && valueBox is not null) valueBox.Text = text.Text;
+        valueChecks?.Watch(null);
+        valueChecks = null;
+        ValueEditorHost.Content = null;
+        ValueLayer.Visibility = Visibility.Collapsed;
+        valueBox?.Focus();
+    }
+
+    private void ValueDoneClicked(object sender, RoutedEventArgs e) => CloseValuePopup(keep: true);
+
+    private void ValueCancelClicked(object sender, RoutedEventArgs e) => CloseValuePopup(keep: false);
 
     /// <summary>
     /// The Rules tab's data changed (Undo, a row moved or deleted in the rule window): the window stays on its row, or
@@ -294,7 +388,7 @@ public partial class RowWindow : UserControl
         AddLabel(Texts.Get("Rules.Row.Operator"));
         AddChoice("Operator", isAction ? ActionOperators : ConditionOperators, mono: false, notInListSuffix: null);
 
-        AddLabel(Texts.Get("Rules.Row.Value"), tip: Texts.Get("Rules.Row.Value.Tip"));
+        AddLabel(Texts.Get("Rules.Row.Value"), right: ValuePopButton(), tip: Texts.Get("Rules.Row.Value.Tip"));
         AddValueBox();
 
         if (!isAction)
@@ -373,6 +467,14 @@ public partial class RowWindow : UserControl
             FitLines();
             Changed("Value", box.Text);
         };
+        // Ctrl+E opens the value in its own popup, as ⤢ beside the label does
+        box.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.E || Keyboard.Modifiers != ModifierKeys.Control) return;
+            e.Handled = true;
+            OpenValuePopup();
+        };
+        valueBox = box;
         Form.Children.Add(box);
     }
 

@@ -26,6 +26,13 @@
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource sel}" />
                 </DataTrigger>
+                <!-- while a line is dragged, it alone is highlighted (Controls/ListDrag.cs): the selection does not show -->
+                <DataTrigger Binding="{Binding (controls:ListDrag.Dragging), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding (controls:ListDrag.IsDraggedLine), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource sel}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <!--
@@ -42,6 +49,25 @@
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource sel}" />
                 </DataTrigger>
+                <!-- while a line is dragged, it alone is highlighted: a heading keeps its panel colour, other lines none -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding (controls:ListDrag.Dragging), RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsGroup}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="{DynamicResource panel}" />
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding (controls:ListDrag.Dragging), RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsGroup}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Background" Value="Transparent" />
+                </MultiDataTrigger>
+                <!-- the line being dragged: in the selection colour, part of the line, so it moves with it -->
+                <DataTrigger Binding="{Binding (controls:ListDrag.IsDraggedLine), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource sel}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <!-- .rows .name: the line's name, 2 pixels in, on one line, ending in "..." when it does not fit -->
@@ -51,6 +77,29 @@
             <Setter Property="TextWrapping" Value="{DynamicResource list-wrapping}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource ink}" />
+        </Style>
+        <!--
+          a group's box: a sunken frame around its heading and its members, against the list's sides and the lines
+          above and below it, as the lines were before boxes; each line draws its part of the frame (Controls/GroupBoxPart.cs)
+        -->
+        <Style x:Key="GroupBoxEdge" TargetType="controls:Bevel">
+            <Setter Property="TopLeft" Value="{DynamicResource lo}" />
+            <Setter Property="BottomRight" Value="{DynamicResource hi}" />
+            <Setter Property="Edges" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BoxPart}" Value="Top">
+                    <Setter Property="Edges" Value="1,1,1,0" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxPart}" Value="Middle">
+                    <Setter Property="Edges" Value="1,0,1,0" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxPart}" Value="Bottom">
+                    <Setter Property="Edges" Value="1,0,1,1" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxPart}" Value="Whole">
+                    <Setter Property="Edges" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
         <!-- .rows: a sunken list; it fills the room its column leaves it, and scrolls -->
         <Style x:Key="SunkenList" TargetType="controls:Bevel">
@@ -110,6 +159,7 @@
                                 <pages:ListLineTemplates>
                                 <pages:ListLineTemplates.Item>
                                 <DataTemplate>
+                                    <controls:Bevel Style="{StaticResource GroupBoxEdge}">
                                     <Border x:Name="Line" Style="{StaticResource ListLine}" MouseLeftButtonUp="ModClicked" ToolTip="{Binding LineTip}">
                                         <DockPanel>
                                             <!-- on or off: every mod that is on runs, in the list's order, as a rule's switch does in its preset -->
@@ -149,6 +199,7 @@
                                                                      Foreground="{DynamicResource ink}" />
                                         </DockPanel>
                                     </Border>
+                                    </controls:Bevel>
                                     <DataTemplate.Triggers>
                                         <!--
                                           the open mod is only highlighted, as a selected rule set or rule is (ListLine);
@@ -179,6 +230,7 @@
                                 <!-- a group's heading, as a rule group's: its fold button, its switch (its mods run only while it is on), a folder, its name; a click folds it -->
                                 <pages:ListLineTemplates.Group>
                                     <DataTemplate>
+                                        <controls:Bevel Style="{StaticResource GroupBoxEdge}">
                                         <Border Style="{StaticResource RuleLine}" Cursor="Hand" MouseLeftButtonUp="ModGroupClicked" ToolTip="{Binding Name}">
                                             <DockPanel>
                                                 <Button x:Name="Fold" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Margin="0,0,4,0" Content="&#x25BE;"
@@ -191,6 +243,7 @@
                                                 <TextBlock x:Name="Name" Style="{StaticResource LineName}" Text="{Binding Name}" />
                                             </DockPanel>
                                         </Border>
+                                        </controls:Bevel>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsFolded}" Value="True">
                                                 <Setter TargetName="Fold" Property="Content" Value="&#x25B8;" />
@@ -267,12 +320,14 @@
                                 <pages:ListLineTemplates>
                                 <pages:ListLineTemplates.Item>
                                     <DataTemplate>
+                                        <controls:Bevel Style="{StaticResource GroupBoxEdge}">
                                         <Border x:Name="Line" Style="{StaticResource ListLine}" MouseLeftButtonUp="PresetClicked" ToolTip="{Binding Name}">
                                             <DockPanel>
                                                 <TextBlock x:Name="Use" DockPanel.Dock="Right" Text="{Binding UseText}" ToolTip="{Binding UseTip}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="4,0,0,0" />
                                                 <TextBlock x:Name="Name" Style="{StaticResource LineName}" Text="{Binding Name}" />
                                             </DockPanel>
                                         </Border>
+                                        </controls:Bevel>
                                         <DataTemplate.Triggers>
                                             <!-- under a group's heading: 18 pixels in, as a rule is -->
                                             <DataTrigger Binding="{Binding IsInGroup}" Value="True">
@@ -286,12 +341,17 @@
                                             <DataTrigger Binding="{Binding IsOpenAmongSeveral}" Value="True">
                                                 <Setter TargetName="Name" Property="FontWeight" Value="Bold" />
                                             </DataTrigger>
+                                            <!-- cut, waiting for a paste in another mod: faded, as Windows Explorer fades a file cut -->
+                                            <DataTrigger Binding="{Binding IsCut}" Value="True">
+                                                <Setter TargetName="Line" Property="Opacity" Value="0.45" />
+                                            </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </pages:ListLineTemplates.Item>
                                 <!-- a group's heading, as a rule group's: its fold button, a folder, its name; a click folds it -->
                                 <pages:ListLineTemplates.Group>
                                     <DataTemplate>
+                                        <controls:Bevel Style="{StaticResource GroupBoxEdge}">
                                         <Border Style="{StaticResource RuleLine}" Cursor="Hand" MouseLeftButtonUp="PresetGroupClicked" ToolTip="{Binding Name}">
                                             <DockPanel>
                                                 <Button x:Name="Fold" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Margin="0,0,4,0" Content="&#x25BE;"
@@ -302,6 +362,7 @@
                                                 <TextBlock x:Name="Name" Style="{StaticResource LineName}" Text="{Binding Name}" />
                                             </DockPanel>
                                         </Border>
+                                        </controls:Bevel>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding IsFolded}" Value="True">
                                                 <Setter TargetName="Fold" Property="Content" Value="&#x25B8;" />
@@ -372,6 +433,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
+                                    <controls:Bevel Style="{StaticResource GroupBoxEdge}">
                                     <Border x:Name="Line" Style="{StaticResource RuleLine}" PreviewMouseLeftButtonDown="RulePressed" MouseLeftButtonUp="RuleClicked">
                                         <DockPanel>
                                             <!-- a rule made from the Armory: a lock, as it is changed there -->
@@ -410,6 +472,7 @@
                                             <TextBlock x:Name="Name" Style="{StaticResource LineName}" Text="{Binding Name}" />
                                         </DockPanel>
                                     </Border>
+                                    </controls:Bevel>
                                     <DataTemplate.Triggers>
                                         <!-- li.in: a rule under a group's heading, 18 pixels in -->
                                         <DataTrigger Binding="{Binding IsInGroup}" Value="True">
@@ -431,6 +494,10 @@
                                             <Setter TargetName="Fold" Property="Content" Value="&#x25B8;" />
                                             <Setter TargetName="Fold" Property="ToolTip" Value="{t:Text Rules.Unfold.Tip}" />
                                             <Setter TargetName="Count" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <!-- cut, waiting for a paste to move it: faded, as Windows Explorer fades a file cut -->
+                                        <DataTrigger Binding="{Binding IsCut}" Value="True">
+                                            <Setter TargetName="Line" Property="Opacity" Value="0.45" />
                                         </DataTrigger>
                                         <!-- li.off: a rule switched off, or in a group that is, has a dim name -->
                                         <DataTrigger Binding="{Binding IsOff}" Value="True">

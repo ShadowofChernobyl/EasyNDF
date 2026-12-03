@@ -137,7 +137,11 @@ public partial class WeaponsArmory : UserControl
     }
 
     /// <summary>The Source list shows the main window's sources, as the Units sub-tab's list does.</summary>
-    public void UseSources(SourceSelection shared) => SourceChoice.Selection = shared;
+    public void UseSources(SourceSelection shared)
+    {
+        SourceChoice.Selection = SourceRefresh.Selection = shared;
+        SourceRefresh.MatchHeightOf(SourceChoice);
+    }
 
     /// <summary>The chosen source's folder, under the Source list.</summary>
     public void ShowWhere(string folder) => WhereText.Text = folder;

@@ -20,6 +20,15 @@ public static partial class ReferencePages
     /// <summary>The id of the Reference's first page, the list of every type.</summary>
     public const string IndexId = "ref";
 
+    /// <summary>The link under a long list of variables found that shows every one of them.</summary>
+    public const string ShowAllFoundId = "ref-show-all-found";
+
+    /// <summary>
+    /// How many variables a search lists before "Show all": a search of one or two letters finds thousands, and drawing
+    /// them all froze the tab for seconds. Tuned for speed: keep it that way when tidying.
+    /// </summary>
+    private const int FoundShownFirst = 200;
+
     /// <summary>A type's page id: "ref:TMountedWeaponDescriptor".</summary>
     public static string IdOf(string type) => IndexId + ":" + type;
 
@@ -96,8 +105,8 @@ public static partial class ReferencePages
     }
 
     /// <summary>The Variables and Entries page: every type, or with a search the types and variables whose names have it.</summary>
-    public static WikiPage Index(ValueGuide guide, string search) =>
-        new(IndexId, Texts.Get("Help.Group.Reference"), Texts.Get("Help.Reference.Title"), search.Length == 0 ? TopicsHtml(guide) : FoundHtml(guide, search));
+    public static WikiPage Index(ValueGuide guide, string search, bool showAll = false) =>
+        new(IndexId, Texts.Get("Help.Group.Reference"), Texts.Get("Help.Reference.Title"), search.Length == 0 ? TopicsHtml(guide) : FoundHtml(guide, search, showAll));
 
     /// <summary>The topics, each a link with its count of types, then a link to every type A to Z.</summary>
     private static string TopicsHtml(ValueGuide guide)
@@ -147,7 +156,7 @@ public static partial class ReferencePages
 
 
     /// <summary>What a search finds: the types whose name has it, then the variables whose name has it, each with its type.</summary>
-    private static string FoundHtml(ValueGuide guide, string search)
+    private static string FoundHtml(ValueGuide guide, string search, bool showAll)
     {
         IReadOnlyList<string> types = TypesOf(guide);
         List<string> typesFound = [.. types.Where(type => type.Contains(search, StringComparison.OrdinalIgnoreCase))];
@@ -166,10 +175,15 @@ public static partial class ReferencePages
         if (variablesFound.Count > 0)
         {
             html.Append("<h3>").Append(Escape(Texts.Count("Help.Reference.VariablesFound", variablesFound.Count, ("count", Texts.Number(variablesFound.Count))))).Append("</h3><ul>");
-            foreach ((string type, string name) in variablesFound)
+            foreach ((string type, string name) in showAll ? variablesFound : variablesFound.Take(FoundShownFirst))
                 html.Append("<li><a href=\"#\" data-p=\"").Append(Escape(IdOf(type) + "#" + name)).Append("\">").Append(Escape(name))
                     .Append("</a> <span class=\"note\">").Append(Escape(Texts.Get("Help.Reference.InType", ("type", type)))).Append("</span></li>");
             html.Append("</ul>");
+            // the rest one click away; typing more letters narrows the list instead
+            if (!showAll && variablesFound.Count > FoundShownFirst)
+                html.Append("<p><a href=\"#\" data-p=\"").Append(ShowAllFoundId).Append("\">")
+                    .Append(Escape(Texts.Get("Help.Reference.ShowAllFound", ("count", Texts.Number(variablesFound.Count))))).Append("</a> <span class=\"note\">")
+                    .Append(Escape(Texts.Get("Help.Reference.NarrowFound"))).Append("</span></p>");
         }
         return html.ToString();
     }

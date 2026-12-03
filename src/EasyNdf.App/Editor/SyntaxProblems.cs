@@ -157,6 +157,13 @@ public sealed partial class SyntaxProblems : IBackgroundRenderer
     private IReadOnlySet<string>? impacts;
 
     /// <summary>
+    /// For a value rather than a file (a condition's or action's Value in its own popup): the text made into a
+    /// declaration to check, and how far the text's places are from the declaration's (negative: the declaration has
+    /// words in front). Null for a text not to be checked as NDF (plain text); unset checks the text as a file.
+    /// </summary>
+    public Func<string, (string Text, int Shift)?>? AsDeclaration { get; set; }
+
+    /// <summary>
     /// What the tip at a place shows, given the problem there (null for none); null shows only the problem's message.
     /// The File Editor gives the names' tips with it.
     /// </summary>
@@ -265,7 +272,8 @@ public sealed partial class SyntaxProblems : IBackgroundRenderer
             string wholeText = checkedText.Text;
             // a large text checked before: only the declarations typed in since are checked again; the marks of the
             // others moved with the text as it changed
-            if (marks is not null && checkedText.TextLength >= EditedDeclarations.LargeText && edited.Take() is { } stretches)
+            Func<string, (string Text, int Shift)?>? asDeclaration = AsDeclaration;
+            if (asDeclaration is null && marks is not null && checkedText.TextLength >= EditedDeclarations.LargeText && edited.Take() is { } stretches)
             {
                 int taken = edited.Count;
                 List<(int Start, string Text)> parts = [.. stretches.Select(stretch => (stretch.Start, checkedText.GetText(stretch.Start, stretch.End - stretch.Start)))];
@@ -288,6 +296,14 @@ public sealed partial class SyntaxProblems : IBackgroundRenderer
             (List<NdfProblem> found, List<ValueProblem> foundValues) = await Task.Run(() =>
             {
                 string text = snapshot.Text;
+                if (asDeclaration is not null)
+                {
+                    // a value: checked as a declaration, its marks moved back onto the value; plain text is not checked
+                    if (asDeclaration(text) is not var (declaration, shift)) return (new List<NdfProblem>(), new List<ValueProblem>());
+                    List<NdfProblem> syntax = [.. NdfChecker.Check(declaration).Select(p => p with { Position = Math.Clamp(p.Position + shift, 0, text.Length) })];
+                    List<ValueProblem> values = [.. ValuesIn(declaration, valueGuide, impactNames, shift, Declared(declaration, declaredElsewhere)).Where(p => p.Position >= 0)];
+                    return (syntax, values);
+                }
                 return (NdfChecker.Check(text), ValuesIn(text, valueGuide, impactNames, 0, Declared(text, declaredElsewhere)));
             });
             // the text changed since, or another text is shown: the next check marks it

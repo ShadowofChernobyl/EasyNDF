@@ -79,9 +79,16 @@ public partial class SettingsPage : UserControl
     {
         if (CardsByName.FirstOrDefault(c => c.Name == name).Card is not FrameworkElement card) return;
         UpdateLayout();
+        chosenCategory = name;
         CardScroller.ScrollToVerticalOffset(TopOf(card));
         MarkCategory(name);
     }
+
+    /// <summary>
+    /// The category last clicked in the list: at the page's end, where its card cannot reach the top, it stays marked
+    /// while it shows, rather than the last card.
+    /// </summary>
+    private string? chosenCategory;
 
     /// <summary>Where a card starts on the page, from the page's top.</summary>
     private double TopOf(FrameworkElement card) => card.TranslatePoint(new Point(0, 0), Cards).Y;
@@ -95,7 +102,14 @@ public partial class SettingsPage : UserControl
         string inView = shown[0].Name;
         foreach ((string name, FrameworkElement card) in shown)
             if (TopOf(card) - CardScroller.VerticalOffset <= 40) inView = name;
-        if (CardScroller.VerticalOffset >= CardScroller.ScrollableHeight - 1 && CardScroller.ScrollableHeight > 0) inView = shown[^1].Name;
+        if (CardScroller.VerticalOffset >= CardScroller.ScrollableHeight - 1 && CardScroller.ScrollableHeight > 0)
+        {
+            inView = shown[^1].Name;
+            // the category clicked, scrolled as far as the page goes: still marked while its card shows
+            if (shown.FirstOrDefault(c => c.Name == chosenCategory).Card is FrameworkElement clicked
+                && TopOf(clicked) - CardScroller.VerticalOffset < CardScroller.ViewportHeight) inView = chosenCategory!;
+        }
+        else chosenCategory = null;
         MarkCategory(inView);
     }
 
@@ -170,8 +184,10 @@ public partial class SettingsPage : UserControl
             FirstDeckRow.NoteIsWarning = false;
             foreach (CheckBox toggle in new[] { CommentsSwitch, StampSwitch, WrapSwitch, FolderTreeSwitch, FitSwitch, AssignSwitch, ConfirmSwitch, SessionSwitch, SourceFilesSwitch, PanesScaleSwitch, GuidesSwitch, PairsSwitch,
                 AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, LineNumbersSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
-                ArmoryFileNamesSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch })
+                ArmoryFileNamesSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
                 toggle.IsChecked = IsOn((string)toggle.Tag);
+            // greyed out until a Preview or Export has written one
+            OpenExportLogButton.IsEnabled = Files.ExportLog.FilePath is string exportLog && System.IO.File.Exists(exportLog);
             foreach (ComboBox choice in new[] { LineEndChoice, ScopeChoice, FolderChoice, DuplicateChoice, UndoChoice, ScaleChoice, UsageEveryChoice, LogKeepChoice })
             {
                 string current = (string?)Settings[(string)choice.Tag] ?? "";
@@ -236,6 +252,28 @@ public partial class SettingsPage : UserControl
     {
         if (showing || TextSizeChoice.SelectedItem is not int size) return;
         View.EditorTab.ChangeTextSize(size);
+    }
+
+    /// <summary>
+    /// Opens the last Preview's or Export's Export log in the default text editor: it is kept zipped, so it is unzipped
+    /// to the temporary folder first, off the window's thread as a large mod's log is large.
+    /// </summary>
+    private async void OpenExportLogClicked(object sender, RoutedEventArgs e)
+    {
+        if (Files.ExportLog.FilePath is not string path || !System.IO.File.Exists(path))
+        {
+            OpenExportLogButton.IsEnabled = false;
+            return;
+        }
+        try
+        {
+            string text = await Task.Run(Files.ExportLog.Unzipped);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(text) { UseShellExecute = true });
+        }
+        catch (Exception problem) when (problem is System.IO.IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.IO.InvalidDataException)
+        {
+            _ = View.Messages.Tell(problem.Message, DialogIcon.Error);
+        }
     }
 
     /// <summary>Open Log Folder: the session logs' folder in File Explorer, made first when no log was kept yet.</summary>

@@ -57,7 +57,11 @@
                                     <TextBlock Text="?" FontWeight="Bold" FontSize="19" Foreground="{DynamicResource panel}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </Grid>
-                            <TextBlock x:Name="Message" Grid.Column="1" TextWrapping="Wrap" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="Message" TextWrapping="Wrap" />
+                                <!-- the words from the message's first code line on: each code line (a file's path) in a sunken box -->
+                                <StackPanel x:Name="MessageMore" Visibility="Collapsed" />
+                            </StackPanel>
                         </Grid>
                         <ContentPresenter x:Name="Extra" />
                     </StackPanel>
