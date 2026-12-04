@@ -19,7 +19,7 @@ cbuffer Frame : register(b0)
 
 cbuffer Material : register(b1)
 {
-    int Has;               // which maps the part has: 1 colour, 2 normal, 4 surface
+    int Has;               // which maps the part has: 1 colour, 2 normal, 4 surface; 8 its alpha cuts holes, 16 it is glass
     float3 Unused;
 };
 
@@ -80,8 +80,15 @@ float3 ToScreen(float3 light)
     return pow(light, 1 / 2.2);
 }
 
+// Leaves out the pixels a cut-out part's alpha makes holes of.
+void CutHoles(float2 place)
+{
+    if ((Has & 8) != 0) clip(ColourMap.Sample(Smooth, place).a - 0.5);
+}
+
 float4 ModelPixel(PixelIn input) : SV_Target
 {
+    CutHoles(input.Place);
     float3 normal = normalize(input.Normal);
     float3 toEye = normalize(Eye - input.World);
     if ((Has & 2) != 0)
@@ -105,12 +112,15 @@ float4 ModelPixel(PixelIn input) : SV_Target
     float key = max(0, dot(normal, keyLight)), fill = max(0, dot(normal, fillLight));
     float shine = pow(max(0, dot(normal, normalize(keyLight + toEye))), 4 + (1 - roughness) * 60) * (1 - roughness) * (0.25 + metal);
     float3 light = albedo * (0.30 * occlusion + 1.5 * key + 0.35 * fill * occlusion) * (1 - metal * 0.4) + shine;
-    return float4(light, 1);
+    // glass shows as much of itself as its alpha, and its shine fully
+    float shown = (Has & 16) != 0 ? saturate(ColourMap.Sample(Smooth, input.Place).a + shine) : 1;
+    return float4(light, shown);
 }
 
 // The model's distance from the eye, as a share of the farthest distance drawn.
 float DistancePixel(PixelIn input) : SV_Target
 {
+    CutHoles(input.Place);
     return distance(input.World, Eye) / Far;
 }
 
@@ -152,6 +162,7 @@ static const float ShadowSize = 512;
 // lowest kept, so their averages in the smaller copies tell how much of an area is covered and how high it is.
 float2 ShadowPixel(PixelIn input) : SV_Target
 {
+    CutHoles(input.Place);
     return float2(saturate((input.World.z - FloorPlace.z) / max(FloorShadow.w, 1)), 0);
 }
 

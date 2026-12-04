@@ -335,7 +335,7 @@ public sealed class FxEvaluator(FxLibrary library)
             {
                 case "Template_FunctionDeclaration":
                     return CallFunction(function, arguments, scope, moment);
-                case "Template_FloatTable" or "Template_Float3Table" or "Template_EvaluableTable":
+                case "Template_FloatTable" or "Template_Float3Table" or "Template_EvaluableTable" or "Compiled_IndexTable" or "Compiled_SmoothTable":
                     return TableValue(function, arguments, scope, moment);
                 case "Template_NamedUnaryIntrinsic_ForBank" or "TNamedBinaryIntrinsic" when function.Get("Operator") is FxText builtIn:
                     return Intrinsic(builtIn.Value, arguments, scope, moment);
@@ -384,6 +384,15 @@ public sealed class FxEvaluator(FxLibrary library)
     {
         if (table.Properties.Values.OfType<FxList>().FirstOrDefault() is not FxList values || values.Items.Count == 0) return FxValue.Nil;
         float at = arguments.Count > 0 ? Evaluate(arguments[0], scope, moment).Number : 0;
+        if (table.Type == "Compiled_IndexTable") at /= values.Items.Count;
+        // a table whose values run into one another, from its first at 0 to its last at 1
+        if (table.Type == "Compiled_SmoothTable" && values.Items.Count > 1)
+        {
+            float along = Math.Clamp(at, 0, 1) * (values.Items.Count - 1);
+            int before = Math.Min((int)along, values.Items.Count - 2);
+            float through = along - before;
+            return FxValue.Combine(Evaluate(values.Items[before], outermost, moment), Evaluate(values.Items[before + 1], outermost, moment), (a, b) => a + (b - a) * through);
+        }
         int index = Math.Clamp((int)(at * values.Items.Count), 0, values.Items.Count - 1);
         return Evaluate(values.Items[index], outermost, moment);
     }
@@ -401,6 +410,9 @@ public sealed class FxEvaluator(FxLibrary library)
         FxValue Argument(int number) => number < arguments.Count ? Evaluate(arguments[number], scope, moment) : FxValue.Of(0);
         switch (name)
         {
+            // a random shape, of which the particles of a cluster each take one
+            case string cluster when cluster.StartsWith("Cluster", StringComparison.Ordinal):
+                return RandomShape(cluster["Cluster".Length..]);
             case "ifte":
                 return Argument(0).IsTrue ? Argument(1) : Argument(2);
             case "float" or "ToFloat":
@@ -476,6 +488,12 @@ public sealed class FxEvaluator(FxLibrary library)
                 if (peak == 0) return FxValue.Of(1 - at);
                 if (peak == 1 || at <= peak) return FxValue.Of(at / peak);
                 return FxValue.Of((1 - at) / (1 - peak));
+            }
+            case "RotateAlongAxis":
+            {
+                // a vector turned about an axis by an angle
+                Vector3 axis = b.Vector;
+                return axis.LengthSquared() < 1e-12f ? a : FxValue.Of(Vector3.Transform(a.Vector, Quaternion.CreateFromAxisAngle(Vector3.Normalize(axis), Argument(2).Number)));
             }
             case "lerp":
                 FxValue to = Argument(2);

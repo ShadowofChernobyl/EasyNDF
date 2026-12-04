@@ -7,6 +7,9 @@ namespace EasyNdf.Data.Models;
 /// <summary>A reference from one object of a <see cref="BinaryNdf"/> file to another, by the other's place in the file.</summary>
 public readonly record struct NdfReference(int Object);
 
+/// <summary>A reference to an object of another <see cref="BinaryNdf"/> file, by its path ("$/VFX_Bank/Dummy_Tir").</summary>
+public sealed record NdfImport(string Path);
+
 /// <summary>One object of a <see cref="BinaryNdf"/> file: its class's name and its properties' values, by name.</summary>
 /// <param name="Class">Its class, such as "TMemASEGeomObject".</param>
 /// <param name="Fields">
@@ -37,7 +40,10 @@ public sealed class BinaryNdf
     /// <summary>The objects, in the file's order: a <see cref="NdfReference"/> names one by its place here.</summary>
     public IReadOnlyList<NdfObject> Objects { get; }
 
-    private BinaryNdf(IReadOnlyList<NdfObject> objects) => Objects = objects;
+    /// <summary>The objects other files can name, by their place: each one's path ("$/VFX_Bank/Dummy_Tir").</summary>
+    public IReadOnlyDictionary<int, string> Exports { get; }
+
+    private BinaryNdf(IReadOnlyList<NdfObject> objects, IReadOnlyDictionary<int, string> exports) => (Objects, Exports) = (objects, exports);
 
     /// <summary>The object a reference names; null when the reference is not one or names no object.</summary>
     public NdfObject? At(object? reference) =>
@@ -59,6 +65,8 @@ public sealed class BinaryNdf
             using var unpacking = new ZLibStream(new MemoryStream(file, 44, file.Length - 44), CompressionMode.Decompress);
             unpacking.ReadExactly(body);
         }
+        // the other way of packing: LZ4 from byte 44
+        else if ((flags & 1) != 0) body = Lz4.Unpack(file.AsSpan(44), bodySize);
         else body = file[(int)head..];
 
         using var reader = new BinaryReader(new MemoryStream(body), Encoding.Latin1);
@@ -78,6 +86,9 @@ public sealed class BinaryNdf
         List<string> strings = Names(reader, sections["STRG"], withClass: false);
         List<string> classes = Names(reader, sections["CLAS"], withClass: false);
         List<string> properties = Names(reader, sections["PROP"], withClass: true);
+        List<string> pathNames = sections.TryGetValue("TRAN", out var tran) ? Names(reader, tran, withClass: false) : [];
+        Dictionary<int, string> imports = sections.TryGetValue("IMPR", out var impr) ? Paths(body, impr, pathNames) : [];
+        Dictionary<int, string> exports = sections.TryGetValue("EXPR", out var expr) ? Paths(body, expr, pathNames) : [];
 
         var objects = new List<NdfObject>();
         (long start, long length) = sections["OBJE"];
@@ -91,11 +102,30 @@ public sealed class BinaryNdf
                 uint property = reader.ReadUInt32();
                 if (property == ObjectEnd) break;
                 if (property >= properties.Count) throw new InvalidDataException("property " + property + " out of range");
-                fields[properties[(int)property]] = Value(reader, reader.ReadInt32(), strings);
+                fields[properties[(int)property]] = Value(reader, reader.ReadInt32(), strings, imports);
             }
             objects.Add(new NdfObject(classNumber >= 0 && classNumber < classes.Count ? classes[classNumber] : "", fields));
         }
-        return new BinaryNdf(objects);
+        return new BinaryNdf(objects, exports);
+    }
+
+    /// <summary>
+    /// The paths of a section of imports or exports, by their number: a tree of names, each with its number (-1 for none)
+    /// and the places of the names under it, counted from where that list starts.
+    /// </summary>
+    private static Dictionary<int, string> Paths(byte[] body, (long Start, long Length) section, List<string> names)
+    {
+        var paths = new Dictionary<int, string>();
+        void Walk(int at, string parent, int depth)
+        {
+            if (depth > 32) throw new InvalidDataException("paths too deep");
+            int name = BitConverter.ToInt32(body, at), number = BitConverter.ToInt32(body, at + 4), under = BitConverter.ToInt32(body, at + 8);
+            string path = depth == 0 ? names[name] : parent + "/" + names[name];
+            if (number >= 0) paths[number] = path;
+            for (int i = 0; i < under; i++) Walk(at + 12 + BitConverter.ToInt32(body, at + 12 + i * 4), path, depth + 1);
+        }
+        if (section.Length >= 12) Walk((int)section.Start, "", 0);
+        return paths;
     }
 
     /// <summary>A section of names: each a length, then its bytes; property names also have their class's number after each.</summary>
@@ -112,7 +142,7 @@ public sealed class BinaryNdf
     }
 
     /// <summary>One value of a kind (see <see cref="NdfObject.Fields"/>); throws <see cref="InvalidDataException"/> for a kind not read here.</summary>
-    private static object? Value(BinaryReader reader, int kind, List<string> strings)
+    private static object? Value(BinaryReader reader, int kind, List<string> strings, Dictionary<int, string> imports)
     {
         switch (kind)
         {
@@ -131,13 +161,15 @@ public sealed class BinaryNdf
             case 0x08: return Encoding.Unicode.GetString(reader.ReadBytes(reader.ReadInt32()));
             case 0x09:
                 {
-                    reader.ReadUInt32();
+                    bool isImport = reader.ReadUInt32() == 0xAAAAAAAA;
                     int place = reader.ReadInt32();
+                    if (isImport) return new NdfImport(imports.GetValueOrDefault(place, ""));
                     reader.ReadInt32();
                     return new NdfReference(place);
                 }
             case 0x0B: return new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
-            case 0x0C: return reader.ReadUInt32();
+            case 0x0C: return new Vector4(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            case 0x0D: return reader.ReadUInt32();
             case 0x0E: return new[] { reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32() };
             case 0x0F:
                 return new Matrix4x4(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(),
@@ -148,7 +180,7 @@ public sealed class BinaryNdf
                 {
                     int count = reader.ReadInt32();
                     var list = new List<object?>(count);
-                    for (int i = 0; i < count; i++) list.Add(Value(reader, reader.ReadInt32(), strings));
+                    for (int i = 0; i < count; i++) list.Add(Value(reader, reader.ReadInt32(), strings, imports));
                     return list;
                 }
             case 0x12:
@@ -157,8 +189,8 @@ public sealed class BinaryNdf
                     var map = new Dictionary<string, object?>(count, StringComparer.Ordinal);
                     for (int i = 0; i < count; i++)
                     {
-                        string key = Value(reader, reader.ReadInt32(), strings)?.ToString() ?? "";
-                        map[key] = Value(reader, reader.ReadInt32(), strings);
+                        string key = Value(reader, reader.ReadInt32(), strings, imports)?.ToString() ?? "";
+                        map[key] = Value(reader, reader.ReadInt32(), strings, imports);
                     }
                     return map;
                 }
@@ -167,7 +199,7 @@ public sealed class BinaryNdf
             case 0x1A: return new Guid(reader.ReadBytes(16));
             case 0x1F: return new Vector2(reader.ReadInt32(), reader.ReadInt32());
             case 0x21: return new Vector2(reader.ReadSingle(), reader.ReadSingle());
-            case 0x22: return new List<object?> { Value(reader, reader.ReadInt32(), strings), Value(reader, reader.ReadInt32(), strings) };
+            case 0x22: return new List<object?> { Value(reader, reader.ReadInt32(), strings, imports), Value(reader, reader.ReadInt32(), strings, imports) };
             default: throw new InvalidDataException("a value of kind 0x" + kind.ToString("X"));
         }
     }

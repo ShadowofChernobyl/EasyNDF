@@ -2090,8 +2090,8 @@
       "machine": true
     },
     "Divisions.Generate.Everything": {
-      "english": "Everything, for {side}",
-      "text": "所有内容，适用于{side}",
+      "english": "{side} Freedom Deck",
+      "text": "{side}自由卡组",
       "machine": true
     },
     "Divisions.Generate.Unlimited": {
@@ -16596,11 +16596,6 @@
       "text": "《Steel Division 2》的 Modding Assets 在 {folder} 中没有模型。在 Steam 中：游戏库 > 工具 > Steel Division 2 Modding Assets > 属性 > 已安装文件 > 验证完整性。",
       "machine": true
     },
-    "Units.Model.Fire.NotSteelDivision": {
-      "english": "Firing isn't shown for Steel Division 2",
-      "text": "《Steel Division 2》不显示开火",
-      "machine": true
-    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "游戏文件名为{model}，但《Steel Division 2》的模组资源中并不包含该文件：这些资源仅包含游戏首发时所含单位的模型。",
@@ -17880,8 +17875,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以<b>行驶</b>，并扬起尘土；直升机的旋翼旋转，飞机引擎运转。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise. Helicopters have <b>Rotors</b> and planes <b>Engines</b> instead.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>Steel Division 2</h3><ul><li>Fortifications open too: a bunker with its gun, which aims and fires, a machine gun nest, a trench or barbed wire. The ground around them isn't shown.</li><li>Models a mod adds or repaints show, before and after the mod is generated.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以行驶（<b>驱动</b>），并扬起尘土。直升机改为<b>旋翼</b>，飞机改为<b>发动机</b>。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>Steel Division 2</h3><ul><li>防御工事也能打开：带火炮的掩体（火炮可瞄准和开火）、机枪巢、战壕或铁丝网。不显示其周围的地面。</li><li>模组新增或重新涂装的模型都会显示，无论模组生成前后。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
       "machine": true
     },
     "Help.Group.Settings": {
@@ -18597,6 +18592,11 @@
     "Help.ChangeLog.1.1.4.Html": {
       "english": "<h2>1.1.4</h2>\n<h3>Added</h3>\n<ul>\n  <li>F11 switches the main window, or a tab in its own window, to full screen and back. The title row stays. F11 does nothing while a popup, a question or the rule popup is open.</li>\n</ul>\n<h3>Fixed</h3>\n<ul>\n  <li>The window's place and the File Editor's open files are kept again when the app closes.</li>\n  <li>Tabs in their own windows: the File Editor's file list and buttons follow the Files tab at once.</li>\n  <li>Tabs in their own windows: a new language reaches their titles and the main window's notes.</li>\n  <li>Tabs in their own windows: Show in File Editor shows the File Editor.</li>\n  <li>Tabs in their own windows: a window that cannot close yet comes to the front, showing why.</li>\n  <li>Tabs in their own windows: the Theme Designer stays open when the Settings window closes.</li>\n  <li>The maximize button shows Restore when a window opens maximized.</li>\n  <li>Mod Conflicts: Show in File Editor on a conflicting constant goes to that constant.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Reset Look and Layout also forgets where tabs in their own windows open.</li>\n  <li>Open in New Window is greyed out while a rule is open.</li>\n</ul>\n",
       "text": "<h2>1.1.4</h2>\n<h3>新增</h3>\n<ul>\n  <li>F11 可将主窗口或单独窗口中的选项卡切换为全屏，再按一次恢复。标题行保留。弹出窗口、提问或规则弹出窗口打开时，F11 不起作用。</li>\n</ul>\n<h3>修复</h3>\n<ul>\n  <li>关闭应用时，窗口位置和文件编辑器中打开的文件会再次保存。</li>\n  <li>单独窗口中的选项卡：文件编辑器的文件列表和按钮会立即跟随“文件”选项卡更新。</li>\n  <li>单独窗口中的选项卡：切换语言后，其标题和主窗口中的提示会随之更新。</li>\n  <li>单独窗口中的选项卡：“在文件编辑器中显示”会显示文件编辑器。</li>\n  <li>单独窗口中的选项卡：暂时无法关闭的窗口会移到最前面，显示原因。</li>\n  <li>单独窗口中的选项卡：关闭“设置”窗口时，主题设计器保持打开。</li>\n  <li>窗口以最大化方式打开时，最大化按钮显示“还原”。</li>\n  <li>模组冲突：对冲突常量使用“在文件编辑器中显示”会跳转到该常量。</li>\n</ul>\n<h3>更改</h3>\n<ul>\n  <li>“重置外观和布局”也会忘记单独窗口中选项卡的打开位置。</li>\n  <li>有规则打开时，“在新窗口中打开”显示为灰色。</li>\n</ul>\n",
+      "machine": true
+    },
+    "Help.ChangeLog.1.1.8.Html": {
+      "english": "<h2>1.1.8</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>3D viewer: see-through textures, such as nets, feathers, track gaps and glass, in both games.</li>\n  <li>Steel Division 2: the 3D viewer fires guns and runs engines and propellers, with the game's own effects and sounds.</li>\n  <li>Steel Division 2: the 3D viewer shows models a mod adds or repaints.</li>\n  <li>Steel Division 2: the 3D viewer shows fortifications: bunkers with their gun, machine gun nests, trenches and barbed wire.</li>\n</ul>\n",
+      "text": "<h2>1.1.8</h2>\n<h3>已修复</h3>\n<ul>\n  <li>3D 查看器：附着在移动模型上的部件不再在身后拖出边框。</li>\n</ul>\n<h3>已更改</h3>\n<ul>\n  <li>Steel Division 2：在 3D 查看器中，飞机的开关改为“发动机”，不再是“驱动”。</li>\n</ul>\n<h3>已添加</h3>\n<ul>\n  <li>3D 查看器：透明纹理，如网、羽毛、履带空隙和玻璃，两款游戏均支持。</li>\n  <li>Steel Division 2：3D 查看器可让武器开火、引擎和螺旋桨运转，使用游戏自身的效果和声音。</li>\n  <li>Steel Division 2：3D 查看器显示模组新增或重新涂装的模型。</li>\n  <li>Steel Division 2：3D 查看器显示防御工事：带火炮的掩体、机枪巢、战壕和铁丝网。</li>\n</ul>\n",
       "machine": true
     },
     "Help.ChangeLog.1.1.7.Html": {

@@ -45,7 +45,10 @@ internal sealed class PackedMaterials
         ModelMaterial material = new(null, null);
         if (number < materialList.Count && materialList[number] is int objectNumber && objectNumber < objects.Count
             && objects[objectNumber].TryGetValue("TextureDico", out object? dico) && dico is Dictionary<string, object> textures)
-            material = new ModelMaterial(textures.GetValueOrDefault("DiffuseTextureNoAlpha") as string, textures.GetValueOrDefault("NormalTexture") as string);
+            material = new ModelMaterial(textures.GetValueOrDefault("DiffuseTextureNoAlpha") as string, textures.GetValueOrDefault("NormalTexture") as string)
+            {
+                Opacity = ModelMaterial.OpacityOf(textures.ContainsKey("OpacityTexture"), objects[objectNumber].GetValueOrDefault("Tags") as List<object>),
+            };
         made[number] = material;
         return material;
     }

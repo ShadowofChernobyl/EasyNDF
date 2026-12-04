@@ -20,6 +20,9 @@ public static class FxAttachments
 {
     private const string ActionsFile = "GameData/Gameplay/Gfx/Units/DepictionActions.ndf";
 
+    /// <summary>Steel Division 2's.</summary>
+    private const string SteelDivisionActionsFile = "GameData/Gameplay/Gfx/Units/Common/DepictionActions.ndf";
+
     /// <summary>
     /// The effects these actions play at nodes, each once; none when the file cannot be read. Effects called with
     /// values are left out: those of a vehicle's movement are its splashes in water, given its size as it swims.
@@ -56,7 +59,7 @@ public static class FxAttachments
     /// <summary>The actions file's declarations by name; null when it cannot be read.</summary>
     private static Dictionary<string, FxDeclaration>? Declarations(GameDataFiles files)
     {
-        if ((files.ReadPath(ActionsFile) ?? files.Read(ActionsFile)) is not string text) return null;
+        if ((files.ReadPath(ActionsFile) ?? files.Read(ActionsFile) ?? files.ReadPath(SteelDivisionActionsFile)) is not string text) return null;
         try
         {
             return FxSyntax.ReadFile(text).Where(each => each.Name.Length > 0).GroupBy(each => each.Name).ToDictionary(group => group.Key, group => group.Last());
@@ -114,6 +117,11 @@ public static class FxAttachments
             case "TCompositeHappening":
                 if (happening.Get("SubHappenings") is FxNode subHappenings) Walk(subHappenings, given, declarations, found, depth + 1);
                 return;
+            // Steel Division 2's, whose nodes' names are written in capitals
+            case "TOnMobileHappening":
+                if (Given(happening.Get("SousMobile"), given) is FxText node && ActionOf(Given(happening.Get("ActionDescriptor"), given), given) is (string action, var called))
+                    found.Add(new FxAttachment(node.Value.ToLowerInvariant(), action, called));
+                return;
             case "TIntroduceMobileHappening":
                 if (Given(happening.Get("Anchor"), given) is FxText anchor && EffectOf(happening.Get("Happening"), given) is (string effect, var values))
                     found.Add(new FxAttachment(anchor.Value, effect, values));
@@ -128,7 +136,13 @@ public static class FxAttachments
     private static (string Effect, IReadOnlyDictionary<string, FxValue>? Values)? EffectOf(FxNode? happening, Dictionary<string, FxNode> given)
     {
         if (Given(happening, given) is not FxObject { Type: "TSequencingActionHappening" } sequencing) return null;
-        switch (Given(sequencing.Get("ActionDescriptor"), given))
+        return ActionOf(Given(sequencing.Get("ActionDescriptor"), given), given);
+    }
+
+    /// <summary>The effect an action plays, with the values it is called with; null for none.</summary>
+    private static (string Effect, IReadOnlyDictionary<string, FxValue>? Values)? ActionOf(FxNode? descriptor, Dictionary<string, FxNode> given)
+    {
+        switch (descriptor)
         {
             case FxName effect:
                 return (effect.Last, null);

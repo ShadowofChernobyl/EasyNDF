@@ -324,7 +324,7 @@
   "Divisions.Generate.Cancel.Tip": "Close without making anything",
   "Divisions.Generate.Nations": "Nations",
   "Divisions.Generate.Sides": "Whole Sides",
-  "Divisions.Generate.Everything": "Everything, for {side}",
+  "Divisions.Generate.Everything": "{side} Freedom Deck",
   "Divisions.Generate.Unlimited": "Unlimited",
   "Divisions.Generate.Unlimited.Note": "999 a card",
   "Divisions.Generate.Unlimited.Tip": "999 units a card at every veterancy: no limit in practice",

@@ -363,6 +363,7 @@ public sealed class FxPlayer
         {
             case "SimultaneousActionDeclaration" or "TSimultaneousActionForActionCallTemplate":
             {
+                if (IsMuzzleDust(action, own)) return null;
                 FxScope called = Called(action, own, scope, named);
                 FxFrame inside = FrameOf(action.Get("Mobile"), called, frame);
                 Pin(action.Get("LocalVariables"), called, inside);
@@ -425,10 +426,20 @@ public sealed class FxPlayer
                 FxScope chosen = ReferenceEquals(choices[index].Scope, evaluator.Outermost) ? own : choices[index].Scope;
                 return Make(choices[index].Value, chosen, inside, null);
             }
+            case "TActionDescriptor_Conditional":
+            {
+                if (Off()) return null;
+                SetMoment(frame);
+                string taken = action.Get("Condition") is FxNode condition && Evaluate(condition, own).IsTrue ? "ActionLaunchedOnCondition" : "ActionLaunchedOnFail";
+                return action.Get(taken) is FxNode chosen ? Make(chosen, own, frame, null) : null;
+            }
+            // sounds (the weapon's own are played apart), and what the viewer has no world for
+            case "TActionDescriptorPlaySoundList" or "TActionDescriptorPlaySoundListWithStop" or "TActionDescriptorAudio" or "TWaitToStopSound" or "TActionDescriptorModifyGeoStateDatabaseRandom":
+                return null;
             case "Template_ActionDescriptorDestroySceneryRandom":
                 // knocks down trees and walls the shot passes: there are none in the viewer
                 return null;
-            case "ShakeCamera" or "Template_ShakeCamera" or "TCameraShakeActionDescriptor":
+            case "ShakeCamera" or "Template_ShakeCamera" or "TCameraShakeActionDescriptor" or "TShakeCameraActionDescriptor":
                 notShown.Add("the camera shaking");
                 return null;
             default:
@@ -481,6 +492,15 @@ public sealed class FxPlayer
     /// The frame a Mobile = TMobileWithLocalRepereMatrixFactory(Position, EulerAngles) places inside the one around it,
     /// following it as it moves; the frame around it when there is none.
     /// </summary>
+    /// <summary>
+    /// Whether this is the ground dust of a Steel Division 2 gun's shot. Its scripts ask for it, but the game was seen to
+    /// draw none (2026-12-03: a Panzer IV's gun at FX Quality Mid and Very High). The same dust of impacts and of driving
+    /// is left as it is: it was not shown to be missing there.
+    /// </summary>
+    private bool IsMuzzleDust(FxObject action, FxScope scope) =>
+        stepping?.Name.StartsWith("fx_tir_", StringComparison.OrdinalIgnoreCase) == true
+        && action.Get("Mobile") is FxNode mobile && Resolve(mobile, scope) is (FxObject { Type: "TMobileStickOnGroundFactory" }, _);
+
     private FxFrame FrameOf(FxNode? mobile, FxScope scope, FxFrame around)
     {
         if (mobile is null or FxNil || Resolve(mobile, scope) is not (FxObject factory, FxScope own)) return around;
@@ -763,7 +783,7 @@ public sealed class FxPlayer
         FxParticleKind kind = KindOf(descriptor, descriptorScope);
         FxBinding? lifetime = spawner.Get("ParticleLifetime") is FxNode life ? new FxBinding(life, own) : null;
         bool independent = spawner.Get("PositionIndependentFromEmitter") is FxNode placed && Evaluate(placed, own).IsTrue;
-        return new FxSpawnRecipe(kind, lifetime, Items(spawner.Get("Initialisers"), own), Items(spawner.Get("PostTransformInitialisers"), own), independent);
+        return new FxSpawnRecipe(kind, lifetime, NeedsFirst(Items(spawner.Get("Initialisers"), own)), NeedsFirst(Items(spawner.Get("PostTransformInitialisers"), own)), independent);
     }
 
     /// <summary>
@@ -788,7 +808,18 @@ public sealed class FxPlayer
             fields[FxFields.Speed] = FxValue.Of(Vector3.TransformNormal(fields[FxFields.Speed].Vector, turn));
             fields[FxFields.Direction] = FxValue.Of(Vector3.TransformNormal(fields[FxFields.Direction].Vector, turn));
         }
-        foreach (FxBinding initialiser in recipe.AfterPlacing) Initialise(particle, initialiser, frame);
+        foreach (FxBinding initialiser in recipe.AfterPlacing)
+        {
+            Initialise(particle, initialiser, frame);
+            // a Steel Division 2 gun's smoke is placed after turning, at the muzzle plus an offset along x: that x is the
+            // gun's own, as in WARNO's version, which places it before turning; it follows the gun as it turns
+            if (!recipe.Independent && PlacedFromMuzzle(initialiser))
+            {
+                Matrix4x4 turn = frame.Matrix with { M41 = 0, M42 = 0, M43 = 0 };
+                Vector3 muzzle = frame.Position;
+                particle.Fields[FxFields.Position] = FxValue.Of(muzzle + Vector3.TransformNormal(particle.Position - muzzle, turn));
+            }
+        }
         if (recipe.Kind.CarriedSpawners.Count > 0)
         {
             particle.NextSpawns = new double[recipe.Kind.CarriedSpawners.Count];
@@ -798,22 +829,115 @@ public sealed class FxPlayer
         return particle;
     }
 
+    private readonly Dictionary<FxObject, string[]> fieldOrders = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// The order a ParticleInitialiserList's fields are set in: the usual one, except that a field worked out from
+    /// another (Position = 0.5 * ParticleSize * ParticleStretching * parDirection, a gun's smoke reaching forward from
+    /// its muzzle) waits for that one to be set.
+    /// </summary>
+    private string[] FieldOrder(FxObject list)
+    {
+        if (fieldOrders.TryGetValue(list, out string[]? order)) return order;
+        var given = InitialiserOrder.Where(field => list.Get(field) is FxNode function and not FxNil).ToList();
+        order = [.. NeedsFirstOrder(given, field => (field, list.Get(field)))];
+        fieldOrders[list] = order;
+        return order;
+    }
+
+    /// <summary>A spawner's compiled initialisers, each after those setting the fields it reads.</summary>
+    private List<FxBinding> NeedsFirst(List<FxBinding> initialisers) =>
+        NeedsFirstOrder(initialisers, initialiser => Resolve(initialiser.Value, initialiser.Scope) is (FxObject { Type: "Compiled_ParticleInitialiser" } list, _)
+            && list.Get("Field") is FxName field ? (field.Last, list.Get("InitFunction")) : (null, null));
+
+    /// <summary>The items in their order, except that one reading a particle's field comes after the items setting it.</summary>
+    private static List<T> NeedsFirstOrder<T>(List<T> items, Func<T, (string? Field, FxNode? Function)> of)
+    {
+        var sets = items.Select(item => of(item).Field).ToList();
+        var reads = items.Select(item => { var found = new HashSet<string>(StringComparer.Ordinal); if (of(item).Function is FxNode function) ReadFields(function, found, 0); return found; }).ToList();
+        var pending = Enumerable.Range(0, items.Count).ToList();
+        var ordered = new List<T>(items.Count);
+        while (pending.Count > 0)
+        {
+            int ready = pending.FirstOrDefault(i => !pending.Any(j => j != i && sets[j] is string field && field != sets[i] && reads[i].Contains(field)), pending[0]);
+            pending.Remove(ready);
+            ordered.Add(items[ready]);
+        }
+        return ordered;
+    }
+
+    /// <summary>The particle's own fields a value reads (ParticleSize, or a compiled $/Particle/Size accessor).</summary>
+    private static void ReadFields(FxNode node, HashSet<string> found, int depth)
+    {
+        if (depth > 64) return;
+        switch (node)
+        {
+            case FxName name when name.Last.StartsWith("Particle", StringComparison.Ordinal) && name.Last.Length > 8:
+                found.Add(name.Last[8..]);
+                break;
+            case FxObject { Type: "Template_ParticleAccessor_ForBank" } accessor when accessor.Get("Field") is FxName field:
+                found.Add(field.Last);
+                break;
+            case FxObject other:
+                foreach (FxNode child in other.Properties.Values) ReadFields(child, found, depth + 1);
+                break;
+            case FxBinary binary:
+                ReadFields(binary.Left, found, depth + 1);
+                ReadFields(binary.Right, found, depth + 1);
+                break;
+            case FxUnary unary:
+                ReadFields(unary.Operand, found, depth + 1);
+                break;
+            case FxChoice choice:
+                ReadFields(choice.Condition, found, depth + 1);
+                ReadFields(choice.WhenTrue, found, depth + 1);
+                ReadFields(choice.WhenFalse, found, depth + 1);
+                break;
+            case FxCall call:
+                ReadFields(call.Callee, found, depth + 1);
+                foreach (FxNode argument in call.Arguments) ReadFields(argument, found, depth + 1);
+                break;
+            case FxList list:
+                foreach (FxNode item in list.Items) ReadFields(item, found, depth + 1);
+                break;
+            case FxScoped scoped:
+                ReadFields(scoped.Value, found, depth + 1);
+                break;
+        }
+    }
+
+    /// <summary>Whether it sets a particle's place to its frame's place plus an offset (Position = offset + MobilePosition).</summary>
+    private bool PlacedFromMuzzle(FxBinding initialiser) =>
+        Resolve(initialiser.Value, initialiser.Scope) is (FxObject { Type: "Compiled_ParticleInitialiser" } list, _)
+        && list.Get("Field") is FxName { Last: "Position" }
+        && list.Get("InitFunction") is FxBinary { Operator: "+" } sum
+        && (IsMobilePosition(sum.Left) || IsMobilePosition(sum.Right));
+
+    private static bool IsMobilePosition(FxNode node) =>
+        node is FxObject { Type: "TActionDependentValue" } value && value.Get("Name") is FxText { Value: "MobilePosition" };
+
     private void Initialise(FxParticle particle, FxBinding initialiser, FxFrame frame)
     {
         if (Resolve(initialiser.Value, initialiser.Scope) is not (FxObject list, FxScope scope)) return;
-        void Set(string field, FxNode function)
+        void Set(string field, FxNode function, bool inTurns = true)
         {
             FxValue value = Evaluate(function, scope);
             // the scripts give turns as a share of a whole turn
-            if (field is "Rotation" or "RotationSpeed") value = value.Map(x => x * 2 * 3.141f);
+            if (inTurns && (field is "Rotation" or "RotationSpeed")) value = value.Map(x => x * 2 * 3.141f);
             if (field == "DeathDate") particle.Dies = value.Number;
             else if (FxFields.Of(field) is int number and >= 0) particle.Fields[number] = value;
         }
         switch (list.Type)
         {
             case "ParticleInitialiserList":
-                foreach (string field in InitialiserOrder)
+                foreach (string field in FieldOrder(list))
                     if (list.Get(field) is FxNode function and not FxNil) Set(field, function);
+                return;
+            // a compiled script's: its turns are already angles
+            case "Compiled_ParticleInitialiser":
+                if (list.Get("Field") is not FxName compiledField || list.Get("InitFunction") is not FxNode compiledInit) return;
+                if (compiledField.Last == "MobileWrapper") particle.Frame = frame;
+                else Set(compiledField.Last, compiledInit, inTurns: false);
                 return;
             case "TParticleInitialiserWithEvaluable":
                 if (list.Get("Field") is FxName fieldName && list.Get("InitFunction") is FxNode init) Set(fieldName.Last, init);

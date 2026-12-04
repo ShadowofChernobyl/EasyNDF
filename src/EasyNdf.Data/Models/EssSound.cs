@@ -20,26 +20,43 @@ public sealed record GameSound(int Rate, int Channels, short[] Samples, int Loop
 /// <remarks>
 /// The unpacking follows decode_ess.py of wgrd-cons-tools (github.com/ev1313/wgrd-cons-tools, GNU AGPL v3, the same
 /// licence as EasyNDF), itself based on a write-up on zenhax.com; see THIRD-PARTY-NOTICES.txt. WARNO's files differ
-/// from Wargame's only in their head. Some stereo sounds (music, menus) do not unpack yet: those throw.
+/// from Wargame's only in their head. Steel Division 2's have no "ESCR" head: they start with the channels, the rate and
+/// the length, then the loop points and the table. Some stereo sounds (music, menus) do not unpack yet: those throw.
 /// </remarks>
 public static class EssSound
 {
     /// <summary>Unpacks a sound; throws <see cref="InvalidDataException"/> when it is not one, or cannot be unpacked.</summary>
     public static GameSound Decode(byte[] bytes)
     {
-        if (bytes.Length < 32 || bytes[0] != 'E' || bytes[3] != 'R') throw new InvalidDataException("not an ESCR sound");
-        int head = BigEndian(bytes, 4);
-        if (head + 16 > bytes.Length || bytes[head] != 'E' || bytes[head + 3] != 'H') throw new InvalidDataException("no ESSH part");
+        try
+        {
+            return Unpack(bytes);
+        }
+        catch (Exception problem) when (problem is IndexOutOfRangeException or ArgumentException or OverflowException)
+        {
+            throw new InvalidDataException("a damaged sound", problem);
+        }
+    }
+
+    private static GameSound Unpack(byte[] bytes)
+    {
+        if (bytes.Length < 32) throw new InvalidDataException("not a sound");
+        bool plain = bytes[0] == 1 && bytes[1] == 0;
+        if (!plain && (bytes[0] != 'E' || bytes[3] != 'R')) throw new InvalidDataException("not an ESCR sound");
+        int head = plain ? 0 : BigEndian(bytes, 4);
+        if (!plain && (head < 0 || head + 16 > bytes.Length || bytes[head] != 'E' || bytes[head + 3] != 'H')) throw new InvalidDataException("no ESSH part");
         int channels = bytes[head + 5], rate = bytes[head + 6] << 8 | bytes[head + 7], frames = BigEndian(bytes, head + 8);
         if (channels is < 1 or > 2) throw new InvalidDataException("a sound of " + channels + " channels");
-        int framesABlock = 1024 / channels, blocks = (frames + framesABlock - 1) / framesABlock, dataAt = head + 16 + 4 * blocks;
+        int framesABlock = 1024 / channels, blocks = (frames + framesABlock - 1) / framesABlock, tableAt = head + (plain ? 20 : 16);
+        if (frames <= 0 || tableAt + 4L * blocks > bytes.Length) throw new InvalidDataException("a sound of " + frames + " frames");
+        int dataAt = tableAt + 4 * blocks;
         if (blocks == 0 || dataAt + BigEndian(bytes, dataAt - 4) != bytes.Length) throw new InvalidDataException("the blocks' table does not match the file's length");
         var samples = new short[frames * channels];
         var work = new int[framesABlock];
         int left = frames, written = 0;
         for (int block = 0; block < blocks; block++)
         {
-            int start = dataAt + (block == 0 ? 0 : BigEndian(bytes, head + 16 + (block - 1) * 4)), end = dataAt + BigEndian(bytes, head + 16 + block * 4);
+            int start = dataAt + (block == 0 ? 0 : BigEndian(bytes, tableAt + (block - 1) * 4)), end = dataAt + BigEndian(bytes, tableAt + block * 4);
             int count = Math.Min(left, framesABlock), bitsAt = start + 20 * channels, bit = 0;
             // each channel's predictor starts from 20 bytes of its own; the channels' bits follow one another
             for (int channel = 0; channel < channels; channel++)
@@ -47,6 +64,7 @@ public static class EssSound
             written += count * channels;
             left -= count;
         }
+        if (plain) return new GameSound(rate, channels, samples, BigEndian(bytes, 12), BigEndian(bytes, 16));
         return new GameSound(rate, channels, samples, BitConverter.ToInt32(bytes, 24), BitConverter.ToInt32(bytes, 28));
     }
 

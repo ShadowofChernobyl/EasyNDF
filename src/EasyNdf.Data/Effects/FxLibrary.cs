@@ -9,7 +9,8 @@ namespace EasyNdf.Data.Effects;
 /// from its own file when first asked for. Files that cannot be read are listed in <see cref="Problems"/>.
 /// </summary>
 /// <param name="files">The game's files, with a game mod's own copies first.</param>
-public sealed class FxLibrary(GameDataFiles files)
+/// <param name="compiled">Steel Division 2's compiled effect files, each with a name for it (a later one's effects win); null for WARNO's scripts.</param>
+public sealed class FxLibrary(GameDataFiles files, Func<IEnumerable<(string Name, byte[] Bytes)>>? compiled = null)
 {
     private readonly Dictionary<string, FxDeclaration> declarations = new(StringComparer.Ordinal);
     private readonly HashSet<string> generatedRead = new(StringComparer.OrdinalIgnoreCase);
@@ -33,7 +34,7 @@ public sealed class FxLibrary(GameDataFiles files)
             ReadBank();
             string name = nameOrPath[(nameOrPath.LastIndexOf('/') + 1)..];
             if (declarations.TryGetValue(name, out FxDeclaration? found)) return found;
-            if (generatedRead.Add(name)) ReadFile("GameData/Fx/Generated/" + name + ".ndf");
+            if (compiled is null && generatedRead.Add(name)) ReadFile("GameData/Fx/Generated/" + name + ".ndf");
             return declarations.GetValueOrDefault(name);
         }
     }
@@ -54,6 +55,21 @@ public sealed class FxLibrary(GameDataFiles files)
     {
         if (bankRead) return;
         bankRead = true;
+        if (compiled is not null)
+        {
+            foreach ((string name, byte[] bytes) in compiled())
+            {
+                try
+                {
+                    foreach (FxDeclaration declaration in FxCompiled.Read(bytes, name)) declarations[declaration.Name] = declaration;
+                }
+                catch (Exception problem) when (problem is InvalidDataException or EndOfStreamException or ArgumentException or IndexOutOfRangeException)
+                {
+                    Problems.Add(name + ": " + problem.Message);
+                }
+            }
+            return;
+        }
         // CommonData's first, so the game's own GameData blocks of the same name win; of CommonData's templates only the
         // ways of drawing that are not templates themselves (RotorParticleRenderInfo): its templates, such as
         // ParticleRenderInfo, are the scripts' building blocks this viewer reads by their values

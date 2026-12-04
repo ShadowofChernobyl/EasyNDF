@@ -95,7 +95,13 @@ public static class AseModel
         var shader = look.Get<Dictionary<string, object?>?>("DX9ShaderParams", null) ?? [];
         string? Texture(string key) => ndf.At(shader.GetValueOrDefault(key))?.Get<string?>("Value", null) is string file ? FromAssets(file) : null;
         bool On(string key) => ndf.At(shader.GetValueOrDefault(key))?.Get("Value", false) == true;
-        return (new ModelMaterial(Texture("DiffuseTexture"), Texture("NormalTexture")), On("chenilledroite") || On("chenillegauche"));
+        string? opacity = Texture("OpacityTexture");
+        var material1 = new ModelMaterial(Texture("DiffuseTexture"), Texture("NormalTexture"))
+        {
+            OpacityPicture = opacity,
+            Opacity = opacity is null ? MaterialOpacity.Solid : On("transparency") ? MaterialOpacity.Glass : MaterialOpacity.CutOut,
+        };
+        return (material1, On("chenilledroite") || On("chenillegauche"));
     }
 
     /// <summary>A file's path from "Assets/3D/" on ("D:/…/Data/Assets/3D/Units/…png" becomes "Assets/3D/Units/…png"); as written when it has no such folder.</summary>

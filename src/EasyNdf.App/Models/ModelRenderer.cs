@@ -34,7 +34,7 @@ internal readonly record struct FrameView(Matrix4x4 ViewProjection, Vector3 Eye,
 internal sealed class ModelRenderer : IDisposable
 {
     /// <summary>One part as drawn: where its triangles are in the shared buffers, its textures, and the node its vertices' nodes count from.</summary>
-    private sealed record DrawnPart(uint FirstIndex, uint IndexCount, ID3D11ShaderResourceView?[] Maps, int NodeBase = 0);
+    private sealed record DrawnPart(uint FirstIndex, uint IndexCount, ID3D11ShaderResourceView?[] Maps, int NodeBase, MaterialOpacity Opacity);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FrameConstants
@@ -325,7 +325,7 @@ internal sealed class ModelRenderer : IDisposable
                 if (!textureOf.TryGetValue(picture, out ID3D11ShaderResourceView? view)) textureOf[picture] = view = Upload(picture);
                 return view;
             }
-            parts.Add(new DrawnPart(first, (uint)part.Indexes.Length, [Texture(maps.Colour), Texture(maps.Normal), Texture(maps.Surface)], part.NodeBase));
+            parts.Add(new DrawnPart(first, (uint)part.Indexes.Length, [Texture(maps.Colour), Texture(maps.Normal), Texture(maps.Surface)], part.NodeBase, maps.Colour is null ? MaterialOpacity.Solid : part.Material.Opacity));
         }
         if (allVertices.Count == 0) return;
         vertices = device.CreateBuffer(allVertices.ToArray(), BindFlags.VertexBuffer, ResourceUsage.Immutable, CpuAccessFlags.None, ResourceOptionFlags.None, 0, 0);
@@ -525,6 +525,7 @@ internal sealed class ModelRenderer : IDisposable
         DrawModel(modelPixel);
         if (ShowsWireframe) DrawWireframe();
         if (ShowsGrid) DrawGrid();
+        DrawGlass();
         drawEffects?.Invoke(context);
         context.ResolveSubresource(resolved!, 0, colour!, 0, LightFormat);
         context.OMSetRenderTargets(screenView!, null);
@@ -762,20 +763,34 @@ internal sealed class ModelRenderer : IDisposable
         context.OMSetBlendState(null);
     }
 
-    /// <summary>The model's parts, each in its pose from its own node on, with its own textures.</summary>
-    private void DrawModel(ID3D11PixelShader pixelShader)
+    /// <summary>The model's parts other than its glass, each in its pose from its own node on, with its own textures.</summary>
+    private void DrawModel(ID3D11PixelShader pixelShader) => DrawParts(pixelShader, depthOn, parts.Where(part => part.Opacity != MaterialOpacity.Glass));
+
+    /// <summary>The model's glass, over everything behind it; it hides nothing from what is drawn later.</summary>
+    private void DrawGlass()
+    {
+        context.OMSetBlendState(seeThrough);
+        DrawParts(modelPixel, depthRead, parts.Where(part => part.Opacity == MaterialOpacity.Glass));
+        context.OMSetBlendState(null);
+    }
+
+    private void DrawParts(ID3D11PixelShader pixelShader, ID3D11DepthStencilState depthState, IEnumerable<DrawnPart> drawn)
     {
         if (vertices is null || indexes is null) return;
-        context.OMSetDepthStencilState(depthOn);
+        context.OMSetDepthStencilState(depthState);
         context.IASetInputLayout(layout);
         context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         context.IASetVertexBuffer(0, vertices, ModelVertex.Size, 0);
         context.IASetIndexBuffer(indexes, Format.R32_UInt, 0);
         context.VSSetShader(modelVertex);
         context.PSSetShader(pixelShader);
-        foreach (DrawnPart part in parts)
+        foreach (DrawnPart part in drawn)
         {
-            var material = new MaterialConstants { Has = (part.Maps[0] is null ? 0 : 1) | (part.Maps[1] is null ? 0 : 2) | (part.Maps[2] is null ? 0 : 4) };
+            var material = new MaterialConstants
+            {
+                Has = (part.Maps[0] is null ? 0 : 1) | (part.Maps[1] is null ? 0 : 2) | (part.Maps[2] is null ? 0 : 4)
+                    | (part.Opacity == MaterialOpacity.CutOut ? 8 : 0) | (part.Opacity == MaterialOpacity.Glass ? 16 : 0),
+            };
             context.UpdateSubresource(ref material, materialBuffer, 0, 0, 0, null);
             context.PSSetShaderResources(0, part.Maps!);
             if (part.NodeBase != poseFrom) PoseFrom(part.NodeBase);

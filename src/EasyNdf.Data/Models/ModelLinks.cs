@@ -50,6 +50,8 @@ public sealed partial class ModelLinks(GameDataFiles files)
         // else the model its depiction draws up close: Alternatives_<BlackHoleKey> in DepictionAlternatives.ndf
         foreach (string? key in new[] { look.Depiction, look.Mimetic })
             if (key is not null && AlternativesMesh(key) is string descriptor && MeshPathOf(descriptor) is ModelFile drawn) return [drawn];
+        // a Steel Division 2 defence: its pattern, put together when it is read (SteelDivisionFortifications)
+        if (look.Fortification is string pattern) return [new ModelFile(SteelDivisionFortifications.PathStart + pattern)];
         // Steel Division 2: the models its depiction draws up close
         return look.SteelDivisionDepiction is string gfx ? [.. SteelDivisionModels(gfx).Select(path => new ModelFile(path))] : [];
     }
@@ -98,6 +100,15 @@ public sealed partial class ModelLinks(GameDataFiles files)
     /// <summary>The depiction file read last: a gun's parts are in the file of its own.</summary>
     private (string Path, string? Text) depictionFileRead = ("", null);
 
+    /// <summary>A Steel Division 2 depiction as it is written, then those hung on it (a gun's is its crew's); none when no file has it.</summary>
+    public IEnumerable<string> DepictionBlocks(string gfx)
+    {
+        if (DepictionText(gfx) is not (string text, string block)) yield break;
+        yield return block;
+        foreach (string part in SubDepictionsOf(text, block).Distinct().ToList())
+            if (DepictionText(part) is (_, string partBlock)) yield return partBlock;
+    }
+
     /// <summary>A depiction's file and its own part of it: in a file of its name or its gun's, else among the generated ones; null when none has it.</summary>
     private (string Text, string Block)? DepictionText(string gfx)
     {
@@ -107,7 +118,9 @@ public sealed partial class ModelLinks(GameDataFiles files)
         foreach (string end in new[] { "_Autogen", "_Weapon" })
             if (stem.EndsWith(end, StringComparison.Ordinal)) stem = stem[..^end.Length];
         // each is read only when the ones before do not have it: the generated ones are large
-        IEnumerable<string> own = steelDivisionUnitFiles.Where(path => path.EndsWith("/" + stem + "_Depiction.ndf", StringComparison.OrdinalIgnoreCase));
+        IEnumerable<string> own = steelDivisionUnitFiles.Where(path => path.EndsWith("/" + stem + "_Depiction.ndf", StringComparison.OrdinalIgnoreCase)
+            // a bunker's weapon's is in a file of its name
+            || (stem.StartsWith("Bunker_", StringComparison.Ordinal) && path.EndsWith("/" + stem + ".ndf", StringComparison.OrdinalIgnoreCase)));
         foreach (string path in own.Append(GeneratedVehicles).Append(GeneratedSquads))
         {
             if (depictionFileRead.Path != path) depictionFileRead = (path, path == GeneratedVehicles || path == GeneratedSquads ? files.Read(path) : files.ReadPath(path));
