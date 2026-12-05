@@ -1,0 +1,70 @@
+namespace EasyNdf.Data.Tests;
+
+/// <summary>Finding the mod a file is exported into, for "Generate the mod after export", and reading how its run went.</summary>
+public class GameModFolderTests
+{
+    private static string MakeGame(string root, string script = "@echo off\r\nset GAME_NAME=WARNO\r\npython3 ..\\Utils\\Scripts\\GenerateMod.py \"%GAME_NAME%\" \"x\"\r\nPAUSE\r\n")
+    {
+        string mod = Path.Combine(root, "WARNO", "Mods", "MyMod");
+        Directory.CreateDirectory(Path.Combine(mod, "GameData", "Generated", "Gameplay"));
+        File.WriteAllText(Path.Combine(root, "WARNO", "WARNO.exe"), "");
+        File.WriteAllText(Path.Combine(mod, GameModFolder.ScriptName), script);
+        return mod;
+    }
+
+    [Fact]
+    public void A_file_written_deep_in_the_mod_or_the_mods_folder_itself_finds_the_mod_and_the_game()
+    {
+        using var temp = new TemporaryFolder();
+        string mod = MakeGame(temp.Path);
+
+        GameModFolder found = GameModFolder.Of(Path.Combine(mod, "GameData", "Generated", "Gameplay", "Units.ndf"))!;
+
+        Assert.Equal(mod, found.Folder);
+        Assert.Equal("MyMod", found.Name);
+        Assert.Equal("WARNO", found.GameName);
+        Assert.Equal(Path.Combine(temp.Path, "WARNO", "WARNO.exe"), found.GameExe);
+        Assert.Equal(mod, GameModFolder.Of(mod)!.Folder);
+    }
+
+    [Fact]
+    public void A_folder_without_the_script_or_without_the_game_two_folders_up_is_no_mod()
+    {
+        using var temp = new TemporaryFolder();
+        Directory.CreateDirectory(Path.Combine(temp.Path, "Mods", "Loose", "GameData"));
+        Assert.Null(GameModFolder.Of(Path.Combine(temp.Path, "Mods", "Loose", "GameData")));
+
+        string mod = MakeGame(temp.Path);
+        File.Delete(Path.Combine(temp.Path, "WARNO", "WARNO.exe"));
+        Assert.Null(GameModFolder.Of(mod));
+    }
+
+    [Fact]
+    public void The_game_name_comes_from_the_script()
+    {
+        using var temp = new TemporaryFolder();
+        string mod = MakeGame(temp.Path, "set GAME_NAME=SteelDivision2\r\n");
+        File.WriteAllText(Path.Combine(temp.Path, "WARNO", "SteelDivision2.exe"), "");
+
+        Assert.Equal("SteelDivision2", GameModFolder.Of(mod)!.GameName);
+    }
+
+    [Fact]
+    public void A_run_succeeded_only_when_it_says_so_and_no_error_follows()
+    {
+        Assert.True(GameModFolder.Succeeded(["Generating mod...", "Generating Assets...", "Mod Generation Success!", "Copying mod gen data..."]));
+        Assert.False(GameModFolder.Succeeded(["Generating mod...", "Error: Mod outdated. Update required."]));
+        Assert.False(GameModFolder.Succeeded(["Mod Generation Success!", "Traceback (most recent call last):"]));
+        Assert.False(GameModFolder.Succeeded(["Generating mod..."]));
+    }
+
+    [Fact]
+    public void Dev_mode_adds_the_mods_root_data_as_its_launch_script_does()
+    {
+        var mod = new GameModFolder("C:/G/Mods/MyMod", "MyMod", "", "C:/G/WARNO.exe", "WARNO");
+
+        Assert.Equal("-activatemods \"MyMod\"", mod.LaunchArguments(devMode: false));
+        Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true));
+        Assert.Equal("-activatemods \"MyMod\" -skipintro", mod.LaunchArguments(devMode: false, skipIntro: true));
+    }
+}

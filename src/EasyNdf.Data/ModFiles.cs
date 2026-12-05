@@ -151,6 +151,8 @@ public static partial class ModFiles
         {
             // a new division saved without a type would shut the game down
             foreach (Mod mod in mods) Divisions.NewDivisionStart.GivePlaceholderTypes(mod);
+            // a mod saved before the Armory's texts and files were rules of their own gets them, so none is unseen
+            foreach (Mod mod in mods) Divisions.ArmoryFileAndTextRules.AddMissing(mod);
             return mods;
         }
         if (LooksLikePresets(json))

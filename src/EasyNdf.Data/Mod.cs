@@ -21,10 +21,10 @@ public sealed class Mod
     public List<ModPreset> Presets { get; set; } = [];
 
     /// <summary>
-    /// The rule sets in the order the Mods tab lists them, which is the order they run in: those in no group first, as
-    /// <see cref="Presets"/> holds them, then each group's, the groups as <see cref="PresetGroups"/> holds them; the
-    /// Armory's presets last, which are listed apart and run after a mod's rule sets. Moving a rule set or a group up
-    /// or down moves it in its list.
+    /// The rule sets in the order they run: the Armory's presets first, which are listed apart (under Armory Changes)
+    /// and run before a mod's own rule sets, so rules made by hand can change what the Armory made; then those in no
+    /// group, as <see cref="Presets"/> holds them, then each group's, the groups as <see cref="PresetGroups"/> holds
+    /// them. Moving a rule set or a group up or down moves it in its list.
     /// </summary>
     public List<ModPreset> PresetsInOrder()
     {
@@ -32,9 +32,9 @@ public sealed class Mod
         List<ModPreset> own = [.. Presets.Where(preset => !preset.IsArmoryPreset)];
         return
         [
+            .. Presets.Where(preset => preset.IsArmoryPreset),
             .. own.Where(preset => preset.Group is null || !groups.Contains(preset.Group)),
             .. PresetGroups.Select(group => group.Name).Distinct().SelectMany(group => own.Where(preset => preset.Group == group)),
-            .. Presets.Where(preset => preset.IsArmoryPreset),
         ];
     }
 

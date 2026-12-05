@@ -739,9 +739,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     internal static bool GoesIntoGameModFolder(FileEntry entry) => entry.Game == Data.Game.GameTitle.Warno && GoesIntoLocalisation(entry);
 
     /// <summary>
-    /// The texts a dictionary file is given, mod by mod in the order they run: each mod's Text rules for it, then, for
-    /// the game's dictionary (UNITS.csv, MODDING.csv), its Armory presets' texts (division and unit names and the
-    /// like). A token given twice takes the later text.
+    /// The texts a dictionary file is given, mod by mod in the order they run: for the game's dictionary (UNITS.csv,
+    /// MODDING.csv), each mod's Armory presets' texts (division and unit names and the like), then its Text rules for
+    /// it. A token given twice takes the later text, so a Text rule can change a name the Armory gave.
     /// </summary>
     private static List<DictionaryText> DictionaryTextsFor(FileEntry entry) => DictionaryTextsFor(entry.Name, entry.Folder, ModStack.RunningFor(entry.Game));
 
@@ -752,8 +752,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         bool byName = RuleSetsApplyByName;
         foreach (Mod mod in mods)
         {
-            texts.AddRange(FileAndTextRules.TextsOf(RuleSetFiles.For(fileName, folder, mod.PresetsInOrder(), byName).SelectMany(ruleSet => ruleSet.Rules)));
             if (DivisionExtras.IsNamesFile(fileName, mod.Game)) texts.AddRange(DivisionExtras.ArmoryTextsOf(ArmoryPresets.RulesOf(mod), fileName));
+            texts.AddRange(FileAndTextRules.TextsOf(RuleSetFiles.For(fileName, folder, mod.PresetsInOrder(), byName).SelectMany(ruleSet => ruleSet.Rules)));
         }
         return texts;
     }
@@ -955,8 +955,12 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         return files;
     }
 
-    /// <summary>One mod's part of what runs on a file: the mod, its rule sets for the file (none when only its Armory presets have rules for it), and the rules.</summary>
-    internal sealed record ModRules(Mod Mod, IReadOnlyList<ModPreset> RuleSets, JsonArray Rules);
+    /// <summary>
+    /// One mod's part of what runs on a file: the mod, its rule sets for the file (none when only its Armory presets
+    /// have rules for it), and the rules: its Armory rules first, as many as <paramref name="ArmoryRules"/>, then its
+    /// rule sets'.
+    /// </summary>
+    internal sealed record ModRules(Mod Mod, IReadOnlyList<ModPreset> RuleSets, JsonArray Rules, int ArmoryRules = 0);
 
     /// <summary>
     /// The setting "Apply rule sets by file name": whether a rule set with no files of its own applies to the files its
@@ -977,9 +981,10 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
     /// <summary>
     /// What runs on a file, mod by mod, for each mod of the file's game that is on, in the Mods tab's order
-    /// (<see cref="ModStack"/>): a mod for another game never runs on it. The rules of its rule sets that apply to the file (<see cref="RuleSetFiles"/>), in its list order, then its Armory
-    /// presets' rules for the file, so its Armory changes come after its other changes to the same file. Mods with no
-    /// rules for the file are left out. Every rule shows in Details.
+    /// (<see cref="ModStack"/>): a mod for another game never runs on it. Its Armory presets' rules for the file first,
+    /// then the rules of its rule sets that apply to the file (<see cref="RuleSetFiles"/>), in its list order, so the
+    /// rules made by hand come after the Armory's changes to the same file and can change what the Armory made. Mods
+    /// with no rules for the file are left out. Every rule shows in Details.
     /// </summary>
     internal static List<ModRules> StackFor(FileEntry entry)
     {
@@ -989,12 +994,27 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         {
             List<ModPreset> ruleSets = RuleSetFiles.For(entry.Name, entry.Folder, mod.PresetsInOrder(), byName);
             var rules = new JsonArray();
+            foreach (JsonNode? rule in DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry)) rules.Add(rule!.DeepClone());
+            int armoryRules = rules.Count;
             foreach (ModPreset ruleSet in ruleSets)
                 foreach (JsonNode? rule in ruleSet.Rules) rules.Add(rule?.DeepClone());
-            foreach (JsonNode? rule in DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry)) rules.Add(rule!.DeepClone());
-            if (rules.Count > 0) stack.Add(new ModRules(mod, ruleSets, rules));
+            EndArmoryGroup(rules, armoryRules);
+            if (rules.Count > 0) stack.Add(new ModRules(mod, ruleSets, rules, armoryRules));
         }
         return stack;
+    }
+
+    /// <summary>
+    /// The first rule after a mod's Armory rules, a copy, marked as outside any group: the Armory's last group ends
+    /// there, so its conditions do not reach the rules made by hand. Runs with rule sets marked (<see cref="SegmentsOf"/>)
+    /// end it anyway; the Armory's other runs of the rules have no such marks.
+    /// </summary>
+    /// <param name="rules">A mod's rules for a file: its Armory rules, then its rule sets' (copies).</param>
+    /// <param name="armoryRules">How many of them are its Armory rules.</param>
+    internal static void EndArmoryGroup(System.Collections.Generic.IList<JsonNode?> rules, int armoryRules)
+    {
+        if (armoryRules == 0 || armoryRules >= rules.Count || rules[armoryRules] is not JsonObject first) return;
+        if ((string?)first["Kind"] != "Group") first["OutOfGroup"] = true;
     }
 
     /// <summary>
@@ -1378,14 +1398,14 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     {
         SharedVariables shared = Shared;
         var segments = new List<RuleSegment>();
-        int first = 0;
+        // the mod's Armory changes, before its rule sets
+        if (part.ArmoryRules > 0) segments.Add(new RuleSegment(0, shared.At(part.Mod, null, entry)));
+        int first = part.ArmoryRules;
         foreach (ModPreset ruleSet in part.RuleSets)
         {
             segments.Add(new RuleSegment(first, shared.At(part.Mod, ruleSet, entry)));
             first += ruleSet.Rules.Count;
         }
-        // the mod's Armory changes, after its rule sets
-        if (part.Rules.Count > first) segments.Add(new RuleSegment(first, shared.At(part.Mod, null, entry)));
         return segments;
     }
 
@@ -1448,20 +1468,20 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         return (Together(results), info!);
     }
 
-    /// <summary>Where the rules of a file's run come from, in the order they run (<see cref="StackFor"/>): each rule set's, then the mod's Armory rules.</summary>
+    /// <summary>Where the rules of a file's run come from, in the order they run (<see cref="StackFor"/>): each mod's Armory rules, then its rule sets'.</summary>
     private static List<RuleSource> SourcesOf(List<ModRules> stack)
     {
         var sources = new List<RuleSource>();
         int first = 0;
         foreach (ModRules part in stack)
         {
-            int ofTheRuleSets = 0;
+            if (part.ArmoryRules > 0) sources.Add(new RuleSource(part.Mod.Name, null, first, part.ArmoryRules));
+            int at = first + part.ArmoryRules;
             foreach (ModPreset ruleSet in part.RuleSets)
             {
-                sources.Add(new RuleSource(part.Mod.Name, ruleSet.Name, first + ofTheRuleSets, ruleSet.Rules.Count));
-                ofTheRuleSets += ruleSet.Rules.Count;
+                sources.Add(new RuleSource(part.Mod.Name, ruleSet.Name, at, ruleSet.Rules.Count));
+                at += ruleSet.Rules.Count;
             }
-            if (part.Rules.Count > ofTheRuleSets) sources.Add(new RuleSource(part.Mod.Name, null, first + ofTheRuleSets, part.Rules.Count - ofTheRuleSets));
             first += part.Rules.Count;
         }
         return sources;

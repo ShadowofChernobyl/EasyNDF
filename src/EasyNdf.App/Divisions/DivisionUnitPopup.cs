@@ -115,18 +115,24 @@ public sealed class DivisionUnitPopup
         box.SetResourceReference(Bevel.BottomRightProperty, "lo");
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += KeyPressed;
+        // a click on the pop-up's empty space ends typing in a box, which takes the value typed
+        box.MouseDown += (_, _) => { if (Keyboard.FocusedElement is TextBox) box.Focus(); };
         floating.Show(box, strip);
         // the keyboard goes to the pop-up itself, so Esc closes it at once, with no box picked out until one is clicked
         box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => box.Focus());
     }
 
-    /// <summary>Esc leaves the changes; Enter keeps them, the value being typed with them.</summary>
+    /// <summary>
+    /// Esc first ends typing in a box (which takes the value typed), then leaves the changes; Enter keeps them, the
+    /// value being typed with them.
+    /// </summary>
     private void KeyPressed(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            floating.Close();
+            if (Keyboard.FocusedElement is TextBox) box.Focus();
+            else floating.Close();
         }
         else if (e.Key == Key.Enter)
         {

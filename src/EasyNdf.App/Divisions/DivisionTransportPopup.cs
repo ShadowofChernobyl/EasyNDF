@@ -117,9 +117,12 @@ public sealed class DivisionTransportPopup
             nationChoice.Items.Add(new ComboBoxItem { Content = UnitNames.Nation(nation), Tag = nation });
         nationChoice.SelectedIndex = 0;
         nationChoice.ToolTip = Texts.Get("Units.AddUnits.Nation.Tip");
-        nationChoice.SelectionChanged += (_, _) => ShowList();
         UnitOrder.Fill(sortChoice);
-        sortChoice.SelectionChanged += (_, _) => ShowList();
+        // the filters as they were left last time, while the app runs, as in the Add Units window
+        Choose(nationChoice, left.Nation);
+        Choose(sortChoice, left.Order);
+        nationChoice.SelectionChanged += (_, _) => { KeepFilters(); ShowList(); };
+        sortChoice.SelectionChanged += (_, _) => { KeepFilters(); ShowList(); };
         var filters = new Grid { Margin = new Thickness(0, 0, 0, 5) };
         filters.ColumnDefinitions.Add(new ColumnDefinition());
         filters.ColumnDefinitions.Add(new ColumnDefinition());
@@ -127,6 +130,17 @@ public sealed class DivisionTransportPopup
         filters.Children.Add(nationChoice);
         filters.Children.Add(sortChoice);
         return filters;
+    }
+
+    /// <summary>The nation and the order as the pop-up was last left, while the app runs.</summary>
+    private static (string Nation, string Order) left = ("", "");
+
+    private void KeepFilters() => left = ((nationChoice.SelectedItem as ComboBoxItem)?.Tag as string ?? "", UnitOrder.Chosen(sortChoice));
+
+    /// <summary>A filter set to the choice of that code, when it has one (a nation no transport here is of is left at All); left as it is otherwise.</summary>
+    private static void Choose(ComboBox choice, string code)
+    {
+        if (code.Length > 0 && choice.Items.OfType<ComboBoxItem>().FirstOrDefault(each => (string?)each.Tag == code) is ComboBoxItem item) choice.SelectedItem = item;
     }
 
     /// <summary>How many are ticked, then Tick All and Untick All, which act on the transports the search shows.</summary>

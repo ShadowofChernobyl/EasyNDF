@@ -38,7 +38,7 @@ public static class DivisionChanges
     /// </summary>
     public static Division WithGeneratedBattlegroup(Division division, ModDivision entry, DivisionRosters? rosters)
     {
-        if (entry.BattlegroupGeneration is not BattlegroupGeneration settings || rosters is null) return division;
+        if (entry.BattlegroupOff || entry.BattlegroupGeneration is not BattlegroupGeneration settings || rosters is null) return division;
         List<GeneratedCard> generated = BattlegroupGenerator.Cards(division, rosters.UnitsByDescriptor, settings);
         return division with
         {
@@ -307,6 +307,32 @@ public static class DivisionChanges
         ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
         if (entry.IsNew) mod.Divisions.Remove(entry);
         else entry.IsRemoved = true;
+    }
+
+    /// <summary>
+    /// "Official Battlegroup > Disable" and "Enable": the division's Official Battlegroup is left out of the game, or
+    /// put back, kept in the mod as it is meanwhile.
+    /// </summary>
+    public static void SetBattlegroupOff(Mod mod, string descriptor, bool off)
+    {
+        ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
+        entry.BattlegroupOff = off;
+        if (entry.ChangesNothing) mod.Divisions.Remove(entry);
+    }
+
+    /// <summary>
+    /// "Official Battlegroup > Delete": a new division's battlegroup goes for good, its cards, name and Generation
+    /// Settings with it; a game division's deck is left out of the game, the mod's changes to it gone (Enable gives the
+    /// game's back).
+    /// </summary>
+    public static void DeleteBattlegroup(Mod mod, string descriptor)
+    {
+        ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
+        entry.BattlegroupCards = null;
+        entry.BattlegroupName = "";
+        entry.BattlegroupGeneration = null;
+        entry.BattlegroupOff = !entry.IsNew;
+        if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 
     /// <summary>Puts a game division the mod took out back in the game's list.</summary>

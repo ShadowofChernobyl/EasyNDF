@@ -71,6 +71,13 @@ public sealed partial class DepictionReader(GameDataFiles files)
         var subModels = new List<SubModel>();
         foreach (ObjectValue sub in SubDepictionsOf(Own(registration, "SubDepictions"), declarations))
         {
+            // a model alone on one node: ObjectSubDepiction( Anchor = "base_tourelle_01" MeshDescriptor = ... ), such as the M4 VBE's MG
+            if (sub.TypeName == "ObjectSubDepiction")
+            {
+                if (Text(Own(sub, "Anchor")) is string single && Text(Own(sub, "MeshDescriptor")) is string mesh)
+                    subModels.Add(new SubModel(single, LastPart(mesh)));
+                continue;
+            }
             if (Own(sub, "Depiction") is not ObjectValue drawn) continue;
             string? anchor = ItemsOf(Own(sub, "Anchors")).Select(Text).OfType<string>().FirstOrDefault();
             string? model = AllObjects(Own(drawn, "DepictionAlternatives") ?? drawn).Select(each => Text(Own(each, "MeshDescriptor"))).OfType<string>().FirstOrDefault();
@@ -181,7 +188,8 @@ public sealed partial class DepictionReader(GameDataFiles files)
     // ---- what hangs on the model ----
 
     /// <summary>
-    /// The registration's sub-depictions written out in place (TSubDepiction( Anchors = [...] Depiction = ... )); the
+    /// The registration's sub-depictions written out in place (TSubDepiction( Anchors = [...] Depiction = ... ), or
+    /// ObjectSubDepiction( Anchor = ... MeshDescriptor = ... )); the
     /// lists added to them by name (HumanSubDepictions_..., its crew) are left out.
     /// </summary>
     private static IEnumerable<ObjectValue> SubDepictionsOf(NdfValue? value, Dictionary<string, Declaration> declarations)
@@ -193,7 +201,7 @@ public sealed partial class DepictionReader(GameDataFiles files)
                 break;
             case ListValue list:
                 foreach (NdfValue item in list.Items)
-                    if (item is ObjectValue { TypeName: "TSubDepiction" } sub) yield return sub;
+                    if (item is ObjectValue { TypeName: "TSubDepiction" or "ObjectSubDepiction" } sub) yield return sub;
                 break;
         }
     }

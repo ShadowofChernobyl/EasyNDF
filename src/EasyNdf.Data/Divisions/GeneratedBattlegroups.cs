@@ -45,7 +45,7 @@ public static partial class GeneratedBattlegroups
         foreach (JsonObject json in EntriesIn(rules))
         {
             ModDivision entry = ModDivision.FromJson(json);
-            if (entry.BattlegroupGeneration is not BattlegroupGeneration settings || battlegroups.ContainsKey(entry.Descriptor)) continue;
+            if (entry.BattlegroupOff || entry.BattlegroupGeneration is not BattlegroupGeneration settings || battlegroups.ContainsKey(entry.Descriptor)) continue;
             // the frame its file entries are copied from plays no part in its units
             var frame = new Division { Descriptor = entry.StartsFrom, Name = entry.Name };
             Division division = entry.Apply(rosters.StartOf(entry, frame));

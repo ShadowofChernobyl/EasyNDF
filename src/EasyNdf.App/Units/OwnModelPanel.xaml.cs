@@ -735,38 +735,55 @@ public partial class OwnModelPanel : UserControl
         return int.TryParse(digits, out int number) ? number : 1;
     }
 
-    private bool dragging;
+    private bool dragging, panning;
     private Point lastPoint;
 
+    /// <summary>
+    /// A press on the view starts a drag, as in the unit's 3D view: the left button turns and tilts, the right or the
+    /// wheel button moves the camera.
+    /// </summary>
     private void ViewPressed(object sender, MouseButtonEventArgs e)
     {
-        if (e.ChangedButton != MouseButton.Left) return;
+        if (dragging) return;
+        bool moves = e.ChangedButton is MouseButton.Right or MouseButton.Middle;
+        if (!moves && e.ChangedButton != MouseButton.Left) return;
+        panning = moves;
         dragging = ViewFrame.CaptureMouse();
         lastPoint = e.GetPosition(ViewFrame);
+        ViewFrame.Cursor = moves ? Cursors.SizeAll : Cursors.Hand;
         e.Handled = true;
     }
 
+    /// <summary>Dragging across turns the model and up and down tilts it; right-dragging moves the camera so the model follows the mouse.</summary>
     private void ViewDragged(object sender, MouseEventArgs e)
     {
         if (!dragging) return;
         Point point = e.GetPosition(ViewFrame);
-        camera.Yaw += (point.X - lastPoint.X) * 0.555;
-        camera.Pitch = Math.Clamp(camera.Pitch + (point.Y - lastPoint.Y) * 0.2, -10, 85);
+        double across = point.X - lastPoint.X, down = point.Y - lastPoint.Y;
+        if (panning) camera.Pan += camera.Right * (float)(-across * camera.UnitsAPixel) + camera.Up * (float)(down * camera.UnitsAPixel);
+        else
+        {
+            camera.Yaw += across * 0.555;
+            camera.Pitch = Math.Clamp(camera.Pitch + down * 0.2, -10, 85);
+        }
         lastPoint = point;
         Draw();
     }
 
     private void ViewReleased(object sender, MouseButtonEventArgs e)
     {
-        if (dragging && e.ChangedButton == MouseButton.Left)
-        {
-            ViewFrame.ReleaseMouseCapture();
-            dragging = false;
-            Draw();
-        }
+        bool ends = panning ? e.ChangedButton is MouseButton.Right or MouseButton.Middle : e.ChangedButton == MouseButton.Left;
+        if (!dragging || !ends) return;
+        ViewFrame.ReleaseMouseCapture();
+        e.Handled = true;
+        Draw();
     }
 
-    private void ViewCaptureLost(object sender, MouseEventArgs e) => dragging = false;
+    private void ViewCaptureLost(object sender, MouseEventArgs e)
+    {
+        dragging = panning = false;
+        ViewFrame.Cursor = Cursors.Hand;
+    }
 
     private void ViewScrolled(object sender, MouseWheelEventArgs e)
     {

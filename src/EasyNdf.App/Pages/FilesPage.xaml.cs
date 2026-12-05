@@ -880,6 +880,13 @@ public partial class FilesPage : UserControl
     private async void RunClicked(object sender, RoutedEventArgs e)
     {
         if (Model.IsBusy) return;
+        // the mod is still being generated from the last export: its console comes forward
+        if (Dialogs.GenerateWindow.IsBusy)
+        {
+            Dialogs.GenerateWindow.BringForward();
+            Model.Say(Texts.Get("Generate.Busy"));
+            return;
+        }
         if (FileRunner.FilesThatRun(Model.Entries, everyFile: true).Count == 0)
         {
             await Runner.Run(write: true, ChooseExportFolder);
@@ -931,6 +938,7 @@ public partial class FilesPage : UserControl
             string? opened = gathered is null ? MostExportedFolder() : null;
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
+            GenerateIfAsked(choice);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -945,6 +953,19 @@ public partial class FilesPage : UserControl
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
             }
         }
+    }
+
+    /// <summary>
+    /// "Generate the mod after export": once the files are written into the mod, its console opens and runs the mod's
+    /// GenerateMod.bat, then starts the game when "Launch" was ticked. Not when the export was stopped or wrote nothing there.
+    /// </summary>
+    private void GenerateIfAsked(ExportChoice choice)
+    {
+        if (choice.Generate is not GameModFolder mod || choice.Zip is not null || Model.IsCancelRequested) return;
+        string inside = Path.TrimEndingDirectorySeparator(mod.Folder) + Path.DirectorySeparatorChar;
+        int written = Model.Entries.Count(entry => entry.Done && entry.ExportedPath is string path && path.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
+        if (written == 0) return;
+        Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder);
     }
 
     /// <summary>"Pack into one .zip": the files gathered for it, in their folders, into the .zip; said under the list.</summary>

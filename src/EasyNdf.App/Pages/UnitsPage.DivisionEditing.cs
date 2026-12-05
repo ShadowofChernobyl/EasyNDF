@@ -92,11 +92,49 @@ public partial class UnitsPage : IDivisionEditing
             isRemoved ? null : new MenuChoice(Texts.Get("Divisions.Transports.TakeAll"), () => TakeEveryUnitsTransports(division), IsEnabled: noUnits is null,
                 Tip: noUnits ?? Texts.Get("Divisions.Transports.TakeAll.Tip")),
             isRemoved ? null : Menus.Line,
+            isRemoved ? null : BattlegroupMenu(division, inMod),
             CanResetDivision(division, inMod) ? new MenuChoice(Texts.Get("Divisions.Menu.Reset"), () => _ = ResetDivision(division, inMod)) : null,
             inMod is { IsNew: false } ? new MenuChoice(Texts.Get("Divisions.Menu.Revert"), () => _ = RevertDivision(division, inMod)) : null,
             new MenuChoice(Texts.Get("Units.Menu.CopyName"), () => UnitsPage.Copy(division.Descriptor), Key: division.Descriptor),
         ];
         Menus.Show(at, items);
+    }
+
+    /// <summary>
+    /// "Official Battlegroup", a submenu: Disable (Enable once off) and Delete, each asking first. Dim, with the reason,
+    /// when the division has none or the Armory cannot write it for the game.
+    /// </summary>
+    private MenuChoice BattlegroupMenu(Division division, ModDivision? inMod)
+    {
+        bool off = inMod is { BattlegroupOff: true };
+        bool has = division.Battlegroup is not null || off;
+        string? why = WhyDetailCannotChange(DivisionDetail.Battlegroup) ?? (has ? null : Texts.Get("Divisions.Menu.Battlegroup.None"));
+        return MenuChoice.Submenu(Texts.Get("Divisions.Menu.Battlegroup"),
+        [
+            off
+                ? new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Enable"), () => ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, false)),
+                    IsEnabled: why is null, Tip: why ?? "")
+                : new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Disable"), () => _ = DisableBattlegroup(division), IsEnabled: why is null, Tip: why ?? ""),
+            new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Delete"), () => _ = DeleteBattlegroup(division), IsEnabled: why is null, Tip: why ?? ""),
+        ]);
+    }
+
+    /// <summary>Disable, once the user says so: the division's Official Battlegroup is kept in the mod, left out of the game.</summary>
+    private async Task DisableBattlegroup(Division division)
+    {
+        if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Divisions.Battlegroup.DisableAsk", ("division", division.Name)),
+            Texts.Get("Divisions.Battlegroup.Disable"), DialogIcon.Warning)) return;
+        ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, true));
+    }
+
+    /// <summary>Delete, once the user says so: see <see cref="DivisionChanges.DeleteBattlegroup"/>.</summary>
+    private async Task DeleteBattlegroup(Division division)
+    {
+        string question = IsNewInMod(division)
+            ? Texts.Get("Divisions.Battlegroup.DeleteAsk", ("division", division.Name))
+            : Texts.Get("Divisions.Battlegroup.DeleteGameAsk", ("division", division.Name), ("mod", OpenMod.Name));
+        if (!await MainView.Of(this).Messages.Confirm(question, Texts.Get("Common.Menu.Delete"), DialogIcon.Warning)) return;
+        ChangeDivisions(mod => DivisionChanges.DeleteBattlegroup(mod, division.Descriptor));
     }
 
     // ---- the changes ----

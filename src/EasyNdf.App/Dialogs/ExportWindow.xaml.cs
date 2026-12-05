@@ -17,10 +17,16 @@ namespace EasyNdf.App.Dialogs;
 /// <param name="LeftOut">Files on the list not to export this time (those not selected, with "Selected").</param>
 /// <param name="OverwriteSource">"Overwrite my source files" was ticked.</param>
 /// <param name="Zip">With "Pack into one .zip", the .zip to write in the folder chosen; else null.</param>
-public sealed record ExportChoice(string? Folder, IReadOnlySet<FileEntry> LeftOut, bool OverwriteSource = false, string? Zip = null);
+/// <param name="Generate">With "Generate the mod after export", the mod to generate once the files are written; else null.</param>
+/// <param name="Launch">"Launch WARNO": the game is started with the mod once it is generated.</param>
+/// <param name="DevMode">"Dev mode": the game is started in dev mode.</param>
+/// <param name="SkipIntro">"Skip Intro": the game starts without its intro films.</param>
+public sealed record ExportChoice(string? Folder, IReadOnlySet<FileEntry> LeftOut, bool OverwriteSource = false, string? Zip = null,
+    GameModFolder? Generate = null, bool Launch = false, bool DevMode = false, bool SkipIntro = false);
 
 /// <summary>One line of the Export window's list.</summary>
-public sealed record ExportLine(string Name, string Folder, string Size, string Status, Brush StatusBrush, string Path, string Kind);
+/// <param name="Entry">The file list's row it is written from; null for a file a File rule carries.</param>
+public sealed record ExportLine(string Name, string Folder, string Size, string Status, Brush StatusBrush, string Path, string Kind, FileEntry? Entry);
 
 /// <summary>
 /// The Export window: where the files go, typed or picked with Browse…, or one of the folders used last; a warning,
@@ -97,6 +103,12 @@ public partial class ExportWindow : UserControl
         HoldBackTick.IsChecked = settings["holdBackFailing"]?.GetValue<bool>() != false;
         WatermarkTick.IsChecked = settings["updateWatermarkFirst"]?.GetValue<bool>() == true;
         RememberTick.IsChecked = settings["rememberExportFolder"]?.GetValue<bool>() != false;
+        GenerateTick.IsChecked = settings["generateAfterExport"]?.GetValue<bool>() == true;
+        LaunchTick.IsChecked = settings["launchAfterGenerate"]?.GetValue<bool>() == true;
+        DevTick.IsChecked = settings["launchDevMode"]?.GetValue<bool>() == true;
+        SkipIntroTick.IsChecked = settings["launchSkipIntro"]?.GetValue<bool>() == true;
+        generateMod = null;
+        fileFilter = ShowOnly.All;
         string eol = (string?)settings["eol"] ?? "lf";
         LineEndChoice.SelectedItem = LineEndChoice.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == eol) ?? LineEndChoice.Items[0];
         FolderBox.Text = startFolder ?? "";
@@ -131,7 +143,16 @@ public partial class ExportWindow : UserControl
     private string? ChosenFolder => FolderBox.Text.Trim() is { Length: > 0 } typed ? typed : null;
 
     /// <summary>A line worked out in the background: what is decided there, the texts and colours added on screen.</summary>
-    private sealed record Planned(string Name, string Where, long? Size, string Path, string Kind, bool Carried);
+    private sealed record Planned(string Name, string Where, long? Size, string Path, string Kind, bool Carried, FileEntry? Entry = null);
+
+    /// <summary>The mod in the game's Mods folder every written file goes into, for "Generate the mod after export"; null when none, or several.</summary>
+    private GameModFolder? generateMod;
+
+    /// <summary>How many game mods the files go into: one is needed to generate it.</summary>
+    private int generateMods;
+
+    /// <summary>The file filter's choice (the funnel), for this opening: All shows every file.</summary>
+    private ShowOnly fileFilter = ShowOnly.All;
 
     /// <summary>Which working-out is the latest: an older one finishing late is dropped.</summary>
     private int version;
@@ -167,6 +188,14 @@ public partial class ExportWindow : UserControl
         ExportButton.IsEnabled = false;
         (List<Planned> planned, int sources) = await Task.Run(() => { lock (carried) return Plan(files, folder, asks, keep, zips); });
         if (mine != version || !IsOpen) return;
+        if (zips) (generateMod, generateMods) = (null, 0);
+        else
+        {
+            List<GameModFolder> mods = await Task.Run(() => ModsOf(planned));
+            if (mine != version || !IsOpen) return;
+            (generateMod, generateMods) = (mods.Count == 1 ? mods[0] : null, mods.Count);
+        }
+        ShowPipeline();
         overSource = sources;
         Brush ok = Brush("ok"), caution = Brush("caution"), warn = Brush("warn"), muted = Brush("muted");
         string fileRule = " · " + Texts.Get("Files.Export.Status.FileRule");
@@ -178,7 +207,7 @@ public partial class ExportWindow : UserControl
         };
         lines = [.. planned.Select(line => new ExportLine(line.Name, line.Where, line.Size is long size ? FileStatus.Size(size) : "",
             said[line.Kind] + (line.Carried ? fileRule : ""), line.Kind switch { "new" or "zip" => ok, "replaces" => caution, "source" or "clash" => warn, _ => muted },
-            line.Path, line.Kind switch { "source" => "replaces", "zip" => "new", _ => line.Kind }))];
+            line.Path, line.Kind switch { "source" => "replaces", "zip" => "new", _ => line.Kind }, line.Entry))];
         SourceWarning.Visibility = overSource > 0 ? Visibility.Visible : Visibility.Collapsed;
         SourceWarningText.Text = Texts.Count("Files.Export.Source.Warning", overSource, ("files", FileListModel.Files(overSource)));
         int replacing = lines.Count(line => line.Kind == "replaces");
@@ -205,8 +234,8 @@ public partial class ExportWindow : UserControl
             // where each file sits in the .zip: nothing on disk is replaced
             string? root = folder is null ? null : FileRunner.ZipRootFor(SafeFull(folder));
             foreach ((FileEntry entry, string? path) in paths)
-                planned.Add(path is null ? new Planned(entry.Name, "", entry.Size, "", "none", false)
-                    : new Planned(entry.Name, Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), entry.Size, path, "zip", false));
+                planned.Add(path is null ? new Planned(entry.Name, "", entry.Size, "", "none", false, entry)
+                    : new Planned(entry.Name, Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), entry.Size, path, "zip", false, entry));
             foreach ((string path, string stored) in FileRunner.PlannedModFiles(paths, carried))
                 planned.Add(new Planned(Path.GetFileName(path), Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), StoredSize(stored), path, "zip", true));
             return (planned, 0);
@@ -219,7 +248,7 @@ public partial class ExportWindow : UserControl
             long? size = entry.Size;
             if (path is null)
             {
-                planned.Add(new Planned(entry.Name, "", size, "", "none", false));
+                planned.Add(new Planned(entry.Name, "", size, "", "none", false, entry));
                 continue;
             }
             // the folder under the export folder (the chosen one, or the file's own), the whole path in the tip
@@ -229,7 +258,7 @@ public partial class ExportWindow : UserControl
                 && string.Equals(SafeFull(source), SafeFull(path), StringComparison.OrdinalIgnoreCase);
             if (isSource) sources++;
             bool exists = !isSource && InFolder(where, Path.GetFileName(path));
-            planned.Add(new Planned(entry.Name, Relative(where, root), size, path, isSource ? "source" : clashing.Contains(path) ? "clash" : exists ? "replaces" : "new", false));
+            planned.Add(new Planned(entry.Name, Relative(where, root), size, path, isSource ? "source" : clashing.Contains(path) ? "clash" : exists ? "replaces" : "new", false, entry));
         }
         // the files the File rules carry into the mod: models, pictures, sounds and the like
         foreach ((string path, string stored) in FileRunner.PlannedModFiles(paths, carried))
@@ -257,8 +286,9 @@ public partial class ExportWindow : UserControl
     {
         string filter = FilterBox.Text.Trim();
         string? kind = ShowNew.IsChecked == true ? "new" : ShowReplaces.IsChecked == true ? "replaces" : null;
-        FileList.ItemsSource = lines.Where(line => (kind is null || line.Kind == kind)
+        FileList.ItemsSource = lines.Where(line => (kind is null || line.Kind == kind) && Passes(line, fileFilter)
             && (filter == "" || line.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) || line.Folder.Contains(filter, StringComparison.OrdinalIgnoreCase))).ToList();
+        ShowFileFilterButton();
     }
 
     /// <summary>The folders exported to last, newest first, that are still there.</summary>
@@ -309,13 +339,24 @@ public partial class ExportWindow : UserControl
         settings["holdBackFailing"] = HoldBackTick.IsChecked == true;
         settings["updateWatermarkFirst"] = WatermarkTick.IsChecked == true;
         settings["rememberExportFolder"] = RememberTick.IsChecked == true;
+        // kept as left only while they can be ticked: a folder outside a mod leaves them as they were
+        if (GenerateTick.IsEnabled)
+        {
+            settings["generateAfterExport"] = GenerateTick.IsChecked == true;
+            settings["launchAfterGenerate"] = LaunchTick.IsChecked == true;
+            settings["launchDevMode"] = DevTick.IsChecked == true;
+            settings["launchSkipIntro"] = SkipIntroTick.IsChecked == true;
+        }
         settings["eol"] = (string?)(LineEndChoice.SelectedItem as ComboBoxItem)?.Tag ?? "lf";
         string? folder = ChosenFolder is string given ? Path.GetFullPath(given) : null;
         if (folder is not null) Remember(folder);
         AppData.Current.SaveSettings();
         IReadOnlySet<FileEntry> leftOut = ScopeSelected.IsChecked == true ? entries.Except(selected).ToHashSet() : new HashSet<FileEntry>();
         string? zip = Zips && folder is not null ? FreeName(Path.Combine(folder, ZipNameNow())) : null;
-        Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip));
+        bool generate = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && generateMod is not null;
+        Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip,
+            generate ? generateMod : null, generate && LaunchTick.IsChecked == true, generate && LaunchTick.IsChecked == true && DevTick.IsChecked == true,
+            generate && LaunchTick.IsChecked == true && SkipIntroTick.IsChecked == true));
     }
 
     private void BrowseClicked(object sender, RoutedEventArgs e)
@@ -347,6 +388,103 @@ public partial class ExportWindow : UserControl
 
     private void SourceOkClicked(object sender, RoutedEventArgs e) => _ = Refresh();
 
+    // ---- generate the mod, launch the game ----
+
+    /// <summary>The game mods the written files go into, each once (a file outside any is left out).</summary>
+    private static List<GameModFolder> ModsOf(List<Planned> planned)
+    {
+        var found = new Dictionary<string, GameModFolder?>(StringComparer.OrdinalIgnoreCase);
+        var mods = new List<GameModFolder>();
+        foreach (string folder in planned.Where(line => line.Path != "").Select(line => Path.GetDirectoryName(line.Path) ?? "").Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (folder == "") continue;
+            if (!found.TryGetValue(folder, out GameModFolder? mod)) found[folder] = mod = GameModFolder.Of(folder);
+            if (mod is not null && !mods.Any(each => string.Equals(each.Folder, mod.Folder, StringComparison.OrdinalIgnoreCase))) mods.Add(mod);
+        }
+        return mods;
+    }
+
+    /// <summary>
+    /// "Generate the mod after export", "Launch WARNO" and "Dev mode": each greyed out until the one before is ticked,
+    /// all three when the files don't go into one mod in the game's Mods folder, or go into a .zip; the line under
+    /// them names the mod, or says why.
+    /// </summary>
+    private void ShowPipeline()
+    {
+        string? why = Zips ? Texts.Get("Files.Export.Generate.NotZip")
+            : generateMods > 1 ? Texts.Get("Files.Export.Generate.Several", ("count", generateMods))
+            : generateMod is null ? Texts.Get("Files.Export.Generate.NotMod") : null;
+        GenerateTick.IsEnabled = why is null;
+        Controls.OffReason.SetText(GenerateTick, why);
+        LaunchTick.Content = Texts.Get("Files.Export.Launch", ("game", generateMod?.GameName ?? "WARNO"));
+        LaunchTick.IsEnabled = GenerateTick.IsEnabled && GenerateTick.IsChecked == true;
+        DevTick.IsEnabled = SkipIntroTick.IsEnabled = LaunchTick.IsEnabled && LaunchTick.IsChecked == true;
+        PipelineHint.Text = why ?? Texts.Get("Files.Export.Generate.Mod", ("mod", generateMod!.Name));
+        PipelineHint.SetResourceReference(TextBlock.ForegroundProperty, why is null ? "muted" : "caution");
+    }
+
+    private void PipelineClicked(object sender, RoutedEventArgs e) => ShowPipeline();
+
+    // ---- the file filter: the File Editor's funnel ----
+
+    /// <summary>Whether a line passes the filter's choice; a file a File rule carries shows with All only.</summary>
+    private static bool Passes(ExportLine line, ShowOnly choice) =>
+        choice == ShowOnly.All || line.Entry is FileEntry entry && FileListView.PassesShowOnly(entry, choice);
+
+    /// <summary>The funnel, pressed in while a choice other than All is on, its tooltip saying which and how many files show.</summary>
+    private void ShowFileFilterButton()
+    {
+        FileFilterButton.IsChecked = fileFilter != ShowOnly.All;
+        FileFilterButton.ToolTip = fileFilter == ShowOnly.All ? Texts.Get("Files.Export.FileFilter.Tip")
+            : Texts.Get("Files.Export.FileFilter.On.Tip", ("choice", Pages.EditorPage.ChoiceName(fileFilter)),
+                ("listed", lines.Count(line => Passes(line, fileFilter))), ("all", lines.Count));
+    }
+
+    /// <summary>The funnel: opens the panel of choices, or closes it.</summary>
+    private void FileFilterClicked(object sender, RoutedEventArgs e)
+    {
+        if (FileFilterPopup.IsOpen)
+        {
+            FileFilterPopup.IsOpen = false;
+            return;
+        }
+        StackPanel[] columns = [FilterColumnOne, FilterColumnTwo];
+        for (int column = 0; column < columns.Length; column++)
+        {
+            columns[column].Children.Clear();
+            foreach ((string heading, ShowOnly[] choices) in Pages.EditorPage.FilterColumns[column])
+            {
+                var title = new TextBlock { Text = Texts.Get(heading), FontSize = 12, Margin = new Thickness(10, 5, 10, 2) };
+                title.SetResourceReference(TextBlock.ForegroundProperty, "accent");
+                columns[column].Children.Add(title);
+                foreach (ShowOnly choice in choices) columns[column].Children.Add(FilterChoice(choice));
+            }
+        }
+        FileFilterPopup.IsOpen = true;
+    }
+
+    /// <summary>A choice, with how many of the list's files it would show; chosen, the list shows those.</summary>
+    private RadioButton FilterChoice(ShowOnly choice)
+    {
+        var button = new RadioButton
+        {
+            Style = (Style)FindResource("PopupRadio"),
+            GroupName = "ExportFileFilter",
+            Content = Pages.EditorPage.ChoiceName(choice),
+            Tag = lines.Count(line => Passes(line, choice)).ToString(Texts.Catalog.Culture),
+            IsChecked = fileFilter == choice,
+        };
+        button.Checked += (_, _) =>
+        {
+            fileFilter = choice;
+            ShowLines();
+        };
+        return button;
+    }
+
+    /// <summary>The panel closed: the funnel shows again whether a choice is on (a click pressed or released it).</summary>
+    private void FileFilterClosed(object? sender, EventArgs e) => ShowFileFilterButton();
+
     private void ShowClicked(object sender, RoutedEventArgs e) => ShowLines();
 
     private void FilterChanged(object sender, TextChangedEventArgs e) => ShowLines();
@@ -361,6 +499,7 @@ public partial class ExportWindow : UserControl
 
     private void Close(ExportChoice? choice)
     {
+        FileFilterPopup.IsOpen = false;
         Visibility = Visibility.Collapsed;
         FileList.ItemsSource = null;
         lines = [];
@@ -374,7 +513,9 @@ public partial class ExportWindow : UserControl
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            Close(null);
+            // Esc closes the file filter's panel first, as it does any menu
+            if (FileFilterPopup.IsOpen) FileFilterPopup.IsOpen = false;
+            else Close(null);
         }
         else if (e.Key == Key.Enter && Keyboard.FocusedElement is not Button)
         {

@@ -249,14 +249,15 @@ public sealed partial class DivisionChangeRules
         {
             string? file = (string?)rule?[ArmoryKey]?[FileKey];
             bool isGroup = (string?)rule?["Kind"] == "Group";
+            // a change's Text and File rules (ArmoryFileAndTextRules) are written by the export apart from the file
+            if (FileAndTextRules.IsTextOrFileRule(rule)) continue;
             // the units file under either name (UnitReader.SameFile): WARNO v210942 renamed it TacticalUnits.ndf
             if (isGroup || Units.UnitReader.SameFile(file, fileName)) found.Add(rule!.DeepClone());
         }
         // headings alone change nothing
         if (!found.Any(rule => (string?)rule?["Kind"] != "Group")) return [];
-        // run after the file's own preset's rules, they start with a group of their own: rules made editable, with no
-        // division heading left above them, fell under that preset's last group and its conditions, or were switched
-        // off with it
+        // they start with a group of their own: rules made editable, with no division heading left above them, would
+        // otherwise fall under a group run before them (another mod's Armory rules in a run without rule set marks)
         if ((string?)found[0]?["Kind"] != "Group")
             found.Insert(0, new JsonObject
             {
@@ -699,7 +700,7 @@ public sealed partial class DivisionChangeRules
         if (change.Generation is DivisionGeneration generation)
         {
             GeneratedUnitListRule(change, shown, ruleName, generation);
-            if (change.BattlegroupGeneration is not null) GeneratedBattlegroupRules(change, shown);
+            if (change.BattlegroupGeneration is not null && !change.BattlegroupOff) GeneratedBattlegroupRules(change, shown);
             else if (shown.Battlegroup is Battlegroup fixedCards) NewBattlegroupRules(shown, fixedCards);
             return;
         }
@@ -768,6 +769,19 @@ public sealed partial class DivisionChangeRules
     /// </summary>
     private void BattlegroupRules(ModDivision change, Division game, Division shown)
     {
+        // switched off or deleted: the game's deck is taken out of Decks.ndf (nothing else in the game names it)
+        if (change.BattlegroupOff && game.Battlegroup is Battlegroup off)
+        {
+            changeBeingWritten = "BattlegroupOff";
+            Rule(new JsonObject
+            {
+                ["Name"] = Line(shown, "Divisions.Rule.BattlegroupOff", ("name", off.Name)),
+                ["Kind"] = "Remove",
+                ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, off.Descriptor)),
+                ["Params"] = new JsonObject { ["Scope"] = "type", ["ScopeType"] = "TDeckDescriptor" },
+            }, DecksFile, shown.Descriptor, "Remove");
+            return;
+        }
         if (game.Battlegroup is not Battlegroup before || shown.Battlegroup is not Battlegroup after) return;
         string division = shown.Descriptor;
         changeBeingWritten = "BattlegroupName";

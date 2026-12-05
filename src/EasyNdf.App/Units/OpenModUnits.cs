@@ -196,8 +196,8 @@ public static class OpenModUnits
     }
 
     /// <summary>
-    /// The rules run on a file for the Armory, mod by mod in the Mods tab's order: the open mod's (its preset's, then its
-    /// Armory presets' rules kept by hand; its locked rules are not run, as the Armory shows those changes itself, as it
+    /// The rules run on a file for the Armory, mod by mod in the Mods tab's order: the open mod's (its Armory presets'
+    /// rules kept by hand, then its rule sets'; its locked rules are not run, as the Armory shows those changes itself, as it
     /// makes them, <see cref="DivisionChanges.Apply"/>), and those of the other mods that are on; a mod that is off,
     /// the open one too, or one for another game than the file's, does not run, as on export. Each mod runs on its
     /// own, on what the one before gave, as export runs them (<see cref="FileRunner"/>), so a mod's variables and
@@ -216,8 +216,8 @@ public static class OpenModUnits
     }
 
     /// <summary>
-    /// The open mod's rules for a file: those of its rule sets that apply to the file, then its Armory presets' rules
-    /// kept by hand. Its locked rules are not run: the Armory shows those changes itself.
+    /// The open mod's rules for a file: its Armory presets' rules kept by hand, then those of its rule sets that apply to
+    /// the file, as export runs them. Its locked rules are not run: the Armory shows those changes itself.
     /// </summary>
     /// <remarks>
     /// Tuned for speed: the Armory presets' rules are copied for the file only when one of them for it is kept by hand
@@ -226,13 +226,13 @@ public static class OpenModUnits
     /// </remarks>
     private static List<JsonNode> OpenModRulesFor(FileEntry entry, Mod openMod)
     {
-        List<JsonNode> rules = [.. FileRunner.RuleSetsFor(entry, openMod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()];
+        List<JsonNode> ruleSets = [.. FileRunner.RuleSetsFor(entry, openMod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()];
         IReadOnlyList<JsonNode?> armoryRules = ArmoryPresets.RulesOf(openMod);
-        if (!HasRuleKeptByHand(armoryRules, entry)) return rules;
+        if (!HasRuleKeptByHand(armoryRules, entry)) return ruleSets;
         List<JsonNode> byHand = [.. DivisionChangeRules.ForFile(armoryRules, entry)
             .Where(rule => (string?)rule?["Kind"] == "Group" || !ArmoryPresets.IsLocked(rule)).OfType<JsonNode>()];
-        if (byHand.Any(rule => (string?)rule["Kind"] != "Group")) rules.AddRange(byHand);
-        return rules;
+        if (!byHand.Any(rule => (string?)rule["Kind"] != "Group")) return ruleSets;
+        return ArmoryThenRuleSets(byHand, ruleSets);
     }
 
     /// <summary>
@@ -253,14 +253,26 @@ public static class OpenModUnits
     }
 
     /// <summary>
-    /// Another mod's rules for a file, as export runs them: those of its rule sets that apply to the file, then all its
-    /// Armory presets' rules for it, locked ones too, as the Armory makes only the open mod's changes itself.
+    /// Another mod's rules for a file, as export runs them: all its Armory presets' rules for it, locked ones too, as
+    /// the Armory makes only the open mod's changes itself, then those of its rule sets that apply to the file.
     /// </summary>
-    private static List<JsonNode> OtherModRulesFor(FileEntry entry, Mod mod)
+    private static List<JsonNode> OtherModRulesFor(FileEntry entry, Mod mod) =>
+        ArmoryThenRuleSets([.. DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry).OfType<JsonNode>()],
+            [.. FileRunner.RuleSetsFor(entry, mod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()]);
+
+    /// <summary>
+    /// A mod's Armory rules for a file, then its rule sets' rules, as export runs them; the first rule set rule is a
+    /// copy marked outside the Armory's last group (<see cref="FileRunner.EndArmoryGroup"/>), as this run has no rule
+    /// set marks to end it.
+    /// </summary>
+    private static List<JsonNode> ArmoryThenRuleSets(List<JsonNode> armory, List<JsonNode> ruleSets)
     {
-        List<JsonNode> rules = [.. FileRunner.RuleSetsFor(entry, mod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()];
-        rules.AddRange(DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry).OfType<JsonNode>());
-        return rules;
+        if (armory.Count == 0) return ruleSets;
+        List<JsonNode?> rules = [.. armory];
+        if (ruleSets.Count > 0) rules.Add(ruleSets[0].DeepClone());
+        rules.AddRange(ruleSets.Skip(1));
+        FileRunner.EndArmoryGroup(rules, armory.Count);
+        return [.. rules.OfType<JsonNode>()];
     }
 
     /// <summary>

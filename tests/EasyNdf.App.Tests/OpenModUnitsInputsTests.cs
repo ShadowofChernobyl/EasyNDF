@@ -13,7 +13,7 @@ namespace EasyNdf.App.Tests;
 /// What the Armory's mod values are read from (<see cref="OpenModUnits.InputsOf"/>) is found with less work: the open
 /// mod's locked Armory rules are no longer copied only to be left out, each file's rules are found once, and they are
 /// written one after the other. The text must stay what it was: each file with the rules run on it, as a JSON list,
-/// the open mod's Armory rules kept by hand after its rule sets' (with their headings), its locked ones left out.
+/// the open mod's Armory rules kept by hand before its rule sets' (with their headings), its locked ones left out.
 /// </summary>
 public sealed class OpenModUnitsInputsTests : IDisposable
 {
@@ -125,6 +125,24 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         };
         // Ammunition.ndf is not listed: the mod's rule set for it runs on the source's own file, after the listed files
         Assert.Equal(Start(mod, settings) + Line(divisions, mod, divisionsHeading, byHand) + Line(StandIn("Ammunition.ndf"), mod, (JsonObject)mod.Presets[0].Rules[0]!), inputs);
+    }
+
+    [Fact]
+    public void Armory_rules_run_before_the_rule_sets_whose_first_rule_leaves_the_Armorys_group()
+    {
+        JsonObject heading = Heading("A division"), byHand = ArmoryRule("Cards", "Divisions.ndf", locked: false);
+        Mod mod = MakeMod("Inputs test, order", heading, byHand);
+        mod.Presets.Insert(0, new ModPreset { Name = mod.Name + " (Divisions.ndf)", Rules = [new JsonObject { ["Name"] = "By hand", ["Kind"] = "Edit", ["Enabled"] = true }] });
+        FileEntry divisions = Entry("Divisions.ndf");
+        var settings = RunSettings.From(AppData.Current.Settings);
+
+        string inputs = OpenModUnits.InputsOf([divisions], mod, GameTitle.Warno, settings);
+
+        var afterArmory = (JsonObject)mod.Presets[0].Rules[0]!.DeepClone();
+        afterArmory["OutOfGroup"] = true;
+        Assert.Contains(Line(divisions, mod, heading, byHand, afterArmory), inputs);
+        // the rule set's own rule is not changed, only the copy run
+        Assert.Null(mod.Presets[0].Rules[0]!["OutOfGroup"]);
     }
 
     /// <summary>A file the Files tab does not list, as the Armory stands in for it: no place on the disk, the source's own text.</summary>

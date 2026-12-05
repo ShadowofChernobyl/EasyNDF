@@ -235,13 +235,129 @@ public class UnitChangeRulesTests
         ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
 
         ModPreset units = ArmoryPresets.Of(mod, ArmoryPart.Units)!;
-        Assert.Equal(["HUNTER", "Clone", "Edit"], units.Rules.Select(rule => (string?)rule?["Kind"] == "Group" ? (string?)rule?["Name"] : (string?)rule?["Kind"]));
+        Assert.Equal(["HUNTER", "Clone", "Text", "Edit"], units.Rules.Select(rule => (string?)rule?["Kind"] == "Group" ? (string?)rule?["Name"] : (string?)rule?["Kind"]));
         Assert.All(units.Rules.Skip(1), rule => Assert.Equal(ArmoryPart.Units, DivisionChangeRules.PartOf(rule)));
 
         ArmoryPresets.TakeBack(mod, [], [units.Rules[1]]);
 
         Assert.Empty(mod.Units);
         Assert.Empty(mod.Divisions);
+    }
+
+    [Fact]
+    public void A_new_units_name_is_a_Text_rule_of_its_own_and_switching_it_off_leaves_the_name_out()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = Tank, Name = "HUNTER", DeckNumber = 5 });
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+
+        JsonArray rules = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules;
+        JsonNode text = rules.Single(rule => (string?)rule?["Kind"] == "Text")!;
+        Assert.Equal(["UNITS.csv"], ArmoryFileAndTextRules.FilesWrittenBy(text));
+        Assert.StartsWith("UNITS.csv: ", (string?)text["Name"]);
+        Assert.True(ArmoryPresets.IsLocked(text));
+        List<DictionaryText> names = DivisionExtras.ArmoryTextsOf(rules, "UNITS.csv");
+        DictionaryText name = Assert.Single(names);
+        Assert.Equal("HUNTER", name.Text);
+        Assert.True(DivisionExtras.NeedsNamesFile(text));
+        Assert.Empty(DivisionChangeRules.ForFile(rules, "TacticalUnits.ndf").Where(rule => (string?)rule?["Kind"] == "Text"));
+
+        text["Enabled"] = false;
+
+        Assert.Empty(DivisionExtras.ArmoryTextsOf(rules, "UNITS.csv"));
+    }
+
+    [Fact]
+    public void A_picture_and_model_files_are_copied_by_a_File_rule_of_their_own_which_switched_off_copies_nothing()
+    {
+        var rule = new JsonObject
+        {
+            ["Name"] = "Card", ["Kind"] = "Edit", ["Enabled"] = true,
+            [DivisionChangeRules.ArmoryKey] = new JsonObject
+            {
+                [DivisionChangeRules.FileKey] = "TacticalUnits.ndf", [UnitChangeRules.UnitKey] = "Descriptor_Unit_X", [DivisionChangeRules.ChangeKey] = "Edit",
+                [DivisionChangeRules.LockedKey] = true, [DivisionChangeRules.PictureFileKey] = "C:/Pics/card.png",
+                [DivisionChangeRules.PicturePathKey] = "Assets/2D/Interface/UnitsIcons/X.png",
+                [UnitChangeRules.CarriedFilesKey] = new JsonArray(new JsonObject { ["File"] = "C:/Pics/x.fbx", ["Path"] = "Assets/3D/Units/X/x.fbx" }),
+            },
+        };
+
+        JsonArray rules = ArmoryFileAndTextRules.With([rule], GameTitle.Warno);
+
+        Assert.Equal(["Edit", "File"], rules.Select(each => (string?)each?["Kind"]));
+        JsonNode file = rules[1]!;
+        Assert.Equal("card.png, x.fbx → GameData/Assets, ResourcePacks.ndf", (string?)file["Name"]);
+        Assert.Equal(ArmoryPart.Units, DivisionChangeRules.PartOf(file));
+        Assert.True(ArmoryFileAndTextRules.FilesInRule(rules[0]));
+        Assert.Single(DivisionExtras.CarriedFiles(file));
+        Assert.Equal(["TacticalUnits.ndf"], DivisionExtras.FilesWithPictures(rules));
+        Assert.Empty(DivisionChangeRules.ForFile(rules, "TacticalUnits.ndf").Where(each => (string?)each?["Kind"] == "File"));
+
+        file["Enabled"] = false;
+
+        Assert.Empty(DivisionExtras.FilesWithPictures(rules));
+    }
+
+    [Fact]
+    public void Make_editable_on_a_group_heading_lets_go_of_every_rule_under_it_and_they_stay_in_their_group()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = Tank, Name = "HUNTER", DeckNumber = 5 });
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        JsonNode heading = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules[0]!;
+        Assert.Equal("Group", (string?)heading["Kind"]);
+
+        ArmoryPresets.MakeEditable(mod, [], heading);
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+
+        Assert.Empty(mod.Units);
+        JsonArray kept = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules;
+        Assert.Equal(["HUNTER", "Clone", "Text", "Edit"], kept.Select(rule => (string?)rule?["Kind"] == "Group" ? (string?)rule?["Name"] : (string?)rule?["Kind"]));
+        Assert.DoesNotContain(kept, ArmoryPresets.IsLocked);
+    }
+
+    [Fact]
+    public void A_mod_saved_before_gets_its_Text_rules_when_read_also_for_rules_made_editable_and_only_once()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = Tank, Name = "HUNTER", DeckNumber = 5 });
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        // as saved before: no Text rule, no marks, and the unit made editable
+        JsonArray rules = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules;
+        rules.Remove(rules.Single(rule => (string?)rule?["Kind"] == "Text"));
+        foreach (JsonNode? rule in rules)
+        {
+            (rule?[DivisionChangeRules.ArmoryKey] as JsonObject)?.Remove(ArmoryFileAndTextRules.TextsInRuleKey);
+            if (rule?[DivisionChangeRules.ArmoryKey] is JsonObject armory && (string?)rule["Kind"] != "Group") armory[DivisionChangeRules.LockedKey] = false;
+        }
+
+        Mod read = ModFiles.Read(ModFiles.ExportText(mod), "mod.json").Single();
+        Mod again = ModFiles.Read(ModFiles.ExportText(read), "mod.json").Single();
+
+        JsonArray kept = ArmoryPresets.Of(again, ArmoryPart.Units)!.Rules;
+        JsonNode text = Assert.Single(kept, rule => (string?)rule?["Kind"] == "Text")!;
+        Assert.False(ArmoryPresets.IsLocked(text));
+        Assert.Equal("HUNTER", Assert.Single(DivisionExtras.ArmoryTextsOf(kept, "UNITS.csv")).Text);
+    }
+
+    [Fact]
+    public void Texts_of_a_rule_without_its_Text_rule_are_written_as_before()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = Tank, Name = "HUNTER", DeckNumber = 5 });
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        JsonArray rules = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules;
+        // as a mod saved before Text rules were made for the Armory's texts
+        JsonNode text = rules.Single(rule => (string?)rule?["Kind"] == "Text")!;
+        rules.Remove(text);
+        foreach (JsonNode? rule in rules) (rule?[DivisionChangeRules.ArmoryKey] as JsonObject)?.Remove(ArmoryFileAndTextRules.TextsInRuleKey);
+
+        Assert.Equal("HUNTER", Assert.Single(DivisionExtras.ArmoryTextsOf(rules, "UNITS.csv")).Text);
     }
 
     [Fact]
@@ -257,7 +373,8 @@ public class UnitChangeRulesTests
 
         Assert.Empty(mod.Units);
         JsonArray kept = ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules;
-        Assert.Equal(["Clone", "Edit"], kept.Select(rule => (string?)rule?["Kind"]));
+        // still under their group's heading, kept by hand with them
+        Assert.Equal(["Group", "Clone", "Text", "Edit"], kept.Select(rule => (string?)rule?["Kind"]));
         Assert.DoesNotContain(kept, ArmoryPresets.IsLocked);
     }
 

@@ -23,14 +23,15 @@ public partial class EditorPage
     private async void ExportClicked(object sender, RoutedEventArgs e) => await ShowExportOrSource();
 
     /// <summary>
-    /// The rules a file's export runs, by name: the rule sets that apply to it, then the Armory's parts with rules for
-    /// it ("WTO (Ammunition.ndf) + Units"); the Armory's alone for a file no rule set applies to, such as a new unit's.
+    /// The rules a file's export runs, by name, in the order they run: the Armory's parts with rules for it, then the
+    /// rule sets that apply to it ("Units + WTO (Ammunition.ndf)"); the Armory's alone for a file no rule set applies
+    /// to, such as a new unit's.
     /// </summary>
     private static string RulesNameOf(FileEntry entry)
     {
         IEnumerable<string> armory = FileRunner.ArmoryPartsFor(entry.Name, entry.Game).Select(ArmoryPartTexts.Name);
         IEnumerable<string> ruleSets = entry.ModsOnFile.SelectMany(mod => mod.RuleSets);
-        return string.Join(" + ", ruleSets.Concat(armory));
+        return string.Join(" + ", armory.Concat(ruleSets));
     }
 
     /// <param name="loading">The load the loading card shows already ("Changes only" running the export first), or 0.</param>

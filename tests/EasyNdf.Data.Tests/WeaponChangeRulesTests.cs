@@ -396,7 +396,7 @@ public class WeaponChangeRulesTests
 
         Assert.Empty(mod.Weapons);
         JsonArray kept = ArmoryPresets.Of(mod, ArmoryPart.Weapons)!.Rules;
-        Assert.Equal(["Clone", "Replace"], kept.Select(rule => (string?)rule?["Kind"]));
+        Assert.Equal(["Group", "Clone", "Replace"], kept.Select(rule => (string?)rule?["Kind"]));
         Assert.DoesNotContain(kept, ArmoryPresets.IsLocked);
     }
 

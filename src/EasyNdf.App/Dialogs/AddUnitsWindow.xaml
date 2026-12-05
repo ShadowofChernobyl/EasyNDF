@@ -72,7 +72,7 @@
                 </DockPanel>
 
                 <!-- the units, of which only those in view are made; as high as the window leaves room for (see BackdropResized) -->
-                <controls:Bevel x:Name="ListWell" TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" Height="330">
+                <controls:Bevel x:Name="ListWell" TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" Height="800">
                     <ItemsControl x:Name="UnitList" Focusable="False" SizeChanged="UnitListResized"
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
                         <ItemsControl.Template>
