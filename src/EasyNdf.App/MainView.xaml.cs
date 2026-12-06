@@ -64,6 +64,7 @@ public partial class MainView : UserControl
         };
         Memory.WhenIdle = PackUnusedRuleSets;
         Watermark.AppVersion = AppVersion;
+        ModProperties.AppVersion = AppVersion;
         RowWindow.OpenChanged += RuleWindow.ShowBeside;
         RuleWindow.ListedFiles = () => FilesTab.Model.Entries;
         RuleWindow.FilesModel = () => FilesTab.Model;
@@ -138,6 +139,7 @@ public partial class MainView : UserControl
     public void ShowHelpPage(string id)
     {
         Watermark.Cancel();
+        ModProperties.Cancel();
         ShowTab(HelpTabItem);
         HelpTab.Go(id);
     }
@@ -405,7 +407,7 @@ public partial class MainView : UserControl
         bool onArmory = on == UnitsTabItem;
         bool onEditor = on == EditorTabItem;
         // not on Settings, whose changes Undo never takes back, nor on Help and About, which change nothing
-        if (Messages.IsOpen || Watermark.IsOpen || (on != FilesTabItem && on != RulesTabItem && !onArmory && !onEditor)) return;
+        if (Messages.IsOpen || Watermark.IsOpen || ModProperties.IsOpen || (on != FilesTabItem && on != RulesTabItem && !onArmory && !onEditor)) return;
         // nor under the Add Units window or a unit's pop-up: they act on the division as it was when they opened, so
         // an Undo beneath them would be overwritten by their Done, or leave them adding to a division gone
         if (AddUnits.IsOpen || NewUnit.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;

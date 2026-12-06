@@ -92,12 +92,18 @@ public sealed class ModStore
     /// <summary>The mod with this name, or null.</summary>
     public Mod? Find(string name) => Mods.FirstOrDefault(m => m.Name == name);
 
+    /// <summary>
+    /// The mod a new name would clash with: its own name, else one that differs only in case ("test 10" beside
+    /// "Test 10"), which reads as the same mod in the list and in its folder's name.
+    /// </summary>
+    public Mod? Clashing(string name) => Find(name) ?? Mods.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A mod name no mod has yet: the name itself, or "name (2)", "name (3)"...</summary>
     public string FreeName(string name)
     {
-        if (Find(name) is null) return name;
+        if (Clashing(name) is null) return name;
         int i = 2;
-        while (Find(name + " (" + i + ")") is not null) i++;
+        while (Clashing(name + " (" + i + ")") is not null) i++;
         return name + " (" + i + ")";
     }
 
@@ -250,7 +256,7 @@ public sealed class ModStore
         bool added = false;
         Mod example = ModFiles.Read(defaultModText, "default.mod.json")[0];
         if (example.Name != "" && Find(example.Name) is null) { Add(example); added = true; }
-        if (Find(BlankModName) is null) { Add(new Mod { Name = BlankModName }); added = true; }
+        if (Find(BlankModName) is null) { Add(new Mod { Name = BlankModName, ArmoryFirst = true }); added = true; }
         return added;
     }
 
@@ -263,7 +269,7 @@ public sealed class ModStore
         var result = new ImportResult();
         foreach (Mod mod in incoming)
         {
-            Mod? existing = Find(mod.Name);
+            Mod? existing = Clashing(mod.Name);
             if (existing is not null)
             {
                 ImportChoice choice = choose(existing, mod);

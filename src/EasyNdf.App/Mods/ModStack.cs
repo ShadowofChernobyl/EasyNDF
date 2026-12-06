@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EasyNdf.App.Text;
 using EasyNdf.Data;
 using EasyNdf.Data.FileList;
 using EasyNdf.Data.Game;
@@ -137,8 +138,21 @@ public static class ModStack
         List<object> layout = [.. Layout];
         int at = layout.FindIndex(entry => entry is ModGroup group && group.Name == name);
         if (at < 0) return;
+        bool switchedOn = changed.IsOn && layout[at] is ModGroup { IsOn: false };
         layout[at] = changed;
         SaveLayout(layout);
+        // a group switched on brings its mods back: mods of one game run at a time, the game of its first mod that is on
+        if (switchedOn && Running.FirstOrDefault(mod => GroupOf(mod)?.Name == changed.Name) is Mod first)
+        {
+            List<Mod> otherGame = [.. Ordered.Where(each => each.Game != first.Game && IsOn(each))];
+            if (otherGame.Count == 0) return;
+            List<string> names = [.. Ordered.Where(each => IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name)];
+            Data.State[OnKey] = new JsonArray([.. names.Select(name => (JsonNode?)name)]);
+            Data.SaveState();
+            ModConflictList.Forget();
+            Data.TellModsChanged();
+            SaySwitchedOff(otherGame, first.Game);
+        }
     }
 
     /// <summary>
@@ -238,14 +252,28 @@ public static class ModStack
     /// <summary>
     /// Switches a mod on or off. What was found of the conflicts is forgotten: the files must be run again to know them.
     /// </summary>
+    /// <remarks>
+    /// Mods of one game run at a time: switching on a mod of another game switches the others off, and says so. Files
+    /// of the two games written into one mod folder were the trouble (an SD2 mod's Armory files in a WARNO mod).
+    /// </remarks>
     public static void SetOn(Mod mod, bool on)
     {
         SessionLog.Write("Mods", (on ? "Switched on " : "Switched off ") + mod.Name);
-        List<string> names = [.. Ordered.Where(each => ReferenceEquals(each, mod) ? on : IsOn(each)).Select(each => each.Name)];
+        List<Mod> otherGame = on ? [.. Ordered.Where(each => !ReferenceEquals(each, mod) && each.Game != mod.Game && IsOn(each))] : [];
+        List<string> names = [.. Ordered.Where(each => ReferenceEquals(each, mod) ? on : IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name)];
         Data.State[OnKey] = new JsonArray([.. names.Select(name => (JsonNode?)name)]);
         Data.SaveState();
         ModConflictList.Forget();
         Data.TellModsChanged();
+        SaySwitchedOff(otherGame, mod.Game);
+    }
+
+    /// <summary>Says which mods of another game were switched off, so only one game's mods are on.</summary>
+    private static void SaySwitchedOff(List<Mod> off, GameTitle game)
+    {
+        if (off.Count == 0) return;
+        foreach (Mod each in off) SessionLog.Write("Mods", "Switched off " + each.Name + " (another game)");
+        Notices.Say(Texts.Get("Rules.Mod.OneGame.SwitchedOff", ("mods", string.Join(", ", off.Select(each => each.Name))), ("game", game.Name)), NoticeKind.Caution);
     }
 
     /// <summary>A mod deleted is let go of: a mod made later under its name starts at the end, and off.</summary>

@@ -656,10 +656,48 @@ public partial class RulesPage : UserControl
         ShowMods();
     }
 
-    /// <summary>A click on a mod's line opens it.</summary>
+    /// <summary>The mod whose line the last press was on, when it was the second press of a double-click, as Windows counts it.</summary>
+    private string? modPressedTwice;
+
+    private void ModPressed(object sender, MouseButtonEventArgs e) =>
+        modPressedTwice = e.ClickCount == 2 && sender is FrameworkElement { DataContext: ModLine line } ? line.Name : null;
+
+    /// <summary>A click on a mod's line opens it; a double-click opens its Properties.</summary>
     private void ModClicked(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: ModLine line }) Model.OpenModNamed(line.Name);
+        if (sender is not FrameworkElement { DataContext: ModLine line }) return;
+        bool twice = modPressedTwice == line.Name;
+        modPressedTwice = null;
+        Model.OpenModNamed(line.Name);
+        // the click draws the lines anew: WPF looks again at what the mouse is over, as for the rules
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, Mouse.Synchronize);
+        if (twice && Model.OpenMod.Name == line.Name) _ = EditModProperties(Model.OpenMod);
+    }
+
+    /// <summary>
+    /// A mod's Properties: OK renames it (refused for a name another mod has), sets its game, whether its Armory
+    /// changes run before its rule sets, and its watermark; each only when changed.
+    /// </summary>
+    internal async Task EditModProperties(Mod mod)
+    {
+        MainView view = MainView.Of(this);
+        if (view.RefusedForOpenRule()) return;
+        Model.OpenModNamed(mod.Name);
+        ModProperties? kept = await view.ModProperties.Edit(mod);
+        if (kept is null || !ReferenceEquals(Model.OpenMod, mod)) return;
+        if (kept.Name != "" && kept.Name != mod.Name)
+        {
+            if (RulesModel.ModExists(kept.Name, mod)) await Messages.Tell(Texts.Get("Rules.Mod.Exists"), DialogIcon.Error);
+            else Model.RenameMod(kept.Name);
+        }
+        if (kept.Game != mod.Game) Model.SetModGame(mod, kept.Game);
+        if (kept.ArmoryFirst != mod.ArmoryFirst) Model.SetArmoryFirst(mod, kept.ArmoryFirst);
+        if (kept.Watermark != WatermarkWindow.WatermarkOf(mod))
+        {
+            mod.Watermark = kept.Watermark;
+            AppData.Current.Save(mod);
+        }
+        ShowMods();
     }
 
     /// <summary>A mod's switch: on, it runs with the other mods that are on; off, it does not run. Undo takes it back.</summary>
@@ -734,7 +772,8 @@ public partial class RulesPage : UserControl
     {
         string old = Model.OpenMod.Name, name = await Messages.AskName(Texts.Get("Rules.Mod.Rename"), old);
         if (name == "" || name == old) return;
-        if (RulesModel.ModExists(name)) { await Messages.Tell(Texts.Get("Rules.Mod.Exists"), DialogIcon.Error); return; }
+        // the same mod's name in another case is a rename like any other
+        if (RulesModel.ModExists(name, Model.OpenMod)) { await Messages.Tell(Texts.Get("Rules.Mod.Exists"), DialogIcon.Error); return; }
         Model.RenameMod(name);
     }
 
@@ -870,8 +909,20 @@ public partial class RulesPage : UserControl
     /// <param name="ReadMods">For a package (.mod.zip): its mods, read with the files and pictures it carries; null for a mod file's text.</param>
     private sealed record ModSource(string Name, string Folder, Func<string> Read, Func<List<Mod>>? ReadMods = null);
 
+    /// <summary>
+    /// The answers to "a mod of that name already exists" through one import: one given for all the rest, and whether
+    /// it was cancelled, after which no more files are read.
+    /// </summary>
+    private sealed class ImportAsking
+    {
+        public ImportChoice? ForAll;
+        public bool Cancelled;
+    }
+
     private async Task ImportMods(IEnumerable<ModSource> sources)
     {
+        List<ModSource> files = [.. sources];
+        var asking = new ImportAsking();
         using Work.Job job = Work.Start(Texts.Get("Main.Usage.Job.Importing"));
         var problems = new List<string>();
         int added = 0, skipped = 0;
@@ -879,11 +930,12 @@ public partial class RulesPage : UserControl
         int loading = 0;
         try
         {
-            foreach (ModSource path in sources)
+            for (int at = 0; at < files.Count && !asking.Cancelled; at++)
             {
+                ModSource path = files[at];
                 loading = Loading.Start(Texts.Get("Rules.Loading.Importing", ("file", path.Name)), path.Folder,
                     Texts.Get("Rules.Loading.Reading"), Texts.Get("Rules.Loading.Adding"), Texts.Get("Rules.Loading.Carried"), Texts.Get("Rules.Loading.Showing"));
-                (bool read, Mod? lastOfFile, int addedOfFile, int skippedOfFile) = await ImportModFile(path, loading, problems);
+                (bool read, Mod? lastOfFile, int addedOfFile, int skippedOfFile) = await ImportModFile(path, loading, problems, asking, moreFiles: at < files.Count - 1);
                 if (!read) continue;
                 added += addedOfFile;
                 skipped += skippedOfFile;
@@ -912,7 +964,7 @@ public partial class RulesPage : UserControl
     /// Imports one mod file, the loading card's steps following along: hidden while a question is asked about a mod of
     /// a name already here.
     /// </summary>
-    private async Task<(bool Read, Mod? Last, int Added, int Skipped)> ImportModFile(ModSource path, int loading, List<string> problems)
+    private async Task<(bool Read, Mod? Last, int Added, int Skipped)> ImportModFile(ModSource path, int loading, List<string> problems, ImportAsking asking, bool moreFiles)
     {
         {
             List<Mod> incoming;
@@ -925,15 +977,30 @@ public partial class RulesPage : UserControl
                 return (false, null, 0, 0);
             }
             // what to do with each mod of a name already here, asked before anything changes
+            // "Do this for all" answers the rest of the import, its other files too; Cancel leaves this file and the
+            // ones after it out (files before it are in already)
             var choices = new Dictionary<Mod, ImportChoice>();
-            foreach (Mod mod in incoming)
+            List<(Mod Mod, Mod Existing)> clashes = [.. incoming.Select(mod => (mod, AppData.Current.ModStore.Clashing(mod.Name))).Where(pair => pair.Item2 is not null).Select(pair => (pair.mod, pair.Item2!))];
+            for (int at = 0; at < clashes.Count; at++)
             {
-                if (AppData.Current.Mods.FirstOrDefault(m => m.Name == mod.Name) is not Mod existing) continue;
+                (Mod mod, Mod existing) = clashes[at];
+                if (asking.ForAll is ImportChoice forAll) { choices[mod] = forAll; continue; }
                 Loading.Hide(loading);
                 DialogAnswer answer = await Messages.Ask(
                     Texts.Get("Rules.Mod.ImportExists", ("mod", mod.Name), ("existing", RulesModel.Count(existing.Presets.Count)), ("count", mod.Presets.Count)),
-                    new DialogOptions { Icon = DialogIcon.Warning, Ok = Texts.Get("Files.Duplicate.Replace"), Alternative = Texts.Get("Files.Duplicate.KeepBoth"), Cancel = Texts.Get("Files.Duplicate.Skip") });
+                    new DialogOptions
+                    {
+                        Icon = DialogIcon.Warning, Ok = Texts.Get("Files.Duplicate.Replace"), Alternative = Texts.Get("Files.Duplicate.KeepBoth"), Cancel = Texts.Get("Files.Duplicate.Skip"),
+                        Stop = Texts.Get("Common.Cancel"),
+                        CheckText = at < clashes.Count - 1 || moreFiles ? Texts.Get("Rules.Mod.ImportSameForAll") : null,
+                    });
+                if (answer.Choice == DialogChoice.Stop)
+                {
+                    asking.Cancelled = true;
+                    return (false, null, 0, 0);
+                }
                 choices[mod] = answer.Choice switch { DialogChoice.Ok => ImportChoice.Replace, DialogChoice.Alternative => ImportChoice.KeepBoth, _ => ImportChoice.Skip };
+                if (answer.IsChecked) asking.ForAll = choices[mod];
             }
             await Loading.StepThatHolds(loading, 1, showNow: false);
             ImportResult result = AppData.Current.ModStore.Import(incoming, (_, mod) => choices[mod]);
@@ -1046,7 +1113,7 @@ public partial class RulesPage : UserControl
         List<ModPreset> armory = [.. picked.Where(preset => preset.IsArmoryPreset && preset.Rules.Any(ArmoryPresets.IsLocked))];
         if (armory.Count > 0)
         {
-            if (!MainView.Of(this).UnitsTab.CanMakeEditable)
+            if (!MainView.Of(this).UnitsTab.CanMakeEditableIn(Model.OpenMod))
             {
                 await Messages.Tell(MainView.Of(this).UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
                 return false;
@@ -1056,7 +1123,7 @@ public partial class RulesPage : UserControl
             question += " " + Texts.Get(onlyBattlegroups ? "Rules.Locked.BattlegroupsDeleteAsk" : "Rules.Locked.PresetDeleteAsk");
         }
         if (!await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) return false;
-        if (armory.Count > 0) MainView.Of(this).UnitsTab.TakeBack([.. armory.SelectMany(preset => preset.Rules)]);
+        if (armory.Count > 0) MainView.Of(this).UnitsTab.TakeBack([.. armory.SelectMany(preset => preset.Rules)], Model.OpenMod);
         Model.DeletePresets(picked);
         return true;
     }
@@ -1289,7 +1356,8 @@ public partial class RulesPage : UserControl
     /// </summary>
     /// <param name="name">The rule's name, such as the unit's.</param>
     /// <param name="descriptors">The descriptors' names, such as "Descriptor_Unit_M1A1_Abrams_US".</param>
-    public void AddRuleFor(string name, IReadOnlyList<string> descriptors)
+    /// <param name="file">The file the descriptors are in: a rule set made to hold the rule applies to it.</param>
+    public void AddRuleFor(string name, IReadOnlyList<string> descriptors, string? file = null)
     {
         // a rule already open keeps its place: another is made once it is done
         if (MainView.Of(this).RefusedForOpenRule()) return;
@@ -1304,7 +1372,7 @@ public partial class RulesPage : UserControl
             conditions.Add(condition);
         }
         rule["Conditions"] = conditions;
-        Model.AddRule(rule);
+        Model.AddRule(rule, file);
         MainView view = MainView.Of(this);
         view.ShowTab(view.RulesTabItem);
         OpenRuleWindow();

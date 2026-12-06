@@ -353,18 +353,18 @@ public partial class AddUnitsWindow : UserControl
     private void BoxPressed(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
     /// <summary>The list's height when the window has room for it.</summary>
-    private const double ListHeight = 330;
+    private const double ListHeight = 800;
 
     /// <summary>The least the list is made, so a few units still show in a very small window.</summary>
     private const double LeastListHeight = 90;
 
     /// <summary>
-    /// 760 pixels wide, or 96% of the window when it is narrower; and no higher than 96% of the window, the list giving
+    /// 1,520 pixels wide, or 96% of the window when it is narrower; and no higher than 96% of the window, the list giving
     /// up height so the filters and the buttons always show.
     /// </summary>
     private void BackdropResized(object sender, SizeChangedEventArgs e)
     {
-        Box.Width = Math.Min(760, (e.NewSize.Width + 20) * 0.96);
+        Box.Width = Math.Min(1520, (e.NewSize.Width + 20) * 0.96);
         FitHeight(e.NewSize.Height);
     }
 

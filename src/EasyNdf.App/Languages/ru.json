@@ -1314,6 +1314,56 @@
       "text": "Удалить дивизию…",
       "machine": true
     },
+    "Divisions.Menu.Battlegroup": {
+      "english": "Official Battlegroup",
+      "text": "Официальная боевая группа",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Disable": {
+      "english": "Disable…",
+      "text": "Отключить…",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Enable": {
+      "english": "Enable",
+      "text": "Включить",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Delete": {
+      "english": "Delete…",
+      "text": "Удалить…",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.None": {
+      "english": "This division has no Official Battlegroup.",
+      "text": "У этой дивизии нет официальной боевой группы.",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DisableAsk": {
+      "english": "Disable the Official Battlegroup of {division}? It stays in the mod and can be enabled again, but the game won't have it.",
+      "text": "Отключить официальную боевую группу {division}? Она останется в моде и её можно снова включить, но в игре её не будет.",
+      "machine": true
+    },
+    "Divisions.Battlegroup.Disable": {
+      "english": "Disable",
+      "text": "Отключить",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DeleteAsk": {
+      "english": "Delete the Official Battlegroup of {division}? Its cards and name are gone for good.",
+      "text": "Удалить официальную боевую группу {division}? Её карточки и название будут удалены навсегда.",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DeleteGameAsk": {
+      "english": "Delete the Official Battlegroup of {division}? The game won't have it, and {mod}'s changes to it are gone. Enable gives the game's back.",
+      "text": "Удалить официальную боевую группу {division}? В игре её не будет, а изменения {mod} в ней пропадут. «Включить» вернёт игровую.",
+      "machine": true
+    },
+    "Divisions.Rule.BattlegroupOff": {
+      "english": "Official Battlegroup {name} left out of the game",
+      "text": "Официальная боевая группа {name} убрана из игры",
+      "machine": true
+    },
     "Divisions.Menu.Reset": {
       "english": "Reset to Default…",
       "text": "Сбросить к исходному…",
@@ -2090,8 +2140,8 @@
       "machine": true
     },
     "Divisions.Generate.Everything": {
-      "english": "Everything, for {side}",
-      "text": "Всё для {side}",
+      "english": "{side} Freedom Deck",
+      "text": "Свободная колода {side}",
       "machine": true
     },
     "Divisions.Generate.Unlimited": {
@@ -5234,6 +5284,11 @@
       "text": "В названиях папок это не указано, а у вас есть моды для нескольких игр. Каждый мод работает только с файлами своей игры.",
       "machine": true
     },
+    "Files.Game.OtherLeftOut": {
+      "english": "Left out {count} {other} file: the list holds {game} files, one game at a time. Remove All to work on {other}.|Left out {count} {other} files: the list holds {game} files, one game at a time. Remove All to work on {other}.",
+      "text": "Пропущено файлов {other}: {count}. В списке файлы {game}, только одна игра за раз. Удалите все, чтобы работать с {other}.|Пропущено файлов {other}: {count}. В списке файлы {game}, только одна игра за раз. Удалите все, чтобы работать с {other}.|Пропущено файлов {other}: {count}. В списке файлы {game}, только одна игра за раз. Удалите все, чтобы работать с {other}.",
+      "machine": true
+    },
     "Files.Game.Add": {
       "english": "Add Files",
       "text": "Добавить файлы",
@@ -6520,8 +6575,8 @@
       "text": "W"
     },
     "Files.Armory.Has.Tip": {
-      "english": "{part}: {count} rule from the Armory runs on this file, after its rule sets. Click to see it on the Mods tab.|{part}: {count} rules from the Armory run on this file, after its rule sets. Click to see them on the Mods tab.",
-      "text": "{part}: {count} правило из Арсенала применяется к этому файлу после его наборов правил. Нажмите, чтобы увидеть его на вкладке «Моды».|{part}: {count} правила из Арсенала применяются к этому файлу после его наборов правил. Нажмите, чтобы увидеть их на вкладке «Моды».|{part}: {count} правил из Арсенала применяются к этому файлу после его наборов правил. Нажмите, чтобы увидеть их на вкладке «Моды».",
+      "english": "{part}: {count} rule from the Armory runs on this file, before its rule sets. Click to see it on the Mods tab.|{part}: {count} rules from the Armory run on this file, before its rule sets. Click to see them on the Mods tab.",
+      "text": "{part}: {count} правило из Арсенала применяется к этому файлу до его наборов правил. Нажмите, чтобы увидеть его на вкладке «Моды».|{part}: {count} правила из Арсенала применяются к этому файлу до его наборов правил. Нажмите, чтобы увидеть их на вкладке «Моды».|{part}: {count} правил из Арсенала применяются к этому файлу до его наборов правил. Нажмите, чтобы увидеть их на вкладке «Моды».",
       "machine": true
     },
     "Files.Armory.None.Tip": {
@@ -6597,6 +6652,11 @@
     "Files.Run.DictionariesNotMade": {
       "english": "The mods' dictionaries could not be made: {reason}",
       "text": "Словари модов не удалось создать: {reason}",
+      "machine": true
+    },
+    "Files.Run.DictionariesNotDeclared": {
+      "english": "The mod has no {folder}\\LocalisationDicos.ndf, so the game will not find its texts and stops at the first one. A mod made with the game's CreateNewMod.bat has it.",
+      "text": "В моде нет файла {folder}\\LocalisationDicos.ndf: игра не найдёт его тексты и остановится на первом. В моде, созданном CreateNewMod.bat игры, он есть.",
       "machine": true
     },
     "Files.Run.DeckNumbersGiven": {
@@ -6762,6 +6822,21 @@
     "Files.Conflicts.Lost": {
       "english": "lost",
       "text": "потеряно",
+      "machine": true
+    },
+    "Files.Conflicts.Used": {
+      "english": "used",
+      "text": "учтено",
+      "machine": true
+    },
+    "Files.Conflicts.Verdict.Used": {
+      "english": "{kept} changes {other}'s value: {from} → {to}.",
+      "text": "{kept} изменяет значение {other}: {from} → {to}.",
+      "machine": true
+    },
+    "Files.Conflicts.Copy.UsedLine": {
+      "english": "{file} › {value}: {kept} changes {other}'s value ({from} → {to})",
+      "text": "{file} › {value}: {kept} изменяет значение {other} ({from} → {to})",
       "machine": true
     },
     "Files.Conflicts.Rule": {
@@ -7037,6 +7112,286 @@
     "Files.Export.Filter.Tip": {
       "english": "Filter by file or folder name",
       "text": "Фильтрация по имени файла или папки",
+      "machine": true
+    },
+    "Settings.GenerateAfterExport": {
+      "english": "Generate the mod after export",
+      "text": "Генерировать мод после экспорта",
+      "machine": true
+    },
+    "Settings.GenerateAfterExport.Note": {
+      "english": "Once the files are written into a mod in the game's Mods folder, runs its GenerateMod.bat and shows the output in a window of its own.",
+      "text": "Когда файлы записаны в мод в папке Mods игры, запускает его GenerateMod.bat и показывает вывод в отдельном окне.",
+      "machine": true
+    },
+    "Settings.LaunchAfterGenerate": {
+      "english": "Launch the game after generating",
+      "text": "Запускать игру после генерации",
+      "machine": true
+    },
+    "Settings.LaunchAfterGenerate.Note": {
+      "english": "Starts the game with the mod on once it is generated. Skipped if generating fails.",
+      "text": "Запускает игру с включённым модом после генерации. Пропускается, если генерация не удалась.",
+      "machine": true
+    },
+    "Settings.LaunchDevMode": {
+      "english": "Dev mode",
+      "text": "Режим разработчика",
+      "machine": true
+    },
+    "Settings.LaunchDevMode.Note": {
+      "english": "Starts the game in dev mode, as the mod's LaunchGameDevMode.bat does.",
+      "text": "Запускает игру в режиме разработчика, как LaunchGameDevMode.bat мода.",
+      "machine": true
+    },
+    "Settings.LaunchSkipIntro": {
+      "english": "Skip Intro",
+      "text": "Без заставки",
+      "machine": false
+    },
+    "Settings.LaunchSkipIntro.Note": {
+      "english": "Starts the game without its intro films.",
+      "text": "Запускает игру без вступительных роликов.",
+      "machine": true
+    },
+    "Files.Export.Generate.NotMod": {
+      "english": "Export to a mod in the game's Mods folder to generate it.",
+      "text": "Экспортируйте в мод в папке Mods игры, чтобы сгенерировать его.",
+      "machine": true
+    },
+    "Files.Export.Generate.NotZip": {
+      "english": "Not with Pack into one .zip.",
+      "text": "Не с «Упаковать в один .zip».",
+      "machine": true
+    },
+    "Files.Export.Generate.Several": {
+      "english": "The files go into {count} mods: export to one to generate it.",
+      "text": "Файлы идут в {count} модов: экспортируйте в один, чтобы сгенерировать его.",
+      "machine": true
+    },
+    "Files.Export.Generate.Mod": {
+      "english": "Mod: {mod}",
+      "text": "Мод: {mod}",
+      "machine": true
+    },
+    "Files.Export.Launch": {
+      "english": "Launch {game}",
+      "text": "Запустить {game}",
+      "machine": true
+    },
+    "Files.Export.Launch.WarnoOnly": {
+      "english": "Only for WARNO.",
+      "text": "Только для WARNO.",
+      "machine": true
+    },
+    "Files.Export.Launch.OtherGame": {
+      "english": "The files go into a {game} mod.",
+      "text": "Файлы идут в мод {game}.",
+      "machine": true
+    },
+    "Files.Export.Launch.TwoGames": {
+      "english": "Mods of two games are on ({games}): switch one game's off to launch the other.",
+      "text": "Включены моды двух игр ({games}): выключите моды одной игры, чтобы запустить другую.",
+      "machine": true
+    },
+    "Files.Export.LaunchGame": {
+      "english": "Launch the game",
+      "text": "Запустить игру",
+      "machine": true
+    },
+    "Files.Export.FileFilter.Tip": {
+      "english": "Choose which files the list shows: by rules, switch, last run or reading",
+      "text": "Выберите, какие файлы показывает список: по правилам, переключателю, последнему запуску или чтению",
+      "machine": true
+    },
+    "Files.Export.FileFilter.On.Tip": {
+      "english": "Files shown: {choice} ({listed} of {all})",
+      "text": "Показаны файлы: {choice} ({listed} из {all})",
+      "machine": true
+    },
+    "Generate.Title": {
+      "english": "Generate {mod}",
+      "text": "Генерация {mod}",
+      "machine": true
+    },
+    "Generate.Step.Export": {
+      "english": "Export: {files}",
+      "text": "Экспорт: {files}",
+      "machine": true
+    },
+    "Generate.Step.Generate": {
+      "english": "Generate",
+      "text": "Генерация",
+      "machine": true
+    },
+    "Generate.Step.Launch": {
+      "english": "Launch {game}",
+      "text": "Запуск {game}",
+      "machine": true
+    },
+    "Generate.Running": {
+      "english": "Generating {time}",
+      "text": "Генерация {time}",
+      "machine": true
+    },
+    "Generate.Launching": {
+      "english": "Launching {time}",
+      "text": "Запуск {time}",
+      "machine": true
+    },
+    "Generate.Done": {
+      "english": "Done in {time}",
+      "text": "Готово за {time}",
+      "machine": true
+    },
+    "Generate.Failed": {
+      "english": "Stopped with an error",
+      "text": "Остановлено с ошибкой",
+      "machine": true
+    },
+    "Generate.Stopped": {
+      "english": "Stopped",
+      "text": "Остановлено",
+      "machine": true
+    },
+    "Generate.Exported": {
+      "english": "› Exported {files} to {folder}",
+      "text": "› Экспортировано {files} в {folder}",
+      "machine": true
+    },
+    "Generate.RunningScript": {
+      "english": "› Running {script} in {folder}",
+      "text": "› Выполняется {script} в {folder}",
+      "machine": true
+    },
+    "Generate.OkBox": {
+      "english": "› {game}'s generator ends with a message box: click OK there to finish.",
+      "text": "› Генератор {game} завершается окном сообщения: нажмите в нём OK, чтобы закончить.",
+      "machine": true
+    },
+    "Generate.NoStart": {
+      "english": "› {script} could not be started: {reason}",
+      "text": "› Не удалось запустить {script}: {reason}",
+      "machine": true
+    },
+    "Generate.Failed.Line": {
+      "english": "› {script} stopped with an error.",
+      "text": "› {script} остановился с ошибкой.",
+      "machine": true
+    },
+    "Generate.NeedsPython": {
+      "english": "› The game's mod scripts need Python 3. Install it from python.org (tick \"Add python.exe to PATH\"), then export again.",
+      "text": "› Скриптам модов игры нужен Python 3. Установите его с python.org (отметьте «Add python.exe to PATH») и экспортируйте снова.",
+      "machine": true
+    },
+    "Generate.Generated": {
+      "english": "› {mod} generated in {time}.",
+      "text": "› {mod} сгенерирован за {time}.",
+      "machine": true
+    },
+    "Generate.NoLaunch": {
+      "english": "› {game} not started: the mod was not generated.",
+      "text": "› {game} не запущен: мод не был сгенерирован.",
+      "machine": true
+    },
+    "Generate.LeftRunning": {
+      "english": "› Not generated: {game} was left running.",
+      "text": "› Не сгенерировано: {game} остался открытым.",
+      "machine": true
+    },
+    "Generate.CloseGame": {
+      "english": "Close {game}",
+      "text": "Закрыть {game}",
+      "machine": true
+    },
+    "Generate.GameRunningAgain": {
+      "english": "› {game} is running. Close it and start it again with {mod}?",
+      "text": "› {game} запущен. Закрыть его и запустить снова с {mod}?",
+      "machine": true
+    },
+    "Generate.GameRunning": {
+      "english": "› {game} is running, and generating {mod} needs it closed. Close it?",
+      "text": "› {game} запущен, а для генерации {mod} его нужно закрыть. Закрыть?",
+      "machine": true
+    },
+    "Generate.CloseAndStart": {
+      "english": "Close {game} and Start",
+      "text": "Закрыть {game} и запустить",
+      "machine": true
+    },
+    "Generate.SkipLaunch": {
+      "english": "Skip Launch",
+      "text": "Не запускать",
+      "machine": true
+    },
+    "Generate.Skipped": {
+      "english": "› Launch skipped: {game} was left running.",
+      "text": "› Запуск пропущен: {game} остался открытым.",
+      "machine": true
+    },
+    "Generate.Closing": {
+      "english": "› Closing {game}...",
+      "text": "› Закрытие {game}...",
+      "machine": true
+    },
+    "Generate.Starting": {
+      "english": "› Starting {game} with {mod}...",
+      "text": "› Запуск {game} с {mod}...",
+      "machine": true
+    },
+    "Generate.StartingPlain": {
+      "english": "› Starting {game}. Switch {mod} on in its mod list if it is off.",
+      "text": "› Запуск {game}. Включите {mod} в его списке модов, если он выключен.",
+      "machine": true
+    },
+    "Generate.StartingDev": {
+      "english": "› Starting {game} with {mod} in dev mode...",
+      "text": "› Запуск {game} с {mod} в режиме разработчика...",
+      "machine": true
+    },
+    "Generate.Started": {
+      "english": "› {game} started.",
+      "text": "› {game} запущен.",
+      "machine": true
+    },
+    "Generate.LaunchFailed": {
+      "english": "› {game} could not be started: {reason}",
+      "text": "› Не удалось запустить {game}: {reason}",
+      "machine": true
+    },
+    "Generate.StoppedLine": {
+      "english": "› Stopped. The mod may be left half-generated until the next run.",
+      "text": "› Остановлено. Мод может остаться сгенерированным наполовину до следующего запуска.",
+      "machine": true
+    },
+    "Generate.PressAnyKey": {
+      "english": "Press any key to close . . .",
+      "text": "Нажмите любую клавишу, чтобы закрыть . . .",
+      "machine": true
+    },
+    "Generate.Copy": {
+      "english": "Copy Output",
+      "text": "Копировать вывод",
+      "machine": true
+    },
+    "Generate.Stop": {
+      "english": "Stop",
+      "text": "Стоп",
+      "machine": true
+    },
+    "Generate.CloseButton": {
+      "english": "Close",
+      "text": "Закрыть",
+      "machine": true
+    },
+    "Generate.Close.Tip": {
+      "english": "Close. While running, it stops generating first.",
+      "text": "Закрыть. Во время работы сначала останавливает генерацию.",
+      "machine": true
+    },
+    "Generate.Busy": {
+      "english": "The mod is still being generated. Export again once it finishes.",
+      "text": "Мод ещё генерируется. Экспортируйте снова, когда он закончит.",
       "machine": true
     },
     "Files.Export.Show.All": {
@@ -8320,19 +8675,9 @@
       "text": "Сдвинуть вниз",
       "machine": true
     },
-    "Rules.Menu.Game": {
-      "english": "Game",
-      "text": "Игра",
-      "machine": true
-    },
-    "Rules.Menu.Game.Tip": {
-      "english": "The mod is for {game} from now on: it runs only on {game} files, and the Armory saves into it only changes made with a {game} source.",
-      "text": "Отныне мод предназначен для {game}: он работает только с файлами {game}, а «Арсенал» сохраняет в нём только изменения, внесённые с помощью исходного файла {game}.",
-      "machine": true
-    },
     "Rules.ModGame.Tip": {
-      "english": "A mod for {game}: it runs only on {game} files. Right-click, Game, to change it.",
-      "text": "Мод для {game}: он работает только с файлами {game}. Щёлкните правой кнопкой мыши по пункту «Игра», чтобы изменить его.",
+      "english": "A mod for {game}: it runs only on {game} files. Double-click it to change it in its Properties.",
+      "text": "Мод для {game}: применяется только к файлам {game}. Дважды щёлкните его, чтобы изменить это в свойствах.",
       "machine": true
     },
     "Rules.ModIdle.Tip": {
@@ -8460,11 +8805,6 @@
       "text": "Удалить",
       "machine": true
     },
-    "Rules.Watermark": {
-      "english": "Watermark…",
-      "text": "Водяной знак…",
-      "machine": true
-    },
     "Rules.ExportMod": {
       "english": "Export Mod",
       "text": "Экспорт мода",
@@ -8483,6 +8823,11 @@
     "Rules.Mod.ClipboardEmpty": {
       "english": "The clipboard holds no mod. Copy a mod's text first, or use Import Mod, From File.",
       "text": "В буфере обмена нет мода. Сначала скопируйте текст мода или используйте «Импорт мода», «Из файла».",
+      "machine": true
+    },
+    "Rules.Mod.OneGame.SwitchedOff": {
+      "english": "Switched off {mods}: mods of one game are on at a time, now {game}'s.",
+      "text": "Выключено: {mods}. Включены моды только одной игры, теперь {game}.",
       "machine": true
     },
     "Rules.Mod.ClipboardName": {
@@ -8797,13 +9142,13 @@
     },
     "Rules.Editor.MinHint.MinimumEmptyFor": {
       "english": "Minimum; empty for none",
-      "text": "Минимальное значение; пустое поле означает отсутствие значения",
-      "machine": true
+      "text": "Минимум; пусто = нет",
+      "machine": false
     },
     "Rules.Editor.MaxHint.MaximumEmptyFor": {
       "english": "Maximum; empty for none",
-      "text": "«Максимум»; пустое поле означает «отсутствует»",
-      "machine": true
+      "text": "Максимум; пусто = нет",
+      "machine": false
     },
     "Rules.Editor.Formula": {
       "english": "Formula",
@@ -8897,8 +9242,8 @@
     },
     "Rules.Editor.CommentTextHint.EmptyForNone": {
       "english": "Empty for none",
-      "text": "Пустое поле означает отсутствие текста",
-      "machine": true
+      "text": "Пусто, если нет",
+      "machine": false
     },
     "Rules.Editor.CommentOriginal": {
       "english": "Include original value",
@@ -9205,6 +9550,11 @@
       "text": "Уже существует мод с именем «{mod}», содержащий {existing}. Файл содержит {count} элементов. Заменить его, сохранить обе или пропустить?",
       "machine": true
     },
+    "Rules.Mod.ImportSameForAll": {
+      "english": "Do this for all",
+      "text": "Сделать так для всех",
+      "machine": true
+    },
     "Rules.Mod.ImportAdded": {
       "english": "{count} added",
       "text": "Добавлено {count}",
@@ -9358,6 +9708,11 @@
     "Rules.Paste.MadePreset": {
       "english": "Created the rule set \"{preset}\" for it. Rename it after its file, such as \"My mod (Ammunition.ndf)\", or set its Applies To, and it runs on that file.",
       "text": "Для него был создан набор правил «{preset}». Переименуйте его в соответствии с названием файла, например, в «Мой мод (Ammunition.ndf)», или установите параметр «Применимо к», и оно будет запускаться для этого файла.",
+      "machine": true
+    },
+    "Rules.Paste.MadePresetFor": {
+      "english": "Created the rule set \"{preset}\" for it, applied to {file}.",
+      "text": "Для него создан набор правил «{preset}», применённый к {file}.",
       "machine": true
     },
     "Rules.NewPresetName": {
@@ -9896,8 +10251,8 @@
       "machine": true
     },
     "Rules.Locked.Tip": {
-      "english": "Made from the Armory: change it there, or open it and choose Make Editable.",
-      "text": "Создано в «Арсенале»: измените его там или откройте и выберите «Сделать редактируемым».",
+      "english": "Made from the Armory: change it there, or click the lock to make it editable.",
+      "text": "Создано в «Арсенале»: измените его там или нажмите на замок, чтобы сделать его редактируемым.",
       "machine": true
     },
     "Rules.Locked.Refused": {
@@ -12110,8 +12465,8 @@
     },
     "Units.SearchBox.Hint": {
       "english": "Find a unit by name or descriptor",
-      "text": "Найти юнит по названию или дескриптору",
-      "machine": true
+      "text": "Юнит: название или дескриптор",
+      "machine": false
     },
     "Units.SearchBox.Tip": {
       "english": "Part of a unit's name or descriptor",
@@ -12659,8 +13014,8 @@
     },
     "Units.Stat.RoadSpeed": {
       "english": "Road speed",
-      "text": "Скорость движения по дороге",
-      "machine": true
+      "text": "Скорость по шоссе",
+      "machine": false
     },
     "Units.Stat.Optics": {
       "english": "Optics",
@@ -13516,8 +13871,8 @@
     },
     "Weapons.SearchBox.Hint": {
       "english": "Find a weapon by name or descriptor",
-      "text": "Найти оружие по названию или дескриптору",
-      "machine": true
+      "text": "Оружие: название или дескриптор",
+      "machine": false
     },
     "Weapons.SearchBox.Tip": {
       "english": "Finds weapons by name or descriptor",
@@ -14484,8 +14839,8 @@
     },
     "Weapons.Pane.SuppressionRadius": {
       "english": "Supp. splash",
-      "text": "Подавление с зоной поражения",
-      "machine": true
+      "text": "Зона подавления",
+      "machine": false
     },
     "Weapons.Pane.Range": {
       "english": "Range",
@@ -14499,8 +14854,8 @@
     },
     "Weapons.Pane.Minimum": {
       "english": "Ground, minimum",
-      "text": "Наземные цели, минимум",
-      "machine": true
+      "text": "Наземные, минимум",
+      "machine": false
     },
     "Weapons.Pane.Helicopters": {
       "english": "Helicopters",
@@ -14529,13 +14884,13 @@
     },
     "Weapons.Pane.DispersionFar": {
       "english": "Disp. far",
-      "text": "Дальность действия",
-      "machine": true
+      "text": "Разброс дальний",
+      "machine": false
     },
     "Weapons.Pane.DispersionNear": {
       "english": "Disp. near",
-      "text": "Разброс по ближней цели",
-      "machine": true
+      "text": "Разброс ближний",
+      "machine": false
     },
     "Weapons.Pane.Firing": {
       "english": "Rate of Fire",
@@ -14664,8 +15019,8 @@
     },
     "Weapons.Pane.SuppressesOnMiss": {
       "english": "Suppresses on a miss",
-      "text": "Осуществляет подавление при промахе",
-      "machine": true
+      "text": "Промах подавляет",
+      "machine": false
     },
     "Weapons.Pane.Piercing": {
       "english": "Armor-piercing",
@@ -14674,8 +15029,8 @@
     },
     "Weapons.Pane.WeakerWithRange": {
       "english": "Weaker with range",
-      "text": "Снижение эффективности с увеличением дальности",
-      "machine": true
+      "text": "Слабее с дальностью",
+      "machine": false
     },
     "Weapons.Pane.Tandem": {
       "english": "Tandem charge",
@@ -14684,13 +15039,13 @@
     },
     "Weapons.Pane.HarmlessToAllies": {
       "english": "Harmless to allies",
-      "text": "Безвредно для союзников",
-      "machine": true
+      "text": "Безопасно для своих",
+      "machine": false
     },
     "Weapons.Pane.FireChance": {
       "english": "Fire chance",
-      "text": "Вероятность попадания",
-      "machine": true
+      "text": "Шанс поджога",
+      "machine": false
     },
     "Weapons.Pane.Fire": {
       "english": "Fire",
@@ -14704,13 +15059,13 @@
     },
     "Weapons.Pane.TopArmor": {
       "english": "Hits top armor",
-      "text": "Попадание в верхнюю броню",
-      "machine": true
+      "text": "Бьёт в верхнюю броню",
+      "machine": false
     },
     "Weapons.Pane.TopArmorOnHit": {
       "english": "Top armor on a hit",
-      "text": "Верхняя броня при попадании",
-      "machine": true
+      "text": "Верх при попадании",
+      "machine": false
     },
     "Weapons.Pane.ArmorFromImpact": {
       "english": "Armor from impact",
@@ -14719,8 +15074,8 @@
     },
     "Weapons.Pane.IgnoresFlammability": {
       "english": "Ignores flammability",
-      "text": "Игнорирует воспламеняемость",
-      "machine": true
+      "text": "Без воспламеняемости",
+      "machine": false
     },
     "Weapons.Pane.HelicoptersMinimum": {
       "english": "Helicopters, min.",
@@ -14749,8 +15104,8 @@
     },
     "Weapons.Pane.Critical": {
       "english": "Critical chance",
-      "text": "Шанс на критический удар",
-      "machine": true
+      "text": "Шанс крита",
+      "machine": false
     },
     "Weapons.Pane.SpreadAngle": {
       "english": "Spread angle",
@@ -14759,13 +15114,13 @@
     },
     "Weapons.Pane.CorrectedSpread": {
       "english": "Corrected spread",
-      "text": "Исправленное рассеяние",
-      "machine": true
+      "text": "Скоррект. разброс",
+      "machine": false
     },
     "Weapons.Pane.SuccessiveHits": {
       "english": "Successive hits",
-      "text": "Последовательные попадания",
-      "machine": true
+      "text": "Попадания подряд",
+      "machine": false
     },
     "Weapons.Pane.AccuracyBase": {
       "english": "Base",
@@ -14789,18 +15144,18 @@
     },
     "Weapons.Pane.ReloadAtLeast": {
       "english": "Reload, at least",
-      "text": "Перезарядка, как минимум",
-      "machine": true
+      "text": "Перезарядка, мин.",
+      "machine": false
     },
     "Weapons.Pane.ReloadAtMost": {
       "english": "Reload, at most",
-      "text": "Перезарядка, максимум",
-      "machine": true
+      "text": "Перезарядка, макс.",
+      "machine": false
     },
     "Weapons.Pane.ShownPerSalvo": {
       "english": "Shown per salvo",
-      "text": "Отображается за залп",
-      "machine": true
+      "text": "Показано за залп",
+      "machine": false
     },
     "Weapons.Pane.EffectsBetween": {
       "english": "Effects between",
@@ -14819,8 +15174,8 @@
     },
     "Weapons.Pane.MustDeploy": {
       "english": "Must deploy",
-      "text": "Необходимо развернуть",
-      "machine": true
+      "text": "Нужно развернуть",
+      "machine": false
     },
     "Weapons.Pane.FirePosition": {
       "english": "Fire Position",
@@ -14844,8 +15199,8 @@
     },
     "Weapons.Pane.NoReflexOnPriority": {
       "english": "No reflex on priority",
-      "text": "Без рефлекса при приоритете",
-      "machine": true
+      "text": "Без рефлекса (приор.)",
+      "machine": false
     },
     "Weapons.Pane.OnePerDistrict": {
       "english": "One unit per district",
@@ -14879,13 +15234,13 @@
     },
     "Weapons.Pane.Corrections": {
       "english": "Course corrections",
-      "text": "Корректировка курса",
-      "machine": true
+      "text": "Коррекция",
+      "machine": false
     },
     "Weapons.Pane.FireAndForget": {
       "english": "Fire and forget",
-      "text": "Выстрелил и забыл",
-      "machine": true
+      "text": "Автономная",
+      "machine": false
     },
     "Weapons.Pane.Guidance": {
       "english": "Guidance",
@@ -14894,18 +15249,18 @@
     },
     "Weapons.Pane.Submunitions": {
       "english": "Submunitions",
-      "text": "Суббоеприпасы",
-      "machine": true
+      "text": "Суббоепр.",
+      "machine": false
     },
     "Weapons.Pane.ShotsInOrder": {
       "english": "Shots in order",
-      "text": "Выстрелы по порядку",
-      "machine": true
+      "text": "По порядку",
+      "machine": false
     },
     "Weapons.Pane.AffectedByNumber": {
       "english": "Affected by number",
-      "text": "Зависит от количества",
-      "machine": true
+      "text": "От числа",
+      "machine": false
     },
     "Weapons.Pane.Detection": {
       "english": "Detection",
@@ -14919,8 +15274,8 @@
     },
     "Weapons.Pane.ShotsToNoise": {
       "english": "Shots to full noise",
-      "text": "Выстрелы с максимальным уровнем шума",
-      "machine": true
+      "text": "Выстрелов до шума",
+      "machine": false
     },
     "Weapons.Pane.Display": {
       "english": "Display",
@@ -14944,8 +15299,8 @@
     },
     "Weapons.Pane.ShowsSalvoAccuracy": {
       "english": "Shows salvo accuracy",
-      "text": "Отображает точность залпа",
-      "machine": true
+      "text": "Точность залпа",
+      "machine": false
     },
     "Weapons.Pane.EffectSize": {
       "english": "Effect size",
@@ -16596,11 +16951,6 @@
       "text": "В Modding Assets для Steel Division 2 нет моделей в папке {folder}. В Steam: Библиотека, Инструменты, Steel Division 2 Modding Assets, Свойства, Установленные файлы, Проверить целостность.",
       "machine": true
     },
-    "Units.Model.Fire.NotSteelDivision": {
-      "english": "Firing isn't shown for Steel Division 2",
-      "text": "Стрельба для Steel Division 2 не показывается",
-      "machine": true
-    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "Файлы игры имеют имена {model}, однако в ресурсах для модификации Steel Division 2 их нет: там содержатся модели юнитов, которые были в игре на момент её выпуска.",
@@ -17565,8 +17915,8 @@
       "machine": true
     },
     "Help.Page.files-list.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>On</td><td>Whether Preview and Export include the file.</td></tr><tr><td>Source file</td><td>Name, with its folder underneath.</td></tr><tr><td>Armory</td><td>Armory parts with changes for the file: <b>D</b>ivisions, <b>B</b>attlegroups, <b>U</b>nits, <b>W</b>eapons. A lit letter runs its rules after its mod's rule sets; the tooltip gives the count. Click a letter to open that part on the Mods tab.</td></tr><tr><td>Mods</td><td>Mods that run on the file, in order. Overflow shows as <b>2 more</b>; click for the full numbered list with each mod's rule sets. <b>⚠</b> marks a mod changing a value another mod also changes.</td></tr><tr><td>Status</td><td>The last run. Green: done. Yellow: done, worth a look. Red: failed.</td></tr><tr><td>&times;</td><td>Removes the file from the list. A file the safety check held back also gets <b>Save anyway</b>.</td></tr><tr><td>Size, Lines, Date modified, Export folder</td><td>Extra details, some hidden at first: turn them on under <b>Columns</b>.</td></tr></tbody></table></div><h3>Using the List</h3><ul><li>Click selects a row; Ctrl-click adds or removes one; Shift-click selects a range.</li><li>Click the <b>File list</b> heading to collapse or expand it.</li><li><b>Remove</b> takes files off the list. Files on your computer are never touched.</li><li>Click a column heading to sort; click again to reverse.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes list changes.</li></ul><h3>More Columns</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>#</td><td>Row number as shown. Click to sort by the order files were added.</td></tr><tr><td>Lines</td><td>Blank until the file is read.</td></tr></tbody></table></div><h3>Selecting</h3><ul><li><b>Select all</b> or <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every visible row; again to select none.</li><li>Delete removes the selected rows, after asking. <b>Remove all</b> clears the list.</li><li><b>Export folder...</b> sets where the selected rows are written.</li><li>Right-click a row to open it in the Editor, set its export folder, or remove it.</li></ul><h3>Sorting and Layout</h3><ul><li>An arrow marks the sorted column.</li><li>Status sorts by urgency: errors, warnings, rules that changed nothing, no rules, ready, done, then files switched off.</li><li>Drag a column heading onto another to move it.</li><li><b>Reset columns</b>, in the Columns list, restores the original columns, order, sort and widths.</li><li>Columns size to fit. Drag a heading's edge to set a width; double-click the edge for automatic again.</li><li>Drag the bar between the list and Details to resize them; double-click it to reset.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Undo brings back a removed file with its results.</span></div>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Столбец</th><th>Отображает</th></tr></thead><tbody><tr><td>Включено</td><td>Указывает, включается ли файл в предпросмотр и экспорт.</td></tr><tr><td>Исходный файл</td><td>Имя, с указанием папки, в которой он находится.</td></tr><tr><td>Арсенал</td><td>Разделы «Арсенал» с изменениями для данного файла: Дивизии, Боевые группы, <b>Юниты</b>, Оружие. Подсветка буквы означает, что правила для данного раздела применяются после наборов правил мода; во всплывающей подсказке указан их количество. Щелкните по букве, чтобы открыть соответствующий раздел на вкладке «Моды».</td></tr><tr><td>Моды</td><td>Моды, применяемые к данному файлу, в порядке их выполнения. При переполнении отображаются <b>ещё 2</b>; щелкните, чтобы увидеть полный пронумерованный список с наборами правил каждого мода. Значок ⚠ указывает на то, что данная модификация изменяет значение, которое также изменяет другая модификация.</td></tr><tr><td>Статус</td><td>Результаты последнего запуска. Зелёный: завершено. Жёлтый: завершено, стоит проверить. Красный: сбой.</td></tr><tr><td>×</td><td>Удаляет файл из списка. Файл, заблокированный в ходе проверки безопасности, также можно сохранить с помощью кнопки <b>Сохранить всё равно</b>.</td></tr><tr><td>Размер, количество строк, дата изменения, папка экспорта</td><td>Дополнительные сведения, некоторые из которых изначально скрыты: включите их в разделе <b>Столбцы</b>.</td></tr></tbody></table></div><h3>Работа со списком</h3><ul><li>Щелчок выделяет строку; щелчок с нажатой клавишей Ctrl добавляет или удаляет одну строку; щелчок с нажатой клавишей Shift выделяет диапазон.</li><li>Щелкните по заголовку <b>списка файлов,</b> чтобы свернуть или развернуть его.</li><li><b>Функция Удалить</b> удаляет файлы из списка. Файлы на вашем компьютере остаются неизменными.</li><li>Щелкните по заголовку столбца, чтобы отсортировать; щелкните ещё раз, чтобы изменить порядок сортировки.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменяет изменения в списке.</li></ul><h3>Добавить столбцы</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Столбец</th><th>Отображает</th></tr></thead><tbody><tr><td>#</td><td>Номер строки, как показано. Нажмите, чтобы отсортировать по порядку добавления файлов.</td></tr><tr><td>Строки</td><td>Остаётся пустым до тех пор, пока файл не будет прочитан.</td></tr></tbody></table></div><h3>Выбор</h3><ul><li><b>Нажмите Выбрать всё</b> или <kbd>Ctrl</kbd>+<kbd>A</kbd>, чтобы выбрать все видимые строки; нажмите ещё раз, чтобы отменить выбор.</li><li>«Удалить» удаляет выбранные строки после подтверждения. <b>Удалить всё</b> очищает список.</li><li><b>Экспорт в папку... —</b> позволяет указать место, куда будут сохранены выбранные строки.</li><li>Щелкните правой кнопкой мыши по строке, чтобы открыть её в редакторе, задать папку для экспорта или удалить её.</li></ul><h3>Сортировка и макет</h3><ul><li>Стрелка указывает на отсортированный столбец.</li><li>Статус сортирует по степени срочности: ошибки, предупреждения, правила, не повлекшие за собой изменений, отсутствие правил, «готово», «выполнено», а затем отключенные файлы.</li><li>Перетащите заголовок столбца на другой, чтобы переместить его.</li><li><b>Функция Сброс столбцов</b> в списке «Столбцы» восстанавливает исходные столбцы, их порядок, сортировку и ширину.</li><li>«Подгонять столбцы по размеру». Перетащите край заголовка, чтобы установить ширину; дважды щелкните по краю, чтобы вернуть автоматическую настройку.</li><li>Перетащите полосу между списком и панелью «Детали», чтобы изменить их размер; дважды щелкните по ней, чтобы сбросить настройки.</li></ul><div class=\"wkcall\"><b>Совет</b><span>Функция Отменить восстанавливает удалённый файл вместе с его результатами.</span></div>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>On</td><td>Whether Preview and Export include the file.</td></tr><tr><td>Source file</td><td>Name, with its folder underneath.</td></tr><tr><td>Armory</td><td>Armory parts with changes for the file: <b>D</b>ivisions, <b>B</b>attlegroups, <b>U</b>nits, <b>W</b>eapons. A lit letter runs its rules before its mod's rule sets; the tooltip gives the count. Click a letter to open that part on the Mods tab.</td></tr><tr><td>Mods</td><td>Mods that run on the file, in order. Overflow shows as <b>2 more</b>; click for the full numbered list with each mod's rule sets. <b>⚠</b> marks a mod changing a value another mod also changes.</td></tr><tr><td>Status</td><td>The last run. Green: done. Yellow: done, worth a look. Red: failed.</td></tr><tr><td>&times;</td><td>Removes the file from the list. A file the safety check held back also gets <b>Save anyway</b>.</td></tr><tr><td>Size, Lines, Date modified, Export folder</td><td>Extra details, some hidden at first: turn them on under <b>Columns</b>.</td></tr></tbody></table></div><h3>Using the List</h3><ul><li>Click selects a row; Ctrl-click adds or removes one; Shift-click selects a range.</li><li>Click the <b>File list</b> heading to collapse or expand it.</li><li><b>Remove</b> takes files off the list. Files on your computer are never touched.</li><li>Click a column heading to sort; click again to reverse.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes list changes.</li></ul><h3>More Columns</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>#</td><td>Row number as shown. Click to sort by the order files were added.</td></tr><tr><td>Lines</td><td>Blank until the file is read.</td></tr></tbody></table></div><h3>Selecting</h3><ul><li><b>Select all</b> or <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every visible row; again to select none.</li><li>Delete removes the selected rows, after asking. <b>Remove all</b> clears the list.</li><li><b>Export folder...</b> sets where the selected rows are written.</li><li>Right-click a row to open it in the Editor, set its export folder, or remove it.</li></ul><h3>Sorting and Layout</h3><ul><li>An arrow marks the sorted column.</li><li>Status sorts by urgency: errors, warnings, rules that changed nothing, no rules, ready, done, then files switched off.</li><li>Drag a column heading onto another to move it.</li><li><b>Reset columns</b>, in the Columns list, restores the original columns, order, sort and widths.</li><li>Columns size to fit. Drag a heading's edge to set a width; double-click the edge for automatic again.</li><li>Drag the bar between the list and Details to resize them; double-click it to reset.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Undo brings back a removed file with its results.</span></div>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Столбец</th><th>Отображает</th></tr></thead><tbody><tr><td>Включено</td><td>Указывает, включается ли файл в предпросмотр и экспорт.</td></tr><tr><td>Исходный файл</td><td>Имя, с указанием папки, в которой он находится.</td></tr><tr><td>Арсенал</td><td>Разделы «Арсенал» с изменениями для данного файла: Дивизии, Боевые группы, <b>Юниты</b>, Оружие. Подсветка буквы означает, что правила для данного раздела применяются до наборов правил мода; во всплывающей подсказке указан их количество. Щелкните по букве, чтобы открыть соответствующий раздел на вкладке «Моды».</td></tr><tr><td>Моды</td><td>Моды, применяемые к данному файлу, в порядке их выполнения. При переполнении отображаются <b>ещё 2</b>; щелкните, чтобы увидеть полный пронумерованный список с наборами правил каждого мода. Значок ⚠ указывает на то, что данная модификация изменяет значение, которое также изменяет другая модификация.</td></tr><tr><td>Статус</td><td>Результаты последнего запуска. Зелёный: завершено. Жёлтый: завершено, стоит проверить. Красный: сбой.</td></tr><tr><td>×</td><td>Удаляет файл из списка. Файл, заблокированный в ходе проверки безопасности, также можно сохранить с помощью кнопки <b>Сохранить всё равно</b>.</td></tr><tr><td>Размер, количество строк, дата изменения, папка экспорта</td><td>Дополнительные сведения, некоторые из которых изначально скрыты: включите их в разделе <b>Столбцы</b>.</td></tr></tbody></table></div><h3>Работа со списком</h3><ul><li>Щелчок выделяет строку; щелчок с нажатой клавишей Ctrl добавляет или удаляет одну строку; щелчок с нажатой клавишей Shift выделяет диапазон.</li><li>Щелкните по заголовку <b>списка файлов,</b> чтобы свернуть или развернуть его.</li><li><b>Функция Удалить</b> удаляет файлы из списка. Файлы на вашем компьютере остаются неизменными.</li><li>Щелкните по заголовку столбца, чтобы отсортировать; щелкните ещё раз, чтобы изменить порядок сортировки.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> отменяет изменения в списке.</li></ul><h3>Добавить столбцы</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Столбец</th><th>Отображает</th></tr></thead><tbody><tr><td>#</td><td>Номер строки, как показано. Нажмите, чтобы отсортировать по порядку добавления файлов.</td></tr><tr><td>Строки</td><td>Остаётся пустым до тех пор, пока файл не будет прочитан.</td></tr></tbody></table></div><h3>Выбор</h3><ul><li><b>Нажмите Выбрать всё</b> или <kbd>Ctrl</kbd>+<kbd>A</kbd>, чтобы выбрать все видимые строки; нажмите ещё раз, чтобы отменить выбор.</li><li>«Удалить» удаляет выбранные строки после подтверждения. <b>Удалить всё</b> очищает список.</li><li><b>Экспорт в папку... —</b> позволяет указать место, куда будут сохранены выбранные строки.</li><li>Щелкните правой кнопкой мыши по строке, чтобы открыть её в редакторе, задать папку для экспорта или удалить её.</li></ul><h3>Сортировка и макет</h3><ul><li>Стрелка указывает на отсортированный столбец.</li><li>Статус сортирует по степени срочности: ошибки, предупреждения, правила, не повлекшие за собой изменений, отсутствие правил, «готово», «выполнено», а затем отключенные файлы.</li><li>Перетащите заголовок столбца на другой, чтобы переместить его.</li><li><b>Функция Сброс столбцов</b> в списке «Столбцы» восстанавливает исходные столбцы, их порядок, сортировку и ширину.</li><li>«Подгонять столбцы по размеру». Перетащите край заголовка, чтобы установить ширину; дважды щелкните по краю, чтобы вернуть автоматическую настройку.</li><li>Перетащите полосу между списком и панелью «Детали», чтобы изменить их размер; дважды щелкните по ней, чтобы сбросить настройки.</li></ul><div class=\"wkcall\"><b>Совет</b><span>Функция Отменить восстанавливает удалённый файл вместе с его результатами.</span></div>",
       "machine": true
     },
     "Help.Page.files-search.Title": {
@@ -17585,8 +17935,8 @@
       "machine": true
     },
     "Help.Page.export.Html": {
-      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
-      "text": "<h3>Предпросмотр</h3><p>Запускает ваши правила и показывает, что изменится. Ничто не сохраняется.</p><h3>Экспорт</h3><ul><li>Запускает ваши правила и записывает отредактированные файлы. При выборе <b>Экспорт</b> сначала открывается всплывающее окно «Экспорт».</li><li><b>Экспорт в:</b> — укажите папку, <b>нажмите Обзор...</b> или выберите одну из недавних.</li><li>В списке <b>Что будет записано</b> перечислены все файлы, включая файлы по правилам «Файлы», с указанием, <b>будут ли они добавлены</b> или <b>заменены</b>. Вы можете отфильтровать список по имени или отобразить только новые или заменяемые файлы.</li><li>Красная предупреждающая отметка отображается в тех случаях, когда файлы могут перезаписать исходные файлы, из которых они были добавлены. Установите флажок, чтобы разрешить это.</li><li><b>Сохранить как zip...</b> сжимает файлы последнего экспорта в один архив .zip с сохранением папок.</li></ul><h3>Параметры экспорта</h3><p>Настройки задаются во всплывающем окне «Экспорт»; большинство из них есть и на вкладке «Настройки». Всплывающее окно сохраняет заданные вами параметры.</p><ul><li><b>Только изменённые</b>, <b>Все, что включено</b> или <b>Выбранные</b>: какие файлы будут сохранены.</li><li><b>Сохранить структуру папок:</b> если отключено, каждый файл помещается непосредственно в папку.</li><li><b>Сжать в один файл .zip:</b> в папку записывается один файл .zip с датой вместо отдельных файлов.</li><li><b>Исключить файлы, не прошедшие проверку безопасности:</b> отключено — они записываются в любом случае, их строки остаются выделенными красным цветом.</li><li><b>Сначала обновить водяной знак:</b> запрашивает подтверждение водяного знака для каждого мода, имеющего его, а не только для тех, для которых установлен соответствующий флажок.</li><li><b>Использовать эту папку для всех файлов:</b> отключено; файлы, имеющие собственную папку экспорта, сохраняют её.</li><li><b>Запомнить эту папку для этих файлов:</b> выключено — файлы сохраняют свою исходную папку.</li><li><b>Каждый раз запрашивать папку для экспорта</b> (Настройки): при каждом экспорте запрашивается место записи, начиная с папки, использовавшейся в последний раз.</li><li>Кроме того: сохранять исходные комментарии, символы окончания строк, создавать резервные копии перезаписанных файлов, комментарий «Edited with EasyNDF», открывать папку после экспорта.</li></ul><h3>Папки экспорта</h3><p>Выберите файлы и нажмите <b>Экспортировать папку…</b> или щелкните правой кнопкой мыши по строке &gt; <b>Выбрать папку для экспорта…</b>. EasyNDF перезаписывает прочитанный файл только в том случае, если вы установили флажок в поле предупреждения.</p><h3>Проверка на целостность</h3><p>Каждый отредактированный файл проверяется перед сохранением. Если какое-либо изменение может привести к повреждению файла, строка окрашивается в красный цвет, и файл не сохраняется, за исключением случаев, когда отключена опция<b> Задерживать файлы, не прошедшие проверку безопасности</b>. Кнопка <b>Сохранить всё равно</b> позволяет вам просмотреть файл.</p><p>Также сообщается о номере колоды, присвоенном в <span class=\"mono\">DeckSerializer.ndf</span> двум дивизиям или юнитам: каждому нужен свой.</p><h3>Во время выполнения</h3><ul><li>В каждой строке отображается текущий этап: «Ожидание», «Обработка», а затем результат, например: <i>«Экспортировано в «MyMod»: 12 изменений</i>».</li><li>Полоса под кнопками отображает текущий файл и ход выполнения. Нажатие кнопки <b>Отменить</b> останавливает процесс после этого файла; файлы, которые уже были записаны, остаются без изменений.</li><li>Файлы записываются либо полностью, либо не записываются вовсе, поэтому сбой или закрытие приложения никогда не приводит к появлению «незавершённых» файлов. При закрытии приложения во время экспорта сначала отображается запрос на подтверждение.</li></ul><h3>Куда помещаются файлы</h3><ul><li>Файлы сохраняют те же подпапки, в которых они находились на момент добавления их папки, поэтому экспорт в папку мода размещает всё на свои места.</li><li>Если для параметра <b>Файлы для экспорта</b> выбран вариант «все файлы», неизменённые файлы и файлы без правил копируются без изменений.</li></ul><h3>Предупреждения</h3><ul><li>Нечитаемое число, неудачное выполнение правила проверки или правило, не повлекшее за собой никаких изменений, приводит к тому, что статус становится жёлтым; подробности приводятся в разделе «Подробности». Экспорт всё равно происходит, если только у не выполненного правила проверки не отмечено <b>Остановить экспорт</b>: тогда ни один файл не записывается.</li><li>Изменение, не дающее эффекта, например 0 × 2 или установка значения, которое уже имеется, не учитывается и не комментируется.</li></ul><div class=\"wkcall\"><b>Примечание</b><span>Правила применяются ко всему, что вы добавляете. При предыдущем экспорте они применяются дважды: ×2 превращается в ×4.</span></div><h3>Предупреждения о вкладках</h3><p>После предпросмотра или экспорта предупреждение называет каждую дивизию, которая предлагает юниты во вкладке Арсенала, для которой в её матрице стоимости нет строки, и каждую готовую колоду, где наборов вкладки больше, чем слотов у дивизии. Игра остановилась бы при генерации такого мода. Дайте вкладке строку или больше слотов: в Арсенале правый щелчок по вкладке &gt; <b>Изменить вкладку…</b> &gt; <b>Слоты в дивизии</b>, либо отредактируйте <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
+      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. Any key, a click or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
+      "text": "<h3>Предпросмотр</h3><p>Запускает ваши правила и показывает, что изменится. Ничто не сохраняется.</p><h3>Экспорт</h3><ul><li>Запускает ваши правила и записывает отредактированные файлы. При выборе <b>Экспорт</b> сначала открывается всплывающее окно «Экспорт».</li><li><b>Экспорт в:</b> — укажите папку, <b>нажмите Обзор...</b> или выберите одну из недавних.</li><li>В списке <b>Что будет записано</b> перечислены все файлы, включая файлы по правилам «Файлы», с указанием, <b>будут ли они добавлены</b> или <b>заменены</b>. Вы можете отфильтровать список по имени или отобразить только новые или заменяемые файлы. Кнопка фильтра рядом с полем поиска работает так же, как в редакторе файлов.</li><li>Красная предупреждающая отметка отображается в тех случаях, когда файлы могут перезаписать исходные файлы, из которых они были добавлены. Установите флажок, чтобы разрешить это.</li><li><b>Сохранить как zip...</b> сжимает файлы последнего экспорта в один архив .zip с сохранением папок.</li></ul><h3>Параметры экспорта</h3><p>Настройки задаются во всплывающем окне «Экспорт»; большинство из них есть и на вкладке «Настройки». Всплывающее окно сохраняет заданные вами параметры.</p><ul><li><b>Только изменённые</b>, <b>Все, что включено</b> или <b>Выбранные</b>: какие файлы будут сохранены.</li><li><b>Сохранить структуру папок:</b> если отключено, каждый файл помещается непосредственно в папку.</li><li><b>Сжать в один файл .zip:</b> в папку записывается один файл .zip с датой вместо отдельных файлов.</li><li><b>Исключить файлы, не прошедшие проверку безопасности:</b> отключено — они записываются в любом случае, их строки остаются выделенными красным цветом.</li><li><b>Сначала обновить водяной знак:</b> запрашивает подтверждение водяного знака для каждого мода, имеющего его, а не только для тех, для которых установлен соответствующий флажок.</li><li><b>Использовать эту папку для всех файлов:</b> отключено; файлы, имеющие собственную папку экспорта, сохраняют её.</li><li><b>Запомнить эту папку для этих файлов:</b> выключено — файлы сохраняют свою исходную папку.</li><li><b>Каждый раз запрашивать папку для экспорта</b> (Настройки): при каждом экспорте запрашивается место записи, начиная с папки, использовавшейся в последний раз.</li><li>Кроме того: сохранять исходные комментарии, символы окончания строк, создавать резервные копии перезаписанных файлов, комментарий «Edited with EasyNDF», открывать папку после экспорта.</li></ul><h3>Генерация и запуск</h3><ul><li><b>Генерировать мод после экспорта:</b> когда файлы записаны в мод в папке Mods игры, запускается его GenerateMod.bat, а вывод показывается в отдельном окне. Любая клавиша, щелчок или <b>Закрыть</b> закрывают его по окончании.</li><li>Генерация запускает игру, поэтому открытую игру сначала предлагается закрыть.</li><li><b>Запускать игру после генерации:</b> запускает игру с включённым модом. Отметьте <b>Режим разработчика</b> или <b>Без заставки</b> по желанию. Пункт называет игру включённых модов и выключен, когда включены моды двух игр.</li><li>Недоступно с <b>Сжать в один файл .zip</b> и когда файлы идут в несколько модов.</li><li>Те же настройки есть на вкладке «Настройки».</li></ul><h3>Папки экспорта</h3><p>Выберите файлы и нажмите <b>Экспортировать папку…</b> или щелкните правой кнопкой мыши по строке &gt; <b>Выбрать папку для экспорта…</b>. EasyNDF перезаписывает прочитанный файл только в том случае, если вы установили флажок в поле предупреждения.</p><h3>Проверка на целостность</h3><p>Каждый отредактированный файл проверяется перед сохранением. Если какое-либо изменение может привести к повреждению файла, строка окрашивается в красный цвет, и файл не сохраняется, за исключением случаев, когда отключена опция<b> Задерживать файлы, не прошедшие проверку безопасности</b>. Кнопка <b>Сохранить всё равно</b> позволяет вам просмотреть файл.</p><p>Также сообщается о номере колоды, присвоенном в <span class=\"mono\">DeckSerializer.ndf</span> двум дивизиям или юнитам: каждому нужен свой.</p><h3>Во время выполнения</h3><ul><li>В каждой строке отображается текущий этап: «Ожидание», «Обработка», а затем результат, например: <i>«Экспортировано в «MyMod»: 12 изменений</i>».</li><li>Полоса под кнопками отображает текущий файл и ход выполнения. Нажатие кнопки <b>Отменить</b> останавливает процесс после этого файла; файлы, которые уже были записаны, остаются без изменений.</li><li>Файлы записываются либо полностью, либо не записываются вовсе, поэтому сбой или закрытие приложения никогда не приводит к появлению «незавершённых» файлов. При закрытии приложения во время экспорта сначала отображается запрос на подтверждение.</li></ul><h3>Куда помещаются файлы</h3><ul><li>Файлы сохраняют те же подпапки, в которых они находились на момент добавления их папки, поэтому экспорт в папку мода размещает всё на свои места.</li><li>Если для параметра <b>Файлы для экспорта</b> выбран вариант «все файлы», неизменённые файлы и файлы без правил копируются без изменений.</li></ul><h3>Предупреждения</h3><ul><li>Нечитаемое число, неудачное выполнение правила проверки или правило, не повлекшее за собой никаких изменений, приводит к тому, что статус становится жёлтым; подробности приводятся в разделе «Подробности». Экспорт всё равно происходит, если только у не выполненного правила проверки не отмечено <b>Остановить экспорт</b>: тогда ни один файл не записывается.</li><li>Изменение, не дающее эффекта, например 0 × 2 или установка значения, которое уже имеется, не учитывается и не комментируется.</li></ul><div class=\"wkcall\"><b>Примечание</b><span>Правила применяются ко всему, что вы добавляете. При предыдущем экспорте они применяются дважды: ×2 превращается в ×4.</span></div><h3>Предупреждения о вкладках</h3><p>После предпросмотра или экспорта предупреждение называет каждую дивизию, которая предлагает юниты во вкладке Арсенала, для которой в её матрице стоимости нет строки, и каждую готовую колоду, где наборов вкладки больше, чем слотов у дивизии. Игра остановилась бы при генерации такого мода. Дайте вкладке строку или больше слотов: в Арсенале правый щелчок по вкладке &gt; <b>Изменить вкладку…</b> &gt; <b>Слоты в дивизии</b>, либо отредактируйте <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
       "machine": true
     },
     "Help.Page.export-look.Title": {
@@ -17630,8 +17980,8 @@
       "machine": true
     },
     "Help.Page.mods.Html": {
-      "english": "<ul><li>A <b>mod</b> holds rule sets; a <b>rule set</b> holds the rules for one file.</li><li>Built in: <b>My mod</b> (empty, for your rules) and <b>WARNO Tactical Overhaul</b> (a full example).</li><li>Pick a mod in the Mods tab's <b>Mods</b> list. <b>+</b> makes one; right-click to rename, copy, delete or export. Drop a mod file on the list to import it. Drag the grips between columns to resize; double-click a grip to reset. A mod's letters D B U W light up for the Armory parts it changes; click one to open them.</li><li><b>Mods run together.</b> On export and Preview, every mod that's on runs top to bottom, each on the result of the one above. Reorder with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> or right-click. Each mod runs its rule sets for the file in list order. The Files tab's <b>Mods</b> column shows which run on each file.</li><li><b>One game per mod,</b> and it runs only on that game's files. <b>+</b> asks for the game, starting with the Files tab Source's game. The game shows at the right of the mod's name; change it with right-click &gt; <b>Game</b>. A mod that's on with no file of its game on the Files tab is dimmed. Older mods without a game are WARNO's.</li><li>When two mods that are on change the same value, the lower one wins; both get <b>⚠</b> after the next Preview or export (hover for the values). A copy starts on or off like its original, an imported mod as it was exported; a copy on beside its original changes everything twice. Undo reverses a switch or move and opens that mod.</li><li>The Armory shows values as the mods that are on make them, in order. A mod that's off shows nothing there and can't be edited there until switched on. Changes made there are saved in the mod picked under <b>Mod Being Edited</b>.</li><li>When the open mod is off, a line under the list says so, with <b>Switch On</b>; <b>OK</b> hides it until you open another mod.</li><li><b>Export...</b> saves the whole mod as one file, to keep or share. To load one, drop it on the list, or right-click the list &gt; <b>Import Mod...</b>.</li><li>To move a rule set to another mod: select it, <kbd>Ctrl</kbd>+<kbd>X</kbd>, open the other mod, <kbd>Ctrl</kbd>+<kbd>V</kbd> (also on right-click).</li></ul><h3>Naming Rule Sets</h3><p>A rule set applies to files whose whole name its own name contains, capitals included: <span class=\"mono\">My mod (Ammunition.ndf)</span> for Ammunition.ndf. The line under its rules' heading says which (\"Applies to Ammunition.ndf\"). To pick other or several files, click <b>Change...</b> there (or right-click &gt; <b>Applies To...</b>), switch off <b>From its name</b> and tick the files. Two rule sets of one mod for one file both run, in list order.</p><div class=\"wkcall\"><b>Tip</b><span>Same file name in two folders? Add the folder: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>More on Mods</h3><ul><li>Both built-in mods can be renamed or deleted; <b>Clear all data</b> brings them back.</li><li>Copies are named \"Name (Copy)\", then numbered.</li><li>You can drop a mod file anywhere on the page to import it.</li><li>Importing a name that exists asks: replace, keep both, or skip.</li></ul><h3>More on Rule Sets</h3><ul><li>Click a rule set to open its rules. Ctrl-click or Shift-click selects several for Duplicate, Delete, Cut and Copy; Rename needs exactly one.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste rule sets.</li><li>Rule set text copied from the old EasyNDF desktop app can be pasted.</li><li>Names must be unique within a mod; a taken name gets a number when pasted, duplicated or moved.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>If saving ever fails, a red notice appears at the top. Export your mod to keep a copy elsewhere.</span></div><h3>Order and Groups of Rule Sets</h3><ul><li>A mod's rule sets run from the top of the list down, each on the result of the one above. Select rule sets and press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to move them.</li><li>Right-click &gt; <b>New Group...</b> makes a heading; <b>Move to Group</b> puts the selected rule sets under it. A heading folds its group.</li><li>Move a group's heading with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> and its rule sets move with it.</li></ul><h3>Sharing a Mod</h3><ul><li>Right-click a mod &gt; <b>Export Mod</b> &gt; <b>To File…</b> writes a package, <span class=\"mono\">Name.mod.zip</span>: the mod, the files its File rules add, and its Armory emblems and card pictures.</li><li>For EasyNDF before 1.1.5, choose <b>.mod.json</b> when saving: one file, which carries the pictures too.</li><li><b>To Clipboard</b> copies the package as a file: paste it into a folder, Discord or an email. <b>To Clipboard as .JSON</b> copies the mod as text, pictures included, for any EasyNDF, older ones too. <b>Back Up All Mods</b> carries the pictures as well.</li><li><b>Import Mod</b> reads both, from a file or from the clipboard. A picture whose name is already used here, with other content, is kept under a new name.</li></ul>",
-      "text": "<ul><li><b>Модификация</b> содержит наборы правил; <b>набор правил</b> содержит правила для одного файла.</li><li>Встроенные: <b>Мой мод</b> (пустой, для ваших правил) и <b>WARNO Tactical Overhaul</b> (полный пример).</li><li>Выберите мод в списке «Моды» на вкладке <b>Моды</b>. <b>Значок +</b> позволяет создать новый мод; щелкните правой кнопкой мыши, чтобы переименовать, скопировать, удалить или экспортировать. Перетащите файл мода на список, чтобы импортировать его. Перетаскивайте ручки между столбцами, чтобы изменить размер; дважды щелкните по ручке, чтобы сбросить настройки. Буквы D, B, U и W в названии мода подсвечиваются для тех частей «Арсенала», которые он изменяет; щелкните по одной из них, чтобы открыть соответствующие элементы.</li><li><b>Моды работают совместно.</b> При экспорте и Предпросмотре каждая включённая мода запускается сверху вниз, каждая — на основе результата предыдущей. Измените порядок с помощью <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> или щелчка правой кнопкой мыши. Каждая мода применяет свои наборы правил к файлу в порядке, указанном в списке. Колонка <b>Моды</b> на вкладке «Файлы» показывает, какие из них применяются к каждому файлу.</li><li><b>Каждый мод предназначен для одной игры</b> и работает только с файлами этой игры. <b>Символ +</b> запрашивает игру, начиная с игры, указанной в поле «Источник» на вкладке «Файлы». Название игры отображается справа от названия мода; изменить его можно, щелкнув правой кнопкой мыши и выбрав пункт <b>Игра</b>. Мод, который включён, но файлы соответствующей игры отсутствуют на вкладке «Файлы», отображается затененным. Старые моды без указания игры относятся к WARNO.</li><li>Если два включённых мода изменяют одно и то же значение, приоритет имеет тот, который расположен ниже; после следующего Предпросмотра или экспорта оба мода будут помечены значком <b>⚠</b> (наведите курсор, чтобы увидеть значения). Копия включается или отключается так же, как и её оригинал, а импортированный мод — в том виде, в котором он был экспортирован; если копия включена рядом с оригиналом, все изменения применяются дважды. Команда «Отменить» отменяет переключение или перемещение и открывает данный мод.</li><li>В «Арсенале» значения отображаются в том порядке, в котором их задают включённые моды. Выключённый мод не отображается в этом списке и не поддаётся редактированию до тех пор, пока не будет включён. Сделанные там изменения сохраняются в моде, выбранном в поле <b>Редактируемый мод</b>.</li><li>Если открытый мод выключен, об этом сообщает строка под списком с <b>надписью Включить</b>; <b>нажатие ОК</b> скрывает её до тех пор, пока вы не откроете другой мод.</li><li><b>Экспорт…</b> сохраняет весь мод в виде одного файла для хранения или обмена. Чтобы загрузить мод, перетащите его файл на список или щёлкните список правой кнопкой &gt; <b>Импорт модуля…</b>.</li><li>Чтобы переместить набор правил в другой мод: выберите его, <kbd>Ctrl</kbd>+<kbd>X</kbd>, откройте другой мод, <kbd>Ctrl</kbd>+<kbd>V</kbd> (также доступно при щелчке правой кнопкой мыши).</li></ul><h3>Названия наборов правил</h3><p>Набор правил применяется к файлам, полное имя которых содержит его собственное название, включая заглавные буквы: <span class=\"mono\">My mod (Ammunition.ndf)</span> для файла Ammunition.ndf. Строка под заголовком его правил указывает, к какому именно файлу он применяется («Применяется к Ammunition.ndf»). Чтобы выбрать другой файл или несколько файлов, нажмите <b>Изменить...</b> (или щелкните правой кнопкой мыши &gt; <b>Применить к...</b>), снимите флажок <b>По имени</b> и отметьте нужные файлы. Оба набора правил одного мода для одного файла выполняются в порядке, указанном в списке.</p><div class=\"wkcall\"><b>Совет</b><span>Одинаковое имя файла в двух папках? Добавьте папку: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>Подробнее о модах</h3><ul><li>Оба встроенных модов можно переименовать или удалить; функция <b>Очистить все данные</b> восстанавливает их.</li><li>Копии получают имя «Имя (Копия)», а затем пронумеровываются.</li><li>Вы можете перетащить файл мода в любую точку страницы, чтобы импортировать его.</li><li>При импорте названия, которое уже существует, появится запрос: заменить, сохранить оба или пропустить.</li></ul><h3>Подробнее о наборах правил</h3><ul><li>Щелкните набор правил, чтобы открыть его правила. Щелчок с нажатой клавишей Ctrl или Shift позволяет выбрать несколько элементов для дублирования, удаления, вырезания и копирования; для переименования требуется ровно один элемент.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> — копирование и вставка наборов правил.</li><li>Текст набора правил, скопированный из старого настольного приложения EasyNDF, можно вставить.</li><li>Имена должны быть уникальными в пределах одного мода; к уже занятому имени при вставке, дублировании или перемещении добавляется номер.</li></ul><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Если сохранение не удастся, в верхней части экрана появится красное уведомление. Экспортируйте свой мод, чтобы сохранить копию в другом месте.</span></div><h3>Порядок и группы наборов правил</h3><ul><li>Наборы правил мода выполняются сверху вниз по списку, каждый на результате предыдущего. Выделите наборы и нажмите <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, чтобы переместить их.</li><li>Правый щелчок &gt; <b>Новая группа...</b> создаёт заголовок; <b>Переместить в группу</b> помещает под него выделенные наборы. Заголовок сворачивает свою группу.</li><li>Переместите заголовок группы клавишами <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>: её наборы правил переместятся вместе с ним.</li></ul><h3>Передача мода</h3><ul><li>Правый щелчок по моду &gt; <b>Экспорт мода</b> &gt; <b>В файл…</b> записывает пакет <span class=\"mono\">Имя.mod.zip</span>: мод, файлы, добавляемые его правилами «Файл», а также эмблемы и изображения карточек из Арсенала.</li><li>Для EasyNDF до версии 1.1.5 при сохранении выберите <b>.mod.json</b>: один файл, который тоже содержит изображения.</li><li><b>В буфер обмена</b> копирует пакет как файл: вставьте его в папку, Discord или письмо. <b>В буфер обмена как .JSON</b> копирует мод как текст вместе с изображениями — для любого EasyNDF, включая старые версии. <b>Создать резервную копию всех модов</b> также сохраняет изображения.</li><li><b>Импорт мода</b> читает оба формата — из файла или из буфера обмена. Изображение, имя которого здесь уже занято другим содержимым, сохраняется под новым именем.</li></ul>",
+      "english": "<ul><li>A <b>mod</b> holds rule sets; a <b>rule set</b> holds the rules for one file.</li><li>Built in: <b>My mod</b> (empty, for your rules) and <b>WARNO Tactical Overhaul</b> (a full example).</li><li>Pick a mod in the Mods tab's <b>Mods</b> list. <b>+</b> makes one; double-click a mod for its <b>Properties</b> (name, game, Armory order, watermark); right-click to copy, delete or export. Drop a mod file on the list to import it. Drag the grips between columns to resize; double-click a grip to reset. A mod's letters D B U W light up for the Armory parts it changes; click one to open them.</li><li><b>Mods run together.</b> On export and Preview, every mod that's on runs top to bottom, each on the result of the one above. Reorder with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> or right-click. Each mod runs its rule sets for the file in list order. The Files tab's <b>Mods</b> column shows which run on each file.</li><li><b>One game per mod,</b> and it runs only on that game's files. <b>+</b> asks for the game, starting with the Files tab Source's game. The game shows at the right of the mod's name; change it in the mod's <b>Properties</b>. A mod that's on with no file of its game on the Files tab is dimmed. Older mods without a game are WARNO's.</li><li>When two mods that are on change the same value, the lower one wins; both get <b>⚠</b> after the next Preview or export (hover for the values). A copy starts on or off like its original, an imported mod as it was exported; a copy on beside its original changes everything twice. Undo reverses a switch or move and opens that mod.</li><li>The Armory shows values as the mods that are on make them, in order. A mod that's off shows nothing there and can't be edited there until switched on. Changes made there are saved in the mod picked under <b>Mod Being Edited</b>.</li><li>When the open mod is off, a line under the list says so, with <b>Switch On</b>; <b>OK</b> hides it until you open another mod.</li><li><b>Export...</b> saves the whole mod as one file, to keep or share. To load one, drop it on the list, or right-click the list &gt; <b>Import Mod...</b>.</li><li>To move a rule set to another mod: select it, <kbd>Ctrl</kbd>+<kbd>X</kbd>, open the other mod, <kbd>Ctrl</kbd>+<kbd>V</kbd> (also on right-click).</li></ul><h3>Naming Rule Sets</h3><p>A rule set applies to files whose whole name its own name contains, capitals included: <span class=\"mono\">My mod (Ammunition.ndf)</span> for Ammunition.ndf. The line under its rules' heading says which (\"Applies to Ammunition.ndf\"). To pick other or several files, click <b>Change...</b> there (or right-click &gt; <b>Applies To...</b>), switch off <b>From its name</b> and tick the files. Two rule sets of one mod for one file both run, in list order.</p><div class=\"wkcall\"><b>Tip</b><span>Same file name in two folders? Add the folder: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>More on Mods</h3><ul><li>Both built-in mods can be renamed or deleted; <b>Clear all data</b> brings them back.</li><li>Copies are named \"Name (Copy)\", then numbered.</li><li>You can drop a mod file anywhere on the page to import it.</li><li>Importing a name that exists asks: replace, keep both, or skip.</li></ul><h3>More on Rule Sets</h3><ul><li>Click a rule set to open its rules. Ctrl-click or Shift-click selects several for Duplicate, Delete, Cut and Copy; Rename needs exactly one.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste rule sets.</li><li>Rule set text copied from the old EasyNDF desktop app can be pasted.</li><li>Names must be unique within a mod; a taken name gets a number when pasted, duplicated or moved.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>If saving ever fails, a red notice appears at the top. Export your mod to keep a copy elsewhere.</span></div><h3>Order and Groups of Rule Sets</h3><ul><li>A mod's <b>Armory Changes</b> run first, then its rule sets, so your rules can change what the Armory made. Mods saved before 1.1.8 run them last; to change it, switch <b>Armory changes run before rule sets</b> in the mod's <b>Properties</b>.</li><li>A mod's rule sets run from the top of the list down, each on the result of the one above. Select rule sets and press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to move them.</li><li>Right-click &gt; <b>New Group...</b> makes a heading; <b>Move to Group</b> puts the selected rule sets under it. A heading folds its group.</li><li>Move a group's heading with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> and its rule sets move with it.</li></ul><h3>Sharing a Mod</h3><ul><li>Right-click a mod &gt; <b>Export Mod</b> &gt; <b>To File…</b> writes a package, <span class=\"mono\">Name.mod.zip</span>: the mod, the files its File rules add, and its Armory emblems and card pictures.</li><li>For EasyNDF before 1.1.5, choose <b>.mod.json</b> when saving: one file, which carries the pictures too.</li><li><b>To Clipboard</b> copies the package as a file: paste it into a folder, Discord or an email. <b>To Clipboard as .JSON</b> copies the mod as text, pictures included, for any EasyNDF, older ones too. <b>Back Up All Mods</b> carries the pictures as well.</li><li><b>Import Mod</b> reads both, from a file or from the clipboard. A picture whose name is already used here, with other content, is kept under a new name.</li></ul>",
+      "text": "<ul><li><b>Модификация</b> содержит наборы правил; <b>набор правил</b> содержит правила для одного файла.</li><li>Встроенные: <b>Мой мод</b> (пустой, для ваших правил) и <b>WARNO Tactical Overhaul</b> (полный пример).</li><li>Выберите мод в списке «Моды» на вкладке <b>Моды</b>. <b>Значок +</b> позволяет создать новый мод; дважды щелкните по моду, чтобы открыть его <b>Свойства</b> (название, игра, порядок «Арсенала», водяной знак); щелкните правой кнопкой мыши, чтобы скопировать, удалить или экспортировать. Перетащите файл мода на список, чтобы импортировать его. Перетаскивайте ручки между столбцами, чтобы изменить размер; дважды щелкните по ручке, чтобы сбросить настройки. Буквы D, B, U и W в названии мода подсвечиваются для тех частей «Арсенала», которые он изменяет; щелкните по одной из них, чтобы открыть соответствующие элементы.</li><li><b>Моды работают совместно.</b> При экспорте и Предпросмотре каждая включённая мода запускается сверху вниз, каждая — на основе результата предыдущей. Измените порядок с помощью <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> или щелчка правой кнопкой мыши. Каждая мода применяет свои наборы правил к файлу в порядке, указанном в списке. Колонка <b>Моды</b> на вкладке «Файлы» показывает, какие из них применяются к каждому файлу.</li><li><b>Каждый мод предназначен для одной игры</b> и работает только с файлами этой игры. <b>Символ +</b> запрашивает игру, начиная с игры, указанной в поле «Источник» на вкладке «Файлы». Название игры отображается справа от названия мода; изменить его можно в <b>Свойствах</b> мода. Мод, который включён, но файлы соответствующей игры отсутствуют на вкладке «Файлы», отображается затененным. Старые моды без указания игры относятся к WARNO.</li><li>Если два включённых мода изменяют одно и то же значение, приоритет имеет тот, который расположен ниже; после следующего Предпросмотра или экспорта оба мода будут помечены значком <b>⚠</b> (наведите курсор, чтобы увидеть значения). Копия включается или отключается так же, как и её оригинал, а импортированный мод — в том виде, в котором он был экспортирован; если копия включена рядом с оригиналом, все изменения применяются дважды. Команда «Отменить» отменяет переключение или перемещение и открывает данный мод.</li><li>В «Арсенале» значения отображаются в том порядке, в котором их задают включённые моды. Выключённый мод не отображается в этом списке и не поддаётся редактированию до тех пор, пока не будет включён. Сделанные там изменения сохраняются в моде, выбранном в поле <b>Редактируемый мод</b>.</li><li>Если открытый мод выключен, об этом сообщает строка под списком с <b>надписью Включить</b>; <b>нажатие ОК</b> скрывает её до тех пор, пока вы не откроете другой мод.</li><li><b>Экспорт…</b> сохраняет весь мод в виде одного файла для хранения или обмена. Чтобы загрузить мод, перетащите его файл на список или щёлкните список правой кнопкой &gt; <b>Импорт модуля…</b>.</li><li>Чтобы переместить набор правил в другой мод: выберите его, <kbd>Ctrl</kbd>+<kbd>X</kbd>, откройте другой мод, <kbd>Ctrl</kbd>+<kbd>V</kbd> (также доступно при щелчке правой кнопкой мыши).</li></ul><h3>Названия наборов правил</h3><p>Набор правил применяется к файлам, полное имя которых содержит его собственное название, включая заглавные буквы: <span class=\"mono\">My mod (Ammunition.ndf)</span> для файла Ammunition.ndf. Строка под заголовком его правил указывает, к какому именно файлу он применяется («Применяется к Ammunition.ndf»). Чтобы выбрать другой файл или несколько файлов, нажмите <b>Изменить...</b> (или щелкните правой кнопкой мыши &gt; <b>Применить к...</b>), снимите флажок <b>По имени</b> и отметьте нужные файлы. Оба набора правил одного мода для одного файла выполняются в порядке, указанном в списке.</p><div class=\"wkcall\"><b>Совет</b><span>Одинаковое имя файла в двух папках? Добавьте папку: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>Подробнее о модах</h3><ul><li>Оба встроенных модов можно переименовать или удалить; функция <b>Очистить все данные</b> восстанавливает их.</li><li>Копии получают имя «Имя (Копия)», а затем пронумеровываются.</li><li>Вы можете перетащить файл мода в любую точку страницы, чтобы импортировать его.</li><li>При импорте названия, которое уже существует, появится запрос: заменить, сохранить оба или пропустить.</li></ul><h3>Подробнее о наборах правил</h3><ul><li>Щелкните набор правил, чтобы открыть его правила. Щелчок с нажатой клавишей Ctrl или Shift позволяет выбрать несколько элементов для дублирования, удаления, вырезания и копирования; для переименования требуется ровно один элемент.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> — копирование и вставка наборов правил.</li><li>Текст набора правил, скопированный из старого настольного приложения EasyNDF, можно вставить.</li><li>Имена должны быть уникальными в пределах одного мода; к уже занятому имени при вставке, дублировании или перемещении добавляется номер.</li></ul><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Если сохранение не удастся, в верхней части экрана появится красное уведомление. Экспортируйте свой мод, чтобы сохранить копию в другом месте.</span></div><h3>Порядок и группы наборов правил</h3><ul><li><b>Изменения в «Арсенале»</b> мода выполняются первыми, затем его наборы правил, поэтому ваши правила могут изменить то, что создал «Арсенал». Моды, сохранённые до 1.1.8, выполняют их последними; чтобы это изменить, включите <b>Изменения Арсенала выполняются до наборов правил</b> в <b>Свойствах</b> мода.</li><li>Наборы правил мода выполняются сверху вниз по списку, каждый на результате предыдущего. Выделите наборы и нажмите <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, чтобы переместить их.</li><li>Правый щелчок &gt; <b>Новая группа...</b> создаёт заголовок; <b>Переместить в группу</b> помещает под него выделенные наборы. Заголовок сворачивает свою группу.</li><li>Переместите заголовок группы клавишами <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>: её наборы правил переместятся вместе с ним.</li></ul><h3>Передача мода</h3><ul><li>Правый щелчок по моду &gt; <b>Экспорт мода</b> &gt; <b>В файл…</b> записывает пакет <span class=\"mono\">Имя.mod.zip</span>: мод, файлы, добавляемые его правилами «Файл», а также эмблемы и изображения карточек из Арсенала.</li><li>Для EasyNDF до версии 1.1.5 при сохранении выберите <b>.mod.json</b>: один файл, который тоже содержит изображения.</li><li><b>В буфер обмена</b> копирует пакет как файл: вставьте его в папку, Discord или письмо. <b>В буфер обмена как .JSON</b> копирует мод как текст вместе с изображениями — для любого EasyNDF, включая старые версии. <b>Создать резервную копию всех модов</b> также сохраняет изображения.</li><li><b>Импорт мода</b> читает оба формата — из файла или из буфера обмена. Изображение, имя которого здесь уже занято другим содержимым, сохраняется под новым именем.</li></ul>",
       "machine": true
     },
     "Help.Page.conflicts.Title": {
@@ -17650,8 +18000,8 @@
       "machine": true
     },
     "Help.Page.watermark.Html": {
-      "english": "<p class=\"wklead\"><b>Watermark...</b>, on a mod's right-click menu, adds a comment with your name, the mod version and the game version to every file the mod exports.</p><ul><li>Off until you switch on <b>Enable</b>.</li><li>Saved in the mod, so anyone exporting it writes your credits too.</li><li>With <b>Ask on export</b> on, Export offers to update it first.</li></ul><h3>Example</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>The Popup</h3><ul><li><b>Author</b>, <b>Mod version</b> and <b>Game version</b> fill in the line; empty fields are left out.</li><li>When asked on export, <b>Export</b> saves your edits; <b>Don't show me this again</b> stops the question.</li></ul>",
-      "text": "<p class=\"wklead\"><b>Водяной знак...</b> в контекстном меню мода добавляет к каждому файлу, экспортируемому модом, комментарий с вашим именем, версией мода и версией игры.</p><ul><li>Функция отключена, пока вы не включите параметр <b>Включить</b>.</li><li>Сохраняется в самом моде, поэтому любой, кто его экспортирует, также укажет ваши авторы.</li><li>Если включена опция <b>Спрашивать при экспорте</b>, при экспорте система предложит сначала обновить эту информацию.</li></ul><h3>Пример</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>Всплывающее окно</h3><ul><li><b>Автор</b>, <b>Версия мода</b> и <b>Версия игры</b> заполняются автоматически; пустые поля остаются незаполненными.</li><li>При появлении запроса при экспорте <b>программа</b> сохраняет ваши изменения; опция <b>Больше не показывать этот запрос</b> отключает появление этого запроса.</li></ul>",
+      "english": "<p class=\"wklead\"><b>Watermark</b>, in a mod's <b>Properties</b> (double-click the mod) or with <b>Watermark…</b> under the Mods list, adds a comment with your name, the mod version and the game version to every file the mod exports.</p><ul><li>Off until you switch on <b>Enable</b>.</li><li>Saved in the mod, so anyone exporting it writes your credits too.</li><li>With <b>Ask on export</b> on, Export offers to update it first.</li></ul><h3>Example</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>The Popup</h3><ul><li><b>Author</b>, <b>Mod version</b> and <b>Game version</b> fill in the line; empty fields are left out.</li><li>When asked on export, <b>Export</b> saves your edits; <b>Don't show me this again</b> stops the question.</li></ul>",
+      "text": "<p class=\"wklead\"><b>Водяной знак</b> в <b>Свойствах</b> мода (двойной щелчок по моду) или кнопка <b>Водяной знак…</b> под списком модов добавляет к каждому файлу, экспортируемому модом, комментарий с вашим именем, версией мода и версией игры.</p><ul><li>Функция отключена, пока вы не включите параметр <b>Включить</b>.</li><li>Сохраняется в самом моде, поэтому любой, кто его экспортирует, также укажет ваши авторы.</li><li>Если включена опция <b>Спрашивать при экспорте</b>, при экспорте система предложит сначала обновить эту информацию.</li></ul><h3>Пример</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>Всплывающее окно</h3><ul><li><b>Автор</b>, <b>Версия мода</b> и <b>Версия игры</b> заполняются автоматически; пустые поля остаются незаполненными.</li><li>При появлении запроса при экспорте <b>программа</b> сохраняет ваши изменения; опция <b>Больше не показывать этот запрос</b> отключает появление этого запроса.</li></ul>",
       "machine": true
     },
     "Help.Page.rules.Title": {
@@ -17830,8 +18180,8 @@
       "machine": true
     },
     "Help.Page.units-divisions.Html": {
-      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Hide Slots</b> or <b>Show Slots</b>, on a category heading, hides or shows them in every category.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defence; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files after their own rule set. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, greyed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
-      "text": "<p class=\"wklead\">Выберите дивизию слева, чтобы просмотреть её юниты по типу. Отредактируйте её в панели <b>Дивизия</b> и на соответствующих карточках.</p><ul><li>Название, страна, тип, очки активации, порядок в списке, эмблема, фирменные юниты и стоимость слотов на карте: заголовки панели <b>Дивизия</b> и карточек.</li><li>Слоты карт категории идут одной строкой; длинную строку можно прокручивать вбок. <b>Скрыть слоты</b> или <b>Показать слоты</b> в заголовке категории скрывает или показывает их во всех категориях.</li><li>Нажмите на отметки опыта на карте, чтобы изменить её карты, количество юнитов на карте, уровень опыта и транспортные средства.</li><li><b>Знак +</b> в заголовке списка дивизий позволяет создать новую дивизию: 50 очков активации, стандартная стоимость слота в игре, без эмблемы, последняя в списке.</li><li>Щёлкните дивизию правой кнопкой &gt; <b>Сбросить к исходному…</b>, чтобы вернуть ей значения игры. Если её меняют и другие моды, они показаны списком: <b>Задать значения игры</b> ставит их поверх модов, выполняемых раньше; <b>Отменить изменения этого мода</b> отменяет только изменения открытого мода.</li></ul><h3>Генерируемые дивизии</h3><ul><li><b>⚙</b> в заголовке списка открывает <b>генератор дивизий</b>: по одной дивизии на каждую страну и сторону, выбранные на этапе 1, умноженное на количество типов, выбранных на этапе 2.</li><li><b>Без ограничений</b>: 999 на карту. <b>Ограничено</b>: количество юнитов в зависимости от уровня боевого опыта (по умолчанию 10 · 6 · 3 · 1). <b>Как и в игровых дивизиях</b>: числа каждого юнита берутся из самой щедрой игровой дивизии; юниты, не входящие ни в одну дивизию, получают числа наиболее похожих юнитов (сначала по категории, затем по типу, затем по наиболее близкой стоимости).</li><li>Дивизии или правила, указанные в разделе <b>Исключить…</b>, например, испытания для одиночной игры, не учитываются при обучении.</li><li><b>Карточка </b>«Предпросмотр»<b> отображает</b> карточку юнита на каждом уровне боевого опыта для каждого вида. На этапе 3 указываются названия (тип <b>{</b> для <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) и слоты для карточек или очки активации. В <b>Предпросмотре поколения</b> перечислены все дивизии с полем для исключения любой из них и значком ⚠ на названиях, уже имеющихся в моде.</li><li>Юниты перечислены в алфавитном порядке от A до Z. Перечислены только те моды, которые добавляют нации (ни один игровой юнит их не имеет); они помечены как <b>мод</b> и могут входить в любую дивизию любой из сторон.</li><li>Каждый юнит получает все виды транспорта, разрешённые в игре, из числа собственных юнитов дивизии (сначала летающие, затем самые дорогостоящие). Дивизия получает выбранные вами слоты для карт по каждой категории, по 1 очку за каждый.</li><li>Сгенерированная дивизия сохраняет свою структуру, но не свои юниты: они воссоздаются из файлов на вкладке «Файлы» при каждом экспорте в соответствии с обновлениями игры. Для этого требуется файл юнитов <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942), расположенный на вкладке «Файлы». Если с момента последнего экспорта ничего не изменилось, повторно используются последние юниты.</li><li>В списке она отображается как <b>⚙</b>; над её юнитами находится строка с описанием принципа формирования, а также кнопки <b>Изменить…</b> и <b>Сделать фиксированной</b>. Функция «Сделать фиксированной» сохраняет текущие юниты в виде обычной дивизии.</li><li>Сгенерированные значения отображаются затененными. Изменённые вами значения остаются на переднем плане, отмеченные звездочкой <b>(*)</b>, даже после пересчёта.</li><li>Каждое изменение увеличивает размер экспортируемого файла <span class=\"mono\">DivisionRules.ndf</span>: примерно на 1,5 МБ для крупной страны и на ~9 МБ для всех юнитов обеих сторон. Во всплывающем окне сначала отображается размер файла.</li></ul><h3>Сгенерированные боевые группы</h3><ul><li>Официальная боевая группа сгенерированной дивизии также формируется автоматически; её карточки выбираются из юнитов дивизии при каждом экспорте. Для этого на вкладке «Файлы» требуются <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> и <span class=\"mono\">AmmunitionMissiles.ndf</span>.</li><li><b>⚙ Настройки генерации…</b> в разделе «Боевые группы» открывает всплывающее окно настроек. <b>Начать с</b>: «Сбалансированная», «Самая сильная», «Самая дешёвая», «Противотанковая» или «Противовоздушная»; перемещение ползунка переключает режим на «Пользовательский».</li><li><b>Параметр Что важнее всего</b> учитывает восемь критериев по шкале от 0 до 100: эффективность против бронетехники, пехоты и авиации; живучесть; мобильность; разведка и оптика; соотношение цены и качества; разнообразие. Каждому юниту присваивается оценка по сравнению с лучшими представителями своей категории по каждому критерию; итоговая оценка представляет собой взвешенное среднее.</li><li><b>Параметр Для каждой роли</b> выбирает лучшую карту, карту с хорошим соотношением цены и качества (наибольшее количество баллов на единицу стоимости) и дешёвую карту (самую дешёвую, набравшую не менее половины баллов лучшей карты). Параметр «Разнообразие» распределяет карты по различным ролям.</li><li><b>Размер</b>: максимальное количество карт каждого типа (ни в коем случае не превышающее вместимость дивизии) и максимальное количество очков активации (пустое поле: собственные очки дивизии).</li><li>Каждое изменение приводит к перетасовке боевой группы за всплывающим окном, при этом новые карты выделяются контуром; в разделе <b>Что изменилось</b> перечислены добавленные и удалённые карты. <b>Кнопка Готово</b> сохраняет настройки; <b>кнопка Отмена</b> ничего не изменяет.</li><li>Всплывающая подсказка сгенерированной карты объясняет, почему она была выбрана. Эти карты нельзя редактировать вручную: кнопка <b>Сделать фиксированной</b> сохраняет их в виде обычной боевой группы.</li></ul><h3>Правила</h3><ul><li>Каждое изменение представляет собой правило в наборе правил <b>Дивизии</b> открытого мода (изменения боевых групп: <b>Боевые группы</b>), расположенном в разделе<b> Изменения арсенала</b> на вкладке «Моды» и сгруппированном по дивизиям.</li><li>Эти правила заблокированы (🔒): редактируйте их в «Арсенале» или откройте одно из них и выберите <b>Сделать редактируемым</b>, чтобы в дальнейшем редактировать его вручную.</li><li>Значение, изменяемое открытым модом, отмечено символом <b>*</b>, выделенным цветом заголовка; во всплывающей подсказке указано название правила и значение в игре.</li></ul><h3>Файлы</h3><ul><li>Изменения вносятся в файлы <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (для вашей собственной эмблемы), а также в файл модификации <span class=\"mono\">UNITS.csv</span> (расположенный в папке <span class=\"mono\">GameData/Localisation</span>) для названий и новых дивизий, поскольку игра ищет названия дивизий именно там.</li><li>Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li><li>При экспорте набор правил «Дивизии» применяется к этим файлам после их собственного набора правил. Новый файл <span class=\"mono\">UNITS.csv</span> экспортируется вместе с названиями, а ваши изображения копируются рядом с экспортированным файлом <span class=\"mono\">Divisions.ndf</span> в папку GameData папки экспорта.</li></ul><h3>Вкладки</h3><ul><li>Правый щелчок по вкладке категории: <b>Изменить вкладку…</b>, <b>Влево</b>, <b>Вправо</b>, <b>Новая вкладка…</b> и <b>Удалить вкладку</b>.</li><li><b>Изменить вкладку…</b> задаёт подпись и подсказку. Пустое поле показывает серым текст игры; <b>↺</b> возвращает его. Слоты карт и их стоимость задаются для каждой дивизии кнопками стоимости под заголовком вкладки в режиме «Дивизии»; запасная вкладка начинается с <span class=\"mono\">1, 1, 2, 3</span> для каждой дивизии, где она есть.</li><li>В WARNO есть четыре запасные вкладки. <b>Новая вкладка…</b> занимает одну; мод не может добавить другие, но у каждой может быть любая подпись. <b>Удалить вкладку</b> освобождает запасную вкладку, когда в ней не осталось юнитов.</li><li>Правый щелчок по юниту &gt; <b>Переместить на вкладку</b> переносит его в другую вкладку.</li><li>Изменения являются правилами в разделе <b>Вкладки арсенала</b> набора правил «Дивизии». Тексты вкладок записываются в <span class=\"mono\">INTERFACE_OUTGAME.csv</span> и <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
+      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Hide Slots</b> or <b>Show Slots</b>, on a category heading, hides or shows them in every category.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defence; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, greyed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
+      "text": "<p class=\"wklead\">Выберите дивизию слева, чтобы просмотреть её юниты по типу. Отредактируйте её в панели <b>Дивизия</b> и на соответствующих карточках.</p><ul><li>Название, страна, тип, очки активации, порядок в списке, эмблема, фирменные юниты и стоимость слотов на карте: заголовки панели <b>Дивизия</b> и карточек.</li><li>Слоты карт категории идут одной строкой; длинную строку можно прокручивать вбок. <b>Скрыть слоты</b> или <b>Показать слоты</b> в заголовке категории скрывает или показывает их во всех категориях.</li><li>Нажмите на отметки опыта на карте, чтобы изменить её карты, количество юнитов на карте, уровень опыта и транспортные средства.</li><li><b>Знак +</b> в заголовке списка дивизий позволяет создать новую дивизию: 50 очков активации, стандартная стоимость слота в игре, без эмблемы, последняя в списке.</li><li>Щёлкните дивизию правой кнопкой &gt; <b>Сбросить к исходному…</b>, чтобы вернуть ей значения игры. Если её меняют и другие моды, они показаны списком: <b>Задать значения игры</b> ставит их поверх модов, выполняемых раньше; <b>Отменить изменения этого мода</b> отменяет только изменения открытого мода.</li></ul><h3>Генерируемые дивизии</h3><ul><li><b>⚙</b> в заголовке списка открывает <b>генератор дивизий</b>: по одной дивизии на каждую страну и сторону, выбранные на этапе 1, умноженное на количество типов, выбранных на этапе 2.</li><li><b>Без ограничений</b>: 999 на карту. <b>Ограничено</b>: количество юнитов в зависимости от уровня боевого опыта (по умолчанию 10 · 6 · 3 · 1). <b>Как и в игровых дивизиях</b>: числа каждого юнита берутся из самой щедрой игровой дивизии; юниты, не входящие ни в одну дивизию, получают числа наиболее похожих юнитов (сначала по категории, затем по типу, затем по наиболее близкой стоимости).</li><li>Дивизии или правила, указанные в разделе <b>Исключить…</b>, например, испытания для одиночной игры, не учитываются при обучении.</li><li><b>Карточка </b>«Предпросмотр»<b> отображает</b> карточку юнита на каждом уровне боевого опыта для каждого вида. На этапе 3 указываются названия (тип <b>{</b> для <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) и слоты для карточек или очки активации. В <b>Предпросмотре поколения</b> перечислены все дивизии с полем для исключения любой из них и значком ⚠ на названиях, уже имеющихся в моде.</li><li>Юниты перечислены в алфавитном порядке от A до Z. Перечислены только те моды, которые добавляют нации (ни один игровой юнит их не имеет); они помечены как <b>мод</b> и могут входить в любую дивизию любой из сторон.</li><li>Каждый юнит получает все виды транспорта, разрешённые в игре, из числа собственных юнитов дивизии (сначала летающие, затем самые дорогостоящие). Дивизия получает выбранные вами слоты для карт по каждой категории, по 1 очку за каждый.</li><li>Сгенерированная дивизия сохраняет свою структуру, но не свои юниты: они воссоздаются из файлов на вкладке «Файлы» при каждом экспорте в соответствии с обновлениями игры. Для этого требуется файл юнитов <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942), расположенный на вкладке «Файлы». Если с момента последнего экспорта ничего не изменилось, повторно используются последние юниты.</li><li>В списке она отображается как <b>⚙</b>; над её юнитами находится строка с описанием принципа формирования, а также кнопки <b>Изменить…</b> и <b>Сделать фиксированной</b>. Функция «Сделать фиксированной» сохраняет текущие юниты в виде обычной дивизии.</li><li>Сгенерированные значения отображаются затененными. Изменённые вами значения остаются на переднем плане, отмеченные звездочкой <b>(*)</b>, даже после пересчёта.</li><li>Каждое изменение увеличивает размер экспортируемого файла <span class=\"mono\">DivisionRules.ndf</span>: примерно на 1,5 МБ для крупной страны и на ~9 МБ для всех юнитов обеих сторон. Во всплывающем окне сначала отображается размер файла.</li></ul><h3>Сгенерированные боевые группы</h3><ul><li>Официальная боевая группа сгенерированной дивизии также формируется автоматически; её карточки выбираются из юнитов дивизии при каждом экспорте. Для этого на вкладке «Файлы» требуются <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> и <span class=\"mono\">AmmunitionMissiles.ndf</span>.</li><li><b>⚙ Настройки генерации…</b> в разделе «Боевые группы» открывает всплывающее окно настроек. <b>Начать с</b>: «Сбалансированная», «Самая сильная», «Самая дешёвая», «Противотанковая» или «Противовоздушная»; перемещение ползунка переключает режим на «Пользовательский».</li><li><b>Параметр Что важнее всего</b> учитывает восемь критериев по шкале от 0 до 100: эффективность против бронетехники, пехоты и авиации; живучесть; мобильность; разведка и оптика; соотношение цены и качества; разнообразие. Каждому юниту присваивается оценка по сравнению с лучшими представителями своей категории по каждому критерию; итоговая оценка представляет собой взвешенное среднее.</li><li><b>Параметр Для каждой роли</b> выбирает лучшую карту, карту с хорошим соотношением цены и качества (наибольшее количество баллов на единицу стоимости) и дешёвую карту (самую дешёвую, набравшую не менее половины баллов лучшей карты). Параметр «Разнообразие» распределяет карты по различным ролям.</li><li><b>Размер</b>: максимальное количество карт каждого типа (ни в коем случае не превышающее вместимость дивизии) и максимальное количество очков активации (пустое поле: собственные очки дивизии).</li><li>Каждое изменение приводит к перетасовке боевой группы за всплывающим окном, при этом новые карты выделяются контуром; в разделе <b>Что изменилось</b> перечислены добавленные и удалённые карты. <b>Кнопка Готово</b> сохраняет настройки; <b>кнопка Отмена</b> ничего не изменяет.</li><li>Всплывающая подсказка сгенерированной карты объясняет, почему она была выбрана. Эти карты нельзя редактировать вручную: кнопка <b>Сделать фиксированной</b> сохраняет их в виде обычной боевой группы.</li></ul><h3>Правила</h3><ul><li>Каждое изменение представляет собой правило в наборе правил <b>Дивизии</b> открытого мода (изменения боевых групп: <b>Боевые группы</b>), расположенном в разделе<b> Изменения арсенала</b> на вкладке «Моды» и сгруппированном по дивизиям.</li><li>Эти правила заблокированы (🔒): редактируйте их в «Арсенале» или откройте одно из них и выберите <b>Сделать редактируемым</b>, чтобы в дальнейшем редактировать его вручную.</li><li>Значение, изменяемое открытым модом, отмечено символом <b>*</b>, выделенным цветом заголовка; во всплывающей подсказке указано название правила и значение в игре.</li></ul><h3>Файлы</h3><ul><li>Изменения вносятся в файлы <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (для вашей собственной эмблемы), а также в файл модификации <span class=\"mono\">UNITS.csv</span> (расположенный в папке <span class=\"mono\">GameData/Localisation</span>) для названий и новых дивизий, поскольку игра ищет названия дивизий именно там.</li><li>Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li><li>При экспорте набор правил «Дивизии» применяется к этим файлам до их собственных наборов правил. Новый файл <span class=\"mono\">UNITS.csv</span> экспортируется вместе с названиями, а ваши изображения копируются рядом с экспортированным файлом <span class=\"mono\">Divisions.ndf</span> в папку GameData папки экспорта.</li></ul><h3>Вкладки</h3><ul><li>Правый щелчок по вкладке категории: <b>Изменить вкладку…</b>, <b>Влево</b>, <b>Вправо</b>, <b>Новая вкладка…</b> и <b>Удалить вкладку</b>.</li><li><b>Изменить вкладку…</b> задаёт подпись и подсказку. Пустое поле показывает серым текст игры; <b>↺</b> возвращает его. Слоты карт и их стоимость задаются для каждой дивизии кнопками стоимости под заголовком вкладки в режиме «Дивизии»; запасная вкладка начинается с <span class=\"mono\">1, 1, 2, 3</span> для каждой дивизии, где она есть.</li><li>В WARNO есть четыре запасные вкладки. <b>Новая вкладка…</b> занимает одну; мод не может добавить другие, но у каждой может быть любая подпись. <b>Удалить вкладку</b> освобождает запасную вкладку, когда в ней не осталось юнитов.</li><li>Правый щелчок по юниту &gt; <b>Переместить на вкладку</b> переносит его в другую вкладку.</li><li>Изменения являются правилами в разделе <b>Вкладки арсенала</b> набора правил «Дивизии». Тексты вкладок записываются в <span class=\"mono\">INTERFACE_OUTGAME.csv</span> и <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
       "machine": true
     },
     "Help.Page.units-new.Title": {
@@ -17880,8 +18230,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>Показать 3D-модель… —</b> открывает модель юнита или оружия из файлов игры.</p><p>Щёлкните правой кнопкой мыши по юниту или оружию, чтобы открыть его.</p><h3>Управление видом</h3><ul><li><b>Перетаскивайте,</b> чтобы поворачивать и наклонять, <b>перетаскивайте с нажатой правой кнопкой мыши</b>, чтобы перемещаться, <b>прокручивайте</b>, чтобы изменять масштаб.</li><li>Клавиши со стрелками — поворот и наклон, <kbd>+</kbd> и <kbd>-</kbd> — изменение масштаба, <kbd>Home</kbd> — сброс вида.</li><li><b>Спереди</b>, <b>Сбоку</b>, <b>Сверху</b> и <b>Сзади —</b> переход к соответствующим ракурсам. Указанные размеры представлены в формате «длина × ширина × высота».</li></ul><h3>Башни и подвижные детали</h3><ul><li>Каждая башня указана в списке справа, а точки стрельбы и центр отмечены на модели.</li><li><b>Кнопка Прицелиться</b> поворачивает и поднимает башню в пределах её возможностей. <b>Кнопка Огонь</b> (или <kbd>F</kbd>) запускает залп с характерными для игры вспышками и звуковыми эффектами.</li><li>Транспортные средства могут <b>двигаться</b>, поднимая облако пыли; роторы вертолётов вращаются, а двигатели самолётов работают.</li><li>В разделе <b>Изменения мода</b> отображается юнит в том виде, в каком его создаёт открытый мод, до экспорта.</li></ul><h3>Параметры просмотра</h3><p><b>Вращающаяся платформа</b>, <b>Наземная сетка</b>, <b>Пол</b>, <b>Каркас</b> и <b>Скрыть эффекты</b>. Кнопка <b>Копировать изображение</b> позволяет скопировать вид для вставки в другое место.</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise. Helicopters have <b>Rotors</b> and planes <b>Engines</b> instead.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>Steel Division 2</h3><ul><li>Fortifications open too: a bunker with its gun, which aims and fires, a machine gun nest, a trench or barbed wire. The ground around them isn't shown.</li><li>Models a mod adds or repaints show, before and after the mod is generated.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>Показать 3D-модель… —</b> открывает модель юнита или оружия из файлов игры.</p><p>Щёлкните правой кнопкой мыши по юниту или оружию, чтобы открыть его.</p><h3>Управление видом</h3><ul><li><b>Перетаскивайте,</b> чтобы поворачивать и наклонять, <b>перетаскивайте с нажатой правой кнопкой мыши</b>, чтобы перемещаться, <b>прокручивайте</b>, чтобы изменять масштаб.</li><li>Клавиши со стрелками — поворот и наклон, <kbd>+</kbd> и <kbd>-</kbd> — изменение масштаба, <kbd>Home</kbd> — сброс вида.</li><li><b>Спереди</b>, <b>Сбоку</b>, <b>Сверху</b> и <b>Сзади —</b> переход к соответствующим ракурсам. Указанные размеры представлены в формате «длина × ширина × высота».</li></ul><h3>Башни и подвижные детали</h3><ul><li>Каждая башня указана в списке справа, а точки стрельбы и центр отмечены на модели.</li><li><b>Кнопка Прицелиться</b> поворачивает и поднимает башню в пределах её возможностей. <b>Кнопка Огонь</b> (или <kbd>F</kbd>) запускает залп с характерными для игры вспышками и звуковыми эффектами.</li><li>Техника может ехать (<b>Привод</b>), поднимая пыль. У вертолётов вместо этого <b>роторы</b>, у самолётов — <b>двигатели</b>.</li><li>В разделе <b>Изменения мода</b> отображается юнит в том виде, в каком его создаёт открытый мод, до экспорта.</li></ul><h3>Steel Division 2</h3><ul><li>Открываются и укрепления: бункер со своим орудием, которое наводится и стреляет, пулемётное гнездо, траншея или колючая проволока. Земля вокруг них не показана.</li><li>Модели, которые мод добавляет или перекрашивает, показываются до и после сборки мода.</li></ul><h3>Параметры просмотра</h3><p><b>Вращающаяся платформа</b>, <b>Наземная сетка</b>, <b>Пол</b>, <b>Каркас</b> и <b>Скрыть эффекты</b>. Кнопка <b>Копировать изображение</b> позволяет скопировать вид для вставки в другое место.</p>",
       "machine": true
     },
     "Help.Group.Settings": {
@@ -18599,6 +18949,11 @@
       "text": "<h2>1.1.4</h2>\n<h3>Добавлено</h3>\n<ul>\n  <li>F11 переключает главное окно или вкладку в отдельном окне в полноэкранный режим и обратно. Строка заголовка остаётся. F11 ничего не делает, пока открыто всплывающее окно, вопрос или всплывающее окно правила.</li>\n</ul>\n<h3>Исправлено</h3>\n<ul>\n  <li>Положение окна и открытые файлы редактора файлов снова сохраняются при закрытии приложения.</li>\n  <li>Вкладки в отдельных окнах: список файлов и кнопки редактора файлов сразу следуют за вкладкой «Файлы».</li>\n  <li>Вкладки в отдельных окнах: новый язык доходит до их заголовков и подсказок главного окна.</li>\n  <li>Вкладки в отдельных окнах: «Показать в редакторе файлов» показывает редактор файлов.</li>\n  <li>Вкладки в отдельных окнах: окно, которое пока нельзя закрыть, выходит на передний план и показывает причину.</li>\n  <li>Вкладки в отдельных окнах: конструктор тем остаётся открытым, когда закрывается окно «Настройки».</li>\n  <li>Кнопка «Развернуть» показывает «Восстановить», когда окно открывается развёрнутым.</li>\n  <li>Конфликты модификаций: «Показать в редакторе файлов» для конфликтующей константы переходит к этой константе.</li>\n</ul>\n<h3>Изменено</h3>\n<ul>\n  <li>«Сбросить оформление и макет» также забывает, где открываются вкладки в отдельных окнах.</li>\n  <li>«Открыть в новом окне» недоступно, пока открыто правило.</li>\n</ul>\n",
       "machine": true
     },
+    "Help.ChangeLog.1.1.8.Html": {
+      "english": "<h2>1.1.8</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>\n  <li>New Unit: the 3D Model step's view moves with the right or wheel button held, as the unit's 3D view does.</li>\n  <li>Mods: a generated Official Battlegroup made editable or deleted no longer comes back as a locked copy.</li>\n  <li>3D viewer: a part attached on its own, such as the M-4 VBE's M2HB, is drawn.</li>\n  <li>3D viewer: gun smoke reaches forward from the muzzle instead of lying back over the turret.</li>\n  <li>Steel Division 2: a tracked vehicle's right-hand dust rises at its right track.</li>\n  <li>Armory: reading a mod no longer adds another File rule for its card pictures each time; repeated ones are dropped.</li>\n  <li>Own 3D models: a missing picture gets a plain stand-in, so the mod generates.</li>\n  <li>Export: a recent folder of another game is no longer offered.</li>\n  <li>Steel Division 2: Show in File Editor on a unit opens the generated UniteDescriptor.ndf, and the short one of the same name is no longer listed as changed by the Armory.</li>\n  <li>Files: the Status column and what a file holds follow a change of language.</li>\n  <li>Files: Details clears when the search or filter hides the file it shows.</li>\n  <li>Mods: a new or imported mod whose name differs from another only in capitals is refused, as the same name is.</li>\n  <li>Rule popup: it stays where a condition or action popup moved it until it closes, so a click meant for Done no longer lands elsewhere.</li>\n  <li>Applies To: the window keeps its height while the search narrows its list, so its buttons stay in place.</li>\n  <li>Languages: German, French and Russian labels and hints that were cut off show whole.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>\n  <li>Mods: a mod's Armory changes can run before its rule sets, so your own rules can change what the Armory made, such as a unit made there. Switch it on in the mod's Properties; new mods have it on, and mods saved before keep their order.</li>\n  <li>Mods: every name, text, picture and 3D model the Armory writes now shows under Armory Changes as a Text or File rule of its own; switch one off to leave it out of the export.</li>\n  <li>Mods: Make Editable on an Armory group heading makes every rule under it editable; rules made editable stay under their group's heading.</li>\n  <li>Mod Conflicts: an earlier mod's value that a later Scale, Formula or Multiply builds on shows as used, not lost, and a line says how the later mod changes it.</li>\n  <li>Mods: mods of one game are on at a time. Switching on a mod of another game switches the others off, with a note; the Files tab leaves out files of a game other than the list's.</li>\n  <li>Armory: names and card pictures from Text and File rules you keep by hand show in the Armory.</li>\n  <li>Armory: New Rule from a unit or weapon puts the new rule set on that unit's or weapon's file.</li>\n  <li>Armory: divisions made by the Division Generator get a plain placeholder emblem.</li>\n  <li>Armory: in a division unit's popup, Esc first ends typing in a box; the Add Units window is twice as large; the Transports popup keeps its nation and order while the app runs.</li>\n  <li>Generate Divisions: the side-wide choice is named after its side, such as NATO Freedom Deck.</li>\n  <li>Panes: an open pane folds only from the arrow on its heading, not from a click on its name.</li>\n  <li>Restore Backup asks with Do this for all and Cancel.</li>\n  <li>Export: What will be written lists the dictionaries the export makes, such as UNITS.csv, and the Armory's pictures.</li>\n</ul>\n<h3>Moved</h3>\n<ul>\n  <li>Armory, Battlegroups: Generation Settings is at the top right of the cards, where New Unit is on the Units sub-tab.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>3D viewer: see-through textures, such as nets, feathers, track gaps and glass, in both games.</li>\n  <li>Steel Division 2: the 3D viewer fires guns and runs engines and propellers, with the game's own effects and sounds.</li>\n  <li>Steel Division 2: the 3D viewer shows models a mod adds or repaints.</li>\n  <li>Steel Division 2: the 3D viewer shows fortifications: bunkers with their gun, machine gun nests, trenches and barbed wire.</li>\n  <li>Armory: right-click a division › Official Battlegroup to disable, enable or delete its Official Battlegroup.</li>\n  <li>Export: Generate the mod after export runs the mod's GenerateMod.bat and shows its output in a window of its own; Launch WARNO then starts the game with the mod, in dev mode or without the intro if ticked. Also on the Settings tab.</li>\n  <li>Export: a filter button beside the search box, as in the Editor, shows only some of the files to be written.</li>\n  <li>Export: Steel Division 2 mods can be generated after export and the game launched too; Launch names the game of the mods that are on.</li>\n  <li>Export: a warning when texts go into a mod whose LocalisationDicos.ndf doesn't declare them.</li>\n  <li>Mods: Properties for a mod, from a double-click or its right-click menu: its name, game, Armory order and watermark. Switch On, Game, Rename and Watermark left the right-click menu.</li>\n</ul>",
+      "text": "<h2>1.1.8</h2>\n<h3>Исправлено</h3>\n<ul>\n  <li>3D-просмотр: то, что закреплено на движущейся модели, больше не оставляет за собой рамку.</li>\n  <li>Новый юнит: вид на шаге «3D-модель» сдвигается при зажатой правой кнопке или колёсике, как в 3D-просмотре юнита.</li>\n  <li>Моды: сгенерированная официальная боевая группа, сделанная редактируемой или удалённая, больше не возвращается заблокированной копией.</li>\n  <li>3D-просмотр: отдельно закреплённая деталь, например M2HB у M-4 VBE, отображается.</li>\n  <li>3D-просмотр: дым выстрела идёт вперёд от дульного среза, а не ложится на башню.</li>\n  <li>Steel Division 2: пыль справа у гусеничной машины поднимается у правой гусеницы.</li>\n  <li>Арсенал: чтение мода больше не добавляет каждый раз новое файловое правило для картинок карточек; повторы удаляются.</li>\n  <li>Свои 3D-модели: вместо отсутствующей картинки ставится простая замена, чтобы мод генерировался.</li>\n  <li>Экспорт: недавняя папка другой игры больше не предлагается.</li>\n  <li>Steel Division 2: «Показать в редакторе файлов» у юнита открывает сгенерированный UniteDescriptor.ndf, а короткий файл с тем же именем больше не числится изменённым Арсеналом.</li>\n  <li>Файлы: столбец «Статус» и содержимое файла меняются вместе с языком.</li>\n  <li>Файлы: «Подробности» очищаются, когда поиск или фильтр скрывает показанный файл.</li>\n  <li>Моды: новый или импортированный мод, имя которого отличается от другого только регистром букв, отклоняется, как и то же имя.</li>\n  <li>Окно правила: остаётся там, куда его сдвинуло окно условия или действия, пока не закроется, и щелчок по «Готово» больше не попадает мимо.</li>\n  <li>«Применимо к»: окно сохраняет высоту, пока поиск сужает список, и кнопки остаются на месте.</li>\n  <li>Языки: обрезанные немецкие, французские и русские подписи и подсказки показываются целиком.</li>\n</ul>\n<h3>Изменено</h3>\n<ul>\n  <li>Steel Division 2: в 3D-просмотре у самолётов переключатель «Двигатели» вместо «Привод».</li>\n  <li>Моды: изменения Арсенала мода могут выполняться до его наборов правил, чтобы ваши правила могли изменить сделанное Арсеналом, например созданный там юнит. Включите это в свойствах мода; у новых модов это включено, а сохранённые ранее сохраняют свой порядок.</li>\n  <li>Моды: каждое имя, текст, изображение и 3D-модель, которые записывает Арсенал, теперь видны в разделе «Изменения в „Арсенале“» как отдельное правило «Текст» или «Файл»; отключите его, чтобы исключить из экспорта.</li>\n  <li>Моды: «Сделать редактируемым» на заголовке группы Арсенала делает редактируемыми все правила под ним; такие правила остаются под заголовком своей группы.</li>\n  <li>Конфликты модификаций: значение более раннего мода, от которого отталкивается более позднее масштабирование, формула или умножение, показано как учтённое, а не потерянное, и строка говорит, как поздний мод его меняет.</li>\n  <li>Моды: одновременно включены моды только одной игры. Включение мода другой игры выключает остальные с пометкой; вкладка «Файлы» не берёт файлы игры, отличной от игры списка.</li>\n  <li>Арсенал: имена и картинки карточек из текстовых и файловых правил, которые вы ведёте вручную, показываются в Арсенале.</li>\n  <li>Арсенал: «Новое правило» у юнита или оружия применяет новый набор правил к файлу этого юнита или оружия.</li>\n  <li>Арсенал: дивизии, созданные генератором дивизий, получают простую эмблему-заглушку.</li>\n  <li>Арсенал: во всплывающем окне юнита дивизии Esc сначала завершает ввод в поле; окно добавления юнитов вдвое больше; окно «Транспортные средства» помнит нацию и порядок, пока приложение работает.</li>\n  <li>Генерация дивизий: выбор для всей стороны назван по стороне, например NATO Freedom Deck.</li>\n  <li>Панели: открытая панель сворачивается только стрелкой в заголовке, а не щелчком по названию.</li>\n  <li>«Восстановить резервную копию» спрашивает с вариантами «Сделать так для всех» и «Отмена».</li>\n  <li>Экспорт: «Что будет записано» перечисляет словари, которые создаёт экспорт, например UNITS.csv, и картинки Арсенала.</li>\n</ul>\n<h3>Перемещено</h3>\n<ul>\n  <li>Арсенал, Боевые группы: «Настройки генерации» находятся справа вверху над карточками, там же, где «Новый юнит» на подвкладке юнитов.</li>\n</ul>\n<h3>Добавлено</h3>\n<ul>\n  <li>3D-просмотр: прозрачные текстуры — сети, перья, просветы гусениц и стекло — в обеих играх.</li>\n  <li>Steel Division 2: 3D-просмотр стреляет из орудий и запускает двигатели и винты с эффектами и звуками игры.</li>\n  <li>Steel Division 2: 3D-просмотр показывает модели, которые мод добавляет или перекрашивает.</li>\n  <li>Steel Division 2: 3D-просмотр показывает укрепления: бункеры с орудием, пулемётные гнёзда, траншеи и колючую проволоку.</li>\n  <li>Арсенал: щелчок правой кнопкой по дивизии › Официальная боевая группа — отключить, включить или удалить её.</li>\n  <li>Экспорт: «Генерировать мод после экспорта» запускает GenerateMod.bat мода и показывает вывод в отдельном окне; «Запустить WARNO» затем запускает игру с модом, в режиме разработчика или без заставки, если отмечено. Также на вкладке «Настройки».</li>\n  <li>Экспорт: кнопка фильтра рядом с полем поиска, как в редакторе, показывает только часть записываемых файлов.</li>\n  <li>Экспорт: моды Steel Division 2 тоже можно сгенерировать после экспорта и запустить игру; «Запуск» называет игру включённых модов.</li>\n  <li>Экспорт: предупреждение, когда тексты попадают в мод, чей LocalisationDicos.ndf их не объявляет.</li>\n  <li>Моды: свойства мода, по двойному щелчку или из контекстного меню: название, игра, порядок Арсенала и водяной знак. «Включить», «Игра», «Переименовать» и «Водяной знак» убраны из контекстного меню.</li>\n</ul>",
+      "machine": true
+    },
     "Help.ChangeLog.1.1.7.Html": {
       "english": "<h2>1.1.7</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>Steel Division 2: the 3D viewer no longer says the Modding Assets aren't installed when they are.</li>\n  <li>Armory: a division value set back to the game's is kept when another mod or rule set changes it.</li>\n  <li>Armory: a changed division value's tooltip names the mod that changes it.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Steel Division 2: the 3D viewer shows the models in the game's own files, for every unit that names one, with their turrets and textures. The Modding Assets are no longer needed.</li>\n  <li>Armory: the game's blank division emblem is called No Emblem.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>Armory: right-click a division, Reset to Default, to put it back to the game's values. Other mods that change it are listed first.</li>\n</ul>",
       "text": "<h2>1.1.7</h2>\n<h3>Исправлено</h3>\n<ul>\n  <li>Steel Division 2: 3D-просмотр больше не сообщает, что Modding Assets не установлены, когда они установлены.</li>\n  <li>Арсенал: значение дивизии, возвращённое к значению игры, сохраняется, когда его меняет другой мод или набор правил.</li>\n  <li>Арсенал: подсказка изменённого значения дивизии называет мод, который его меняет.</li>\n</ul>\n<h3>Изменено</h3>\n<ul>\n  <li>Steel Division 2: 3D-просмотр показывает модели из файлов самой игры для каждого юнита, у которого модель указана, с башнями и текстурами. Modding Assets больше не нужны.</li>\n  <li>Арсенал: пустая эмблема дивизии из игры называется «Без эмблемы».</li>\n</ul>\n<h3>Добавлено</h3>\n<ul>\n  <li>Арсенал: щёлкните дивизию правой кнопкой и выберите «Сбросить к исходному», чтобы вернуть ей значения игры. Сначала перечисляются другие моды, которые её меняют.</li>\n</ul>",
@@ -18937,6 +19292,96 @@
     "Settings.OpenExportLog.Tip": {
       "english": "Opens the last Preview's or Export's log in your default text editor",
       "text": "Открывает журнал последнего предпросмотра или экспорта в текстовом редакторе по умолчанию",
+      "machine": true
+    },
+    "Rules.Menu.Properties": {
+      "english": "Properties…",
+      "text": "Свойства…",
+      "machine": true
+    },
+    "Rules.Properties.Title": {
+      "english": "Properties: {mod}",
+      "text": "Свойства: {mod}",
+      "machine": true
+    },
+    "Rules.Properties.Name": {
+      "english": "Name",
+      "text": "Название",
+      "machine": true
+    },
+    "Rules.Properties.Game": {
+      "english": "Game",
+      "text": "Игра",
+      "machine": true
+    },
+    "Rules.Properties.Game.Tip": {
+      "english": "The mod runs only on files of this game",
+      "text": "Мод применяется только к файлам этой игры",
+      "machine": true
+    },
+    "Rules.Properties.ArmoryFirst": {
+      "english": "Armory changes run before rule sets",
+      "text": "Изменения Арсенала выполняются до наборов правил",
+      "machine": true
+    },
+    "Rules.Properties.ArmoryFirst.Tip": {
+      "english": "On: this mod's rule sets can change what its Armory changes made. Off: its Armory changes come last, as in mods saved before 1.1.8.",
+      "text": "Вкл.: наборы правил этого мода могут изменить то, что создали его изменения Арсенала. Выкл.: его изменения Арсенала выполняются последними, как в модах, сохранённых до 1.1.8.",
+      "machine": true
+    },
+    "Rules.Properties.General": {
+      "english": "General",
+      "text": "Общие",
+      "machine": true
+    },
+    "Rules.Properties.Watermark": {
+      "english": "Watermark",
+      "text": "Водяной знак",
+      "machine": true
+    },
+    "Rules.Properties.Order.Armory": {
+      "english": "Armory changes",
+      "text": "Изменения Арсенала",
+      "machine": true
+    },
+    "Rules.Properties.Order.RuleSets": {
+      "english": "Rule sets",
+      "text": "Наборы правил",
+      "machine": true
+    },
+    "Rules.Properties.Order.ArmoryFirstNote": {
+      "english": "your rule sets can change what the Armory made",
+      "text": "ваши наборы правил могут изменить то, что создал Арсенал",
+      "machine": true
+    },
+    "Rules.Properties.Order.OldNote": {
+      "english": "as in mods saved before 1.1.8",
+      "text": "как в модах, сохранённых до 1.1.8",
+      "machine": true
+    },
+    "Rules.Properties.OK": {
+      "english": "OK",
+      "text": "ОК",
+      "machine": true
+    },
+    "Rules.Properties.OK.Tip": {
+      "english": "Keep the changes and close",
+      "text": "Сохранить изменения и закрыть",
+      "machine": true
+    },
+    "Rules.Properties.Cancel.Tip": {
+      "english": "Close without keeping the changes (Esc)",
+      "text": "Закрыть без сохранения изменений (Esc)",
+      "machine": true
+    },
+    "Rules.Mod.ArmoryFirstOn": {
+      "english": "{mod}: Armory changes now run before its rule sets",
+      "text": "{mod}: изменения Арсенала теперь выполняются до наборов правил",
+      "machine": true
+    },
+    "Rules.Mod.ArmoryFirstOff": {
+      "english": "{mod}: Armory changes now run after its rule sets",
+      "text": "{mod}: изменения Арсенала теперь выполняются после наборов правил",
       "machine": true
     }
   }

@@ -68,8 +68,29 @@ public sealed record ModelMaterial(string? Colour, string? Normal)
     /// <summary>The part of the normal map.</summary>
     public TextureArea NormalArea { get; init; }
 
-    /// <summary>Whether the colour texture's fourth channel is how see-through it is; it is something else (a shine) when not.</summary>
-    public bool HasAlpha { get; init; } = true;
+    /// <summary>The picture of how solid it is, where that is a picture of its own (a Steel Division 2 model's, before it is generated); else null.</summary>
+    public string? OpacityPicture { get; init; }
+
+    /// <summary>What the colour texture's alpha does.</summary>
+    public MaterialOpacity Opacity { get; init; }
+
+    /// <summary>What a material's alpha does: nothing without an opacity texture; glass when it is tagged as transparent.</summary>
+    public static MaterialOpacity OpacityOf(bool hasOpacity, IEnumerable<object?>? tags) =>
+        !hasOpacity ? MaterialOpacity.Solid
+        : tags?.Any(tag => tag is string name && name.Equals("Transparency", StringComparison.OrdinalIgnoreCase)) == true ? MaterialOpacity.Glass : MaterialOpacity.CutOut;
+}
+
+/// <summary>What a material's alpha does to it.</summary>
+public enum MaterialOpacity
+{
+    /// <summary>Nothing: it is solid (a texture's alpha, if it has one, is something else, such as a shine).</summary>
+    Solid,
+
+    /// <summary>It cuts holes: a feather, a net, the gaps between a track's links.</summary>
+    CutOut,
+
+    /// <summary>It is how much of what is behind it shows through: a canopy, a window.</summary>
+    Glass,
 }
 
 /// <summary>A part of a texture as a vertex stores it, in 256ths of the texture's size: its corner, then its width and height less one.</summary>

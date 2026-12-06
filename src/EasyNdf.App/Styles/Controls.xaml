@@ -395,6 +395,56 @@
     </Style>
 
 
+    <!--
+      Property-sheet tabs, as in Windows' Properties windows: a row of small tabs over a raised sheet. The picked tab is
+      a little bigger, in the sheet's colour, and covers the sheet's top edge, so it joins it; the others sit back, dimmed.
+    -->
+    <Style x:Key="SheetTabs" TargetType="TabControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel>
+                        <controls:SnappedRow DockPanel.Dock="Top" Gap="0" Margin="4,0,0,0" IsItemsHost="True" Panel.ZIndex="1"
+                                             KeyboardNavigation.TabNavigation="Once" VerticalAlignment="Bottom" />
+                        <controls:Bevel TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}" Padding="10,6,10,12">
+                            <ContentPresenter ContentSource="SelectedContent" />
+                        </controls:Bevel>
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SheetTab" TargetType="TabItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,-1,-1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <controls:Bevel x:Name="Edge" Edges="1,1,1,0" Padding="9,2,9,4" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}"
+                                    Background="{DynamicResource well}">
+                        <ContentPresenter x:Name="Header" ContentSource="Header" RecognizesAccessKey="False" TextElement.Foreground="{DynamicResource muted}" />
+                    </controls:Bevel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Header" Property="TextElement.Foreground" Value="{DynamicResource accent}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Panel.ZIndex" Value="2" />
+                            <Setter Property="Margin" Value="-2,0,-3,-1" />
+                            <Setter TargetName="Edge" Property="Padding" Value="11,4,11,6" />
+                            <Setter TargetName="Edge" Property="Background" Value="{DynamicResource panel}" />
+                            <Setter TargetName="Header" Property="TextElement.Foreground" Value="{DynamicResource ink}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+
     <!-- input[type=text]: a sunken box in the box colour -->
     <!--
       A dropdown's entry with a dimmed part after it, such as a file's folder: "GDConstants.ndf (Strategic\)". The part is

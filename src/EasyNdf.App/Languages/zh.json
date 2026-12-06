@@ -1314,6 +1314,56 @@
       "text": "删除师团…",
       "machine": true
     },
+    "Divisions.Menu.Battlegroup": {
+      "english": "Official Battlegroup",
+      "text": "官方战斗群",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Disable": {
+      "english": "Disable…",
+      "text": "停用…",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Enable": {
+      "english": "Enable",
+      "text": "启用",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.Delete": {
+      "english": "Delete…",
+      "text": "删除…",
+      "machine": true
+    },
+    "Divisions.Menu.Battlegroup.None": {
+      "english": "This division has no Official Battlegroup.",
+      "text": "该师没有官方战斗群。",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DisableAsk": {
+      "english": "Disable the Official Battlegroup of {division}? It stays in the mod and can be enabled again, but the game won't have it.",
+      "text": "停用 {division} 的官方战斗群？它仍保留在模组中，可再次启用，但游戏中不会有它。",
+      "machine": true
+    },
+    "Divisions.Battlegroup.Disable": {
+      "english": "Disable",
+      "text": "停用",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DeleteAsk": {
+      "english": "Delete the Official Battlegroup of {division}? Its cards and name are gone for good.",
+      "text": "删除 {division} 的官方战斗群？其卡牌和名称将永久删除。",
+      "machine": true
+    },
+    "Divisions.Battlegroup.DeleteGameAsk": {
+      "english": "Delete the Official Battlegroup of {division}? The game won't have it, and {mod}'s changes to it are gone. Enable gives the game's back.",
+      "text": "删除 {division} 的官方战斗群？游戏中将没有它，{mod} 对它的更改也会删除。“启用”可恢复游戏原有的。",
+      "machine": true
+    },
+    "Divisions.Rule.BattlegroupOff": {
+      "english": "Official Battlegroup {name} left out of the game",
+      "text": "官方战斗群 {name} 已从游戏中移除",
+      "machine": true
+    },
     "Divisions.Menu.Reset": {
       "english": "Reset to Default…",
       "text": "重置为默认值…",
@@ -2090,8 +2140,8 @@
       "machine": true
     },
     "Divisions.Generate.Everything": {
-      "english": "Everything, for {side}",
-      "text": "所有内容，适用于{side}",
+      "english": "{side} Freedom Deck",
+      "text": "{side}自由卡组",
       "machine": true
     },
     "Divisions.Generate.Unlimited": {
@@ -5234,6 +5284,11 @@
       "text": "这些文件夹上没有标注，而且你拥有多个游戏的模组。每个模组仅对所属游戏的文件生效。",
       "machine": true
     },
+    "Files.Game.OtherLeftOut": {
+      "english": "Left out {count} {other} file: the list holds {game} files, one game at a time. Remove All to work on {other}.|Left out {count} {other} files: the list holds {game} files, one game at a time. Remove All to work on {other}.",
+      "text": "已略过 {count} 个 {other} 文件：列表中是 {game} 文件，一次只能一个游戏。全部移除后即可处理 {other}。|已略过 {count} 个 {other} 文件：列表中是 {game} 文件，一次只能一个游戏。全部移除后即可处理 {other}。",
+      "machine": true
+    },
     "Files.Game.Add": {
       "english": "Add Files",
       "text": "添加文件",
@@ -6520,8 +6575,8 @@
       "text": "W"
     },
     "Files.Armory.Has.Tip": {
-      "english": "{part}: {count} rule from the Armory runs on this file, after its rule sets. Click to see it on the Mods tab.|{part}: {count} rules from the Armory run on this file, after its rule sets. Click to see them on the Mods tab.",
-      "text": "{part}：该文件在规则集之后，会应用“军械库”中的 {count} 条规则。点击可在“模组”选项卡中查看这些规则。",
+      "english": "{part}: {count} rule from the Armory runs on this file, before its rule sets. Click to see it on the Mods tab.|{part}: {count} rules from the Armory run on this file, before its rule sets. Click to see them on the Mods tab.",
+      "text": "{part}：该文件在规则集之前，会应用“军械库”中的 {count} 条规则。点击可在“模组”选项卡中查看这些规则。",
       "machine": true
     },
     "Files.Armory.None.Tip": {
@@ -6597,6 +6652,11 @@
     "Files.Run.DictionariesNotMade": {
       "english": "The mods' dictionaries could not be made: {reason}",
       "text": "无法生成模组的词典：{reason}",
+      "machine": true
+    },
+    "Files.Run.DictionariesNotDeclared": {
+      "english": "The mod has no {folder}\\LocalisationDicos.ndf, so the game will not find its texts and stops at the first one. A mod made with the game's CreateNewMod.bat has it.",
+      "text": "该模组没有 {folder}\\LocalisationDicos.ndf，游戏将找不到其文本，并在第一个文本处停止。用游戏的 CreateNewMod.bat 创建的模组带有此文件。",
       "machine": true
     },
     "Files.Run.DeckNumbersGiven": {
@@ -6762,6 +6822,21 @@
     "Files.Conflicts.Lost": {
       "english": "lost",
       "text": "丢失",
+      "machine": true
+    },
+    "Files.Conflicts.Used": {
+      "english": "used",
+      "text": "已使用",
+      "machine": true
+    },
+    "Files.Conflicts.Verdict.Used": {
+      "english": "{kept} changes {other}'s value: {from} → {to}.",
+      "text": "{kept} 修改了 {other} 的值：{from} → {to}。",
+      "machine": true
+    },
+    "Files.Conflicts.Copy.UsedLine": {
+      "english": "{file} › {value}: {kept} changes {other}'s value ({from} → {to})",
+      "text": "{file} › {value}：{kept} 修改了 {other} 的值（{from} → {to}）",
       "machine": true
     },
     "Files.Conflicts.Rule": {
@@ -7037,6 +7112,286 @@
     "Files.Export.Filter.Tip": {
       "english": "Filter by file or folder name",
       "text": "按文件或文件夹名称过滤",
+      "machine": true
+    },
+    "Settings.GenerateAfterExport": {
+      "english": "Generate the mod after export",
+      "text": "导出后生成模组",
+      "machine": true
+    },
+    "Settings.GenerateAfterExport.Note": {
+      "english": "Once the files are written into a mod in the game's Mods folder, runs its GenerateMod.bat and shows the output in a window of its own.",
+      "text": "文件写入游戏 Mods 文件夹中的模组后，运行其 GenerateMod.bat，并在单独的窗口中显示输出。",
+      "machine": true
+    },
+    "Settings.LaunchAfterGenerate": {
+      "english": "Launch the game after generating",
+      "text": "生成后启动游戏",
+      "machine": true
+    },
+    "Settings.LaunchAfterGenerate.Note": {
+      "english": "Starts the game with the mod on once it is generated. Skipped if generating fails.",
+      "text": "模组生成后，以启用该模组的方式启动游戏。生成失败时跳过。",
+      "machine": true
+    },
+    "Settings.LaunchDevMode": {
+      "english": "Dev mode",
+      "text": "开发者模式",
+      "machine": true
+    },
+    "Settings.LaunchDevMode.Note": {
+      "english": "Starts the game in dev mode, as the mod's LaunchGameDevMode.bat does.",
+      "text": "以开发者模式启动游戏，与模组的 LaunchGameDevMode.bat 相同。",
+      "machine": true
+    },
+    "Settings.LaunchSkipIntro": {
+      "english": "Skip Intro",
+      "text": "跳过片头",
+      "machine": true
+    },
+    "Settings.LaunchSkipIntro.Note": {
+      "english": "Starts the game without its intro films.",
+      "text": "启动游戏时不播放片头动画。",
+      "machine": true
+    },
+    "Files.Export.Generate.NotMod": {
+      "english": "Export to a mod in the game's Mods folder to generate it.",
+      "text": "导出到游戏 Mods 文件夹中的模组才能生成它。",
+      "machine": true
+    },
+    "Files.Export.Generate.NotZip": {
+      "english": "Not with Pack into one .zip.",
+      "text": "不能与“打包为一个 .zip”同时使用。",
+      "machine": true
+    },
+    "Files.Export.Generate.Several": {
+      "english": "The files go into {count} mods: export to one to generate it.",
+      "text": "文件写入 {count} 个模组：导出到一个模组才能生成它。",
+      "machine": true
+    },
+    "Files.Export.Generate.Mod": {
+      "english": "Mod: {mod}",
+      "text": "模组：{mod}",
+      "machine": true
+    },
+    "Files.Export.Launch": {
+      "english": "Launch {game}",
+      "text": "启动 {game}",
+      "machine": true
+    },
+    "Files.Export.Launch.WarnoOnly": {
+      "english": "Only for WARNO.",
+      "text": "仅适用于 WARNO。",
+      "machine": true
+    },
+    "Files.Export.Launch.OtherGame": {
+      "english": "The files go into a {game} mod.",
+      "text": "文件将进入 {game} 模组。",
+      "machine": true
+    },
+    "Files.Export.Launch.TwoGames": {
+      "english": "Mods of two games are on ({games}): switch one game's off to launch the other.",
+      "text": "已启用两款游戏的模组（{games}）：关闭其中一款游戏的模组才能启动另一款。",
+      "machine": true
+    },
+    "Files.Export.LaunchGame": {
+      "english": "Launch the game",
+      "text": "启动游戏",
+      "machine": true
+    },
+    "Files.Export.FileFilter.Tip": {
+      "english": "Choose which files the list shows: by rules, switch, last run or reading",
+      "text": "选择列表显示哪些文件：按规则、开关、上次运行或读取",
+      "machine": true
+    },
+    "Files.Export.FileFilter.On.Tip": {
+      "english": "Files shown: {choice} ({listed} of {all})",
+      "text": "显示的文件：{choice}（{all} 个中的 {listed} 个）",
+      "machine": true
+    },
+    "Generate.Title": {
+      "english": "Generate {mod}",
+      "text": "生成 {mod}",
+      "machine": true
+    },
+    "Generate.Step.Export": {
+      "english": "Export: {files}",
+      "text": "导出：{files}",
+      "machine": true
+    },
+    "Generate.Step.Generate": {
+      "english": "Generate",
+      "text": "生成",
+      "machine": true
+    },
+    "Generate.Step.Launch": {
+      "english": "Launch {game}",
+      "text": "启动 {game}",
+      "machine": true
+    },
+    "Generate.Running": {
+      "english": "Generating {time}",
+      "text": "正在生成 {time}",
+      "machine": true
+    },
+    "Generate.Launching": {
+      "english": "Launching {time}",
+      "text": "正在启动 {time}",
+      "machine": true
+    },
+    "Generate.Done": {
+      "english": "Done in {time}",
+      "text": "完成，用时 {time}",
+      "machine": true
+    },
+    "Generate.Failed": {
+      "english": "Stopped with an error",
+      "text": "因错误停止",
+      "machine": true
+    },
+    "Generate.Stopped": {
+      "english": "Stopped",
+      "text": "已停止",
+      "machine": true
+    },
+    "Generate.Exported": {
+      "english": "› Exported {files} to {folder}",
+      "text": "› 已将 {files} 导出到 {folder}",
+      "machine": true
+    },
+    "Generate.RunningScript": {
+      "english": "› Running {script} in {folder}",
+      "text": "› 正在 {folder} 中运行 {script}",
+      "machine": true
+    },
+    "Generate.OkBox": {
+      "english": "› {game}'s generator ends with a message box: click OK there to finish.",
+      "text": "› {game} 的生成器结束时会弹出消息框：点击其中的“确定”完成。",
+      "machine": true
+    },
+    "Generate.NoStart": {
+      "english": "› {script} could not be started: {reason}",
+      "text": "› 无法启动 {script}：{reason}",
+      "machine": true
+    },
+    "Generate.Failed.Line": {
+      "english": "› {script} stopped with an error.",
+      "text": "› {script} 因错误停止。",
+      "machine": true
+    },
+    "Generate.NeedsPython": {
+      "english": "› The game's mod scripts need Python 3. Install it from python.org (tick \"Add python.exe to PATH\"), then export again.",
+      "text": "› 游戏的模组脚本需要 Python 3。请从 python.org 安装（勾选“Add python.exe to PATH”），然后重新导出。",
+      "machine": true
+    },
+    "Generate.Generated": {
+      "english": "› {mod} generated in {time}.",
+      "text": "› {mod} 已生成，用时 {time}。",
+      "machine": true
+    },
+    "Generate.NoLaunch": {
+      "english": "› {game} not started: the mod was not generated.",
+      "text": "› 未启动 {game}：模组未生成。",
+      "machine": true
+    },
+    "Generate.LeftRunning": {
+      "english": "› Not generated: {game} was left running.",
+      "text": "› 未生成：{game} 保持运行。",
+      "machine": true
+    },
+    "Generate.CloseGame": {
+      "english": "Close {game}",
+      "text": "关闭 {game}",
+      "machine": true
+    },
+    "Generate.GameRunningAgain": {
+      "english": "› {game} is running. Close it and start it again with {mod}?",
+      "text": "› {game} 正在运行。关闭它并使用 {mod} 重新启动？",
+      "machine": true
+    },
+    "Generate.GameRunning": {
+      "english": "› {game} is running, and generating {mod} needs it closed. Close it?",
+      "text": "› {game} 正在运行，生成 {mod} 需要先关闭它。要关闭吗？",
+      "machine": true
+    },
+    "Generate.CloseAndStart": {
+      "english": "Close {game} and Start",
+      "text": "关闭 {game} 并启动",
+      "machine": true
+    },
+    "Generate.SkipLaunch": {
+      "english": "Skip Launch",
+      "text": "跳过启动",
+      "machine": true
+    },
+    "Generate.Skipped": {
+      "english": "› Launch skipped: {game} was left running.",
+      "text": "› 已跳过启动：{game} 保持运行。",
+      "machine": true
+    },
+    "Generate.Closing": {
+      "english": "› Closing {game}...",
+      "text": "› 正在关闭 {game}...",
+      "machine": true
+    },
+    "Generate.Starting": {
+      "english": "› Starting {game} with {mod}...",
+      "text": "› 正在使用 {mod} 启动 {game}...",
+      "machine": true
+    },
+    "Generate.StartingPlain": {
+      "english": "› Starting {game}. Switch {mod} on in its mod list if it is off.",
+      "text": "› 正在启动 {game}。如果 {mod} 未启用，请在其模组列表中启用它。",
+      "machine": true
+    },
+    "Generate.StartingDev": {
+      "english": "› Starting {game} with {mod} in dev mode...",
+      "text": "› 正在以开发者模式使用 {mod} 启动 {game}...",
+      "machine": true
+    },
+    "Generate.Started": {
+      "english": "› {game} started.",
+      "text": "› {game} 已启动。",
+      "machine": true
+    },
+    "Generate.LaunchFailed": {
+      "english": "› {game} could not be started: {reason}",
+      "text": "› 无法启动 {game}：{reason}",
+      "machine": true
+    },
+    "Generate.StoppedLine": {
+      "english": "› Stopped. The mod may be left half-generated until the next run.",
+      "text": "› 已停止。模组可能处于半生成状态，直到下次运行。",
+      "machine": true
+    },
+    "Generate.PressAnyKey": {
+      "english": "Press any key to close . . .",
+      "text": "按任意键关闭 . . .",
+      "machine": true
+    },
+    "Generate.Copy": {
+      "english": "Copy Output",
+      "text": "复制输出",
+      "machine": true
+    },
+    "Generate.Stop": {
+      "english": "Stop",
+      "text": "停止",
+      "machine": true
+    },
+    "Generate.CloseButton": {
+      "english": "Close",
+      "text": "关闭",
+      "machine": true
+    },
+    "Generate.Close.Tip": {
+      "english": "Close. While running, it stops generating first.",
+      "text": "关闭。运行中会先停止生成。",
+      "machine": true
+    },
+    "Generate.Busy": {
+      "english": "The mod is still being generated. Export again once it finishes.",
+      "text": "模组仍在生成中。完成后再导出。",
       "machine": true
     },
     "Files.Export.Show.All": {
@@ -8320,19 +8675,9 @@
       "text": "向下移动",
       "machine": true
     },
-    "Rules.Menu.Game": {
-      "english": "Game",
-      "text": "游戏",
-      "machine": true
-    },
-    "Rules.Menu.Game.Tip": {
-      "english": "The mod is for {game} from now on: it runs only on {game} files, and the Armory saves into it only changes made with a {game} source.",
-      "text": "该模组从现在起仅适用于{game}：它仅在{game}文件上运行，而“军械库”也仅将使用{game}源文件所做的更改保存到该模组中。",
-      "machine": true
-    },
     "Rules.ModGame.Tip": {
-      "english": "A mod for {game}: it runs only on {game} files. Right-click, Game, to change it.",
-      "text": "{game} 的模组：仅在 {game} 文件上运行。右键单击“游戏”以进行更改。",
+      "english": "A mod for {game}: it runs only on {game} files. Double-click it to change it in its Properties.",
+      "text": "{game} 的模组：只作用于 {game} 文件。双击它即可在属性中更改。",
       "machine": true
     },
     "Rules.ModIdle.Tip": {
@@ -8460,11 +8805,6 @@
       "text": "删除",
       "machine": true
     },
-    "Rules.Watermark": {
-      "english": "Watermark…",
-      "text": "水印…",
-      "machine": true
-    },
     "Rules.ExportMod": {
       "english": "Export Mod",
       "text": "导出模组",
@@ -8483,6 +8823,11 @@
     "Rules.Mod.ClipboardEmpty": {
       "english": "The clipboard holds no mod. Copy a mod's text first, or use Import Mod, From File.",
       "text": "剪贴板中没有模组。请先复制模组的文本，或使用“导入模组”→“从文件”。",
+      "machine": true
+    },
+    "Rules.Mod.OneGame.SwitchedOff": {
+      "english": "Switched off {mods}: mods of one game are on at a time, now {game}'s.",
+      "text": "已关闭 {mods}：一次只能开启一个游戏的模组，现在是 {game} 的。",
       "machine": true
     },
     "Rules.Mod.ClipboardName": {
@@ -9205,6 +9550,11 @@
       "text": "已存在名为“{mod}”的模组，其名称为 {existing}。该文件包含 {count} 项。要替换它、保留两个，还是跳过？",
       "machine": true
     },
+    "Rules.Mod.ImportSameForAll": {
+      "english": "Do this for all",
+      "text": "全部照此处理",
+      "machine": true
+    },
     "Rules.Mod.ImportAdded": {
       "english": "{count} added",
       "text": "已添加 {count}",
@@ -9358,6 +9708,11 @@
     "Rules.Paste.MadePreset": {
       "english": "Created the rule set \"{preset}\" for it. Rename it after its file, such as \"My mod (Ammunition.ndf)\", or set its Applies To, and it runs on that file.",
       "text": "为此创建了规则集“{preset}”。将其重命名为与文件同名，例如“My mod (Ammunition.ndf)”，或设置其“适用对象”，该规则将应用于该文件。",
+      "machine": true
+    },
+    "Rules.Paste.MadePresetFor": {
+      "english": "Created the rule set \"{preset}\" for it, applied to {file}.",
+      "text": "已为此创建规则集“{preset}”，应用于 {file}。",
       "machine": true
     },
     "Rules.NewPresetName": {
@@ -9896,8 +10251,8 @@
       "machine": true
     },
     "Rules.Locked.Tip": {
-      "english": "Made from the Armory: change it there, or open it and choose Make Editable.",
-      "text": "来自“军械库”：请在该处进行修改，或打开文件并选择“设为可编辑”。",
+      "english": "Made from the Armory: change it there, or click the lock to make it editable.",
+      "text": "来自“军械库”：请在该处进行修改，或点击锁图标将其设为可编辑。",
       "machine": true
     },
     "Rules.Locked.Refused": {
@@ -16596,11 +16951,6 @@
       "text": "《Steel Division 2》的 Modding Assets 在 {folder} 中没有模型。在 Steam 中：游戏库 > 工具 > Steel Division 2 Modding Assets > 属性 > 已安装文件 > 验证完整性。",
       "machine": true
     },
-    "Units.Model.Fire.NotSteelDivision": {
-      "english": "Firing isn't shown for Steel Division 2",
-      "text": "《Steel Division 2》不显示开火",
-      "machine": true
-    },
     "Units.Model.NotInAssets": {
       "english": "The game's files name {model}, but Steel Division 2's Modding Assets don't have it: they hold the models of the units the game had when they came out.",
       "text": "游戏文件名为{model}，但《Steel Division 2》的模组资源中并不包含该文件：这些资源仅包含游戏首发时所含单位的模型。",
@@ -17565,8 +17915,8 @@
       "machine": true
     },
     "Help.Page.files-list.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>On</td><td>Whether Preview and Export include the file.</td></tr><tr><td>Source file</td><td>Name, with its folder underneath.</td></tr><tr><td>Armory</td><td>Armory parts with changes for the file: <b>D</b>ivisions, <b>B</b>attlegroups, <b>U</b>nits, <b>W</b>eapons. A lit letter runs its rules after its mod's rule sets; the tooltip gives the count. Click a letter to open that part on the Mods tab.</td></tr><tr><td>Mods</td><td>Mods that run on the file, in order. Overflow shows as <b>2 more</b>; click for the full numbered list with each mod's rule sets. <b>⚠</b> marks a mod changing a value another mod also changes.</td></tr><tr><td>Status</td><td>The last run. Green: done. Yellow: done, worth a look. Red: failed.</td></tr><tr><td>&times;</td><td>Removes the file from the list. A file the safety check held back also gets <b>Save anyway</b>.</td></tr><tr><td>Size, Lines, Date modified, Export folder</td><td>Extra details, some hidden at first: turn them on under <b>Columns</b>.</td></tr></tbody></table></div><h3>Using the List</h3><ul><li>Click selects a row; Ctrl-click adds or removes one; Shift-click selects a range.</li><li>Click the <b>File list</b> heading to collapse or expand it.</li><li><b>Remove</b> takes files off the list. Files on your computer are never touched.</li><li>Click a column heading to sort; click again to reverse.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes list changes.</li></ul><h3>More Columns</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>#</td><td>Row number as shown. Click to sort by the order files were added.</td></tr><tr><td>Lines</td><td>Blank until the file is read.</td></tr></tbody></table></div><h3>Selecting</h3><ul><li><b>Select all</b> or <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every visible row; again to select none.</li><li>Delete removes the selected rows, after asking. <b>Remove all</b> clears the list.</li><li><b>Export folder...</b> sets where the selected rows are written.</li><li>Right-click a row to open it in the Editor, set its export folder, or remove it.</li></ul><h3>Sorting and Layout</h3><ul><li>An arrow marks the sorted column.</li><li>Status sorts by urgency: errors, warnings, rules that changed nothing, no rules, ready, done, then files switched off.</li><li>Drag a column heading onto another to move it.</li><li><b>Reset columns</b>, in the Columns list, restores the original columns, order, sort and widths.</li><li>Columns size to fit. Drag a heading's edge to set a width; double-click the edge for automatic again.</li><li>Drag the bar between the list and Details to resize them; double-click it to reset.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Undo brings back a removed file with its results.</span></div>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>列</th><th>显示</th></tr></thead><tbody><tr><td>显示</td><td>预览和导出是否包含该文件。</td></tr><tr><td>源文件</td><td>名称及其下方的文件夹。</td></tr><tr><td>军械库</td><td>该文件的“军械库”部分中发生过更改的内容：军区、战斗群、<b>部队</b>、武器。亮起的字母表示其规则在该模组的规则集之后运行；工具提示会显示计数。点击一个字母可在“模组”选项卡中打开该部分。</td></tr><tr><td>模组</td><td>按顺序在该文件上运行的模组。若列表超出显示范围，将显示<b>还有2个</b>；点击可查看包含每个模组规则集的完整编号列表。<b>⚠</b> 标记表示该模组修改的数值与另一个模组修改的数值相同。</td></tr><tr><td>状态</td><td>上次运行结果。绿色：完成。黄色：完成，值得查看。红色：失败。</td></tr><tr><td>×</td><td>将文件从列表中移除。被安全检查拦下的文件也可点击<b>仍保存</b>。</td></tr><tr><td>大小、行数、修改日期、导出文件夹</td><td>其他详细信息，部分初始状态下隐藏：可在<b>列</b>选项下启用。</td></tr></tbody></table></div><h3>使用列表</h3><ul><li>单击可选中一行；按住 Ctrl 键单击可添加或移除一行；按住 Shift 键单击可选中一个范围。</li><li>点击<b>文件列表</b>标题可折叠或展开该列表。</li><li><b>移除</b>可将文件从列表中删除。计算机上的文件绝不会被修改。</li><li>点击列标题可排序；再次点击可反向排序。</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> 可撤销列表中的更改。</li></ul><h3>更多列</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>列</th><th>显示</th></tr></thead><tbody><tr><td>#</td><td>如图所示的行号。点击可按文件添加顺序进行排序。</td></tr><tr><td>行</td><td>在读取文件之前为空。</td></tr></tbody></table></div><h3>选择</h3><ul><li><b>选择全选</b>或 <kbd>Ctrl</kbd>+<kbd>A</kbd> 可选中所有可见行；再次点击则取消选中。</li><li>“删除”将在确认后移除所选行。<b>全部删除</b>将清空列表。</li><li><b>导出文件夹...</b>用于设置所选行的保存位置。</li><li>右键单击一行可在编辑器中打开该行、设置其导出文件夹或将其删除。</li></ul><h3>排序和布局</h3><ul><li>箭头标记了已排序的列。</li><li>“状态”按紧急程度排序：错误、警告、未产生任何变化的规则、无规则、就绪、已完成，然后是已禁用的文件。</li><li>将一个列标题拖动到另一个列标题上即可移动该列。</li><li>在“列”列表中，<b>选择重置列</b>可恢复原始的列、顺序、排序和宽度。</li><li>“自动调整列宽”。拖动列标题边缘可设置宽度；双击边缘可恢复自动调整。</li><li>拖动列表和“详细信息”之间的分隔条可调整其大小；双击该分隔条可重置。</li></ul><div class=\"wkcall\"><b>提示</b><span>撤销操作可恢复已删除的文件及其处理结果。</span></div>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>On</td><td>Whether Preview and Export include the file.</td></tr><tr><td>Source file</td><td>Name, with its folder underneath.</td></tr><tr><td>Armory</td><td>Armory parts with changes for the file: <b>D</b>ivisions, <b>B</b>attlegroups, <b>U</b>nits, <b>W</b>eapons. A lit letter runs its rules before its mod's rule sets; the tooltip gives the count. Click a letter to open that part on the Mods tab.</td></tr><tr><td>Mods</td><td>Mods that run on the file, in order. Overflow shows as <b>2 more</b>; click for the full numbered list with each mod's rule sets. <b>⚠</b> marks a mod changing a value another mod also changes.</td></tr><tr><td>Status</td><td>The last run. Green: done. Yellow: done, worth a look. Red: failed.</td></tr><tr><td>&times;</td><td>Removes the file from the list. A file the safety check held back also gets <b>Save anyway</b>.</td></tr><tr><td>Size, Lines, Date modified, Export folder</td><td>Extra details, some hidden at first: turn them on under <b>Columns</b>.</td></tr></tbody></table></div><h3>Using the List</h3><ul><li>Click selects a row; Ctrl-click adds or removes one; Shift-click selects a range.</li><li>Click the <b>File list</b> heading to collapse or expand it.</li><li><b>Remove</b> takes files off the list. Files on your computer are never touched.</li><li>Click a column heading to sort; click again to reverse.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes list changes.</li></ul><h3>More Columns</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>#</td><td>Row number as shown. Click to sort by the order files were added.</td></tr><tr><td>Lines</td><td>Blank until the file is read.</td></tr></tbody></table></div><h3>Selecting</h3><ul><li><b>Select all</b> or <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every visible row; again to select none.</li><li>Delete removes the selected rows, after asking. <b>Remove all</b> clears the list.</li><li><b>Export folder...</b> sets where the selected rows are written.</li><li>Right-click a row to open it in the Editor, set its export folder, or remove it.</li></ul><h3>Sorting and Layout</h3><ul><li>An arrow marks the sorted column.</li><li>Status sorts by urgency: errors, warnings, rules that changed nothing, no rules, ready, done, then files switched off.</li><li>Drag a column heading onto another to move it.</li><li><b>Reset columns</b>, in the Columns list, restores the original columns, order, sort and widths.</li><li>Columns size to fit. Drag a heading's edge to set a width; double-click the edge for automatic again.</li><li>Drag the bar between the list and Details to resize them; double-click it to reset.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Undo brings back a removed file with its results.</span></div>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>列</th><th>显示</th></tr></thead><tbody><tr><td>显示</td><td>预览和导出是否包含该文件。</td></tr><tr><td>源文件</td><td>名称及其下方的文件夹。</td></tr><tr><td>军械库</td><td>该文件的“军械库”部分中发生过更改的内容：军区、战斗群、<b>部队</b>、武器。亮起的字母表示其规则在该模组的规则集之前运行；工具提示会显示计数。点击一个字母可在“模组”选项卡中打开该部分。</td></tr><tr><td>模组</td><td>按顺序在该文件上运行的模组。若列表超出显示范围，将显示<b>还有2个</b>；点击可查看包含每个模组规则集的完整编号列表。<b>⚠</b> 标记表示该模组修改的数值与另一个模组修改的数值相同。</td></tr><tr><td>状态</td><td>上次运行结果。绿色：完成。黄色：完成，值得查看。红色：失败。</td></tr><tr><td>×</td><td>将文件从列表中移除。被安全检查拦下的文件也可点击<b>仍保存</b>。</td></tr><tr><td>大小、行数、修改日期、导出文件夹</td><td>其他详细信息，部分初始状态下隐藏：可在<b>列</b>选项下启用。</td></tr></tbody></table></div><h3>使用列表</h3><ul><li>单击可选中一行；按住 Ctrl 键单击可添加或移除一行；按住 Shift 键单击可选中一个范围。</li><li>点击<b>文件列表</b>标题可折叠或展开该列表。</li><li><b>移除</b>可将文件从列表中删除。计算机上的文件绝不会被修改。</li><li>点击列标题可排序；再次点击可反向排序。</li><li><kbd>Ctrl</kbd> + <kbd>Z</kbd> 可撤销列表中的更改。</li></ul><h3>更多列</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>列</th><th>显示</th></tr></thead><tbody><tr><td>#</td><td>如图所示的行号。点击可按文件添加顺序进行排序。</td></tr><tr><td>行</td><td>在读取文件之前为空。</td></tr></tbody></table></div><h3>选择</h3><ul><li><b>选择全选</b>或 <kbd>Ctrl</kbd>+<kbd>A</kbd> 可选中所有可见行；再次点击则取消选中。</li><li>“删除”将在确认后移除所选行。<b>全部删除</b>将清空列表。</li><li><b>导出文件夹...</b>用于设置所选行的保存位置。</li><li>右键单击一行可在编辑器中打开该行、设置其导出文件夹或将其删除。</li></ul><h3>排序和布局</h3><ul><li>箭头标记了已排序的列。</li><li>“状态”按紧急程度排序：错误、警告、未产生任何变化的规则、无规则、就绪、已完成，然后是已禁用的文件。</li><li>将一个列标题拖动到另一个列标题上即可移动该列。</li><li>在“列”列表中，<b>选择重置列</b>可恢复原始的列、顺序、排序和宽度。</li><li>“自动调整列宽”。拖动列标题边缘可设置宽度；双击边缘可恢复自动调整。</li><li>拖动列表和“详细信息”之间的分隔条可调整其大小；双击该分隔条可重置。</li></ul><div class=\"wkcall\"><b>提示</b><span>撤销操作可恢复已删除的文件及其处理结果。</span></div>",
       "machine": true
     },
     "Help.Page.files-search.Title": {
@@ -17585,8 +17935,8 @@
       "machine": true
     },
     "Help.Page.export.Html": {
-      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
-      "text": "<h3>预览</h3><p>运行您的规则并显示可能发生的变化。不会保存任何内容。</p><h3>导出</h3><ul><li>运行您的规则并写入编辑后的文件。<b>选择导出</b>会先打开“导出”弹窗。</li><li><b>导出到：</b>输入文件夹路径、点击<b>“浏览</b>...”或选择最近使用的文件夹。</li><li><b>将写入的内容</b>列出了所有文件（包括“文件规则”中的文件），并标注为<b>新建</b>或<b>替换</b>。可按名称筛选，或仅显示新建或替换的文件。</li><li>当文件将覆盖其来源文件时，会显示红色警告。勾选复选框以允许此操作。</li><li><b>另存为 zip...</b>将上次导出的文件打包为一个 .zip 文件，并保留文件夹结构。</li></ul><h3>导出选项</h3><p>可在“导出”弹窗中进行设置；其中大多数也在“设置”选项卡中。该弹窗会保留您的设置。</p><ul><li><b>仅已更改的</b>、<b>所有文件或已选中的</b>：指定要导出的文件。</li><li><b>保留文件夹结构：</b>关闭时，每个文件将直接放入文件夹中。</li><li><b>打包为一个 .zip 文件：</b>将一个带日期的 .zip 文件写入文件夹，而不是散乱的文件。</li><li><b>暂不导出未通过安全检查的文件：</b>关闭时，这些文件仍会被导出，其行仍显示为红色。</li><li><b>先更新水印：</b>会询问每个带有水印的模组的水印设置，而不仅仅是那些设置为“询问”的模组。</li><li><b>对每个文件都使用此文件夹：</b>关闭，具有独立导出文件夹的文件将保留原文件夹。</li><li><b>为这些文件记住此文件夹：</b>关闭，文件保留原有的文件夹。</li><li><b>每次都询问导出文件夹</b>（设置）：每次导出都会询问写入位置，从上次使用的文件夹开始。</li><li>此外：保留源代码注释、行尾符、备份被覆盖的文件、“使用 EasyNDF 编辑”注释，以及导出后打开文件夹。</li></ul><h3>导出文件夹</h3><p>选择文件并点击<b>导出文件夹...</b>，或右键单击一行 &gt; <b>选择导出文件夹...</b>。只有勾选警告框时，EasyNDF 才会覆盖其读取的文件。</p><h3>安全检查</h3><p>每个编辑后的文件在保存前都会经过检查。如果某项更改会导致文件损坏，该行将变为红色，且文件会被暂缓保存——除非<b>暂缓通过安全检查的文件选项</b>处于关闭状态。<b>点击仍要保存</b>可查看该文件。</p><p>若 <span class=\"mono\">DeckSerializer.ndf</span> 中同一个卡组编号被分配给两个师或单位，也会报告：每个都需要自己的编号。</p><h3>运行过程中</h3><ul><li>每行都会显示其处理阶段：等待、处理中，随后显示结果，例如<i>“已导出至‘MyMod’：12处修改”</i>。</li><li>按钮下方的进度条显示当前文件及进度。<b>点击取消</b>将停止处理该文件后的操作；已写入的文件将保留。</li><li>文件要么完整写入，要么完全不写入，因此即使发生崩溃或关闭应用程序，也不会留下不完整的文件。在导出过程中关闭应用程序时，系统会先进行确认。</li></ul><h3>文件存储位置</h3><ul><li>文件会保留其父文件夹添加时所处的子文件夹结构，因此导出到模组文件夹时，所有内容都会被正确放置。</li><li>当<b>要导出的文件</b>设置为“所有文件”时，未更改的文件和没有规则的文件将按原样复制。</li></ul><h3>警告</h3><ul><li>若遇到无法读取的数字、规则检查失败或未产生任何变化的规则，状态将变为黄色；“详细信息”中会给出说明。导出操作仍会继续进行，除非未通过的检查规则勾选了<b>停止导出</b>：此时不会写入任何文件。</li><li>无实际效果的更改（例如 0 × 2 或将值设置为其原有值）不会被计数或标注。</li></ul><div class=\"wkcall\"><b>注意</b><span>规则会作用于您添加的任何内容。在早期导出中，规则会应用两次：×2 会变为 ×4。</span></div><h3>选项卡警告</h3><p>预览或导出之后，警告会列出这样的师：它在军械库的某个选项卡中提供单位，但其费用矩阵没有该选项卡的行；还会列出这样的预设卡组：其中某个选项卡的卡包数量多于该师的槽位。游戏在生成这样的模组时会停止。请为该选项卡添加一行或增加槽位：在军械库中右键该选项卡 &gt; <b>编辑标签页…</b> &gt; <b>师内槽位</b>，或编辑 <span class=\"mono\">DivisionCostMatrix.ndf</span>。</p>",
+      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. Any key, a click or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
+      "text": "<h3>预览</h3><p>运行您的规则并显示可能发生的变化。不会保存任何内容。</p><h3>导出</h3><ul><li>运行您的规则并写入编辑后的文件。<b>选择导出</b>会先打开“导出”弹窗。</li><li><b>导出到：</b>输入文件夹路径、点击<b>“浏览</b>...”或选择最近使用的文件夹。</li><li><b>将写入的内容</b>列出了所有文件（包括“文件规则”中的文件），并标注为<b>新建</b>或<b>替换</b>。可按名称筛选，或仅显示新建或替换的文件。搜索框旁的筛选按钮与文件编辑器中的相同。</li><li>当文件将覆盖其来源文件时，会显示红色警告。勾选复选框以允许此操作。</li><li><b>另存为 zip...</b>将上次导出的文件打包为一个 .zip 文件，并保留文件夹结构。</li></ul><h3>导出选项</h3><p>可在“导出”弹窗中进行设置；其中大多数也在“设置”选项卡中。该弹窗会保留您的设置。</p><ul><li><b>仅已更改的</b>、<b>所有文件或已选中的</b>：指定要导出的文件。</li><li><b>保留文件夹结构：</b>关闭时，每个文件将直接放入文件夹中。</li><li><b>打包为一个 .zip 文件：</b>将一个带日期的 .zip 文件写入文件夹，而不是散乱的文件。</li><li><b>暂不导出未通过安全检查的文件：</b>关闭时，这些文件仍会被导出，其行仍显示为红色。</li><li><b>先更新水印：</b>会询问每个带有水印的模组的水印设置，而不仅仅是那些设置为“询问”的模组。</li><li><b>对每个文件都使用此文件夹：</b>关闭，具有独立导出文件夹的文件将保留原文件夹。</li><li><b>为这些文件记住此文件夹：</b>关闭，文件保留原有的文件夹。</li><li><b>每次都询问导出文件夹</b>（设置）：每次导出都会询问写入位置，从上次使用的文件夹开始。</li><li>此外：保留源代码注释、行尾符、备份被覆盖的文件、“使用 EasyNDF 编辑”注释，以及导出后打开文件夹。</li></ul><h3>生成和启动</h3><ul><li><b>导出后生成模组：</b>文件写入游戏 Mods 文件夹中的模组后，会运行其 GenerateMod.bat，并在单独的窗口中显示输出。结束后按任意键、点击或点“<b>关闭</b>”即可关闭。</li><li>生成会运行游戏，因此会先询问是否关闭已打开的游戏。</li><li><b>生成后启动游戏：</b>启动游戏并启用该模组。可按需勾选“<b>开发者模式</b>”或“<b>跳过片头</b>”。它会显示已启用模组所属的游戏；当两款游戏的模组同时启用时不可用。</li><li>勾选“<b>打包为一个.zip文件</b>”或文件写入多个模组时不可用。</li><li>“设置”选项卡中也有相同的设置。</li></ul><h3>导出文件夹</h3><p>选择文件并点击<b>导出文件夹...</b>，或右键单击一行 &gt; <b>选择导出文件夹...</b>。只有勾选警告框时，EasyNDF 才会覆盖其读取的文件。</p><h3>安全检查</h3><p>每个编辑后的文件在保存前都会经过检查。如果某项更改会导致文件损坏，该行将变为红色，且文件会被暂缓保存——除非<b>暂不导出未通过安全检查的文件</b>处于关闭状态。<b>点击仍要保存</b>可查看该文件。</p><p>若 <span class=\"mono\">DeckSerializer.ndf</span> 中同一个卡组编号被分配给两个师或单位，也会报告：每个都需要自己的编号。</p><h3>运行过程中</h3><ul><li>每行都会显示其处理阶段：等待、处理中，随后显示结果，例如<i>“已导出至‘MyMod’：12处修改”</i>。</li><li>按钮下方的进度条显示当前文件及进度。<b>点击取消</b>将停止处理该文件后的操作；已写入的文件将保留。</li><li>文件要么完整写入，要么完全不写入，因此即使发生崩溃或关闭应用程序，也不会留下不完整的文件。在导出过程中关闭应用程序时，系统会先进行确认。</li></ul><h3>文件存储位置</h3><ul><li>文件会保留其父文件夹添加时所处的子文件夹结构，因此导出到模组文件夹时，所有内容都会被正确放置。</li><li>当<b>要导出的文件</b>设置为“所有文件”时，未更改的文件和没有规则的文件将按原样复制。</li></ul><h3>警告</h3><ul><li>若遇到无法读取的数字、规则检查失败或未产生任何变化的规则，状态将变为黄色；“详细信息”中会给出说明。导出操作仍会继续进行，除非未通过的检查规则勾选了<b>停止导出</b>：此时不会写入任何文件。</li><li>无实际效果的更改（例如 0 × 2 或将值设置为其原有值）不会被计数或标注。</li></ul><div class=\"wkcall\"><b>注意</b><span>规则会作用于您添加的任何内容。在早期导出中，规则会应用两次：×2 会变为 ×4。</span></div><h3>选项卡警告</h3><p>预览或导出之后，警告会列出这样的师：它在军械库的某个选项卡中提供单位，但其费用矩阵没有该选项卡的行；还会列出这样的预设卡组：其中某个选项卡的卡包数量多于该师的槽位。游戏在生成这样的模组时会停止。请为该选项卡添加一行或增加槽位：在军械库中右键该选项卡 &gt; <b>编辑标签页…</b> &gt; <b>师内槽位</b>，或编辑 <span class=\"mono\">DivisionCostMatrix.ndf</span>。</p>",
       "machine": true
     },
     "Help.Page.export-look.Title": {
@@ -17630,8 +17980,8 @@
       "machine": true
     },
     "Help.Page.mods.Html": {
-      "english": "<ul><li>A <b>mod</b> holds rule sets; a <b>rule set</b> holds the rules for one file.</li><li>Built in: <b>My mod</b> (empty, for your rules) and <b>WARNO Tactical Overhaul</b> (a full example).</li><li>Pick a mod in the Mods tab's <b>Mods</b> list. <b>+</b> makes one; right-click to rename, copy, delete or export. Drop a mod file on the list to import it. Drag the grips between columns to resize; double-click a grip to reset. A mod's letters D B U W light up for the Armory parts it changes; click one to open them.</li><li><b>Mods run together.</b> On export and Preview, every mod that's on runs top to bottom, each on the result of the one above. Reorder with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> or right-click. Each mod runs its rule sets for the file in list order. The Files tab's <b>Mods</b> column shows which run on each file.</li><li><b>One game per mod,</b> and it runs only on that game's files. <b>+</b> asks for the game, starting with the Files tab Source's game. The game shows at the right of the mod's name; change it with right-click &gt; <b>Game</b>. A mod that's on with no file of its game on the Files tab is dimmed. Older mods without a game are WARNO's.</li><li>When two mods that are on change the same value, the lower one wins; both get <b>⚠</b> after the next Preview or export (hover for the values). A copy starts on or off like its original, an imported mod as it was exported; a copy on beside its original changes everything twice. Undo reverses a switch or move and opens that mod.</li><li>The Armory shows values as the mods that are on make them, in order. A mod that's off shows nothing there and can't be edited there until switched on. Changes made there are saved in the mod picked under <b>Mod Being Edited</b>.</li><li>When the open mod is off, a line under the list says so, with <b>Switch On</b>; <b>OK</b> hides it until you open another mod.</li><li><b>Export...</b> saves the whole mod as one file, to keep or share. To load one, drop it on the list, or right-click the list &gt; <b>Import Mod...</b>.</li><li>To move a rule set to another mod: select it, <kbd>Ctrl</kbd>+<kbd>X</kbd>, open the other mod, <kbd>Ctrl</kbd>+<kbd>V</kbd> (also on right-click).</li></ul><h3>Naming Rule Sets</h3><p>A rule set applies to files whose whole name its own name contains, capitals included: <span class=\"mono\">My mod (Ammunition.ndf)</span> for Ammunition.ndf. The line under its rules' heading says which (\"Applies to Ammunition.ndf\"). To pick other or several files, click <b>Change...</b> there (or right-click &gt; <b>Applies To...</b>), switch off <b>From its name</b> and tick the files. Two rule sets of one mod for one file both run, in list order.</p><div class=\"wkcall\"><b>Tip</b><span>Same file name in two folders? Add the folder: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>More on Mods</h3><ul><li>Both built-in mods can be renamed or deleted; <b>Clear all data</b> brings them back.</li><li>Copies are named \"Name (Copy)\", then numbered.</li><li>You can drop a mod file anywhere on the page to import it.</li><li>Importing a name that exists asks: replace, keep both, or skip.</li></ul><h3>More on Rule Sets</h3><ul><li>Click a rule set to open its rules. Ctrl-click or Shift-click selects several for Duplicate, Delete, Cut and Copy; Rename needs exactly one.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste rule sets.</li><li>Rule set text copied from the old EasyNDF desktop app can be pasted.</li><li>Names must be unique within a mod; a taken name gets a number when pasted, duplicated or moved.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>If saving ever fails, a red notice appears at the top. Export your mod to keep a copy elsewhere.</span></div><h3>Order and Groups of Rule Sets</h3><ul><li>A mod's rule sets run from the top of the list down, each on the result of the one above. Select rule sets and press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to move them.</li><li>Right-click &gt; <b>New Group...</b> makes a heading; <b>Move to Group</b> puts the selected rule sets under it. A heading folds its group.</li><li>Move a group's heading with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> and its rule sets move with it.</li></ul><h3>Sharing a Mod</h3><ul><li>Right-click a mod &gt; <b>Export Mod</b> &gt; <b>To File…</b> writes a package, <span class=\"mono\">Name.mod.zip</span>: the mod, the files its File rules add, and its Armory emblems and card pictures.</li><li>For EasyNDF before 1.1.5, choose <b>.mod.json</b> when saving: one file, which carries the pictures too.</li><li><b>To Clipboard</b> copies the package as a file: paste it into a folder, Discord or an email. <b>To Clipboard as .JSON</b> copies the mod as text, pictures included, for any EasyNDF, older ones too. <b>Back Up All Mods</b> carries the pictures as well.</li><li><b>Import Mod</b> reads both, from a file or from the clipboard. A picture whose name is already used here, with other content, is kept under a new name.</li></ul>",
-      "text": "<ul><li><b>模组</b>包含规则集；<b>规则集</b>包含一个文件的规则。</li><li>内置模组：<b>My mod</b>（空模组，供您添加规则）和 <b>WARNO Tactical Overhaul</b>（完整示例）。</li><li>在“Mods”选项卡的<b>模组</b>列表中选择一个模组。<b>点击+</b>可创建新模组；右键单击可重命名、复制、删除或导出。 将模组文件拖放到列表中即可导入。拖动列间的控制柄可调整列宽；双击控制柄可重置。模组中代表其修改的军械库部件的字母 D、B、U、W 会亮起；点击其中一个即可打开相应部件。</li><li><b>模组可协同运行。</b>在导出和预览时，所有启用的模组将从上到下依次运行，每个模组基于前一个模组的结果进行处理。可通过 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 重新排序，或右键点击。每个模组会按列表顺序对文件运行其规则集。“文件”选项卡的<b>模组</b>列显示了哪些模组在哪个文件上运行。</li><li><b>每个模组对应一款游戏，</b>且仅对该游戏的文件生效。点击<b>+</b>会提示选择游戏，默认从“文件”选项卡“源文件”中的游戏开始。游戏名称显示在模组名称右侧；右键点击 &gt; <b>游戏</b>可进行修改。若某个已启用的模组在“文件”选项卡中没有对应游戏的文件，该模组将呈灰色显示。 较旧且未关联游戏的模组属于 WARNO。</li><li>当两个已启用的模组修改了相同的数值时，较低的数值优先；下次预览或导出后，两者后面都会显示 <b>⚠</b>（将鼠标悬停在数值上可查看具体数值）。 副本的启用/禁用状态与原模组一致，导入的模组则保持导出时的状态；若启用状态的副本位于原模组旁边，则所有设置将被重复应用两次。“撤销”可逆转启用/禁用或移动操作，并打开该模组。</li><li>“军械库”会按启用模组的顺序显示其设定的数值。已禁用的模组在此处不显示任何内容，且在启用前无法在此处进行编辑。在此处所做的更改会保存到<b>正在编辑的模组</b>下所选的模组中。</li><li>当打开的模组处于关闭状态时，列表下方会显示一条提示信息，并附有<b>开启选项</b>；<b>点击确定</b>将隐藏该提示，直到您打开另一个模组。</li><li><b>导出…</b>将整个模组保存为一个文件，以便保存或分享。要加载模组，可将文件拖到列表上，或右键点击列表 &gt; <b>导入模组…</b>。</li><li>要将规则集移动到另一个模组：选中它，<kbd>Ctrl</kbd>+<kbd>X</kbd>，打开另一个模组，<kbd>Ctrl</kbd>+<kbd>V</kbd>（也可通过右键点击实现）。</li></ul><h3>规则集的命名</h3><p>规则集适用于文件名中包含其自身名称（包括大写字母）的文件：例如<span class=\"mono\">My mod (Ammunition.ndf)</span>对应 Ammunition.ndf。其规则标题下方的行会注明适用对象（“适用于 Ammunition.ndf”）。若要选择其他或多个文件，请点击<b>更改...</b> （或右键点击 &gt; <b>应用于...</b>），取消勾选<b>基于文件名</b>，然后勾选目标文件。同一模组针对同一文件的两个规则集将按列表顺序依次执行。</p><div class=\"wkcall\"><b>提示</b><span>同一文件名位于两个文件夹中？请添加文件夹：<span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>。</span></div><h3>更多关于模组的信息</h3><ul><li>两个内置模组均可重命名或删除；<b>清除所有数据</b>可将其恢复。</li><li>副本将命名为“名称（副本）”，并按顺序编号。</li><li>您可以将模组文件拖放到页面上的任意位置以导入它。</li><li>导入已存在的名称时，系统会询问：替换、保留两个，还是跳过。</li></ul><h3>关于规则集的更多信息</h3><ul><li>点击一个规则集可打开其规则。按住 Ctrl 键或 Shift 键点击可选择多个规则集进行“复制”、“删除”、“剪切”和“复制”；“重命名”操作则必须仅选择一个规则集。</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 复制和粘贴规则集。</li><li>从旧版 EasyNDF 桌面应用程序复制的规则集文本可以粘贴进来。</li><li>名称在模组内必须唯一；已存在的名称在粘贴、复制或移动时会自动添加编号。</li></ul><div class=\"wkcall wkwarn\"><b>注意</b><span>如果保存失败，顶部会出现红色提示。请导出您的模组以在其他位置保留一份副本。</span></div><h3>规则集的顺序和分组</h3><ul><li>模组的规则集按列表从上到下运行，每个都在上一个的结果上运行。选中规则集后按 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 可移动它们。</li><li>右键 &gt; <b>新建组……</b> 创建一个标题；<b>移至组</b> 把选中的规则集放到它下面。标题可以折叠它的分组。</li><li>用 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 移动分组的标题，其中的规则集会一起移动。</li></ul><h3>分享模组</h3><ul><li>右键单击模组 &gt; <b>导出模组</b> &gt; <b>到文件…</b> 会写出一个包 <span class=\"mono\">名称.mod.zip</span>：包含模组、其“文件”规则添加的文件，以及军械库中的徽章和卡牌图片。</li><li>对于 1.1.5 之前的 EasyNDF，保存时请选择 <b>.mod.json</b>：单个文件，同样包含图片。</li><li><b>到剪贴板</b>将包作为文件复制：可粘贴到文件夹、Discord 或电子邮件中。<b>以 .JSON 复制到剪贴板</b>将模组复制为文本（包含图片），适用于任何 EasyNDF，包括旧版本。<b>备份所有模组</b>同样包含图片。</li><li><b>导入模组</b>两种格式都能读取，可从文件或剪贴板读取。若此处已有同名但内容不同的图片，新图片会以新名称保存。</li></ul>",
+      "english": "<ul><li>A <b>mod</b> holds rule sets; a <b>rule set</b> holds the rules for one file.</li><li>Built in: <b>My mod</b> (empty, for your rules) and <b>WARNO Tactical Overhaul</b> (a full example).</li><li>Pick a mod in the Mods tab's <b>Mods</b> list. <b>+</b> makes one; double-click a mod for its <b>Properties</b> (name, game, Armory order, watermark); right-click to copy, delete or export. Drop a mod file on the list to import it. Drag the grips between columns to resize; double-click a grip to reset. A mod's letters D B U W light up for the Armory parts it changes; click one to open them.</li><li><b>Mods run together.</b> On export and Preview, every mod that's on runs top to bottom, each on the result of the one above. Reorder with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> or right-click. Each mod runs its rule sets for the file in list order. The Files tab's <b>Mods</b> column shows which run on each file.</li><li><b>One game per mod,</b> and it runs only on that game's files. <b>+</b> asks for the game, starting with the Files tab Source's game. The game shows at the right of the mod's name; change it in the mod's <b>Properties</b>. A mod that's on with no file of its game on the Files tab is dimmed. Older mods without a game are WARNO's.</li><li>When two mods that are on change the same value, the lower one wins; both get <b>⚠</b> after the next Preview or export (hover for the values). A copy starts on or off like its original, an imported mod as it was exported; a copy on beside its original changes everything twice. Undo reverses a switch or move and opens that mod.</li><li>The Armory shows values as the mods that are on make them, in order. A mod that's off shows nothing there and can't be edited there until switched on. Changes made there are saved in the mod picked under <b>Mod Being Edited</b>.</li><li>When the open mod is off, a line under the list says so, with <b>Switch On</b>; <b>OK</b> hides it until you open another mod.</li><li><b>Export...</b> saves the whole mod as one file, to keep or share. To load one, drop it on the list, or right-click the list &gt; <b>Import Mod...</b>.</li><li>To move a rule set to another mod: select it, <kbd>Ctrl</kbd>+<kbd>X</kbd>, open the other mod, <kbd>Ctrl</kbd>+<kbd>V</kbd> (also on right-click).</li></ul><h3>Naming Rule Sets</h3><p>A rule set applies to files whose whole name its own name contains, capitals included: <span class=\"mono\">My mod (Ammunition.ndf)</span> for Ammunition.ndf. The line under its rules' heading says which (\"Applies to Ammunition.ndf\"). To pick other or several files, click <b>Change...</b> there (or right-click &gt; <b>Applies To...</b>), switch off <b>From its name</b> and tick the files. Two rule sets of one mod for one file both run, in list order.</p><div class=\"wkcall\"><b>Tip</b><span>Same file name in two folders? Add the folder: <span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>.</span></div><h3>More on Mods</h3><ul><li>Both built-in mods can be renamed or deleted; <b>Clear all data</b> brings them back.</li><li>Copies are named \"Name (Copy)\", then numbered.</li><li>You can drop a mod file anywhere on the page to import it.</li><li>Importing a name that exists asks: replace, keep both, or skip.</li></ul><h3>More on Rule Sets</h3><ul><li>Click a rule set to open its rules. Ctrl-click or Shift-click selects several for Duplicate, Delete, Cut and Copy; Rename needs exactly one.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste rule sets.</li><li>Rule set text copied from the old EasyNDF desktop app can be pasted.</li><li>Names must be unique within a mod; a taken name gets a number when pasted, duplicated or moved.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>If saving ever fails, a red notice appears at the top. Export your mod to keep a copy elsewhere.</span></div><h3>Order and Groups of Rule Sets</h3><ul><li>A mod's <b>Armory Changes</b> run first, then its rule sets, so your rules can change what the Armory made. Mods saved before 1.1.8 run them last; to change it, switch <b>Armory changes run before rule sets</b> in the mod's <b>Properties</b>.</li><li>A mod's rule sets run from the top of the list down, each on the result of the one above. Select rule sets and press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to move them.</li><li>Right-click &gt; <b>New Group...</b> makes a heading; <b>Move to Group</b> puts the selected rule sets under it. A heading folds its group.</li><li>Move a group's heading with <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> and its rule sets move with it.</li></ul><h3>Sharing a Mod</h3><ul><li>Right-click a mod &gt; <b>Export Mod</b> &gt; <b>To File…</b> writes a package, <span class=\"mono\">Name.mod.zip</span>: the mod, the files its File rules add, and its Armory emblems and card pictures.</li><li>For EasyNDF before 1.1.5, choose <b>.mod.json</b> when saving: one file, which carries the pictures too.</li><li><b>To Clipboard</b> copies the package as a file: paste it into a folder, Discord or an email. <b>To Clipboard as .JSON</b> copies the mod as text, pictures included, for any EasyNDF, older ones too. <b>Back Up All Mods</b> carries the pictures as well.</li><li><b>Import Mod</b> reads both, from a file or from the clipboard. A picture whose name is already used here, with other content, is kept under a new name.</li></ul>",
+      "text": "<ul><li><b>模组</b>包含规则集；<b>规则集</b>包含一个文件的规则。</li><li>内置模组：<b>My mod</b>（空模组，供您添加规则）和 <b>WARNO Tactical Overhaul</b>（完整示例）。</li><li>在“Mods”选项卡的<b>模组</b>列表中选择一个模组。<b>点击+</b>可创建新模组；双击模组可打开其<b>属性</b>（名称、游戏、军械库顺序、水印）；右键单击可复制、删除或导出。 将模组文件拖放到列表中即可导入。拖动列间的控制柄可调整列宽；双击控制柄可重置。模组中代表其修改的军械库部件的字母 D、B、U、W 会亮起；点击其中一个即可打开相应部件。</li><li><b>模组可协同运行。</b>在导出和预览时，所有启用的模组将从上到下依次运行，每个模组基于前一个模组的结果进行处理。可通过 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 重新排序，或右键点击。每个模组会按列表顺序对文件运行其规则集。“文件”选项卡的<b>模组</b>列显示了哪些模组在哪个文件上运行。</li><li><b>每个模组对应一款游戏，</b>且仅对该游戏的文件生效。点击<b>+</b>会提示选择游戏，默认从“文件”选项卡“源文件”中的游戏开始。游戏名称显示在模组名称右侧；可在模组的<b>属性</b>中修改。若某个已启用的模组在“文件”选项卡中没有对应游戏的文件，该模组将呈灰色显示。 较旧且未关联游戏的模组属于 WARNO。</li><li>当两个已启用的模组修改了相同的数值时，列表中靠下的模组优先；下次预览或导出后，两者后面都会显示 <b>⚠</b>（将鼠标悬停在数值上可查看具体数值）。 副本的启用/禁用状态与原模组一致，导入的模组则保持导出时的状态；若启用状态的副本位于原模组旁边，则所有设置将被重复应用两次。“撤销”可逆转启用/禁用或移动操作，并打开该模组。</li><li>“军械库”会按启用模组的顺序显示其设定的数值。已禁用的模组在此处不显示任何内容，且在启用前无法在此处进行编辑。在此处所做的更改会保存到<b>正在编辑的模组</b>下所选的模组中。</li><li>当打开的模组处于关闭状态时，列表下方会显示一条提示信息，并附有<b>开启选项</b>；<b>点击确定</b>将隐藏该提示，直到您打开另一个模组。</li><li><b>导出…</b>将整个模组保存为一个文件，以便保存或分享。要加载模组，可将文件拖到列表上，或右键点击列表 &gt; <b>导入模组…</b>。</li><li>要将规则集移动到另一个模组：选中它，<kbd>Ctrl</kbd>+<kbd>X</kbd>，打开另一个模组，<kbd>Ctrl</kbd>+<kbd>V</kbd>（也可通过右键点击实现）。</li></ul><h3>规则集的命名</h3><p>规则集适用于文件名中包含其自身名称（包括大写字母）的文件：例如<span class=\"mono\">My mod (Ammunition.ndf)</span>对应 Ammunition.ndf。其规则标题下方的行会注明适用对象（“适用于 Ammunition.ndf”）。若要选择其他或多个文件，请点击<b>更改...</b> （或右键点击 &gt; <b>应用于...</b>），取消勾选<b>基于文件名</b>，然后勾选目标文件。同一模组针对同一文件的两个规则集将按列表顺序依次执行。</p><div class=\"wkcall\"><b>提示</b><span>同一文件名位于两个文件夹中？请添加文件夹：<span class=\"mono\">WTO (Strategic/GDConstants.ndf)</span>。</span></div><h3>更多关于模组的信息</h3><ul><li>两个内置模组均可重命名或删除；<b>清除所有数据</b>可将其恢复。</li><li>副本将命名为“名称（副本）”，并按顺序编号。</li><li>您可以将模组文件拖放到页面上的任意位置以导入它。</li><li>导入已存在的名称时，系统会询问：替换、保留两个，还是跳过。</li></ul><h3>关于规则集的更多信息</h3><ul><li>点击一个规则集可打开其规则。按住 Ctrl 键或 Shift 键点击可选择多个规则集进行“复制”、“删除”、“剪切”和“复制”；“重命名”操作则必须仅选择一个规则集。</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> 复制和粘贴规则集。</li><li>从旧版 EasyNDF 桌面应用程序复制的规则集文本可以粘贴进来。</li><li>名称在模组内必须唯一；已存在的名称在粘贴、复制或移动时会自动添加编号。</li></ul><div class=\"wkcall wkwarn\"><b>注意</b><span>如果保存失败，顶部会出现红色提示。请导出您的模组以在其他位置保留一份副本。</span></div><h3>规则集的顺序和分组</h3><ul><li>模组的<b>军械库变更</b>先运行，然后才是它的规则集，因此您的规则可以修改军械库生成的内容。1.1.8 之前保存的模组会最后运行它们；如需更改，请在模组的<b>属性</b>中开启<b>军械库更改先于规则集运行</b>。</li><li>模组的规则集按列表从上到下运行，每个都在上一个的结果上运行。选中规则集后按 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 可移动它们。</li><li>右键 &gt; <b>新建组……</b> 创建一个标题；<b>移至组</b> 把选中的规则集放到它下面。标题可以折叠它的分组。</li><li>用 <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> 移动分组的标题，其中的规则集会一起移动。</li></ul><h3>分享模组</h3><ul><li>右键单击模组 &gt; <b>导出模组</b> &gt; <b>到文件…</b> 会写出一个包 <span class=\"mono\">名称.mod.zip</span>：包含模组、其“文件”规则添加的文件，以及军械库中的徽章和卡牌图片。</li><li>对于 1.1.5 之前的 EasyNDF，保存时请选择 <b>.mod.json</b>：单个文件，同样包含图片。</li><li><b>到剪贴板</b>将包作为文件复制：可粘贴到文件夹、Discord 或电子邮件中。<b>以 .JSON 复制到剪贴板</b>将模组复制为文本（包含图片），适用于任何 EasyNDF，包括旧版本。<b>备份所有模组</b>同样包含图片。</li><li><b>导入模组</b>两种格式都能读取，可从文件或剪贴板读取。若此处已有同名但内容不同的图片，新图片会以新名称保存。</li></ul>",
       "machine": true
     },
     "Help.Page.conflicts.Title": {
@@ -17650,8 +18000,8 @@
       "machine": true
     },
     "Help.Page.watermark.Html": {
-      "english": "<p class=\"wklead\"><b>Watermark...</b>, on a mod's right-click menu, adds a comment with your name, the mod version and the game version to every file the mod exports.</p><ul><li>Off until you switch on <b>Enable</b>.</li><li>Saved in the mod, so anyone exporting it writes your credits too.</li><li>With <b>Ask on export</b> on, Export offers to update it first.</li></ul><h3>Example</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>The Popup</h3><ul><li><b>Author</b>, <b>Mod version</b> and <b>Game version</b> fill in the line; empty fields are left out.</li><li>When asked on export, <b>Export</b> saves your edits; <b>Don't show me this again</b> stops the question.</li></ul>",
-      "text": "<p class=\"wklead\"><b>水印...</b>位于模组的右键菜单中，可将包含您的姓名、模组版本及游戏版本的注释添加到模组导出的每个文件中。</p><ul><li>默认处于关闭状态，需手动开启<b>启用选项</b>。</li><li>该信息保存在模组中，因此任何导出该模组的人都会一并写入您的署名。</li><li>若启用了<b>导出时询问</b>选项，导出时系统会提示您先更新该文件。</li></ul><h3>示例</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>弹窗</h3><ul><li><b>作者</b>、<b>模组版本</b>和<b>游戏版本</b>会自动填入该行；空字段则被省略。</li><li>导出时若出现提示，<b>选择导出</b>将保存您的编辑内容；<b>选择不再显示此提示</b>则<b>不再</b>显示该提示。</li></ul>",
+      "english": "<p class=\"wklead\"><b>Watermark</b>, in a mod's <b>Properties</b> (double-click the mod) or with <b>Watermark…</b> under the Mods list, adds a comment with your name, the mod version and the game version to every file the mod exports.</p><ul><li>Off until you switch on <b>Enable</b>.</li><li>Saved in the mod, so anyone exporting it writes your credits too.</li><li>With <b>Ask on export</b> on, Export offers to update it first.</li></ul><h3>Example</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>The Popup</h3><ul><li><b>Author</b>, <b>Mod version</b> and <b>Game version</b> fill in the line; empty fields are left out.</li><li>When asked on export, <b>Export</b> saves your edits; <b>Don't show me this again</b> stops the question.</li></ul>",
+      "text": "<p class=\"wklead\"><b>水印</b>位于模组的<b>属性</b>中（双击模组），也可用模组列表下方的<b>水印…</b>，可将包含您的姓名、模组版本及游戏版本的注释添加到模组导出的每个文件中。</p><ul><li>默认处于关闭状态，需手动开启<b>启用选项</b>。</li><li>该信息保存在模组中，因此任何导出该模组的人都会一并写入您的署名。</li><li>若启用了<b>导出时询问</b>选项，导出时系统会提示您先更新该文件。</li></ul><h3>示例</h3><p><span class=\"mono\">// Mod: WARNO Tactical Overhaul 1.4, by ShadowofChernobyl, for game version 189645</span></p><h3>弹窗</h3><ul><li><b>作者</b>、<b>模组版本</b>和<b>游戏版本</b>会自动填入该行；空字段则被省略。</li><li>导出时若出现提示，<b>选择导出</b>将保存您的编辑内容；<b>选择不再显示此提示</b>则<b>不再</b>显示该提示。</li></ul>",
       "machine": true
     },
     "Help.Page.rules.Title": {
@@ -17830,8 +18180,8 @@
       "machine": true
     },
     "Help.Page.units-divisions.Html": {
-      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Hide Slots</b> or <b>Show Slots</b>, on a category heading, hides or shows them in every category.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defence; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files after their own rule set. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, greyed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
-      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>每个类别的卡槽排成一行；较长时可横向滚动。类别标题上的<b>隐藏卡槽</b>或<b>显示卡槽</b>可在所有类别中隐藏或显示卡槽。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师团所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师团将获得您按类别选择的卡位，每类1点。</li><li>生成的师团会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师团的容纳空间）和最大激活点数（空格表示使用师团自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。这些卡牌无法手动编辑：<b>设为固定</b>可将其保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>开放模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师团信息，因为游戏会从这些位置读取师团名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之后运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul>",
+      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Hide Slots</b> or <b>Show Slots</b>, on a category heading, hides or shows them in every category.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defence; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, greyed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
+      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>每个类别的卡槽排成一行；较长时可横向滚动。类别标题上的<b>隐藏卡槽</b>或<b>显示卡槽</b>可在所有类别中隐藏或显示卡槽。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师团所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师团将获得您按类别选择的卡位，每类1点。</li><li>生成的师团会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师团的容纳空间）和最大激活点数（空格表示使用师团自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。这些卡牌无法手动编辑：<b>设为固定</b>可将其保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>开放模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师团信息，因为游戏会从这些位置读取师团名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之前运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul>",
       "machine": true
     },
     "Help.Page.units-new.Title": {
@@ -17880,8 +18230,8 @@
       "machine": true
     },
     "Help.Page.units-model.Html": {
-      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise; helicopters' rotors turn and aircraft engines run.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
-      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以<b>行驶</b>，并扬起尘土；直升机的旋翼旋转，飞机引擎运转。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
+      "english": "<p class=\"wklead\"><b>Show 3D Model…</b> opens a unit's or weapon's model from the game's files.</p><p>Right-click a unit or weapon to open it.</p><h3>Moving the View</h3><ul><li><b>Drag</b> to turn and tilt, <b>right-drag</b> to move, <b>scroll</b> to zoom.</li><li>Arrow keys turn and tilt, <kbd>+</kbd> and <kbd>-</kbd> zoom, <kbd>Home</kbd> resets the view.</li><li><b>Front</b>, <b>Side</b>, <b>Top</b> and <b>Rear</b> jump to those views. The size shown is length × width × height.</li></ul><h3>Turrets and Moving Parts</h3><ul><li>Each turret is listed on the right, with its firing points and centre marked on the model.</li><li><b>Aim</b> turns and raises a turret within its limits. <b>Fire</b> (or <kbd>F</kbd>) fires a salvo with the game's flashes and sounds.</li><li>Vehicles can <b>Drive</b>, with the dust they raise. Helicopters have <b>Rotors</b> and planes <b>Engines</b> instead.</li><li><b>Mod Changes</b> on shows the unit as the open mod makes it, before you export.</li></ul><h3>Steel Division 2</h3><ul><li>Fortifications open too: a bunker with its gun, which aims and fires, a machine gun nest, a trench or barbed wire. The ground around them isn't shown.</li><li>Models a mod adds or repaints show, before and after the mod is generated.</li></ul><h3>View Options</h3><p><b>Turntable</b>, <b>Ground Grid</b>, <b>Floor</b>, <b>Wireframe</b> and <b>Hide Effects</b>. <b>Copy Picture</b> copies the view to paste elsewhere.</p>",
+      "text": "<p class=\"wklead\"><b>显示 3D 模型…</b> 可从游戏文件中打开单位或武器的模型。</p><p>右键单击单位或武器即可打开其模型。</p><h3>移动视图</h3><ul><li><b>拖动</b>以旋转和倾斜，<b>右键拖动</b>以移动，<b>滚动</b>以缩放。</li><li>方向键用于旋转和倾斜，<kbd>+</kbd>和<kbd>-</kbd>用于缩放，<kbd>Home</kbd>用于重置视图。</li><li><b>正面</b>、<b>侧面</b>、<b>顶视图</b>和<b>背面</b>可跳转至相应视图。显示的尺寸为长度 × 宽度 × 高度。</li></ul><h3>炮塔与活动部件</h3><ul><li>每个炮塔均列于右侧，其射击点和中心位置已在模型上标出。</li><li><b>瞄准</b>可在其限制范围内旋转和抬起炮塔。<b>开火</b>（或<kbd>F</kbd>）将发射一轮齐射，并伴有游戏中的闪光和音效。</li><li>车辆可以行驶（<b>驱动</b>），并扬起尘土。直升机改为<b>旋翼</b>，飞机改为<b>发动机</b>。</li><li><b>Mod 更改</b>选项卡显示的是该单位在导出前，由开放式模组生成的原始状态。</li></ul><h3>Steel Division 2</h3><ul><li>防御工事也能打开：带火炮的掩体（火炮可瞄准和开火）、机枪巢、战壕或铁丝网。不显示其周围的地面。</li><li>模组新增或重新涂装的模型都会显示，无论模组生成前后。</li></ul><h3>视图选项</h3><p><b>转盘</b>、<b>地面网格</b>、<b>地板</b>、<b>线框</b>和<b>隐藏效果</b>。<b>复制图片</b>可将视图复制并粘贴到其他地方。</p>",
       "machine": true
     },
     "Help.Group.Settings": {
@@ -18599,6 +18949,11 @@
       "text": "<h2>1.1.4</h2>\n<h3>新增</h3>\n<ul>\n  <li>F11 可将主窗口或单独窗口中的选项卡切换为全屏，再按一次恢复。标题行保留。弹出窗口、提问或规则弹出窗口打开时，F11 不起作用。</li>\n</ul>\n<h3>修复</h3>\n<ul>\n  <li>关闭应用时，窗口位置和文件编辑器中打开的文件会再次保存。</li>\n  <li>单独窗口中的选项卡：文件编辑器的文件列表和按钮会立即跟随“文件”选项卡更新。</li>\n  <li>单独窗口中的选项卡：切换语言后，其标题和主窗口中的提示会随之更新。</li>\n  <li>单独窗口中的选项卡：“在文件编辑器中显示”会显示文件编辑器。</li>\n  <li>单独窗口中的选项卡：暂时无法关闭的窗口会移到最前面，显示原因。</li>\n  <li>单独窗口中的选项卡：关闭“设置”窗口时，主题设计器保持打开。</li>\n  <li>窗口以最大化方式打开时，最大化按钮显示“还原”。</li>\n  <li>模组冲突：对冲突常量使用“在文件编辑器中显示”会跳转到该常量。</li>\n</ul>\n<h3>更改</h3>\n<ul>\n  <li>“重置外观和布局”也会忘记单独窗口中选项卡的打开位置。</li>\n  <li>有规则打开时，“在新窗口中打开”显示为灰色。</li>\n</ul>\n",
       "machine": true
     },
+    "Help.ChangeLog.1.1.8.Html": {
+      "english": "<h2>1.1.8</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>\n  <li>New Unit: the 3D Model step's view moves with the right or wheel button held, as the unit's 3D view does.</li>\n  <li>Mods: a generated Official Battlegroup made editable or deleted no longer comes back as a locked copy.</li>\n  <li>3D viewer: a part attached on its own, such as the M-4 VBE's M2HB, is drawn.</li>\n  <li>3D viewer: gun smoke reaches forward from the muzzle instead of lying back over the turret.</li>\n  <li>Steel Division 2: a tracked vehicle's right-hand dust rises at its right track.</li>\n  <li>Armory: reading a mod no longer adds another File rule for its card pictures each time; repeated ones are dropped.</li>\n  <li>Own 3D models: a missing picture gets a plain stand-in, so the mod generates.</li>\n  <li>Export: a recent folder of another game is no longer offered.</li>\n  <li>Steel Division 2: Show in File Editor on a unit opens the generated UniteDescriptor.ndf, and the short one of the same name is no longer listed as changed by the Armory.</li>\n  <li>Files: the Status column and what a file holds follow a change of language.</li>\n  <li>Files: Details clears when the search or filter hides the file it shows.</li>\n  <li>Mods: a new or imported mod whose name differs from another only in capitals is refused, as the same name is.</li>\n  <li>Rule popup: it stays where a condition or action popup moved it until it closes, so a click meant for Done no longer lands elsewhere.</li>\n  <li>Applies To: the window keeps its height while the search narrows its list, so its buttons stay in place.</li>\n  <li>Languages: German, French and Russian labels and hints that were cut off show whole.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>\n  <li>Mods: a mod's Armory changes can run before its rule sets, so your own rules can change what the Armory made, such as a unit made there. Switch it on in the mod's Properties; new mods have it on, and mods saved before keep their order.</li>\n  <li>Mods: every name, text, picture and 3D model the Armory writes now shows under Armory Changes as a Text or File rule of its own; switch one off to leave it out of the export.</li>\n  <li>Mods: Make Editable on an Armory group heading makes every rule under it editable; rules made editable stay under their group's heading.</li>\n  <li>Mod Conflicts: an earlier mod's value that a later Scale, Formula or Multiply builds on shows as used, not lost, and a line says how the later mod changes it.</li>\n  <li>Mods: mods of one game are on at a time. Switching on a mod of another game switches the others off, with a note; the Files tab leaves out files of a game other than the list's.</li>\n  <li>Armory: names and card pictures from Text and File rules you keep by hand show in the Armory.</li>\n  <li>Armory: New Rule from a unit or weapon puts the new rule set on that unit's or weapon's file.</li>\n  <li>Armory: divisions made by the Division Generator get a plain placeholder emblem.</li>\n  <li>Armory: in a division unit's popup, Esc first ends typing in a box; the Add Units window is twice as large; the Transports popup keeps its nation and order while the app runs.</li>\n  <li>Generate Divisions: the side-wide choice is named after its side, such as NATO Freedom Deck.</li>\n  <li>Panes: an open pane folds only from the arrow on its heading, not from a click on its name.</li>\n  <li>Restore Backup asks with Do this for all and Cancel.</li>\n  <li>Export: What will be written lists the dictionaries the export makes, such as UNITS.csv, and the Armory's pictures.</li>\n</ul>\n<h3>Moved</h3>\n<ul>\n  <li>Armory, Battlegroups: Generation Settings is at the top right of the cards, where New Unit is on the Units sub-tab.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>3D viewer: see-through textures, such as nets, feathers, track gaps and glass, in both games.</li>\n  <li>Steel Division 2: the 3D viewer fires guns and runs engines and propellers, with the game's own effects and sounds.</li>\n  <li>Steel Division 2: the 3D viewer shows models a mod adds or repaints.</li>\n  <li>Steel Division 2: the 3D viewer shows fortifications: bunkers with their gun, machine gun nests, trenches and barbed wire.</li>\n  <li>Armory: right-click a division › Official Battlegroup to disable, enable or delete its Official Battlegroup.</li>\n  <li>Export: Generate the mod after export runs the mod's GenerateMod.bat and shows its output in a window of its own; Launch WARNO then starts the game with the mod, in dev mode or without the intro if ticked. Also on the Settings tab.</li>\n  <li>Export: a filter button beside the search box, as in the Editor, shows only some of the files to be written.</li>\n  <li>Export: Steel Division 2 mods can be generated after export and the game launched too; Launch names the game of the mods that are on.</li>\n  <li>Export: a warning when texts go into a mod whose LocalisationDicos.ndf doesn't declare them.</li>\n  <li>Mods: Properties for a mod, from a double-click or its right-click menu: its name, game, Armory order and watermark. Switch On, Game, Rename and Watermark left the right-click menu.</li>\n</ul>",
+      "text": "<h2>1.1.8</h2>\n<h3>已修复</h3>\n<ul>\n  <li>3D 查看器：附着在移动模型上的部件不再在身后拖出边框。</li>\n  <li>新建部队：“3D 模型”步骤的视图可按住右键或滚轮键平移，与部队的 3D 视图一致。</li>\n  <li>模组：生成的官方战斗群在设为可编辑或删除后，不再以锁定副本重新出现。</li>\n  <li>3D 查看器：单独挂载的部件（如 M-4 VBE 的 M2HB）会被绘制出来。</li>\n  <li>3D 查看器：炮口烟雾从炮口向前扩散，不再倒向炮塔。</li>\n  <li>Steel Division 2：履带车辆右侧的扬尘出现在右侧履带处。</li>\n  <li>军械库：读取模组时不再每次都为其卡片图片新增文件规则；重复的规则会被删除。</li>\n  <li>自有 3D 模型：缺失的图片会用简单的替代图补上，模组即可生成。</li>\n  <li>导出：不再提供另一款游戏的最近文件夹。</li>\n  <li>Steel Division 2：在单位上点击“在文件编辑器中显示”会打开生成的 UniteDescriptor.ndf，同名的短文件不再被列为军械库已更改。</li>\n  <li>文件：“状态”列和文件内容说明会随语言切换而更新。</li>\n  <li>文件：当搜索或筛选隐藏了所显示的文件时，“详细信息”会清空。</li>\n  <li>模组：新建或导入的模组若名称与已有模组仅大小写不同，会像同名一样被拒绝。</li>\n  <li>规则弹窗：在关闭前会停留在条件或操作弹窗移动到的位置，点击“完成”不再落到别处。</li>\n  <li>适用于：搜索缩小列表时窗口保持高度，按钮位置不变。</li>\n  <li>语言：被截断的德语、法语和俄语标签与提示现在完整显示。</li>\n</ul>\n<h3>已更改</h3>\n<ul>\n  <li>Steel Division 2：在 3D 查看器中，飞机的开关改为“发动机”，不再是“驱动”。</li>\n  <li>模组：模组的军械库更改可以先于其规则集运行，这样您的规则就能修改军械库的结果，例如在那里制作的单位。在模组的属性中开启；新模组默认开启，之前保存的模组保持原有顺序。</li>\n  <li>模组：军械库写入的每个名称、文本、图片和 3D 模型，现在都作为单独的文本或文件规则显示在“军械库变更”下；关闭某条即可在导出时略去它。</li>\n  <li>模组：对军械库的分组标题使用“设为可编辑”，会让其下的每条规则都可编辑；设为可编辑的规则仍留在其分组标题下。</li>\n  <li>模组冲突：后续缩放、公式或乘法所基于的先前模组的值显示为“已使用”而非丢失，并有一行说明后续模组如何更改它。</li>\n  <li>模组：同一时间只启用同一款游戏的模组。启用另一款游戏的模组会关闭其他模组并给出提示；“文件”选项卡会略过与列表游戏不同的文件。</li>\n  <li>军械库：您手动维护的文本和文件规则中的名称和卡片图片会显示在军械库中。</li>\n  <li>军械库：从单位或武器新建规则时，新规则集会应用到该单位或武器所在的文件。</li>\n  <li>军械库：由师生成器创建的师会获得一个简单的占位徽章。</li>\n  <li>军械库：在师单位弹窗中，Esc 会先结束输入框的输入；“添加单位”窗口扩大一倍；“运输工具”弹窗在应用运行期间记住所选国家和排序。</li>\n  <li>生成师：整个阵营的选项以阵营命名，例如 NATO Freedom Deck。</li>\n  <li>面板：打开的面板只能通过标题上的箭头折叠，点击名称不会折叠。</li>\n  <li>“还原备份”询问时提供“全部照此处理”和“取消”。</li>\n  <li>导出：“将写入的内容”会列出导出生成的词典（如 UNITS.csv）和军械库的图片。</li>\n</ul>\n<h3>移动</h3>\n<ul>\n  <li>军械库，作战群：“生成设置”位于卡片右上方，与“单位”子选项卡上“新单位”的位置相同。</li>\n</ul>\n<h3>已添加</h3>\n<ul>\n  <li>3D 查看器：透明纹理，如网、羽毛、履带空隙和玻璃，两款游戏均支持。</li>\n  <li>Steel Division 2：3D 查看器可让武器开火、引擎和螺旋桨运转，使用游戏自身的效果和声音。</li>\n  <li>Steel Division 2：3D 查看器显示模组新增或重新涂装的模型。</li>\n  <li>Steel Division 2：3D 查看器显示防御工事：带火炮的掩体、机枪巢、战壕和铁丝网。</li>\n  <li>军械库：右键单击师 › 官方战斗群，可停用、启用或删除它。</li>\n  <li>导出：“导出后生成模组”会运行模组的 GenerateMod.bat，并在单独的窗口中显示输出；“启动 WARNO”随后以该模组启动游戏，勾选时以开发者模式或跳过片头启动。设置标签页中也有。</li>\n  <li>导出：搜索框旁的筛选按钮（与编辑器相同）只显示部分要写入的文件。</li>\n  <li>导出：Steel Division 2 模组也可以在导出后生成并启动游戏；“启动”会显示已启用模组所属的游戏。</li>\n  <li>导出：当文本写入的模组的 LocalisationDicos.ndf 未声明这些文本时会发出警告。</li>\n  <li>模组：模组属性，双击或在右键菜单中打开：名称、游戏、军械库顺序和水印。“启用”“游戏”“重命名”和“水印”已从右键菜单中移除。</li>\n</ul>",
+      "machine": true
+    },
     "Help.ChangeLog.1.1.7.Html": {
       "english": "<h2>1.1.7</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>Steel Division 2: the 3D viewer no longer says the Modding Assets aren't installed when they are.</li>\n  <li>Armory: a division value set back to the game's is kept when another mod or rule set changes it.</li>\n  <li>Armory: a changed division value's tooltip names the mod that changes it.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Steel Division 2: the 3D viewer shows the models in the game's own files, for every unit that names one, with their turrets and textures. The Modding Assets are no longer needed.</li>\n  <li>Armory: the game's blank division emblem is called No Emblem.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>Armory: right-click a division, Reset to Default, to put it back to the game's values. Other mods that change it are listed first.</li>\n</ul>",
       "text": "<h2>1.1.7</h2>\n<h3>修复</h3>\n<ul>\n  <li>《Steel Division 2》：已安装 Modding Assets 时，3D 查看器不再提示未安装。</li>\n  <li>军械库：师的值恢复为游戏的值后，即使其他模组或规则集更改它，也会保留。</li>\n  <li>军械库：已更改的师的值，其提示会显示更改它的模组。</li>\n</ul>\n<h3>更改</h3>\n<ul>\n  <li>《Steel Division 2》：3D 查看器显示游戏自身文件中的模型，涵盖每个指定了模型的单位，包括炮塔和贴图。不再需要 Modding Assets。</li>\n  <li>军械库：游戏的空白师徽标称为“无徽标”。</li>\n</ul>\n<h3>新增</h3>\n<ul>\n  <li>军械库：右键单击师，选择“重置为默认值”，可恢复游戏的值。会先列出更改它的其他模组。</li>\n</ul>",
@@ -18937,6 +19292,96 @@
     "Settings.OpenExportLog.Tip": {
       "english": "Opens the last Preview's or Export's log in your default text editor",
       "text": "在默认文本编辑器中打开上次预览或导出的日志",
+      "machine": true
+    },
+    "Rules.Menu.Properties": {
+      "english": "Properties…",
+      "text": "属性…",
+      "machine": true
+    },
+    "Rules.Properties.Title": {
+      "english": "Properties: {mod}",
+      "text": "属性：{mod}",
+      "machine": true
+    },
+    "Rules.Properties.Name": {
+      "english": "Name",
+      "text": "名称",
+      "machine": true
+    },
+    "Rules.Properties.Game": {
+      "english": "Game",
+      "text": "游戏",
+      "machine": true
+    },
+    "Rules.Properties.Game.Tip": {
+      "english": "The mod runs only on files of this game",
+      "text": "此模组只作用于该游戏的文件",
+      "machine": true
+    },
+    "Rules.Properties.ArmoryFirst": {
+      "english": "Armory changes run before rule sets",
+      "text": "军械库更改先于规则集运行",
+      "machine": true
+    },
+    "Rules.Properties.ArmoryFirst.Tip": {
+      "english": "On: this mod's rule sets can change what its Armory changes made. Off: its Armory changes come last, as in mods saved before 1.1.8.",
+      "text": "开：此模组的规则集可以修改其军械库更改的结果。关：其军械库更改最后运行，与 1.1.8 之前保存的模组相同。",
+      "machine": true
+    },
+    "Rules.Properties.General": {
+      "english": "General",
+      "text": "常规",
+      "machine": true
+    },
+    "Rules.Properties.Watermark": {
+      "english": "Watermark",
+      "text": "水印",
+      "machine": true
+    },
+    "Rules.Properties.Order.Armory": {
+      "english": "Armory changes",
+      "text": "军械库更改",
+      "machine": true
+    },
+    "Rules.Properties.Order.RuleSets": {
+      "english": "Rule sets",
+      "text": "规则集",
+      "machine": true
+    },
+    "Rules.Properties.Order.ArmoryFirstNote": {
+      "english": "your rule sets can change what the Armory made",
+      "text": "您的规则集可以修改军械库生成的内容",
+      "machine": true
+    },
+    "Rules.Properties.Order.OldNote": {
+      "english": "as in mods saved before 1.1.8",
+      "text": "与 1.1.8 之前保存的模组相同",
+      "machine": true
+    },
+    "Rules.Properties.OK": {
+      "english": "OK",
+      "text": "确定",
+      "machine": true
+    },
+    "Rules.Properties.OK.Tip": {
+      "english": "Keep the changes and close",
+      "text": "保留更改并关闭",
+      "machine": true
+    },
+    "Rules.Properties.Cancel.Tip": {
+      "english": "Close without keeping the changes (Esc)",
+      "text": "关闭且不保留更改（Esc）",
+      "machine": true
+    },
+    "Rules.Mod.ArmoryFirstOn": {
+      "english": "{mod}: Armory changes now run before its rule sets",
+      "text": "{mod}：军械库更改现在先于其规则集运行",
+      "machine": true
+    },
+    "Rules.Mod.ArmoryFirstOff": {
+      "english": "{mod}: Armory changes now run after its rule sets",
+      "text": "{mod}：军械库更改现在在其规则集之后运行",
       "machine": true
     }
   }

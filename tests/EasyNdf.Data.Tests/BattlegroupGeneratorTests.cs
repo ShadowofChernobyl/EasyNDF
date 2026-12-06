@@ -105,4 +105,28 @@ public class BattlegroupGeneratorTests
         Assert.Contains(ModDivision.DeckDescriptorOf(added), filled[0]!["Params"]!["Text"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Contains("DeckPackDescriptor", filled[1]!["Params"]!["Text"]!.GetValue<string>(), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_generated_battlegroup_made_editable_or_deleted_is_let_go_of_and_not_made_again()
+    {
+        foreach (bool delete in new[] { false, true })
+        {
+            Division frame = Division() with { IsForMultiplayer = true };
+            List<Division> game = [frame];
+            var mod = new Mod { Name = "Test" };
+            var generation = new DivisionGeneration { Units = GeneratedUnits.Nation, Nation = "US", Side = "NATO", Slots = 4 };
+            DivisionChanges.AddGenerated(mod, game, "US Tanks", frame, generation, ("US", "NATO"), GameTitle.Warno);
+            ArmoryPresets.Update(mod, game, new TextCatalog(), unit => unit, part => part.ToString());
+            JsonNode deck = ArmoryPresets.Of(mod, ArmoryPart.Battlegroups)!.Rules.First(GeneratedBattlegroups.IsGeneratedBattlegroupRule)!;
+
+            if (delete) ArmoryPresets.TakeBack(mod, game, [deck]);
+            else ArmoryPresets.MakeEditable(mod, game, deck);
+            ArmoryPresets.Update(mod, game, new TextCatalog(), unit => unit, part => part.ToString());
+
+            Assert.Null(mod.Divisions[0].BattlegroupGeneration);
+            List<JsonNode?> left = [.. ArmoryPresets.Of(mod, ArmoryPart.Battlegroups)?.Rules ?? []];
+            Assert.DoesNotContain(left, ArmoryPresets.IsLocked);
+            Assert.Equal(delete ? 0 : 2, left.Count(GeneratedBattlegroups.IsGeneratedBattlegroupRule));
+        }
+    }
 }

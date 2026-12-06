@@ -112,6 +112,12 @@ public sealed class ModDivision
     public string BattlegroupName { get; set; } = "";
 
     /// <summary>
+    /// Whether its Official Battlegroup is switched off ("Disable"): kept in the mod as it is, cards and name, but left
+    /// out of the game; a game division's deck is taken out of the game's Decks.ndf.
+    /// </summary>
+    public bool BattlegroupOff { get; set; }
+
+    /// <summary>
     /// For a generated division, how it is made (<see cref="DivisionGeneration"/>); null for any other. Its units are
     /// then not kept: they are made each time (<see cref="DivisionRosters.StartOf"/>), and <see cref="Added"/> and
     /// <see cref="Removed"/> hold only the user's own changes to them.
@@ -186,6 +192,7 @@ public sealed class ModDivision
     /// </summary>
     private Battlegroup? BattlegroupOf(Division start)
     {
+        if (BattlegroupOff) return null;
         if (IsNew)
         {
             if (BattlegroupCards is not { Count: > 0 } cards) return null;
@@ -459,6 +466,7 @@ public sealed class ModDivision
             case "Unit": LetGoOfUnitValue(parts[1], parts[2], start); break;
             case "Battlegroup": BattlegroupCards = null; break;
             case "BattlegroupName": BattlegroupName = ""; break;
+            case "BattlegroupOff": BattlegroupOff = false; break;
         }
     }
 
@@ -501,7 +509,7 @@ public sealed class ModDivision
     /// <summary>Whether it changes nothing: a change to a game division that keeps its name, its units and its place in the list.</summary>
     public bool ChangesNothing =>
         !IsNew && Name == "" && !IsRemoved && Added.Count == 0 && Removed.Count == 0 && !ChangesDetails && BattlegroupCards is null && BattlegroupName == ""
-        && !AsGame.Contains("Units");
+        && !BattlegroupOff && !AsGame.Contains("Units");
 
     /// <summary>A copy that shares nothing with this one, so changing one leaves the other as it was.</summary>
     public ModDivision Copy() => FromJson(ToJson());
@@ -550,8 +558,9 @@ public sealed class ModDivision
     /// <summary>The Official Battlegroup's changes: its name and cards, each only when it changes them; null for none.</summary>
     private JsonObject? BattlegroupToJson()
     {
-        if (BattlegroupCards is null && BattlegroupName == "") return null;
+        if (BattlegroupCards is null && BattlegroupName == "" && !BattlegroupOff) return null;
         var json = new JsonObject();
+        if (BattlegroupOff) json["Off"] = true;
         if (BattlegroupName != "") json["Name"] = BattlegroupName;
         if (BattlegroupCards is not null)
             json["Cards"] = new JsonArray([.. BattlegroupCards.Select(CardToJson)]);
@@ -571,6 +580,7 @@ public sealed class ModDivision
     {
         if (json is null) return;
         division.BattlegroupName = Text(json["Name"]) ?? "";
+        division.BattlegroupOff = JsonValues.IsTruthy(json["Off"]);
         if (json["Cards"] is JsonArray cards)
             division.BattlegroupCards = [.. cards.OfType<JsonObject>()
                 .Select(card => new BattlegroupCard(JsonValues.AsText(card["Unit"]), WholeNumber(card["Veterancy"]) ?? 0, Text(card["Transport"]), WholeNumber(card["Number"]) ?? 1))

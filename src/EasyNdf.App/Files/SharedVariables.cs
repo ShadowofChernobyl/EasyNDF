@@ -178,12 +178,12 @@ public sealed class SharedVariables
     /// The shared variables a rule set starts with on a file, by name: as the Variable rules give them, or as the last
     /// rule set before it that changed one left them.
     /// </summary>
-    /// <param name="ruleSet">The rule set; null for what runs after all the mod's rule sets (its Armory changes).</param>
+    /// <param name="ruleSet">The rule set; null for what runs before all the mod's rule sets (its Armory changes).</param>
     /// <param name="file">The file's key (<see cref="SharedFile.Key"/>); a file not among those given counts as after them all.</param>
     public IReadOnlyDictionary<string, string> At(Mod mod, ModPreset? ruleSet, object? file)
     {
         if (first.Count == 0) return first;
-        int modAt = IndexOfMod(mod), ruleSetAt = ruleSet is null ? int.MaxValue : mod.PresetsInOrder().IndexOf(ruleSet);
+        int modAt = IndexOfMod(mod), ruleSetAt = ruleSet is null ? -1 : mod.PresetsInOrder().IndexOf(ruleSet);
         int fileAt = file is not null && fileIndex.TryGetValue(file, out int index) ? index : int.MaxValue;
         Dictionary<string, string> values = first;
         foreach (var change in changes)

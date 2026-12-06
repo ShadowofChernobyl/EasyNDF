@@ -43,20 +43,23 @@ internal static class ModdedModelFiles
         "MissileDescriptors.ndf", "WeaponDescriptor.ndf", "DepictionInfantry.ndf",
     };
 
-    private static bool ViewerReads(FileEntry entry) =>
-        ViewerFiles.Contains(entry.Name) || entry.Folder.Contains("Gfx/DepictionResources", StringComparison.OrdinalIgnoreCase);
-
-    private static bool ViewerReads(string destination) =>
+    private static bool WarnoViewerReads(string destination) =>
         destination.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase)
         && (ViewerFiles.Contains(Path.GetFileName(destination)) || destination.Contains("Gfx/DepictionResources", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Steel Division 2's: the units' own files, the generated depictions, and the sounds' (see ModelLinks and SteelDivisionDepictions).</summary>
+    private static bool SteelDivisionViewerReads(string destination) =>
+        destination.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase)
+        && new[] { "Gameplay/Gfx/Units/", "Generated/Gameplay/Gfx/", "Generated/Sound/" }.Any(folder => destination.Replace('\\', '/').Contains(folder, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// What to run for the viewer, read on the screen's thread; null when no mod that runs changes what the viewer
-    /// reads. Only for a WARNO source that is the game itself (a game mod as the source has its own files and Gen).
+    /// reads. Only for a source that is the game itself (a game mod as the source has its own files and Gen).
     /// </summary>
     public static Work? Prepare(IReadOnlyList<FileEntry> entries, GameTitle game, string? cacheFolder)
     {
-        if (game != GameTitle.Warno) return null;
+        bool steelDivision = game == GameTitle.SteelDivision2;
+        bool ViewerReads(string path) => steelDivision ? SteelDivisionViewerReads(path) : WarnoViewerReads(path);
         var runs = new List<(FileEntry, List<JsonArray>, Dictionary<string, string>)>();
         var genFolders = new List<string>();
         var print = new StringBuilder();
@@ -69,9 +72,9 @@ internal static class ModdedModelFiles
             if (entry.ExportFolder is not null && FileAndTextRules.ModFolderOf(FileRunner.ExportPathOf(entry)) is string modFolder)
             {
                 string gen = Path.Combine(modFolder, "Gen");
-                if (!genFolders.Contains(gen, StringComparer.OrdinalIgnoreCase) && Directory.Exists(gen)) genFolders.Add(gen);
+                if (!genFolders.Contains(gen, StringComparer.OrdinalIgnoreCase) && (Directory.Exists(gen) || steelDivision && Directory.Exists(Path.Combine(modFolder, "GameData", "Assets")))) genFolders.Add(gen);
             }
-            if (!ViewerReads(entry)) continue;
+            if (!ViewerReads(entry.Folder + "/" + entry.Name)) continue;
             List<JsonArray> rules = [.. stack.Select(part => part.Rules)];
             runs.Add((entry, rules, FileRunner.OtherFilesFor(entry, entries)));
             print.Append(entry.Source).Append('|').Append(entry.Modified?.Ticks);

@@ -285,13 +285,14 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         Refresh();
     }
 
-    /// <summary>Whether a mod has this name already.</summary>
-    public static bool ModExists(string name) => Data.Mods.Any(m => m.Name == name);
+    /// <summary>Whether a mod other than <paramref name="renamed"/> has this name already, in any case ("test 10" beside "Test 10").</summary>
+    public static bool ModExists(string name, Mod? renamed = null) =>
+        Data.Mods.Any(m => !ReferenceEquals(m, renamed) && string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>"New": a new empty mod for a game, opened.</summary>
     public void NewMod(string name, EasyNdf.Data.Game.GameTitle game)
     {
-        var mod = new Mod { Name = name, Game = game };
+        var mod = new Mod { Name = name, Game = game, ArmoryFirst = true };
         Data.ModStore.Add(mod);
         Data.Open(mod);
         // a mod made to work in starts on; a copy or an import keeps its original's switch
@@ -314,6 +315,20 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         Data.Save(mod);
         Refresh();
         Say(Texts.Get("Rules.Mod.GameChanged", ("mod", mod.Name), ("game", game.Name)));
+    }
+
+    /// <summary>
+    /// A mod's Properties' "Armory changes run before rule sets": what its export, Preview, Details and the Armory run
+    /// in which order (<see cref="Mod.ArmoryFirst"/>).
+    /// </summary>
+    public void SetArmoryFirst(Mod mod, bool on)
+    {
+        if (mod.ArmoryFirst == on) return;
+        mod.ArmoryFirst = on;
+        EasyNdf.App.Mods.ModConflictList.Forget();
+        Data.Save(mod);
+        Refresh();
+        Say(Texts.Get(on ? "Rules.Mod.ArmoryFirstOn" : "Rules.Mod.ArmoryFirstOff", ("mod", mod.Name)));
     }
 
     /// <summary>"Rename": the open mod gets a new name; its file follows, and so do its place and switch on the Mods tab.</summary>
@@ -347,7 +362,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         EasyNdf.App.Mods.ModStack.Deleted(OpenMod.Name);
         Data.ModStore.Delete(OpenMod);
-        if (Data.Mods.Count == 0) Data.ModStore.Add(new Mod { Name = ModStore.BlankModName }); // there is always a mod to work in
+        if (Data.Mods.Count == 0) Data.ModStore.Add(new Mod { Name = ModStore.BlankModName, ArmoryFirst = true }); // there is always a mod to work in
         Data.Open(Data.Mods[0]);
         OpenPreset = null;
         Refresh();
@@ -548,7 +563,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>What "New rule" and Paste say when they had to make a preset to hold the rules.</summary>
-    private static string MadePresetNote => Texts.Get("Rules.Paste.MadePreset", ("preset", Texts.Get("Rules.NewPresetName")));
+    private string MadePresetNote => Texts.Get("Rules.Paste.MadePreset", ("preset", OpenMod.FreePresetName(Texts.Get("Rules.NewPresetName"))));
 
     /// <summary>Makes the preset "New preset" in the open mod, opened, to hold rules made with no preset open.</summary>
     private void MakePresetForRules()
@@ -674,10 +689,18 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         return true;
     }
 
+    /// <summary>
+    /// Refuses switching locked rules on or off, saying where they are changed instead: a locked Text or File rule
+    /// can be switched, to leave its texts or files out of the export (the Armory keeps it switched off).
+    /// </summary>
+    /// <returns>True when refused, so the caller stops.</returns>
+    private bool RefusedSwitchForLocked(IEnumerable<int> places) =>
+        RefusedForLocked(places.Where(place => !FileAndTextRules.IsTextOrFileRule(Rules[place])));
+
     /// <summary>A rule's switch.</summary>
     public void SetRuleOn(int index, bool on)
     {
-        if (RefusedForLocked([index])) { Refresh(); return; }
+        if (RefusedSwitchForLocked([index])) { Refresh(); return; }
         Rules[index]!["Enabled"] = on;
         SaveRules();
     }
@@ -843,7 +866,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>"Enable" or "Disable" in the menu: every selected rule.</summary>
     public void SetSelectedRulesOn(bool on)
     {
-        if (RefusedForLocked(SelectedRules)) return;
+        if (RefusedSwitchForLocked(SelectedRules)) return;
         foreach (int place in SelectedRules) Rules[place]!["Enabled"] = on;
         SaveRules();
     }
@@ -904,14 +927,16 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>A rule made elsewhere (such as the Units tab's "New Rule for This Unit"), added as <see cref="NewRule"/> adds one.</summary>
-    public void AddRule(JsonObject rule)
+    /// <param name="forFile">The file the rule is for (a unit's, from the Armory): a rule set made to hold it applies to that file.</param>
+    public void AddRule(JsonObject rule, string? forFile = null)
     {
         bool madePreset = NeedsPresetForNewRules;
-        string madeNote = madePreset ? MadePresetNoteForOpen() : "";
+        string madeNote = madePreset ? MadePresetNoteForOpen(forFile) : "";
         ModPreset? openBefore = OpenPreset;
         ArmoryPart? partBefore = OpenEmptyArmoryPart;
         int currentBefore = CurrentRule;
         if (madePreset) MakePresetForRules();
+        if (madePreset && forFile is not null) OpenPreset!.AppliesTo = [forFile];
         int at = Rules.Count == 0 ? 0 : Math.Min(CurrentRule + 1, Rules.Count);
         Rules.Insert(at, rule);
         SelectOnly(at);
@@ -946,8 +971,11 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     private bool NeedsPresetForNewRules => OpenPreset is null || OpenPreset.IsArmoryPreset;
 
     /// <summary>What to say when a preset was made for new rules: why, when an Armory preset was open, then what to do with it.</summary>
-    private string MadePresetNoteForOpen() =>
-        OpenPreset?.IsArmoryPreset == true || OpenEmptyArmoryPart is not null ? Texts.Get("Rules.Armory.OwnRulesElsewhere") + " " + MadePresetNote : MadePresetNote;
+    private string MadePresetNoteForOpen(string? forFile = null)
+    {
+        string made = forFile is null ? MadePresetNote : Texts.Get("Rules.Paste.MadePresetFor", ("preset", OpenMod.FreePresetName(Texts.Get("Rules.NewPresetName"))), ("file", forFile));
+        return OpenPreset?.IsArmoryPreset == true || OpenEmptyArmoryPart is not null ? Texts.Get("Rules.Armory.OwnRulesElsewhere") + " " + made : made;
+    }
 
     /// <summary>A rule's name, or "(unnamed)".</summary>
     public string RuleName(int index) => (string?)Rules[index]?["Name"] is { Length: > 0 } name ? name : Texts.Get("Rules.Rule.Unnamed");

@@ -258,7 +258,9 @@ public sealed class Unit
 /// Steel Division 2's: the depiction its TApparenceModelModuleDescriptor names (Depiction = ~/Gfx_Tiger_E), which
 /// names its models, or a squad's (GfxWeaponModels = ~/Gfx_PzGrenadier_GR_Squad); null in WARNO, and when it names none.
 /// </param>
-public sealed record UnitLook(string? Mesh, string? Mimetic, string? Depiction, string? SteelDivisionDepiction = null);
+/// <param name="Fortification">A Steel Division 2 defence's pattern of scenery (PatternName), such as "Defense_Bunker_AT_PaK_40"; null for other units.</param>
+/// <param name="Bunker">The unit a Steel Division 2 defence puts down (BunkerDescriptor), which has its weapons; null when it has none.</param>
+public sealed record UnitLook(string? Mesh, string? Mimetic, string? Depiction, string? SteelDivisionDepiction = null, string? Fortification = null, string? Bunker = null);
 
 /// <summary>The units of one game or mod, with what was read from where.</summary>
 /// <param name="Game">The game the units are from.</param>

@@ -30,6 +30,9 @@ public sealed record ModChange(string Mod, string Rule, int RuleIndex, string Ol
     /// <summary>Tells the whole value left from other values (<see cref="EditLogEntry.NewPrint"/>); 0 when not known.</summary>
     public long NewPrint { get; init; }
 
+    /// <summary>Whether the change is made from the value before it (a Scale, Formula, Multiply…), so the mod before still counts.</summary>
+    public bool BuildsOn { get; init; }
+
     /// <summary>Whether another mod's change leaves the same value: <see cref="New"/> holds only a part of a long value, cut around what that mod changed.</summary>
     public bool LeavesSameValueAs(ModChange other) => NewPrint != 0 && other.NewPrint != 0 ? NewPrint == other.NewPrint : New == other.New;
 }
@@ -52,9 +55,21 @@ public sealed record ConflictedValue(string File, string Descriptor, string Prop
     /// <summary>The change in the export: the last mod's, or for a name clash the first one's, which made the descriptor.</summary>
     public ModChange Kept => IsNameClash ? Changes[0] : Changes[^1];
 
+    /// <summary>
+    /// Whether a mod's change still counts in the export: the kept one, and one every later mod's change was made from
+    /// (each a Scale, Formula, Multiply…), such as 66 then × 1.2 = 79. A later Set To leaves it out.
+    /// </summary>
+    public bool Counts(ModChange change)
+    {
+        int at = Changes.ToList().IndexOf(change);
+        if (at < 0) return false;
+        if (ReferenceEquals(change, Kept)) return true;
+        return !IsNameClash && Changes.Skip(at + 1).All(later => later.BuildsOn);
+    }
+
     /// <summary>The value as pairs, the mod kept against each other mod, for the ⚠ marks and their tooltips.</summary>
     public IEnumerable<ModConflict> Pairs() =>
-        Changes.Where(change => !ReferenceEquals(change, Kept)).Select(lost => new ModConflict(File, Descriptor, Property, Kept.Mod, lost.Mod));
+        Changes.Where(change => !Counts(change)).Select(lost => new ModConflict(File, Descriptor, Property, Kept.Mod, lost.Mod));
 }
 
 /// <summary>Finds the values that more than one mod changes in a file, from what each mod's rules changed, in the order the mods ran.</summary>
@@ -80,7 +95,7 @@ public static class ModConflictFinder
                 if (entry.IsNote) continue;
                 var value = (entry.Descriptor, entry.Target);
                 if (!changedBy.TryGetValue(value, out List<ModChange>? changes)) changedBy[value] = changes = [];
-                var change = new ModChange(mod, rule, ruleIndex, entry.Old, entry.New) { NewPrint = entry.NewPrint };
+                var change = new ModChange(mod, rule, ruleIndex, entry.Old, entry.New) { NewPrint = entry.NewPrint, BuildsOn = entry.BuildsOn };
                 int mine = changes.FindIndex(other => other.Mod == mod);
                 if (mine >= 0) changes[mine] = change;
                 else changes.Add(change);

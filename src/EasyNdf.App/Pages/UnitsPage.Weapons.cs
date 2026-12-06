@@ -34,7 +34,7 @@ public partial class UnitsPage : IWeaponActions
     public void ShowInEditor(Weapon weapon) => ShowInEditor(weapon.Descriptor, weapon.File);
 
     /// <inheritdoc/>
-    public void NewRuleFor(Weapon weapon) => NewRule(weapon.Name, [weapon.Descriptor]);
+    public void NewRuleFor(Weapon weapon) => NewRule(weapon.Name, [weapon.Descriptor], weapon.File);
 
     /// <inheritdoc/>
     public void ShowUnit(string descriptor)

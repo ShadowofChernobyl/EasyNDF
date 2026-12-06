@@ -2,6 +2,9 @@ using System.Text.Json.Nodes;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Game;
 using EasyNdf.Data.Languages;
+using EasyNdf.Engine;
+using EasyNdf.Engine.Mods;
+using EasyNdf.Engine.Rules;
 
 namespace EasyNdf.Data.Tests;
 
@@ -149,5 +152,96 @@ public class ArmoryPresetsTests
 
         Assert.Empty(mod.Divisions);
         Assert.False(ArmoryPresets.HasAny(mod));
+    }
+
+    /// <summary>Decks.ndf as the game has it: one deck per division, each a descriptor of its own.</summary>
+    private static readonly string Decks = """
+        export Descriptor_Deck_US_Armored_multi is TDeckDescriptor
+        (
+            DeckDivision = $/GFX/Division/Descriptor_Deck_Division_US_Armored_multi
+            DeckName = "ARMOREDBG"
+            DeckPackList = [ ~/Descriptor_Deck_Pack_Tank_US_1_1 ]
+        )
+        export Descriptor_Deck_US_Airborne_multi is TDeckDescriptor
+        (
+            DeckDivision = $/GFX/Division/Descriptor_Deck_Division_US_Airborne_multi
+            DeckName = "AIRBORNEBG"
+            DeckPackList = [ ~/Descriptor_Deck_Pack_Squad_US_1_1 ]
+        )
+
+        """.ReplaceLineEndings("\n");
+
+    [Fact]
+    public void A_game_divisions_battlegroup_disabled_leaves_the_deck_out_and_enabled_again_comes_back_as_it_was()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.BattlegroupName = "Mine");
+
+        DivisionChanges.SetBattlegroupOff(mod, Armored, true);
+        Update(mod, game);
+
+        Assert.Null(DivisionChanges.Apply(game, mod).Single().Battlegroup);
+        JsonNode remove = Assert.Single(RulesFor(mod, "BattlegroupOff"))!;
+        Assert.Equal("Remove", (string?)remove["Kind"]);
+        Assert.Equal("Decks.ndf", (string?)remove[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey]);
+        Assert.Contains("Descriptor_Deck_US_Armored_multi", remove["Conditions"]!.ToJsonString(), StringComparison.Ordinal);
+        Assert.Empty(RulesFor(mod, "BattlegroupName"));
+        // run on Decks.ndf, it takes the deck out and leaves the others
+        var engine = new NdfEngine();
+        engine.Load(Decks);
+        RunResult result = engine.Run(RuleLoading.LoadForEngine(new JsonArray(remove.DeepClone())), new RunOptions());
+        Assert.DoesNotContain("Descriptor_Deck_US_Armored_multi", result.Text);
+        Assert.Contains("Descriptor_Deck_US_Airborne_multi", result.Text);
+        Assert.Equal(1, result.Edits);
+        // kept in the mod file
+        Mod read = ModFiles.Read(ModFiles.ExportText(mod), "mod.json").Single();
+        Assert.True(read.Divisions.Single().BattlegroupOff);
+
+        DivisionChanges.SetBattlegroupOff(mod, Armored, false);
+        Update(mod, game);
+
+        Assert.Equal("Mine", DivisionChanges.Apply(game, mod).Single().Battlegroup!.Name);
+        Assert.Empty(RulesFor(mod, "BattlegroupOff"));
+    }
+
+    [Fact]
+    public void Deleting_a_game_divisions_battlegroup_forgets_the_mods_changes_and_its_rule_taken_back_enables_it()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.BattlegroupName = "Mine");
+
+        DivisionChanges.DeleteBattlegroup(mod, Armored);
+        Update(mod, game);
+
+        ModDivision entry = mod.Divisions.Single();
+        Assert.True(entry.BattlegroupOff);
+        Assert.Equal("", entry.BattlegroupName);
+        Assert.Null(DivisionChanges.Apply(game, mod).Single().Battlegroup);
+
+        ArmoryPresets.TakeBack(mod, game, RulesFor(mod, "BattlegroupOff"));
+
+        Assert.Empty(mod.Divisions);
+    }
+
+    [Fact]
+    public void Deleting_a_new_divisions_battlegroup_takes_its_cards_name_and_rules_away()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        string added = DivisionChanges.AddNew(mod, game, "Lancers", game[0], [Tank.Unit], GameTitle.Warno);
+        DivisionChanges.ChangeDetails(mod, game, added, change => { change.BattlegroupCards = [Tank]; change.BattlegroupName = "Lancer BG"; });
+        Update(mod, game);
+        Assert.NotEmpty(ArmoryPresets.Of(mod, ArmoryPart.Battlegroups)?.Rules ?? []);
+
+        DivisionChanges.DeleteBattlegroup(mod, added);
+        Update(mod, game);
+
+        ModDivision entry = mod.Divisions.Single();
+        Assert.False(entry.BattlegroupOff);
+        Assert.Null(entry.BattlegroupCards);
+        Assert.Null(DivisionChanges.Apply(game, mod).Single(division => division.Descriptor == added).Battlegroup);
+        Assert.Null(ArmoryPresets.Of(mod, ArmoryPart.Battlegroups));
     }
 }

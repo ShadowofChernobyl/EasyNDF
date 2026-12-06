@@ -182,7 +182,8 @@ public static class UnitReader
             Role = Text(fields.Find("UnitRole")) ?? Text(fields.Find("TypeSpecificToken")) ?? "",
             RoleName = texts.Get(Text(fields.Find("TypeSpecificToken"))),
             StrategicType = Text(fields.Find("TypeStrategicCount")) ?? "",
-            Flies = Text(fields.Find("PathfindType"))?.EndsWith("Flying", StringComparison.Ordinal) == true,
+            // Steel Division 2's planes are told by their tag
+            Flies = Text(fields.Find("PathfindType"))?.EndsWith("Flying", StringComparison.Ordinal) == true || (tags is not null && ItemsOf(Own(tags, "TagSet")).Any(tag => Text(tag) == "Avion")),
             Cost = CommandPoints(fields),
             UpgradesFrom = Text(fields.Find("UpgradeFromUnit")),
             Strength = Number(fields.Find("MaxPhysicalDamages")) ?? Number(fields.Find("MaxDamages")),
@@ -230,7 +231,10 @@ public static class UnitReader
         string? gfx = DepictionOf("Depiction") ?? DepictionOf("GfxWeaponModels");
         string? DepictionOf(string field) => fields.Find(field) is ScalarValue { Kind: ScalarKind.Reference } named && LastPart(named.Text) is string last
             && last.StartsWith("Gfx_", StringComparison.Ordinal) ? last : null;
-        return mesh is null && mimetic is null && depiction is null && gfx is null ? null : new UnitLook(mesh, mimetic, depiction, gfx);
+        // a defence is a pattern of scenery, with its weapons in the unit it puts down
+        string? pattern = fields.ModuleOf("TDefenseModuleDescriptor") is ObjectValue defence && Text(Own(defence, "PatternName")) is { Length: > 0 } named ? named : null;
+        string? bunker = fields.Find("BunkerDescriptor") is ScalarValue { Kind: ScalarKind.Reference } put ? LastPart(put.Text) : null;
+        return mesh is null && mimetic is null && depiction is null && gfx is null && pattern is null ? null : new UnitLook(mesh, mimetic, depiction, gfx, pattern, bunker);
     }
 
     /// <summary>

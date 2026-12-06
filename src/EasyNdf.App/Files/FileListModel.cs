@@ -688,7 +688,7 @@ public sealed class FileListModel : INotifyPropertyChanged
             if (Data.Divisions.FileAndTextRules.IsDictionaryFile(entry.Name)) return ReadNamesFile(entry, text);
             LoadSummary summary = SharedNames(new NdfEngine().Load(text));
             entry.ExportStamp = ExportStamp.Of(text);
-            entry.Info = FileStatus.Holds(summary.Descriptors, summary.Constants, summary.Unnamed);
+            entry.Holds(() => FileStatus.Holds(summary.Descriptors, summary.Constants, summary.Unnamed));
             entry.Lines = summary.Lines;
             entry.Message = "";
             entry.IsError = false;
@@ -987,6 +987,8 @@ public sealed class FileListModel : INotifyPropertyChanged
     /// </summary>
     public void ShowInNewLanguage()
     {
+        // what the last run said, made again in the new language
+        foreach (FileEntry entry in entries) entry.SayAgain();
         foreach (FileRow row in rowOf.Values) row.Refresh();
         Refilter();
     }
@@ -1025,6 +1027,8 @@ public sealed class FileListModel : INotifyPropertyChanged
             matching.Add(row);
         }
         foreach (FileRow row in rowOf.Values.Except(matching)) row.IsSelected = false;
+        // Details shows nothing of a file the search, the filter or a mod switched off now hides (one in a closed folder is still listed)
+        if (DetailsRow is FileEntry details && !matching.Exists(row => row.Entry == details)) DetailsRow = null;
 
         Columns.ShowColumns(ShownColumns);
         // the lines are put together here, then shown in one go (see ReplaceableCollection)

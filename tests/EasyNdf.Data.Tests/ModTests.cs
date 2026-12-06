@@ -164,6 +164,22 @@ public class ModTests
     }
 
     [Fact]
+    public void A_mod_name_that_differs_only_in_case_clashes_with_the_one_there()
+    {
+        using var folder = new TemporaryFolder();
+        var store = new ModStore(folder.Path);
+        store.Add(ModFiles.Read(SampleMod, "x.json").Single());
+        Mod incoming = ModFiles.Read(SampleMod.Replace("\"Test mod\"", "\"TEST MOD\""), "x.json").Single();
+        var asked = new List<string>();
+
+        store.Import([incoming], (existing, _) => { asked.Add(existing.Name); return ImportChoice.KeepBoth; });
+
+        Assert.Equal(["Test mod"], asked);
+        Assert.Equal(["Test mod", "TEST MOD (2)"], store.Mods.Select(m => m.Name));
+        Assert.Equal("test mod (3)", store.FreeName("test mod"));
+    }
+
+    [Fact]
     public void Two_names_that_give_the_same_file_name_get_two_files()
     {
         using var folder = new TemporaryFolder();

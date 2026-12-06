@@ -66,18 +66,24 @@ public sealed class FileGameTests : IDisposable
     {
         Mod warno = ModFor("Game test WARNO mod", GameTitle.Warno);
         Mod steelDivision = ModFor("Game test SD2 mod", GameTitle.SteelDivision2);
+        // mods of one game are on at a time: switching on the SD2 mod switched the WARNO one off
+        Assert.False(ModStack.IsOn(warno));
         var model = new FileListModel();
 
         IReadOnlyList<FileEntry> rows = await model.AddFiles(
             [File("Ammunition.ndf", GameTitle.Warno), File("Ammunition.ndf", GameTitle.SteelDivision2), File("Divisions.ndf", GameTitle.SteelDivision2)],
             fromFolder: false, KeepBoth);
 
-        Assert.Contains(warno.Name, ModsOf(rows[0]));
         Assert.DoesNotContain(steelDivision.Name, ModsOf(rows[0]));
         Assert.Contains(steelDivision.Name, ModsOf(rows[1]));
-        Assert.DoesNotContain(warno.Name, ModsOf(rows[1]));
         // the Armory's changes too: only the SD2 mod's run on SD2's Divisions.ndf
         Assert.Equal([steelDivision.Name], ModsOf(rows[2]).Where(name => name.StartsWith("Game test", StringComparison.Ordinal)));
+
+        ModStack.SetOn(warno, true);
+        Assert.False(ModStack.IsOn(steelDivision));
+        model.FollowMods();
+        Assert.Contains(warno.Name, ModsOf(rows[0]));
+        Assert.DoesNotContain(warno.Name, ModsOf(rows[1]));
     }
 
     [Fact]
@@ -124,11 +130,12 @@ public sealed class FileGameTests : IDisposable
     }
 
     [Fact]
-    public void Only_the_mods_of_a_game_run_for_it()
+    public void Only_the_mods_of_a_game_run_for_it_and_one_games_mods_are_on_at_a_time()
     {
-        Mod warno = ModFor("Game test running WARNO", GameTitle.Warno);
         Mod steelDivision = ModFor("Game test running SD2", GameTitle.SteelDivision2);
+        Mod warno = ModFor("Game test running WARNO", GameTitle.Warno);
 
+        Assert.False(ModStack.IsOn(steelDivision));
         Assert.Contains(warno, ModStack.RunningFor(GameTitle.Warno));
         Assert.DoesNotContain(steelDivision, ModStack.RunningFor(GameTitle.Warno));
         // an export of WARNO files alone runs no SD2 mod

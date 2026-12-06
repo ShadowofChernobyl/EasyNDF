@@ -35,8 +35,9 @@ public partial class ModelViewer : UserControl
     /// <param name="Yaw">Which way round the camera starts, in degrees.</param>
     /// <param name="DepictionKey">Its depiction's BlackHoleKey, for its sounds and its moving parts; null for none.</param>
     /// <param name="NoModelText">What the viewer says when no model is found; null for the general text.</param>
+    /// <param name="Fortification">A Steel Division 2 defence's pattern, whose weapon gives its depiction; null for anything else.</param>
     private sealed record Subject(string Name, UnitSource Source, Func<ModelLinks, IReadOnlyList<ModelFile>> FindModels,
-        SubjectValues Changed, SubjectValues? Original, bool Flies, double Yaw, string? DepictionKey, string? NoModelText = null);
+        SubjectValues Changed, SubjectValues? Original, bool Flies, double Yaw, string? DepictionKey, string? NoModelText = null, string? Fortification = null);
 
     /// <summary>The values of a unit the viewer shows: its turrets with their weapons, and how it drives.</summary>
     /// <param name="Turrets">Its turrets; none for a missile.</param>
@@ -52,7 +53,7 @@ public partial class ModelViewer : UserControl
     }
 
     /// <summary>The game's files the viewer reads, kept open while it is open.</summary>
-    private sealed class OpenFiles(GameArchives archives, IReadOnlyList<IModelPack> packs, GameDataFiles files) : IDisposable
+    private sealed class OpenFiles(GameArchives archives, IReadOnlyList<IModelPack> packs, GameDataFiles files, string gameFolder, bool steelDivision) : IDisposable
     {
         public GameArchives Archives { get; } = archives;
 
@@ -60,9 +61,33 @@ public partial class ModelViewer : UserControl
         public IReadOnlyList<IModelPack> Packs { get; } = packs;
         public GameDataFiles GameFiles { get; } = files;
         public ModelLinks Links { get; } = new(files);
-        public DepictionReader Depictions { get; } = new(files);
-        public FxLibrary Effects { get; } = new(files);
-        public FxTextures EffectTextures { get; } = new(archives);
+        private readonly DepictionReader depictions = new(files);
+        private SteelDivisionDepictions? steelDivisionDepictions;
+        public FxLibrary Effects { get; } = new(files, steelDivision ? () => FxCompiledFiles.Of(gameFolder) : null);
+        public FxTextures EffectTextures { get; } = new(archives, grouped: steelDivision);
+
+        /// <summary>How the game shows a unit, by its depiction's key (its name, in Steel Division 2); null when the files have none.</summary>
+        public UnitDepiction? ReadDepiction(string key) => steelDivision ? (steelDivisionDepictions ??= new(GameFiles, Links)).Read(key) : depictions.Read(key);
+
+        private SteelDivisionFortifications? fortifications;
+
+        /// <summary>Steel Division 2's bunkers and other fortifications; null without its mesh pack, which their weapons are in.</summary>
+        private SteelDivisionFortifications? Fortifications =>
+            Packs.OfType<SteelDivisionPack>().Any() ? fortifications ??= new(gameFolder, Archives, Links, ReadModel) : null;
+
+        /// <summary>A fortification's pattern, when a path is one's; null for a model's path.</summary>
+        private static string? PatternOf(string path) =>
+            path.StartsWith(SteelDivisionFortifications.PathStart, StringComparison.Ordinal) ? path[SteelDivisionFortifications.PathStart.Length..] : null;
+
+        /// <summary>The depiction of a fortification's weapon; null when it has none.</summary>
+        public string? WeaponDepiction(string pattern) => Fortifications?.WeaponOf(pattern);
+
+        /// <summary>Lets go of the depiction files read (some 24 MB), which are not needed again.</summary>
+        public void ReleaseDepictions()
+        {
+            depictions.Release();
+            steelDivisionDepictions?.Release();
+        }
 
         /// <summary>A sound by its path in the archives, unpacked; null when it is missing or cannot be unpacked.</summary>
         public GameSound? Sound(string path)
@@ -81,12 +106,13 @@ public partial class ModelViewer : UserControl
         }
 
         /// <summary>A model from the first pack that has it (a mod's own model, else the game's), with its pictures' folder.</summary>
-        public ModelMesh? ReadModel(ModelFile file) =>
-            Packs.FirstOrDefault(pack => pack.Has(file.Path))?.Read(file.Path) is ModelMesh mesh ? mesh with { Textures = file.Textures } : null;
+        public ModelMesh? ReadModel(ModelFile file) => PatternOf(file.Path) is string pattern ? Fortifications?.Read(pattern) :
+            Packs.Where(pack => pack.Has(file.Path)).Select(pack => pack.Read(file.Path)).FirstOrDefault(read => read is not null) is ModelMesh mesh ? mesh with { Textures = file.Textures } : null;
 
         public void Dispose()
         {
             foreach (IModelPack pack in Packs) pack.Dispose();
+            fortifications?.Dispose();
             GameFiles.Dispose();
         }
     }
@@ -136,7 +162,7 @@ public partial class ModelViewer : UserControl
         UnitLook? look = unit.Look;
         bool infantry = look?.Mesh is null && look?.Mimetic is not null;
         Open(new Subject(unit.Name, source, links => look is null ? [] : links.ModelsOf(look), ValuesOf(unit, loadout, weapons),
-            original is null ? null : ValuesOf(original, originalLoadout, originalWeapons), unit.Flies, infantry ? 340 : unit.Flies ? 305 : 310, infantry ? null : look?.Depiction));
+            original is null ? null : ValuesOf(original, originalLoadout, originalWeapons), unit.Flies, infantry ? 340 : unit.Flies ? 305 : 310, infantry ? null : look?.Depiction ?? look?.SteelDivisionDepiction, Fortification: look?.Fortification));
     }
 
     /// <summary>A unit's turrets, each with its weapons' names and how its first weapon fires, and how it drives.</summary>
@@ -247,9 +273,26 @@ public partial class ModelViewer : UserControl
                 static bool Wanted(ArchiveFile file) =>
                     MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name) || IsSoundFile(file.Name) || FxTextures.IsEffectTextureFile(file.Name);
                 bool steelDivision = shown.Source.Game == GameTitle.SteelDivision2;
-                GameArchives archives = GameArchives.Open(shown.Source.GameFolder, steelDivision ? file => SteelDivisionPack.IsNeeded(file.Name) : Wanted);
+                GameArchives archives = GameArchives.Open(shown.Source.GameFolder, steelDivision
+                    ? file => SteelDivisionPack.IsNeeded(file.Name) || SteelDivisionDepictions.IsSoundFile(file.Name) || FxTextures.IsGroupFile(file.Name) : Wanted);
                 IReadOnlyList<IModelPack> packs;
-                if (steelDivision && SteelDivisionPack.Open(archives) is SteelDivisionPack units) packs = [units];
+                // the mods' own models: the folder the Armory reads, or those the mods that run are exported to
+                List<string> modFolders = shown.Source.Mod?.Folder is string own ? [own] : [.. (found?.GenFolders ?? []).Select(gen => Path.GetDirectoryName(gen)!)];
+                if (steelDivision)
+                    foreach (string folder in modFolders) archives.AddLooseFiles(Path.Combine(folder, "Gen"), file => SteelDivisionPack.IsNeeded(file.Name));
+                if (steelDivision && SteelDivisionPack.Open(archives) is SteelDivisionPack units)
+                {
+                    // as they were generated, unless they were changed since; those not generated yet as they are in the folder
+                    List<IModelPack> all = [];
+                    foreach (string folder in modFolders)
+                    {
+                        if (SteelDivisionPack.OpenMod(Path.Combine(folder, "Gen")) is var (generated, made)) all.AddRange([new SteelDivisionModFolder(folder, made), generated]);
+                        all.Add(new SteelDivisionModFolder(folder));
+                    }
+                    all.Add(units);
+                    if (SteelDivisionPack.OpenEffects(archives) is SteelDivisionPack debris) all.Add(debris);
+                    packs = all;
+                }
                 // archives without the pack: Steel Division 2's Modding Assets have some of its models
                 else if (steelDivision)
                     packs = [ModdingAssets.Find(shown.Source.GameFolder) ?? throw new InvalidDataException(
@@ -264,15 +307,14 @@ public partial class ModelViewer : UserControl
                     packs = [.. MeshPack.OpenModPacks(archives), pack];
                 }
                 var gameFiles = new GameDataFiles(GameInstall.BaseZipOf(shown.Source.GameFolder), shown.Source.Mod?.Folder, changedOnDisk: found?.Files);
-                var open = new OpenFiles(archives, packs, gameFiles);
+                var open = new OpenFiles(archives, packs, gameFiles, shown.Source.GameFolder, steelDivision);
                 IReadOnlyList<ModelFile> found3D = shown.FindModels(open.Links);
                 // a squad's soldiers the Modding Assets have come first: they lack many models
                 if (packs is [ModdingAssets assets]) found3D = [.. found3D.OrderBy(model => assets.Has(model.Path) ? 0 : 1)];
                 return (open, found3D);
             });
-            UnitDepiction? read = shown.DepictionKey is string key ? await Task.Run(() => opened.Depictions.Read(key)) : null;
-            // the depiction files read take some 24 MB, and are not needed again
-            opened.Depictions.Release();
+            UnitDepiction? read = (shown.Fortification is string pattern ? await Task.Run(() => opened.WeaponDepiction(pattern)) : shown.DepictionKey) is string key ? await Task.Run(() => opened.ReadDepiction(key)) : null;
+            opened.ReleaseDepictions();
             if (attempt != opening)
             {
                 opened.Dispose();
@@ -672,11 +714,6 @@ public partial class ModelViewer : UserControl
         panel.Children.Add(Heading(Texts.Get("Units.Model.Aim", ("number", turret.Number))));
         fireButton = turret.Fires ? new Button { Content = Texts.Get("Units.Model.Fire"), ToolTip = Texts.Get("Units.Model.Fire.Tip"), MinWidth = 72 } : null;
         if (fireButton is not null) fireButton.Click += (_, _) => Fire(turret);
-        if (fireButton is not null && !CanFire)
-        {
-            fireButton.IsEnabled = false;
-            Controls.OffReason.SetText(fireButton, Texts.Get("Units.Model.Fire.NotSteelDivision"));
-        }
         if (!turret.CanAim)
         {
             var note = new TextBlock { Text = Texts.Get(subject?.Flies == true ? "Units.Model.FixedAircraft" : "Units.Model.Fixed"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
@@ -773,9 +810,6 @@ public partial class ModelViewer : UserControl
 
     private Button? fireButton;
 
-    /// <summary>Whether firing shows anything: Steel Division 2's effects and sounds are not read.</summary>
-    private bool CanFire => subject?.Source.Game != GameTitle.SteelDivision2;
-
     private readonly HashSet<ViewTurret> firing = [];
 
     /// <summary>
@@ -787,7 +821,7 @@ public partial class ModelViewer : UserControl
     /// </summary>
     private void Fire(ViewTurret turret)
     {
-        if (scene is null || !CanFire || !turret.Fires || !firing.Add(turret)) return;
+        if (scene is null || !turret.Fires || !firing.Add(turret)) return;
         SalvoPattern salvo = turret.Salvo;
         SoundChoice? sound = turret.Weapon?.Look?.Sound;
         bool stream = turret.Weapon?.FiresContinuously == true;
@@ -870,7 +904,8 @@ public partial class ModelViewer : UserControl
     /// <summary>What the engine switch starts: driving for a vehicle with wheels or tracks, a helicopter's rotors, an aircraft's engines; null for none.</summary>
     private string? EngineSwitchText()
     {
-        if (scene is null) return null;
+        // a fortification stands still: its gun's wheels do not roll
+        if (scene is null || subject?.Fortification is not null) return null;
         // a propeller plane's switch starts its engines, which turn its propellers
         if (scene.HasRotors && depiction?.Rotors.All(rotor => rotor.IsPropeller) != true) return Texts.Get("Units.Model.Rotors");
         if (scene.HasRotors) return Texts.Get("Units.Model.Engines");
@@ -967,10 +1002,25 @@ public partial class ModelViewer : UserControl
         ModelScene shown = scene;
         foreach (FxAttachment attachment in FxAttachments.Read(files.GameFiles, depiction.MovementEffects))
         {
-            int node = shown.Mesh.NodeNamed(attachment.Anchor);
+            int node = shown.Mesh.NodeNamed(RightSideAnchor(attachment));
             if (node >= 0 && effects.Start(attachment.Effect, new FxFrame(() => shown.NodeMatrix(node))) is FxEffect started) movementEffects.Add(started);
         }
         StartMoving();
+    }
+
+    /// <summary>
+    /// The node a movement effect plays at. Steel Division 2's tracked vehicles name the left track's node
+    /// (FX_Fumee_Chenille_G1) for the right track's dust too, though the game raises dust on both sides: a right-hand
+    /// effect (..._droite) at a left-hand node plays at the matching right-hand one (FX_Fumee_Chenille_D1) when the
+    /// model has it.
+    /// </summary>
+    private string RightSideAnchor(FxAttachment attachment)
+    {
+        const string left = "_G", right = "_D";
+        int side = attachment.Anchor.LastIndexOf(left, StringComparison.OrdinalIgnoreCase);
+        if (side < 0 || !attachment.Effect.EndsWith("droite", StringComparison.OrdinalIgnoreCase) || scene is null) return attachment.Anchor;
+        string mirrored = attachment.Anchor[..side] + right + attachment.Anchor[(side + left.Length)..];
+        return scene.Mesh.NodeNamed(mirrored) >= 0 ? mirrored : attachment.Anchor;
     }
 
     private void StopMovementEffects()
@@ -979,10 +1029,20 @@ public partial class ModelViewer : UserControl
         movementEffects.Clear();
     }
 
-    /// <summary>A model's parts' pictures, from the atlas in its pictures' folder; a Steel Division 2 model's from the texture files (or the Modding Assets' PNG files) its materials name.</summary>
+    /// <summary>A model's parts' pictures, from the atlas in its pictures' folder; a Steel Division 2 model's from the texture files (or the picture files of the Modding Assets or the mod's folder) its materials name.</summary>
     private static List<MaterialPictures> PicturesOf(OpenFiles reading, ModelMesh model)
     {
-        if (reading.Packs.OfType<ModdingAssets>().FirstOrDefault() is ModdingAssets assets) return AssetPictures.Of(assets, model);
+        if (reading.Packs.OfType<ModdingAssets>().FirstOrDefault() is ModdingAssets assets) return AssetPictures.Of(assets.ReadFile, model);
+        // a fortification can have a mod's own weapon among the game's scenery
+        if (reading.Packs.OfType<SteelDivisionModFolder>().Any() && model.Parts.Any(part => !part.Material.IsPacked) && model.Parts.Any(part => part.Material.IsPacked))
+        {
+            List<ModelPart> own = [.. model.Parts.Where(part => !part.Material.IsPacked)], others = [.. model.Parts.Where(part => part.Material.IsPacked)];
+            var ownPictures = new Queue<MaterialPictures>(PicturesOf(reading, model with { Parts = own }));
+            var otherPictures = new Queue<MaterialPictures>(PicturesOf(reading, model with { Parts = others }));
+            return [.. model.Parts.Select(part => part.Material.IsPacked ? otherPictures.Dequeue() : ownPictures.Dequeue())];
+        }
+        if (reading.Packs.OfType<SteelDivisionModFolder>().Any() && model.Parts.Any(part => !part.Material.IsPacked))
+            return AssetPictures.Of(path => reading.Packs.OfType<SteelDivisionModFolder>().Select(folder => folder.ReadFile(path)).FirstOrDefault(file => file is not null), model);
         Func<ModelMaterial, MaterialPictures> picturesOf = model.Parts.Any(part => part.Material.IsPacked)
             ? new SteelDivisionPictures(reading.Archives).PicturesOf : ModelTextures.For(reading.Archives, model).PicturesOf;
         var byMaterial = new Dictionary<ModelMaterial, MaterialPictures>();
@@ -1221,6 +1281,8 @@ public partial class ModelViewer : UserControl
         ShowRotorBlur();
         if (effects is not null)
         {
+            // the model where it is now, so what is attached to it (a propeller's blur) is not a frame behind it
+            scene?.Pose();
             effects.Camera = camera.Eye;
             effects.Step(seconds);
             stillMoving |= effects.IsBusy;

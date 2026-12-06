@@ -39,13 +39,17 @@ public partial class UnitsPage
     private void Generate(List<GeneratedDivisionChoice> choices)
     {
         List<string> made = [];
+        // each starts with a placeholder emblem, so the game shows one until the user picks theirs
+        string? emblem = EasyNdf.App.Divisions.PlaceholderEmblem.Kept();
         bool saved = ChangeDivisions(mod =>
         {
             made.Clear();
             foreach (GeneratedDivisionChoice choice in choices)
             {
                 if (FrameFor(choice.Generation) is not Division frame) continue;
-                made.Add(DivisionChanges.AddGenerated(mod, GameDivisions, choice.Name, frame, choice.Generation, NationFor(choice.Generation), Game));
+                string descriptor = DivisionChanges.AddGenerated(mod, GameDivisions, choice.Name, frame, choice.Generation, NationFor(choice.Generation), Game);
+                if (emblem is not null && DivisionChanges.EntryOf(mod, descriptor) is { EmblemTexture: null or "", EmblemFile: null } entry) entry.EmblemFile = emblem;
+                made.Add(descriptor);
             }
         });
         if (saved && made.Count > 0) ShowDivisionNamed(made[0]);

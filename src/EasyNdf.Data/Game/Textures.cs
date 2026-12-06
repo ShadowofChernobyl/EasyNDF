@@ -26,6 +26,20 @@ public sealed record Picture(int Width, int Height, byte[] Rgba)
 /// <param name="Pixels">Its pixels in that format.</param>
 public sealed record Texture(int Width, int Height, string Format, byte[] Pixels)
 {
+    /// <summary>
+    /// A part of a DXT5 texture, still in blocks, as a texture of its own; null when it is in another format, or the part
+    /// does not start and end with whole blocks inside it.
+    /// </summary>
+    public Texture? CutBlocks(int x, int y, int width, int height)
+    {
+        if (!(Format.StartsWith("DXT5", StringComparison.Ordinal) || Format.StartsWith("BC3", StringComparison.Ordinal))) return null;
+        if (width <= 0 || height <= 0 || x < 0 || y < 0 || (x | y | width | height) % 4 != 0 || x + width > Width || y + height > Height) return null;
+        int across = (Width + 3) / 4 * 16, row = width / 4 * 16;
+        var blocks = new byte[row * (height / 4)];
+        for (int line = 0; line < height / 4; line++) Array.Copy(Pixels, (y / 4 + line) * across + x / 4 * 16, blocks, line * row, row);
+        return new Texture(width, height, Format.Contains("SRGB", StringComparison.Ordinal) ? "BC3_SRGB" : "BC3", blocks);
+    }
+
     /// <summary>The whole texture as a picture.</summary>
     public Picture Decode() => Crop(0, 0, Width, Height);
 

@@ -64,7 +64,15 @@ public static class DivisionExtras
         var texts = new List<DictionaryText>();
         foreach (JsonNode? rule in RulesThatAreOn(rules))
         {
-            if (!GivesTabTexts(rule) || JsonValues.IsFalse(rule!["Enabled"])) continue;
+            if (JsonValues.IsFalse(rule["Enabled"])) continue;
+            // an Armory Text rule for this dictionary: its lines, as the Mods tab shows them
+            if (ArmoryFileAndTextRules.FilesWrittenBy(rule).Contains(fileName, StringComparer.OrdinalIgnoreCase))
+            {
+                foreach (DictionaryText line in FileAndTextRules.LinesOf(JsonValues.AsText(rule["Params"]?[FileAndTextRules.LinesKey])))
+                    if (texts.All(each => each.Token != line.Token)) texts.Add(line);
+                continue;
+            }
+            if (!GivesTabTexts(rule) || ArmoryFileAndTextRules.TextsInRule(rule)) continue;
             foreach ((string token, JsonNode? text) in (JsonObject)rule[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.TextsKey]!)
                 if (texts.All(each => each.Token != token)) texts.Add(new DictionaryText(token, (string?)text ?? ""));
         }
@@ -74,7 +82,8 @@ public static class DivisionExtras
     /// <summary>Whether a rule is for an Armory tab's name and tooltip (<see cref="TabChangeRules"/>) and keeps texts for them.</summary>
     private static bool GivesTabTexts(JsonNode? rule) =>
         ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey])?.StartsWith("Tab:", StringComparison.Ordinal) == true
-        && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 };
+        && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 }
+        || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>What was copied, or why not.</summary>
     /// <param name="Pictures">How many pictures were copied.</param>
@@ -145,7 +154,8 @@ public static class DivisionExtras
     public static bool NeedsNamesFile(JsonNode? rule) =>
         (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ShowsKey] == "Name"
         || (rule?["Actions"] as JsonArray ?? []).Any(action => IsTextTarget((string?)action?["Target"]))
-        || (KeepsItsTexts(rule) && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 });
+        || (KeepsItsTexts(rule) && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 })
+        || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => !InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// Whether a rule's target is a text token whose text goes into the dictionary: a unit's name is one too, and Steel
@@ -288,7 +298,7 @@ public static class DivisionExtras
         foreach (JsonNode? rule in RulesThatAreOn(rules))
         {
             if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || (string?)armory[DivisionChangeRules.ShowsKey] != "Name") continue;
-            if (JsonValues.IsFalse(rule["Enabled"])) continue;
+            if (JsonValues.IsFalse(rule["Enabled"]) || ArmoryFileAndTextRules.TextsInRule(rule)) continue;
             // the token as the rule sets it, so a rule made editable and changed by hand is followed
             string? token = (rule["Actions"] as JsonArray ?? [])
                 .Where(action => (string?)action?["Target"] == "DivisionName")
@@ -303,6 +313,14 @@ public static class DivisionExtras
         foreach (JsonNode? rule in RulesThatAreOn(rules))
         {
             if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || JsonValues.IsFalse(rule["Enabled"])) continue;
+            // an Armory Text rule (ArmoryFileAndTextRules): its lines, in place of the texts of the rule before it
+            if (ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => !InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase)))
+            {
+                foreach (DictionaryText line in FileAndTextRules.LinesOf(JsonValues.AsText(rule["Params"]?[FileAndTextRules.LinesKey])))
+                    if (names.All(name => name.Token != line.Token)) names.Add(line);
+                continue;
+            }
+            if (ArmoryFileAndTextRules.TextsInRule(rule)) continue;
             JsonObject kept = armory[DivisionChangeRules.TextsKey] as JsonObject ?? [];
             if (KeepsItsTexts(rule))
                 foreach ((string token, JsonNode? text) in kept)
@@ -328,7 +346,7 @@ public static class DivisionExtras
     /// <param name="rules">The Armory presets' rules.</param>
     /// <param name="pictureFolders">The folders the app keeps chosen pictures in (<see cref="AppFolders.PictureFoldersOf"/>).</param>
     public static IEnumerable<string> PictureFiles(IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders) =>
-        RulesThatAreOn(rules).Select(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey]).OfType<string>()
+        RulesThatAreOn(rules).Where(rule => !ArmoryFileAndTextRules.FilesInRule(rule)).Select(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey]).OfType<string>()
             .Select(picture => Located(picture, pictureFolders)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -371,8 +389,8 @@ public static class DivisionExtras
         new(RulesThatAreOn(rules).Where(HasPicture).Select(rule => (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey]).OfType<string>(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether a rule gives a picture of the user's own to copy.</summary>
-    private static bool HasPicture(JsonNode? rule) =>
-        rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey] is not null || rule?[DivisionChangeRules.ArmoryKey]?[Units.UnitChangeRules.CarriedFilesKey] is JsonArray;
+    private static bool HasPicture(JsonNode? rule) => !ArmoryFileAndTextRules.FilesInRule(rule) &&
+        (rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey] is not null || rule?[DivisionChangeRules.ArmoryKey]?[Units.UnitChangeRules.CarriedFilesKey] is JsonArray);
 
     /// <summary>
     /// The files a rule copies into the mod besides a picture (a unit's own 3D model and its pictures, see
@@ -387,6 +405,34 @@ public static class DivisionExtras
     /// Copies the pictures of the user's own that the rules that are on give, where they say. Returns how many, and
     /// how many of them are division emblems.
     /// </summary>
+    /// <summary>
+    /// The files <see cref="CopyPictures"/> would write into a GameData folder, without copying: each its place, and
+    /// the file it is copied from (null when it is missing). For the Export window's list of what will be written.
+    /// </summary>
+    public static List<(string Target, string? From)> PlannedPictures(IEnumerable<JsonNode?> rules, string gameData, IReadOnlyList<string> pictureFolders)
+    {
+        var planned = new List<(string, string?)>();
+        bool models = false;
+        foreach (JsonNode? rule in RulesThatAreOn(rules))
+        {
+            if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || JsonValues.IsFalse(rule["Enabled"]) || ArmoryFileAndTextRules.FilesInRule(rule)) continue;
+            foreach ((string file, string place) in CarriedFiles(rule))
+                if (TargetUnder(gameData, place) is string to)
+                {
+                    planned.Add((to, Located(file, pictureFolders)));
+                    models = true;
+                }
+            if ((string?)armory[DivisionChangeRules.PictureFileKey] is string picture && (string?)armory[DivisionChangeRules.PicturePathKey] is string path
+                && PictureTargetOf(gameData, path) is string target)
+                planned.Add((target, Located(picture, pictureFolders)));
+        }
+        // the mesh pack's declaration, written when the mod has none (DeclareMeshPack)
+        if (models && Path.GetFileName(Path.GetDirectoryName(gameData)) is { Length: > 0 } modName
+            && Path.Combine(gameData, "ResourcePacks", modName, "ResourcePacks.ndf") is var declared && !File.Exists(declared))
+            planned.Add((declared, null));
+        return planned;
+    }
+
     private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, out int emblems, out int modelFiles)
     {
         int copied = 0;
@@ -395,6 +441,8 @@ public static class DivisionExtras
         foreach (JsonNode? rule in RulesThatAreOn(rules))
         {
             if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || JsonValues.IsFalse(rule["Enabled"])) continue;
+            // copied by its own File rule, which follows it (ArmoryFileAndTextRules)
+            if (ArmoryFileAndTextRules.FilesInRule(rule)) continue;
             // a unit's own model and its pictures, copied as they are: they are not card pictures to make ready
             foreach ((string file, string place) in CarriedFiles(rule))
             {

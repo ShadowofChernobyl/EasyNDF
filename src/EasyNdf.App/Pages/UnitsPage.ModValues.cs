@@ -2,6 +2,7 @@ using EasyNdf.App.Files;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
 using EasyNdf.App.Weapons;
+using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Units;
 using EasyNdf.Data.Weapons;
 
@@ -182,7 +183,7 @@ public partial class UnitsPage
     {
         if (gameUnits is not LoadedUnits game) return;
         ShowFilesNotShown(byRules.FilesNotShown, game.Source);
-        ModUnits shown = WithWeaponChanges(WithAddedUnits(WithOtherModsUnits(WithEditedUnits(byRules, game.Catalog))), game.Catalog);
+        ModUnits shown = WithWeaponChanges(WithAddedUnits(WithOtherModsUnits(WithHandPictures(WithEditedUnits(byRules, game.Catalog)))), game.Catalog);
         bool nothingBefore = ModMarks.Changes.Count == 0 && WeaponMarks.Changes.Count == 0 && ReferenceEquals(loaded?.Catalog, game.Catalog);
         bool nothingNow = shown.Changes.Count == 0 && shown.WeaponChanges.Count == 0 && ReferenceEquals(shown.Catalog, game.Catalog);
         if (nothingBefore && nothingNow) return;
@@ -216,7 +217,10 @@ public partial class UnitsPage
                 units.Add(unit);
                 continue;
             }
-            Unit shown = edit.WithLoadoutChanges(edit.Apply(unit), unit.Descriptor, byRules.Catalog.Loadouts, weapons);
+            // its file run with the Armory's changes as rules, then the hand rules: it is as the game gets it, its name and picture aside
+            Unit shown = byRules.RunWithArmoryRules.Contains(unit.File)
+                ? unit.WithNameAndPicture(edit.Name ?? unit.Name, PictureFileOf(edit.PictureFile))
+                : edit.WithLoadoutChanges(edit.Apply(unit), unit.Descriptor, byRules.Catalog.Loadouts, weapons);
             units.Add(shown);
             // the weapons its changes swap, take off or add are its change's too
             IEnumerable<string> weaponFields = edit.LoadoutChanges.Count == 0 ? [] : UnitChanges.FieldsChanged(unit, shown).Where(IsWeaponField);
@@ -242,7 +246,10 @@ public partial class UnitsPage
         var made = new Dictionary<string, Unit>(StringComparer.Ordinal);
         Dictionary<string, Weapon> weapons = WeaponsByDescriptor(byRules.Catalog);
         foreach (ModUnit unit in OpenMod.Units)
-            if (byDescriptor.TryGetValue(unit.MadeFrom, out Unit? madeFrom))
+            // made by the Armory's rules, then the hand rules, in a file run so: as the game gets it, its name and picture aside
+            if (byDescriptor.TryGetValue(unit.Descriptor, out Unit? byArmoryRules) && byRules.RunWithArmoryRules.Contains(byArmoryRules.File))
+                made.TryAdd(unit.Descriptor, byArmoryRules.WithNameAndPicture(unit.Name, PictureFileOf(unit.PictureFile)));
+            else if (byDescriptor.TryGetValue(unit.MadeFrom, out Unit? madeFrom))
                 made.TryAdd(unit.Descriptor, unit.WithLoadoutChanges(unit.Apply(madeFrom), unit.Descriptor, byRules.Catalog.Loadouts, weapons));
         if (made.Count == 0) return byRules;
 
@@ -274,6 +281,58 @@ public partial class UnitsPage
             return unit.WithNameAndPicture(added.Name, PictureFileOf(added.PictureFile));
         })];
         return changed ? byRules with { Catalog = byRules.Catalog with { Units = units } } : byRules;
+    }
+
+    /// <summary>
+    /// The units with the pictures the mods' File rules kept by hand put where the units' pictures are read from: a
+    /// unit's picture made editable in the Mods tab, or one a rule set copies in. The game's files read do not have
+    /// those pictures, so without this the unit was drawn with the game's. The same units are given back when no
+    /// such rule gives a unit's picture.
+    /// </summary>
+    private ModUnits WithHandPictures(ModUnits byRules)
+    {
+        if (!ArmoryShowsModChanges) return byRules;
+        Dictionary<string, string> pictures = HandPictures();
+        if (pictures.Count == 0) return byRules;
+        bool changed = false;
+        List<Unit> units = [.. byRules.Catalog.Units.Select(unit =>
+        {
+            if (unit.PictureSource is not string source || !pictures.TryGetValue(PicturePlace(source), out string? file)) return unit;
+            changed = true;
+            return unit.WithNameAndPicture(unit.Name, file);
+        })];
+        return changed ? byRules with { Catalog = byRules.Catalog with { Units = units } } : byRules;
+    }
+
+    /// <summary>
+    /// The pictures the File rules kept by hand of the mods that are on copy into the mod, by where they go
+    /// (<see cref="PicturePlace"/>), each the file on this computer: the Armory's rules made editable, and the rule
+    /// sets' File rules. A later mod's picture for the same place wins, as on export.
+    /// </summary>
+    private Dictionary<string, string> HandPictures()
+    {
+        var pictures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Data.Mod mod in Mods.ModStack.RunningFor(Game))
+        {
+            foreach (System.Text.Json.Nodes.JsonNode rule in DivisionExtras.RulesThatAreOn(ArmoryPresets.RulesOf(mod)))
+                if (!ArmoryPresets.IsLocked(rule) && (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PicturePathKey] is string place
+                    && PictureFileOf((string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey]) is string file)
+                    pictures[PicturePlace(place)] = file;
+            IEnumerable<IEnumerable<System.Text.Json.Nodes.JsonNode?>> ruleSets = mod.PresetsInOrder().Where(ruleSet => !ruleSet.IsArmoryPreset).Select(ruleSet => (IEnumerable<System.Text.Json.Nodes.JsonNode?>)ruleSet.Rules);
+            foreach (FileAndTextRules.CarriedFile carried in FileAndTextRules.FilesOf(FileAndTextRules.EachInItsOwnRuleSet(ruleSets)))
+                if (AppData.Current.ModFileStore.PathOf(carried.StoredName) is string kept && System.IO.File.Exists(kept))
+                    pictures[PicturePlace(carried.Destination)] = kept;
+        }
+        return pictures;
+    }
+
+    /// <summary>A picture's place under GameData, the same however it is written: "GameData:/Assets/2D/x.png", "GameData/Assets/2D/x.png" or with backslashes.</summary>
+    private static string PicturePlace(string path)
+    {
+        string place = path.Replace('\\', '/').TrimStart('/');
+        foreach (string start in new[] { "GameData:/", "GameData/" })
+            if (place.StartsWith(start, StringComparison.OrdinalIgnoreCase)) return place[start.Length..].TrimStart('/');
+        return place;
     }
 
     /// <summary>

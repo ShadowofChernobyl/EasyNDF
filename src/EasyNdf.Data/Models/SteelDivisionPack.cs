@@ -11,7 +11,11 @@ namespace EasyNdf.Data.Models;
 public sealed class SteelDivisionPack : IModelPack
 {
     private const string Folder = "pc/mesh/pack/gfxdescriptor/";
-    private const string MeshFile = Folder + "mesh_all.spk", NodeFile = Folder + "skeleton_all.spk";
+    private const string MeshFile = Folder + "mesh_all.spk", NodeFile = Folder + "skeleton_all.spk", EffectMeshFile = "pc/mesh/pack/fx/fx.spk",
+        ModMeshFile = Folder + "mesh_mod.spk", ModNodeFile = Folder + "skeleton_mod.spk";
+
+    /// <summary>The packs of the fortifications' models and their plants (see <see cref="SteelDivisionFortifications"/>).</summary>
+    internal static readonly string[] SceneryFiles = ["pc/mesh/pack/basebuilding/models.spk", "pc/mesh/pack/vegetation_belarus/vegetationbelarus.spk"];
 
     /// <summary>A pack's file, opened: its header's numbers and what it lists.</summary>
     private sealed class PackFile : IDisposable
@@ -58,16 +62,21 @@ public sealed class SteelDivisionPack : IModelPack
     }
 
     /// <summary>A material: its textures, and the model's node for each number its vertices use (null: the same number).</summary>
-    private sealed record Look(string? Colour, string? Normal, int ColourPlace, int NormalPlace, bool HasAlpha, IReadOnlyList<int>? Nodes);
+    private sealed record Look(string? Colour, string? Normal, int ColourPlace, int NormalPlace, MaterialOpacity Opacity, IReadOnlyList<int>? Nodes);
 
-    private readonly PackFile meshes, nodes;
+    private readonly PackFile meshes;
+    private readonly PackFile? nodes;
     private readonly List<string> vertexKinds;
     private readonly List<Look> materials = [];
 
-    private SteelDivisionPack(PackFile meshes, PackFile nodes)
+    /// <summary>Whether its vertices and triangles are stored as they are, not packed: the scenery's.</summary>
+    private readonly bool plain;
+
+    private SteelDivisionPack(PackFile meshes, PackFile? nodes, bool plain = false)
     {
         this.meshes = meshes;
         this.nodes = nodes;
+        this.plain = plain;
         uint[] header = meshes.Header;
         vertexKinds = MeshPack.ReadVertexKinds(meshes.Read(header[16], (int)header[17]), (int)header[18]);
         BinaryNdf ndf = BinaryNdf.Read(meshes.Read(header[19], (int)header[20]));
@@ -78,12 +87,37 @@ public sealed class SteelDivisionPack : IModelPack
     /// <summary>Whether an archive path is one the pack or its models' pictures need.</summary>
     public static bool IsNeeded(string path) =>
         path.Equals(MeshFile, StringComparison.OrdinalIgnoreCase) || path.Equals(NodeFile, StringComparison.OrdinalIgnoreCase)
+        || path.Equals(EffectMeshFile, StringComparison.OrdinalIgnoreCase) || SceneryFiles.Contains(path, StringComparer.OrdinalIgnoreCase)
         || path.StartsWith("pc/texturegroup/assets/3d/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".tgv", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Opens the pack in the game's archives; null when the archives have none.</summary>
-    public static SteelDivisionPack? Open(GameArchives archives)
+    public static SteelDivisionPack? Open(GameArchives archives) => Open(archives.Find(MeshFile), archives.Find(NodeFile));
+
+    /// <summary>
+    /// Opens the pack the game's mod tools make of a mod's own models in its Gen folder, and when it was made; null when
+    /// there is none or it cannot be read. Its textures are read once the folder is among the archives' files
+    /// (see <see cref="GameArchives.AddLooseFiles"/>); every mod's pack has the same name, so a pack is opened by its folder.
+    /// </summary>
+    public static (SteelDivisionPack Pack, DateTime Made)? OpenMod(string genFolder)
     {
-        if (archives.Find(MeshFile) is not ArchiveFile meshFile || archives.Find(NodeFile) is not ArchiveFile nodeFile) return null;
+        ArchiveFile? Loose(string name)
+        {
+            string path = Path.Combine(genFolder, name.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(path) ? new ArchiveFile(path, name, 0, new FileInfo(path).Length) : null;
+        }
+        try
+        {
+            return Loose(ModMeshFile) is ArchiveFile file && Open(file, Loose(ModNodeFile)) is SteelDivisionPack pack ? (pack, File.GetLastWriteTimeUtc(file.Archive)) : null;
+        }
+        catch (Exception problem) when (problem is InvalidDataException or IOException or UnauthorizedAccessException or IndexOutOfRangeException or ArgumentException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    private static SteelDivisionPack? Open(ArchiveFile? meshFile, ArchiveFile? nodeFile)
+    {
+        if (meshFile is null || nodeFile is null) return null;
         var meshes = new PackFile(meshFile);
         PackFile? nodes = null;
         try
@@ -95,6 +129,27 @@ public sealed class SteelDivisionPack : IModelPack
         {
             meshes.Dispose();
             nodes?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Opens the pack of the effects' own models (debris, casings), which have no nodes; null when the archives have none.</summary>
+    public static SteelDivisionPack? OpenEffects(GameArchives archives) => OpenWithoutNodes(archives, EffectMeshFile, false);
+
+    /// <summary>Opens one of the packs of scenery (<see cref="SceneryFiles"/>), whose models stand still; null when the archives have none.</summary>
+    internal static SteelDivisionPack? OpenScenery(GameArchives archives, string pack) => OpenWithoutNodes(archives, pack, true);
+
+    private static SteelDivisionPack? OpenWithoutNodes(GameArchives archives, string pack, bool plain)
+    {
+        if (archives.Find(pack) is not ArchiveFile file) return null;
+        var meshes = new PackFile(file);
+        try
+        {
+            return new SteelDivisionPack(meshes, null, plain);
+        }
+        catch
+        {
+            meshes.Dispose();
             throw;
         }
     }
@@ -149,12 +204,14 @@ public sealed class SteelDivisionPack : IModelPack
         int material = BitConverter.ToUInt16(entry[2..]);
         byte[] indexHead = meshes.Read(header[34] + BitConverter.ToUInt16(entry[4..]) * 16L, 16);
         byte[] vertexHead = meshes.Read(header[39] + BitConverter.ToUInt16(entry[6..]) * 16L, 16);
-        Look look = material < materials.Count ? materials[material] : new Look(null, null, 0, 0, true, null);
+        Look look = material < materials.Count ? materials[material] : new Look(null, null, 0, 0, MaterialOpacity.Solid, null);
 
         int count = BitConverter.ToInt32(vertexHead, 8);
         string kind = vertexKinds[BitConverter.ToUInt16(vertexHead, 12)];
         byte[] block = meshes.Read(header[42] + BitConverter.ToUInt32(vertexHead, 0), BitConverter.ToInt32(vertexHead, 4));
-        byte[] bytes = SteelDivisionVertices.Unpack(block, count, out int stride);
+        // the scenery's vertices are not packed; a unit's packed block can be as long as plain ones would be
+        int stride = kind.Split("__").Sum(attribute => attribute.EndsWith("3f", StringComparison.Ordinal) ? 12 : 4);
+        byte[] bytes = plain && block.Length == (long)count * stride ? block : SteelDivisionVertices.Unpack(block, count, out stride);
         var areas = new List<int>();
         int offset = 0;
         foreach (string attribute in kind.Split("__"))
@@ -165,7 +222,8 @@ public sealed class SteelDivisionPack : IModelPack
         }
         ModelVertex[] vertices = MeshPack.ReadVertices(bytes, count, kind);
         byte[] indexBlock = meshes.Read(header[37] + BitConverter.ToUInt32(indexHead, 0), BitConverter.ToInt32(indexHead, 4));
-        int[] indexes = MeshPack.ReadIndexes(MeshPack.UnpackZlib(indexBlock), BitConverter.ToInt32(indexHead, 8), vertices.Length);
+        int indexCount = BitConverter.ToInt32(indexHead, 8);
+        int[] indexes = plain && indexBlock.Length == indexCount * 2L ? PlainIndexes(indexBlock, vertices.Length) : MeshPack.ReadIndexes(MeshPack.UnpackZlib(indexBlock), indexCount, vertices.Length);
 
         TextureArea Area(int vertex, int place)
         {
@@ -176,11 +234,20 @@ public sealed class SteelDivisionPack : IModelPack
         var byMaterial = new Dictionary<ModelMaterial, List<int>>();
         for (int i = 0; i + 2 < indexes.Length; i += 3)
         {
-            var painted = new ModelMaterial(look.Colour, look.Normal) { IsPacked = true, HasAlpha = look.HasAlpha, ColourArea = Area(indexes[i], look.ColourPlace), NormalArea = Area(indexes[i], look.NormalPlace) };
+            var painted = new ModelMaterial(look.Colour, look.Normal) { IsPacked = true, Opacity = look.Opacity, ColourArea = Area(indexes[i], look.ColourPlace), NormalArea = Area(indexes[i], look.NormalPlace) };
             if (!byMaterial.TryGetValue(painted, out List<int>? triangles)) byMaterial[painted] = triangles = [];
             triangles.AddRange([indexes[i], indexes[i + 1], indexes[i + 2]]);
         }
         return [.. byMaterial.Select(each => byMaterial.Count == 1 ? new ModelPart(vertices, indexes, each.Key, IsTrackStrip: false) : Cut(vertices, each.Value, each.Key))];
+    }
+
+    /// <summary>The scenery's triangles, which are not packed: each vertex's number, in 16 bits.</summary>
+    private static int[] PlainIndexes(byte[] block, int vertexCount)
+    {
+        var indexes = new int[block.Length / 2];
+        for (int i = 0; i < indexes.Length; i++)
+            if ((indexes[i] = BitConverter.ToUInt16(block, i * 2)) >= vertexCount) throw new InvalidDataException($"a triangle names vertex {indexes[i]} of {vertexCount}");
+        return indexes;
     }
 
     /// <summary>Some of a part's triangles as a part of its own, with the vertices they use.</summary>
@@ -215,18 +282,20 @@ public sealed class SteelDivisionPack : IModelPack
     /// <summary>A material's textures, listed by kind, in the order of the areas a vertex has for them.</summary>
     private static Look LookOf(NdfObject? material)
     {
-        if (material?.Fields.GetValueOrDefault("Textures") is not Dictionary<string, object?> textures) return new Look(null, null, 0, 0, true, null);
+        if (material?.Fields.GetValueOrDefault("Textures") is not Dictionary<string, object?> textures) return new Look(null, null, 0, 0, MaterialOpacity.Solid, null);
         List<string> kinds = [.. textures.Keys.Order(StringComparer.Ordinal)];
         string? File(string kind) => textures.GetValueOrDefault(kind) is List<object?> named && named.Count > 0 ? named[0] as string : null;
         string? colour = new[] { "CombinedDSTexture", "CombinedDATexture", "DiffuseTextureNoAlpha" }.FirstOrDefault(textures.ContainsKey);
-        return new Look(colour is null ? null : File(colour), File("NormalTexture"), colour is null ? 0 : kinds.IndexOf(colour), Math.Max(0, kinds.IndexOf("NormalTexture")), colour == "CombinedDATexture",
+        return new Look(colour is null ? null : File(colour), File("NormalTexture"), colour is null ? 0 : kinds.IndexOf(colour), Math.Max(0, kinds.IndexOf("NormalTexture")),
+            // only this kind of colour texture has the opacity in its alpha; the other's is a shine
+            ModelMaterial.OpacityOf(colour == "CombinedDATexture", material.List("Tags")),
             material.Fields.GetValueOrDefault("SkinningRemapping") is List<object?> numbers ? [.. numbers.Select(number => Convert.ToInt32(number))] : null);
     }
 
     /// <summary>A model's nodes, from the pack of nodes; none when it lists none for the model.</summary>
     private List<ModelNode> NodesOf(string path)
     {
-        if (!nodes.Entries.TryGetValue(path, out MeshPack.Entry? entry) || (entry.Nodes + 1) * 8L > nodes.Header[45]) return [];
+        if (nodes is null || !nodes.Entries.TryGetValue(path, out MeshPack.Entry? entry) || (entry.Nodes + 1) * 8L > nodes.Header[45]) return [];
         byte[] head = nodes.Read(nodes.Header[44] + entry.Nodes * 8L, 8);
         byte[] block = nodes.Read(nodes.Header[47] + BitConverter.ToUInt32(head, 0), BitConverter.ToInt32(head, 4));
         return MeshPack.ReadNodes(block, BitConverter.ToInt32(block, 20));
@@ -236,7 +305,7 @@ public sealed class SteelDivisionPack : IModelPack
     public void Dispose()
     {
         meshes.Dispose();
-        nodes.Dispose();
+        nodes?.Dispose();
     }
 }
 
@@ -249,7 +318,7 @@ public sealed class SteelDivisionPictures(GameArchives archives)
     public MaterialPictures PicturesOf(ModelMaterial material)
     {
         Picture? colour = Cut(material.Colour, material.ColourArea);
-        if (colour is not null && !material.HasAlpha)
+        if (colour is not null && material.Opacity == MaterialOpacity.Solid)
             for (int i = 3; i < colour.Rgba.Length; i += 4) colour.Rgba[i] = 255;
         return new MaterialPictures(colour, Cut(material.Normal, material.NormalArea), null);
     }

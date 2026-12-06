@@ -343,7 +343,7 @@ public partial class RulesPage
         List<JsonNode?> armoryRules = [.. Model.WithRulesUnderGroups(picked).Where(Model.IsLocked).Select(place => Model.Rules[place])];
         List<JsonNode?> otherRules = [.. picked.Where(place => !Model.IsLocked(place)).Select(place => Model.Rules[place])];
         MainView view = MainView.Of(this);
-        if (!view.UnitsTab.CanMakeEditable)
+        if (!view.UnitsTab.CanMakeEditableIn(Model.OpenMod))
         {
             await Messages.Tell(view.UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
             return false;
@@ -351,7 +351,7 @@ public partial class RulesPage
         if (!await Messages.Confirm(Texts.Get("Rules.Locked.DeleteAsk"), Texts.Get("Common.Menu.Delete"), DialogIcon.Warning)) return false;
         List<int> places = [.. otherRules.Select(rule => Model.Rules.IndexOf(rule)).Where(place => place >= 0).Order()];
         if (places.Count > 0) Model.DeleteRules(places);
-        view.UnitsTab.TakeBack(armoryRules);
+        view.UnitsTab.TakeBack(armoryRules, Model.OpenMod);
         return true;
     }
 
@@ -441,10 +441,39 @@ public partial class RulesPage
             new MenuChoice(count > 1 ? Texts.Get("Common.Menu.CutSeveral", ("what", RulesModel.CountRules(count))) : Texts.Get("Common.Menu.Cut"), () => _ = CutRules(), Key: "Ctrl+X"),
             new MenuChoice(count > 1 ? Texts.Get("Common.Menu.CopySeveral", ("what", RulesModel.CountRules(count))) : Texts.Get("Common.Menu.Copy"), () => CopyRules(), Key: "Ctrl+C"),
             new MenuChoice(isOn ? Texts.Get("Common.Menu.Disable") : Texts.Get("Common.Menu.Enable"), () => Model.SetSelectedRulesOn(!isOn)),
+            // a rule or group heading the Armory made, as the rule popup has it
+            row.IsLocked && count == 1 ? new MenuChoice(Texts.Get("Rules.Locked.MakeEditable"), () => _ = MakeEditable(row.Index)) : null,
             new MenuChoice(count > 1 ? Texts.Get("Common.Menu.DeleteSeveral", ("what", RulesModel.CountRules(count))) : Texts.Get("Common.Menu.Delete"), () => _ = DeleteSelectedRules(), Key: "Delete"),
             Menus.Line,
             .. tail,
         ];
+    }
+
+    /// <summary>
+    /// Make Editable from the rule list (its right-click menu, or a click on its lock), as the rule popup has it: asked
+    /// first, then the rule's change, or every change under a group heading, is kept by hand from now on.
+    /// </summary>
+    internal async Task MakeEditable(int place)
+    {
+        if (place < 0 || place >= Model.Rules.Count || Model.Rules[place] is not JsonNode rule || !Model.IsLocked(place)) return;
+        MainView view = MainView.Of(this);
+        if (view.RefusedForOpenRule()) return;
+        // said before asking: the Armory remakes the rules, so it must have read the mod's game
+        if (!view.UnitsTab.CanMakeEditableIn(Model.OpenMod))
+        {
+            await Messages.Tell(view.UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
+            return;
+        }
+        if (!await Messages.Confirm(Texts.Get("Rules.Locked.MakeEditable.Ask"), Texts.Get("Rules.Locked.MakeEditable"), DialogIcon.Warning)) return;
+        view.UnitsTab.MakeEditable(rule, Model.OpenMod);
+    }
+
+    /// <summary>A click on a rule's lock: Make Editable, asked first.</summary>
+    private void LockClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: RuleRow row }) return;
+        e.Handled = true;
+        _ = MakeEditable(row.Index);
     }
 
     /// <summary>
@@ -569,7 +598,8 @@ public partial class RulesPage
             bool isOn = ModStack.IsOn(mod);
             onMod =
             [
-                new MenuChoice(Texts.Get(isOn ? "Rules.Menu.ModOff" : "Rules.Menu.ModOn"), () => { ModStack.SetOn(mod, !isOn); ShowMods(); }),
+                new MenuChoice(Texts.Get("Rules.Menu.Properties"), () => _ = EditModProperties(mod)),
+                Menus.Line,
                 new MenuChoice(Texts.Get("Rules.Menu.MoveModUp"), () => MoveOpenMod(-1), IsEnabled: !ReferenceEquals(ordered[0], mod), Key: "Ctrl+↑"),
                 new MenuChoice(Texts.Get("Rules.Menu.MoveModDown"), () => MoveOpenMod(+1), IsEnabled: !ReferenceEquals(ordered[^1], mod), Key: "Ctrl+↓"),
                 // the groups to move it to, its own ticked; a new one, its heading above the mod; or none
@@ -581,11 +611,8 @@ public partial class RulesPage
                     new MenuChoice(Texts.Get("Rules.Menu.NewGroup"), () => NewModGroup(mod)),
                     new MenuChoice(Texts.Get("Rules.Menu.NoGroup"), () => { ModStack.MoveToGroup(mod, null); ShowMods(); }, IsEnabled: ModStack.GroupOf(mod) is not null),
                 ]),
-                // the games listed under it, the mod's own ticked: a list, not a switch, as more games may come
-                MenuChoice.Submenu(Texts.Get("Rules.Menu.Game"), [.. GameTitle.All.Select(game => (MenuChoice?)new MenuChoice(game.Name,
-                    () => { Model.SetModGame(mod, game); ShowMods(); }, Tip: Texts.Get("Rules.Menu.Game.Tip", ("game", game.Name)), Symbol: mod.Game == game ? "✓" : ""))]),
                 Menus.Line,
-                new MenuChoice(Texts.Get("Common.Menu.Rename"), () => RenameModClicked(this, e), Key: "F2"),
+                // the switch, the game, the name and the watermark are in Properties (and the switch on the line itself)
                 new MenuChoice(Texts.Get("Rules.Menu.MakeCopy"), () => CopyModClicked(this, e)),
                 MenuChoice.Submenu(Texts.Get("Rules.ExportMod"),
                 [
@@ -593,7 +620,6 @@ public partial class RulesPage
                     new MenuChoice(Texts.Get("Rules.Menu.ToClipboard"), () => CopyModToClipboardClicked(this, e), Tip: Texts.Get("Rules.Menu.ToClipboard.Tip")),
                     new MenuChoice(Texts.Get("Rules.Menu.ToClipboardJson"), () => CopyModJsonToClipboardClicked(this, e), Tip: Texts.Get("Rules.Menu.ToClipboardJson.Tip")),
                 ]),
-                new MenuChoice(Texts.Get("Rules.Watermark"), () => WatermarkClicked(this, e)),
                 new MenuChoice(Texts.Get("Rules.Menu.DeleteMod"), () => DeleteModClicked(this, e), Key: "Del"),
                 Menus.Line,
             ];

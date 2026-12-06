@@ -47,6 +47,19 @@ public sealed class GameTexts
         return made;
     }
 
+    /// <summary>
+    /// These texts with more put in, a key given again taking the new text: the texts the mods that are on give the
+    /// game's dictionary (their Text rules), so the units they rename show those names.
+    /// </summary>
+    public GameTexts With(IEnumerable<(string Key, string Text)> more)
+    {
+        var made = new GameTexts();
+        foreach (var (key, text) in texts) made.texts[key] = text;
+        foreach (var (key, text) in more)
+            if (Dictionaries.KeyOf(key) is ulong number) made.texts[number] = text;
+        return made;
+    }
+
     /// <summary>The text for a key such as "HMNGALJGAU", trimmed; null when there is none, or it is empty.</summary>
     public string? Get(string? key)
     {

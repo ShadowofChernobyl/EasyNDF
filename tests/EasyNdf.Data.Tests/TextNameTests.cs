@@ -240,7 +240,7 @@ public partial class TextNameTests(ITestOutputHelper output)
 
     /// <summary>A text's name written in code: a part of the app, a dot, and the rest, such as "Files.AddFolder".</summary>
     // a file's name such as "Divisions.ndf" is not a text's
-    [GeneratedRegex(@"""((?:Main|Files|Rules|Editor|Units|Divisions|Weapons|Armory|Settings|Help|About|Welcome|Common|Tour)\.(?!ndf"")[A-Za-z0-9.]+)""")]
+    [GeneratedRegex(@"""((?:Main|Files|Rules|Editor|Units|Divisions|Weapons|Armory|Settings|Help|About|Welcome|Common|Tour|Generate)\.(?!ndf"")[A-Za-z0-9.]+)""")]
     private static partial Regex CodeName();
 
     [GeneratedRegex(@"(?<![A-Za-z_@$])""((?:[^""\\\n]|\\.)*)""")]

@@ -18,6 +18,12 @@ public sealed record DialogOptions
     /// <summary>The last button: "Cancel" unless named.</summary>
     public string Cancel { get; init; } = Texts.Get("Common.Cancel");
 
+    /// <summary>
+    /// A button after the last one that stops the whole task, such as "Cancel" beside "Skip" when one question is asked
+    /// for each of many things; Escape presses it. None when null.
+    /// </summary>
+    public string? Stop { get; init; }
+
     /// <summary>Whether the window only tells something: then it has an OK button alone.</summary>
     public bool InfoOnly { get; init; }
 
@@ -71,6 +77,8 @@ public enum DialogChoice
     Alternative,
     /// <summary>The last button, or Escape.</summary>
     Cancel,
+    /// <summary>The stop button after the last one (<see cref="DialogOptions.Stop"/>), or Escape when it shows.</summary>
+    Stop,
 }
 
 /// <summary>The answer: the button pressed, and whether the checkbox was ticked.</summary>

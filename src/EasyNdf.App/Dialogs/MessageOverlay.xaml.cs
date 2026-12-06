@@ -24,7 +24,7 @@ public partial class MessageOverlay : UserControl
         };
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) { e.Handled = true; Close(DialogChoice.Cancel); }
+            if (e.Key == Key.Escape) { e.Handled = true; Close(StopButton.Visibility == Visibility.Visible ? DialogChoice.Stop : DialogChoice.Cancel); }
             // Enter in the text box answers OK
             else if (e.Key == Key.Enter && Input.IsKeyboardFocused)
             {
@@ -69,6 +69,8 @@ public partial class MessageOverlay : UserControl
         AlternativeButton.Visibility = options.Alternative is null ? Visibility.Collapsed : Visibility.Visible;
         CancelButton.Content = options.Cancel;
         CancelButton.Visibility = options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
+        StopButton.Content = options.Stop;
+        StopButton.Visibility = options.Stop is null || options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
         // the buttons are used again for every question: their row is laid out again for the new words
         Buttons.InvalidateMeasure();
 
@@ -182,4 +184,6 @@ public partial class MessageOverlay : UserControl
     private void AlternativeClicked(object sender, RoutedEventArgs e) => Close(DialogChoice.Alternative);
 
     private void CancelClicked(object sender, RoutedEventArgs e) => Close(DialogChoice.Cancel);
+
+    private void StopClicked(object sender, RoutedEventArgs e) => Close(DialogChoice.Stop);
 }

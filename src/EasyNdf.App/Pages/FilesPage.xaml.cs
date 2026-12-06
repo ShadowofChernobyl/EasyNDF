@@ -155,7 +155,7 @@ public partial class FilesPage : UserControl
             return;
         }
         if (await WithGames(files) is not List<FileToAdd> withGames) return;
-        files = withGames;
+        files = OneGame(withGames);
         bool several = files.Count > 1;
         IReadOnlyList<FileEntry> toRead = await Model.AddFiles(files, fromFolder, (listed, picked) => AskAboutDuplicate(listed, picked, several));
         await ReadAll(toRead);
@@ -230,8 +230,24 @@ public partial class FilesPage : UserControl
         List<(GameTitle Game, string Folder)> installs = GameInstalls();
         List<FileToAdd> found = [.. files.Select(file => file.Game is not null ? file : file with { Game = GameTitle.OfPath(file.Source, installs) })];
         if (found.All(file => file.Game is not null)) return found;
-        if (await AskGame() is not GameTitle game) return null;
+        // the list holds one game's files, so a file of no known game is taken to be that game's
+        GameTitle? listed = Model.Entries.FirstOrDefault()?.Game;
+        if ((listed ?? await AskGame()) is not GameTitle game) return null;
         return [.. found.Select(file => file.Game is null ? file with { Game = game } : file)];
+    }
+
+    /// <summary>
+    /// The files of one game: the list's, or with an empty list the first file's. The list holds one game's files at a
+    /// time, so an export never writes two games' files into one mod folder; the others are left out, and that is said.
+    /// </summary>
+    private List<FileToAdd> OneGame(List<FileToAdd> files)
+    {
+        GameTitle? game = Model.Entries.FirstOrDefault()?.Game ?? files.FirstOrDefault()?.Game;
+        if (game is null) return files;
+        List<FileToAdd> left = [.. files.Where(file => file.Game is not null && file.Game != game)];
+        if (left.Count == 0) return files;
+        Model.Warn(Texts.Count("Files.Game.OtherLeftOut", left.Count, ("count", Texts.Number(left.Count)), ("other", left[0].Game!.Name), ("game", game.Name)));
+        return [.. files.Where(file => !left.Contains(file))];
     }
 
     /// <summary>The games found on this computer, with their folders, for telling which game a file added by hand is in.</summary>
@@ -880,6 +896,13 @@ public partial class FilesPage : UserControl
     private async void RunClicked(object sender, RoutedEventArgs e)
     {
         if (Model.IsBusy) return;
+        // the mod is still being generated from the last export: its console comes forward
+        if (Dialogs.GenerateWindow.IsBusy)
+        {
+            Dialogs.GenerateWindow.BringForward();
+            Model.Say(Texts.Get("Generate.Busy"));
+            return;
+        }
         if (FileRunner.FilesThatRun(Model.Entries, everyFile: true).Count == 0)
         {
             await Runner.Run(write: true, ChooseExportFolder);
@@ -931,6 +954,7 @@ public partial class FilesPage : UserControl
             string? opened = gathered is null ? MostExportedFolder() : null;
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
+            GenerateIfAsked(choice);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -945,6 +969,19 @@ public partial class FilesPage : UserControl
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
             }
         }
+    }
+
+    /// <summary>
+    /// "Generate the mod after export": once the files are written into the mod, its console opens and runs the mod's
+    /// GenerateMod.bat, then starts the game when "Launch" was ticked. Not when the export was stopped or wrote nothing there.
+    /// </summary>
+    private void GenerateIfAsked(ExportChoice choice)
+    {
+        if (choice.Generate is not GameModFolder mod || choice.Zip is not null || Model.IsCancelRequested) return;
+        string inside = Path.TrimEndingDirectorySeparator(mod.Folder) + Path.DirectorySeparatorChar;
+        int written = Model.Entries.Count(entry => entry.Done && entry.ExportedPath is string path && path.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
+        if (written == 0) return;
+        Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder);
     }
 
     /// <summary>"Pack into one .zip": the files gathered for it, in their folders, into the .zip; said under the list.</summary>
@@ -1179,11 +1216,17 @@ public partial class FilesPage : UserControl
 
     /// <summary>
     /// The folder exported to last, where the folder window starts: the open mod's, or else the one most files on
-    /// the list have; null when none is kept, or it is gone.
+    /// the list have; null when none is kept, or it is gone. A recent folder of another game than the files the mods
+    /// change (in its folder, or named for it) is passed over, so Steel Division 2 files are not offered a WARNO mod.
     /// </summary>
     private string? LastExportFolder()
     {
-        string? folder = (AppData.Current.Settings["recentExportFolders"] as System.Text.Json.Nodes.JsonArray)?.Select(JsonValues.AsText).FirstOrDefault(Directory.Exists)
+        List<GameTitle> games = [.. Model.Entries.Where(entry => entry.On && entry.HasRules).Select(entry => entry.Game).Distinct()];
+        List<(GameTitle Game, string Folder)> installs = GameInstalls();
+        bool ForTheseFiles(string folder) =>
+            games.Count != 1 || GameTitle.OfPath(Path.Combine(folder, "file"), installs) is not GameTitle other || other == games[0];
+        string? folder = (AppData.Current.Settings["recentExportFolders"] as System.Text.Json.Nodes.JsonArray)?.Select(JsonValues.AsText)
+                .FirstOrDefault(recent => recent is not null && Directory.Exists(recent) && ForTheseFiles(recent))
             ?? AppData.Current.ExportFolderOf(AppData.Current.OpenMod)
             ?? Model.Entries.Where(entry => entry.ExportFolder is not null).GroupBy(entry => entry.ExportFolder!).OrderByDescending(group => group.Count()).Select(group => group.Key).FirstOrDefault();
         return folder is not null && Directory.Exists(folder) ? folder : null;

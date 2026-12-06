@@ -15,13 +15,17 @@ namespace EasyNdf.App.Models;
 /// <param name="Material">The material's name.</param>
 /// <param name="Maps">Each map's file, by its suffix ("" for the colour picture), null where it is missing.</param>
 /// <param name="Alpha">Its see-through map, when there is one.</param>
-internal sealed record MaterialMaps(string Material, IReadOnlyList<(string Suffix, string? File)> Maps, string? Alpha)
+/// <param name="Colour">Its colour picture's file name, which the other maps' names are made from.</param>
+internal sealed record MaterialMaps(string Material, IReadOnlyList<(string Suffix, string? File)> Maps, string? Alpha, string Colour = "")
 {
     /// <summary>The maps every material has, by suffix: colour, normal, roughness, metal, occlusion.</summary>
     public static readonly IReadOnlyList<string> Suffixes = ["", "_NM", "_R", "_M", "_O"];
 
     /// <summary>The maps missing.</summary>
     public IEnumerable<string> Missing => Maps.Where(map => map.File is null).Select(map => map.Suffix);
+
+    /// <summary>The file names of the maps missing: the colour picture's, and the others made from it.</summary>
+    public IEnumerable<string> MissingNames => Missing.Select(suffix => suffix == "" ? Colour : Path.GetFileNameWithoutExtension(Colour) + suffix + ".png");
 
     /// <summary>The files found, to carry into the mod.</summary>
     public IEnumerable<string> Found => Maps.Select(map => map.File).Append(Alpha).OfType<string>();
@@ -99,7 +103,7 @@ internal sealed class PickedModel
             return System.IO.File.Exists(path) ? path : null;
         }
         List<(string, string?)> maps = [.. MaterialMaps.Suffixes.Select(suffix => (suffix, Beside(suffix == "" ? colour : stem + suffix + ".png")))];
-        return new MaterialMaps(material.Name, maps, Beside(stem + "_A.png"));
+        return new MaterialMaps(material.Name, maps, Beside(stem + "_A.png"), colour);
     }
 
     /// <summary>The surface map the viewer draws with: occlusion in red, roughness in green, metal in blue; null without all three of one size.</summary>
@@ -116,6 +120,38 @@ internal sealed class PickedModel
             rgba[i + 3] = 255;
         }
         return new Picture(o.Width, o.Height, rgba);
+    }
+
+    /// <summary>The names of the pictures an .fbx file's materials name (file names only), in its order.</summary>
+    /// <exception cref="InvalidDataException">It is not a binary FBX file.</exception>
+    public static IEnumerable<string> PicturesNamed(byte[] fbx) =>
+        FbxScene.Read(fbx).Materials.SelectMany(material => material.Files.Values)
+            .Select(named => Path.GetFileName(named.Replace('\\', '/').Split('/')[^1])).Where(name => name != "").Distinct(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A plain stand-in for a picture a model names but does not have, as a PNG file's bytes, so the material shows
+    /// plain: grey for colour, flat for a normal map (_NM), matte for roughness (_R), no metal (_M), no shade for
+    /// occlusion (_O) and solid for see-through (_A). The game's mod tools stop at a named picture that is missing.
+    /// </summary>
+    public static byte[] StandIn(string name)
+    {
+        string stem = Path.GetFileNameWithoutExtension(name).ToUpperInvariant();
+        (byte red, byte green, byte blue) = stem switch
+        {
+            _ when stem.EndsWith("_NM", StringComparison.Ordinal) => ((byte)128, (byte)128, (byte)255),
+            _ when stem.EndsWith("_R", StringComparison.Ordinal) => ((byte)200, (byte)200, (byte)200),
+            _ when stem.EndsWith("_M", StringComparison.Ordinal) => ((byte)0, (byte)0, (byte)0),
+            _ when stem.EndsWith("_O", StringComparison.Ordinal) || stem.EndsWith("_A", StringComparison.Ordinal) => ((byte)255, (byte)255, (byte)255),
+            _ => ((byte)128, (byte)128, (byte)128),
+        };
+        const int side = 64;
+        var pixels = new byte[side * side * 4];
+        for (int i = 0; i < pixels.Length; i += 4) (pixels[i], pixels[i + 1], pixels[i + 2], pixels[i + 3]) = (blue, green, red, 255);
+        var encoder = new PngBitmapEncoder { Interlace = PngInterlaceOption.Off };
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(side, side, 96, 96, PixelFormats.Bgra32, null, pixels, side * 4)));
+        using var bytes = new MemoryStream();
+        encoder.Save(bytes);
+        return bytes.ToArray();
     }
 
     /// <summary>A picture file's pixels (red, green, blue, alpha), made smaller to <see cref="LargestSide"/>; null when it cannot be read.</summary>

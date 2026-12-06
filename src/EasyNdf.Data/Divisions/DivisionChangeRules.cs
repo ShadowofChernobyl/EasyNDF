@@ -249,14 +249,15 @@ public sealed partial class DivisionChangeRules
         {
             string? file = (string?)rule?[ArmoryKey]?[FileKey];
             bool isGroup = (string?)rule?["Kind"] == "Group";
+            // a change's Text and File rules (ArmoryFileAndTextRules) are written by the export apart from the file
+            if (FileAndTextRules.IsTextOrFileRule(rule)) continue;
             // the units file under either name (UnitReader.SameFile): WARNO v210942 renamed it TacticalUnits.ndf
             if (isGroup || Units.UnitReader.SameFile(file, fileName)) found.Add(rule!.DeepClone());
         }
         // headings alone change nothing
         if (!found.Any(rule => (string?)rule?["Kind"] != "Group")) return [];
-        // run after the file's own preset's rules, they start with a group of their own: rules made editable, with no
-        // division heading left above them, fell under that preset's last group and its conditions, or were switched
-        // off with it
+        // they start with a group of their own: rules made editable, with no division heading left above them, would
+        // otherwise fall under a group run before them (another mod's Armory rules in a run without rule set marks)
         if ((string?)found[0]?["Kind"] != "Group")
             found.Insert(0, new JsonObject
             {
@@ -291,8 +292,9 @@ public sealed partial class DivisionChangeRules
     /// Whether the Armory writes to a file of the list. Its rules name their file by name alone, and the Armory writes
     /// only the game's Generated files; Steel Division 2 has files of the same names outside them (a short
     /// Gameplay/Decks/DivisionCostMatrix.ndf beside Generated/Gameplay/Decks/DivisionCostMatrix.ndf), where a new
-    /// division's costs, added to both, were declared twice. So a file in a GameData folder but not under its Generated
-    /// folder is left alone; a file whose place shows neither (added on its own from elsewhere) is written to.
+    /// division's costs, added to both, were declared twice. So a file in a GameData (or CommonData) folder but not
+    /// under its Generated folder is left alone; a file whose place shows neither (added on its own from elsewhere) is
+    /// written to.
     /// </summary>
     public static bool WritesTo(FileList.FileEntry entry)
     {
@@ -301,7 +303,8 @@ public sealed partial class DivisionChangeRules
         // the files that list the Armory's tabs are the game's own constants and screens, with no Generated copy either
         if (TabChangeRules.ListsTabs(entry.Name)) return true;
         string[] folders = (entry.Source ?? entry.Folder).Split(['/', '\\', '>'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        int gameData = Array.FindLastIndex(folders, folder => folder.Equals("GameData", StringComparison.OrdinalIgnoreCase));
+        // CommonData likewise: Steel Division 2 has a short Gfx/UniteDescriptor.ndf there beside Generated's
+        int gameData = Array.FindLastIndex(folders, folder => folder.Equals("GameData", StringComparison.OrdinalIgnoreCase) || folder.Equals("CommonData", StringComparison.OrdinalIgnoreCase));
         return gameData < 0 || folders.Skip(gameData + 1).Any(folder => folder.Equals("Generated", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -699,7 +702,7 @@ public sealed partial class DivisionChangeRules
         if (change.Generation is DivisionGeneration generation)
         {
             GeneratedUnitListRule(change, shown, ruleName, generation);
-            if (change.BattlegroupGeneration is not null) GeneratedBattlegroupRules(change, shown);
+            if (change.BattlegroupGeneration is not null && !change.BattlegroupOff) GeneratedBattlegroupRules(change, shown);
             else if (shown.Battlegroup is Battlegroup fixedCards) NewBattlegroupRules(shown, fixedCards);
             return;
         }
@@ -768,6 +771,20 @@ public sealed partial class DivisionChangeRules
     /// </summary>
     private void BattlegroupRules(ModDivision change, Division game, Division shown)
     {
+        // switched off or deleted: the game's deck is taken out of Decks.ndf (nothing else in the game names it). The
+        // deck is a descriptor of its own there, so the rule removes the descriptor: a Remove on a type only takes
+        // objects out of lists, and matched nothing
+        if (change.BattlegroupOff && game.Battlegroup is Battlegroup off)
+        {
+            changeBeingWritten = "BattlegroupOff";
+            Rule(new JsonObject
+            {
+                ["Name"] = Line(shown, "Divisions.Rule.BattlegroupOff", ("name", off.Name)),
+                ["Kind"] = "Remove",
+                ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, off.Descriptor)),
+            }, DecksFile, shown.Descriptor, "Remove");
+            return;
+        }
         if (game.Battlegroup is not Battlegroup before || shown.Battlegroup is not Battlegroup after) return;
         string division = shown.Descriptor;
         changeBeingWritten = "BattlegroupName";

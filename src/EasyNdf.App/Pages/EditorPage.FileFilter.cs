@@ -14,7 +14,7 @@ namespace EasyNdf.App.Pages;
 public partial class EditorPage
 {
     /// <summary>The choices, in the panel's two columns, each under its heading.</summary>
-    private static readonly (string Heading, ShowOnly[] Choices)[][] FilterColumns =
+    internal static readonly (string Heading, ShowOnly[] Choices)[][] FilterColumns =
     [
         [("Editor.FileFilter.Rules", [ShowOnly.All, ShowOnly.HasPreset, ShowOnly.NoPreset]), ("Editor.FileFilter.Switch", [ShowOnly.On, ShowOnly.Off])],
         [("Editor.FileFilter.LastRun", [ShowOnly.Changed, ShowOnly.ErrorsOrWarnings, ShowOnly.RuleChangedNothing]), ("Editor.FileFilter.Reading", [ShowOnly.NotRead])],
@@ -145,7 +145,7 @@ public partial class EditorPage
     }
 
     /// <summary>A Show only choice's name, as the Files tab's dropdown has it.</summary>
-    private static string ChoiceName(ShowOnly choice) => Texts.Get(choice switch
+    internal static string ChoiceName(ShowOnly choice) => Texts.Get(choice switch
     {
         ShowOnly.HasPreset => "Files.HasAPreset",
         ShowOnly.NoPreset => "Files.NoPreset",

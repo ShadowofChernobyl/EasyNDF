@@ -120,7 +120,7 @@ public sealed class AppData
         }
         // there is always a mod to work in, as deleting mods keeps one: a Mods folder emptied by hand left none, and the
         // app could not start
-        if (data.Mods.Count == 0) modStore.Add(new Mod { Name = ModStore.BlankModName });
+        if (data.Mods.Count == 0) modStore.Add(new Mod { Name = ModStore.BlankModName, ArmoryFirst = true });
         data.Folders = folders;
         data.Themes = new ThemeStore(folders.Themes);
         data.Languages = new LanguageStore(folders.Languages);

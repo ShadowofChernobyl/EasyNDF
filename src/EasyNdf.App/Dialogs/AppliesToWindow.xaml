@@ -44,7 +44,7 @@
                   the files: as tall as they need, up to 380 pixels, and less in a small window; only the lines in view
                   are made, as thousands of ticks made the window take seconds to open
                 -->
-                <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" MinHeight="64" MaxHeight="380">
+                <controls:Bevel x:Name="ListFrame" TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" MinHeight="64" MaxHeight="380">
                     <Grid>
                         <ItemsControl x:Name="FileTicks" Margin="6,4" TabIndex="3" Focusable="False" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"

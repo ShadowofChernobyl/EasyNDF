@@ -37,15 +37,19 @@ public partial class UnitsPage
     public void ShowModel(Unit unit)
     {
         if (loaded is null || WhyNoModel(unit) is not null) return;
-        Loadout? loadout = unit.WeaponSet is string set
+        Loadout? loadout = WeaponSetShown(unit) is string set
             ? loaded.Catalog.Loadouts?.GetValueOrDefault(set) ?? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set)
             : null;
         Unit? original = gameUnits?.Catalog.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor);
-        Loadout? originalLoadout = original?.WeaponSet is string originalSet ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(originalSet) : null;
+        Loadout? originalLoadout = original is not null && WeaponSetShown(original) is string originalSet ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(originalSet) : null;
         var originalWeapons = new Dictionary<string, Weapon>(StringComparer.Ordinal);
         foreach (Weapon weapon in gameUnits?.Catalog.Weapons ?? []) originalWeapons.TryAdd(weapon.Descriptor, weapon);
         MainView.Of(this).ModelViewer.OpenUnit(unit, original, loaded.Source, loadout, originalLoadout, WeaponsShown(), originalWeapons);
     }
+
+    /// <summary>A unit's weapons (WeaponDescriptor_...): its own, or those of the unit a Steel Division 2 defence puts down, which has the same name.</summary>
+    private static string? WeaponSetShown(Unit unit) =>
+        unit.WeaponSet ?? (unit.Look?.Bunker?.StartsWith("Descriptor_Unit_", StringComparison.Ordinal) == true ? "WeaponDescriptor_" + unit.Look.Bunker["Descriptor_Unit_".Length..] : null);
 
     /// <summary>
     /// "Change 3D Model…" for a unit: a model of the user's own, or back to its own (see <see cref="OwnModel"/>);

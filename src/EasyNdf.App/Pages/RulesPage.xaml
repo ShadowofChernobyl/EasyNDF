@@ -160,7 +160,7 @@
                                 <pages:ListLineTemplates.Item>
                                 <DataTemplate>
                                     <controls:Bevel Style="{StaticResource GroupBoxEdge}">
-                                    <Border x:Name="Line" Style="{StaticResource ListLine}" MouseLeftButtonUp="ModClicked" ToolTip="{Binding LineTip}">
+                                    <Border x:Name="Line" Style="{StaticResource ListLine}" MouseLeftButtonDown="ModPressed" MouseLeftButtonUp="ModClicked" ToolTip="{Binding LineTip}">
                                         <DockPanel>
                                             <!-- on or off: every mod that is on runs, in the list's order, as a rule's switch does in its preset -->
                                             <CheckBox DockPanel.Dock="Left" Style="{StaticResource Toggle}" IsChecked="{Binding IsOn, Mode=OneWay}" Margin="0,0,5,0" AutomationProperties.Name="{Binding Name}"
@@ -438,7 +438,7 @@
                                         <DockPanel>
                                             <!-- a rule made from the Armory: a lock, as it is changed there -->
                                             <TextBlock x:Name="Lock" DockPanel.Dock="Right" Text="&#x1F512;" FontSize="11" Foreground="{DynamicResource muted}" VerticalAlignment="Center"
-                                                       Margin="4,0,2,0" Visibility="Collapsed" ToolTip="{t:Text Rules.Locked.Tip}" />
+                                                       Margin="4,0,2,0" Visibility="Collapsed" ToolTip="{t:Text Rules.Locked.Tip}" Cursor="Hand" MouseLeftButtonUp="LockClicked" />
                                             <Button x:Name="Fold" DockPanel.Dock="Left" Style="{StaticResource IconButton}" Tag="fold" Margin="0,0,4,0"
                                                     Content="&#x25BE;" ToolTip="{t:Text Rules.Fold.Tip}" AutomationProperties.Name="{t:Text Rules.Fold.Tip}" Visibility="Collapsed" Click="RuleButtonClicked" />
                                             <CheckBox DockPanel.Dock="Left" Style="{StaticResource Toggle}" IsChecked="{Binding IsOn, Mode=OneWay}" Margin="0,0,4,0" AutomationProperties.Name="{Binding Name}"

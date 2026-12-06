@@ -189,6 +189,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             WriteDivisionExtras(finished);
             SayModFilesWritten();
             MakeDictionaries(dictionariesToMake, finished);
+            WarnOfDictionariesNotDeclared(finished);
             if (deckNumbersGiven.Count > 0)
                 model.Say(Texts.Get("Files.Run.DeckNumbersGiven", ("units", string.Join(", ", deckNumbersGiven))));
             if (cardsLeftOut.Count > 0)
@@ -433,16 +434,27 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         var packsLeftOut = new HashSet<string>(StringComparer.Ordinal);
         foreach ((FileEntry entry, FileWork work) in works)
             if (entry.Name.Equals("DeckPacks.ndf", StringComparison.OrdinalIgnoreCase))
-                foreach (ModRules part in work.Stack) LeaveOutCards(part.Rules, known, packsLeftOut);
+                for (int at = 0; at < work.Stack.Count; at++)
+                {
+                    // the cards taken out are mostly the Armory's: its count follows, so the run still finds where its rules begin
+                    ModRules part = work.Stack[at];
+                    int fromArmory = LeaveOutCards(part.Rules, known, packsLeftOut, part.ArmoryStart, part.ArmoryStart + part.ArmoryRules);
+                    if (fromArmory > 0) work.Stack[at] = part with { ArmoryRules = part.ArmoryRules - fromArmory };
+                }
         if (packsLeftOut.Count == 0) return;
         foreach ((FileEntry entry, FileWork work) in works)
             if (entry.Name.Equals("Decks.ndf", StringComparison.OrdinalIgnoreCase))
                 foreach (ModRules part in work.Stack) LeaveOutPlaces(part.Rules, packsLeftOut);
     }
 
-    /// <summary>Takes out the Add rules whose card's unit or transport no file makes; their cards' names go into <paramref name="packsLeftOut"/>.</summary>
-    private void LeaveOutCards(JsonArray rules, HashSet<string> known, HashSet<string> packsLeftOut)
+    /// <summary>
+    /// Takes out the Add rules whose card's unit or transport no file makes; their cards' names go into
+    /// <paramref name="packsLeftOut"/>. Answers how many of those taken out were at <paramref name="from"/> or after and
+    /// before <paramref name="until"/> in the list (the Armory's rules).
+    /// </summary>
+    private int LeaveOutCards(JsonArray rules, HashSet<string> known, HashSet<string> packsLeftOut, int from = 0, int until = 0)
     {
+        int inRange = 0;
         for (int at = rules.Count - 1; at >= 0; at--)
         {
             JsonNode? rule = rules[at];
@@ -458,7 +470,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             packsLeftOut.UnionWith(DeckNames.Declared(text));
             cardsLeftOut.UnionWith(missing);
             rules.RemoveAt(at);
+            if (at >= from && at < until) inRange++;
         }
+        return inRange;
     }
 
     /// <summary>Takes the cards left out of the battlegroups the Add rules write: their lines in each DeckPackList.</summary>
@@ -739,21 +753,21 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     internal static bool GoesIntoGameModFolder(FileEntry entry) => entry.Game == Data.Game.GameTitle.Warno && GoesIntoLocalisation(entry);
 
     /// <summary>
-    /// The texts a dictionary file is given, mod by mod in the order they run: each mod's Text rules for it, then, for
-    /// the game's dictionary (UNITS.csv, MODDING.csv), its Armory presets' texts (division and unit names and the
-    /// like). A token given twice takes the later text.
+    /// The texts a dictionary file is given, mod by mod in the order they run: for the game's dictionary (UNITS.csv,
+    /// MODDING.csv), each mod's Armory presets' texts (division and unit names and the like), then its Text rules for
+    /// it. A token given twice takes the later text, so a Text rule can change a name the Armory gave.
     /// </summary>
     private static List<DictionaryText> DictionaryTextsFor(FileEntry entry) => DictionaryTextsFor(entry.Name, entry.Folder, ModStack.RunningFor(entry.Game));
 
     /// <summary>The texts these mods give a dictionary file of this name and folder (see <see cref="DictionaryTextsFor(FileEntry)"/>).</summary>
-    private static List<DictionaryText> DictionaryTextsFor(string fileName, string folder, IReadOnlyList<Mod> mods)
+    internal static List<DictionaryText> DictionaryTextsFor(string fileName, string folder, IReadOnlyList<Mod> mods)
     {
         var texts = new List<DictionaryText>();
         bool byName = RuleSetsApplyByName;
         foreach (Mod mod in mods)
         {
-            texts.AddRange(FileAndTextRules.TextsOf(RuleSetFiles.For(fileName, folder, mod.PresetsInOrder(), byName).SelectMany(ruleSet => ruleSet.Rules)));
             if (DivisionExtras.IsNamesFile(fileName, mod.Game)) texts.AddRange(DivisionExtras.ArmoryTextsOf(ArmoryPresets.RulesOf(mod), fileName));
+            texts.AddRange(FileAndTextRules.TextsOf(RuleSetFiles.For(fileName, folder, mod.PresetsInOrder(), byName).SelectMany(ruleSet => ruleSet.Rules)));
         }
         return texts;
     }
@@ -761,7 +775,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     // ---- dictionaries the export makes ----
 
     /// <summary>A dictionary file the export makes, as the Files tab has none: its name, the texts the mods give it, and the game it is for.</summary>
-    private sealed record DictionaryToMake(string Name, IReadOnlyList<DictionaryText> Texts, Data.Game.GameTitle Game);
+    internal sealed record DictionaryToMake(string Name, IReadOnlyList<DictionaryText> Texts, Data.Game.GameTitle Game);
 
     /// <summary>
     /// The dictionaries (.csv) the mods that are on give texts to that are not on the Files tab: those their Text rules
@@ -770,7 +784,10 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// Only the mods of the games of the files exported give texts.
     /// </summary>
     /// <param name="run">The files the export runs.</param>
-    private List<DictionaryToMake> DictionariesToMake(List<FileEntry> run)
+    private List<DictionaryToMake> DictionariesToMake(List<FileEntry> run) => DictionariesToMake(run, model.Entries);
+
+    /// <summary>As <see cref="DictionariesToMake(List{FileEntry})"/>, with the Files tab's rows given (<paramref name="listed"/>).</summary>
+    internal static List<DictionaryToMake> DictionariesToMake(IReadOnlyList<FileEntry> run, IEnumerable<FileEntry> listed)
     {
         IReadOnlyList<Mod> mods = ModStack.RunningOn(run);
         var names = new List<(string Name, string Folder, Data.Game.GameTitle Game)>();
@@ -787,7 +804,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         }
         // each game's dictionaries get the texts of its own mods, and are made when no file of that game has the name
         return [.. names
-            .Where(file => !model.Entries.Any(entry => entry.Game == file.Game && string.Equals(entry.Name, file.Name, StringComparison.OrdinalIgnoreCase)))
+            .Where(file => !listed.Any(entry => entry.Game == file.Game && string.Equals(entry.Name, file.Name, StringComparison.OrdinalIgnoreCase)))
             .Select(file => new DictionaryToMake(file.Name, DictionaryTextsFor(file.Name, file.Folder, [.. mods.Where(mod => mod.Game == file.Game)]), file.Game))
             .Where(file => file.Texts.Count > 0)];
     }
@@ -836,6 +853,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 byte[] mark = hasMark ? [0xEF, 0xBB, 0xBF] : [];
                 WriteWhole(path, [.. mark, .. System.Text.Encoding.UTF8.GetBytes(text)]);
             }
+            if (intoGameModFolder) dictionaryFolders.Add(folder);
             model.Say(Texts.Get("Files.Run.DictionariesMade", ("files", string.Join(", ", toMake.Select(each => each.Name))),
                 ("folder", shownFolder), ("texts", toMake.Sum(each => each.Texts.Count))));
         }
@@ -843,6 +861,26 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         {
             model.Warn(Texts.Get("Files.Run.DictionariesNotMade", ("reason", error.Message)));
         }
+    }
+
+    /// <summary>The Localisation folders this export made dictionaries in (WARNO's GameData\Localisation\&lt;mod&gt;).</summary>
+    private readonly HashSet<string> dictionaryFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A WARNO mod's dictionaries are read only when its Localisation\&lt;mod&gt; folder has a LocalisationDicos.ndf that
+    /// names them (a mod made with the game's CreateNewMod.bat has it): without it the game stops at the first text it
+    /// looks up. Warns for each folder this export wrote a dictionary into, made or listed on the Files tab, that has none.
+    /// </summary>
+    private void WarnOfDictionariesNotDeclared(List<FileEntry> finished)
+    {
+        foreach (FileEntry entry in finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno))
+            if (entry.ExportedPath is string path && path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+                && Path.GetDirectoryName(path) is string folder && string.Equals(Path.GetFileName(Path.GetDirectoryName(folder)), "Localisation", StringComparison.OrdinalIgnoreCase))
+                dictionaryFolders.Add(folder);
+        foreach (string folder in dictionaryFolders)
+            if (!File.Exists(Path.Combine(folder, "LocalisationDicos.ndf")))
+                model.Warn(Texts.Get("Files.Run.DictionariesNotDeclared", ("folder", "Localisation\\" + Path.GetFileName(folder))));
+        dictionaryFolders.Clear();
     }
 
     /// <summary>The places this export's File rules wrote, under each mod folder, so a file several exported files name is written once.</summary>
@@ -915,6 +953,39 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     // ---- the Armory presets ----
 
     /// <summary>The rules of the Armory presets of these mods, in the order they run; none when they have none.</summary>
+    /// <summary>
+    /// What an export writes besides the files and their File rules' files, for the Export window's list: the
+    /// dictionaries it makes (UNITS.csv for the Armory's names and the like) and the Armory's pictures of the user's
+    /// own (card pictures, emblems, own models). Each its place, and the file it comes from (null for one made).
+    /// Dictionaries for a WARNO mod whose folder is not known yet (asked on export) are left out.
+    /// </summary>
+    internal static List<(string Path, string? From)> PlannedExtras(IReadOnlyList<(FileEntry Entry, string? Path)> planned, IEnumerable<FileEntry> listed)
+    {
+        var extras = new List<(string, string?)>();
+        List<FileEntry> run = [.. planned.Where(each => each.Path is not null).Select(each => each.Entry)];
+        if (run.Count == 0) return extras;
+        string? GameDataOf(Data.Game.GameTitle game) => planned.Where(each => each.Path is not null && each.Entry.Game == game)
+            .Select(each => DivisionExtras.GameDataFolderOf(Path.GetFullPath(each.Path!))).FirstOrDefault(folder => folder is not null);
+        foreach (IGrouping<Data.Game.GameTitle, DictionaryToMake> ofGame in DictionariesToMake(run, listed).GroupBy(dictionary => dictionary.Game))
+        {
+            if (GameDataOf(ofGame.Key) is not string gameData) continue;
+            string folder = Path.Combine(gameData, "Localisation");
+            if (ofGame.Key == Data.Game.GameTitle.Warno)
+            {
+                string? gameMod = DivisionExtras.GameModOf(gameData) ?? KeptGameMod(AppData.Current.OpenMod.Name);
+                if (gameMod is null || !IsFolderName(gameMod)) continue;
+                folder = Path.Combine(folder, gameMod);
+            }
+            foreach (DictionaryToMake dictionary in ofGame) extras.Add((Path.Combine(folder, dictionary.Name), null));
+        }
+        IReadOnlyList<JsonNode?> armoryRules = ArmoryRulesOf(ModStack.RunningOn(run));
+        HashSet<string> filesWithPictures = DivisionExtras.FilesWithPictures(armoryRules);
+        if (planned.FirstOrDefault(each => each.Path is not null && filesWithPictures.Contains(each.Entry.Name)).Path is string withPictures
+            && DivisionExtras.GameDataFolderOf(Path.GetFullPath(withPictures)) is string pictureGameData)
+            extras.AddRange(DivisionExtras.PlannedPictures(armoryRules, pictureGameData, PictureFolders));
+        return extras;
+    }
+
     private static IReadOnlyList<JsonNode?> ArmoryRulesOf(IEnumerable<Mod> mods) => [.. mods.SelectMany(ArmoryPresets.RulesOf)];
 
     /// <summary>Whether the Armory presets of the mods of its game have rules for a file: it is then run, with or without a preset of its own.</summary>
@@ -955,8 +1026,19 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         return files;
     }
 
-    /// <summary>One mod's part of what runs on a file: the mod, its rule sets for the file (none when only its Armory presets have rules for it), and the rules.</summary>
-    internal sealed record ModRules(Mod Mod, IReadOnlyList<ModPreset> RuleSets, JsonArray Rules);
+    /// <summary>
+    /// One mod's part of what runs on a file: the mod, its rule sets for the file (none when only its Armory presets
+    /// have rules for it), and the rules: its Armory rules, as many as <paramref name="ArmoryRules"/>, and its rule
+    /// sets', the Armory's first when <paramref name="ArmoryFirst"/>, else last (<see cref="Mod.ArmoryFirst"/>).
+    /// </summary>
+    internal sealed record ModRules(Mod Mod, IReadOnlyList<ModPreset> RuleSets, JsonArray Rules, int ArmoryRules = 0, bool ArmoryFirst = true)
+    {
+        /// <summary>Where the mod's first rule set rule is among <see cref="Rules"/>.</summary>
+        public int RuleSetsStart => ArmoryFirst ? ArmoryRules : 0;
+
+        /// <summary>Where the mod's first Armory rule is among <see cref="Rules"/>.</summary>
+        public int ArmoryStart => ArmoryFirst ? 0 : Math.Max(0, Rules.Count - ArmoryRules);
+    }
 
     /// <summary>
     /// The setting "Apply rule sets by file name": whether a rule set with no files of its own applies to the files its
@@ -977,9 +1059,10 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
     /// <summary>
     /// What runs on a file, mod by mod, for each mod of the file's game that is on, in the Mods tab's order
-    /// (<see cref="ModStack"/>): a mod for another game never runs on it. The rules of its rule sets that apply to the file (<see cref="RuleSetFiles"/>), in its list order, then its Armory
-    /// presets' rules for the file, so its Armory changes come after its other changes to the same file. Mods with no
-    /// rules for the file are left out. Every rule shows in Details.
+    /// (<see cref="ModStack"/>): a mod for another game never runs on it. Its Armory presets' rules for the file and the
+    /// rules of its rule sets that apply to the file (<see cref="RuleSetFiles"/>), in its list order: with
+    /// <see cref="Mod.ArmoryFirst"/> the Armory's first, so the rules made by hand can change what the Armory made,
+    /// else last, as mods saved before 1.1.8 ran. Mods with no rules for the file are left out. Every rule shows in Details.
     /// </summary>
     internal static List<ModRules> StackFor(FileEntry entry)
     {
@@ -989,12 +1072,28 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         {
             List<ModPreset> ruleSets = RuleSetFiles.For(entry.Name, entry.Folder, mod.PresetsInOrder(), byName);
             var rules = new JsonArray();
+            List<JsonNode?> armory = [.. DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry)];
+            if (mod.ArmoryFirst) foreach (JsonNode? rule in armory) rules.Add(rule!.DeepClone());
             foreach (ModPreset ruleSet in ruleSets)
                 foreach (JsonNode? rule in ruleSet.Rules) rules.Add(rule?.DeepClone());
-            foreach (JsonNode? rule in DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry)) rules.Add(rule!.DeepClone());
-            if (rules.Count > 0) stack.Add(new ModRules(mod, ruleSets, rules));
+            if (!mod.ArmoryFirst) foreach (JsonNode? rule in armory) rules.Add(rule!.DeepClone());
+            if (mod.ArmoryFirst) EndArmoryGroup(rules, armory.Count);
+            if (rules.Count > 0) stack.Add(new ModRules(mod, ruleSets, rules, armory.Count, mod.ArmoryFirst));
         }
         return stack;
+    }
+
+    /// <summary>
+    /// The first rule after a mod's Armory rules, a copy, marked as outside any group: the Armory's last group ends
+    /// there, so its conditions do not reach the rules made by hand. Runs with rule sets marked (<see cref="SegmentsOf"/>)
+    /// end it anyway; the Armory's other runs of the rules have no such marks.
+    /// </summary>
+    /// <param name="rules">A mod's rules for a file: its Armory rules, then its rule sets' (copies).</param>
+    /// <param name="armoryRules">How many of them are its Armory rules.</param>
+    internal static void EndArmoryGroup(System.Collections.Generic.IList<JsonNode?> rules, int armoryRules)
+    {
+        if (armoryRules == 0 || armoryRules >= rules.Count || rules[armoryRules] is not JsonObject first) return;
+        if ((string?)first["Kind"] != "Group") first["OutOfGroup"] = true;
     }
 
     /// <summary>
@@ -1235,7 +1334,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
             entry.Scanned = true;
             entry.Lines = info.Lines;
-            entry.Info = FileStatus.Holds(info.Descriptors, info.Constants, info.Unnamed);
+            entry.Holds(() => FileStatus.Holds(info.Descriptors, info.Constants, info.Unnamed));
             entry.LastRun = new RunRecord
             {
                 Result = ForDetails(result, settings.LogLimit),
@@ -1254,37 +1353,36 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             // counted when nothing at all changed too: "no edits" alone does not say a rule found nothing, nor point to it
             entry.IdleRuleCount = result.Stats.Count(RunRecord.IsIdle);
 
-            string edits = Texts.Count("Files.Run.Edits", result.AllEdits, ("count", FileStatus.Count(result.AllEdits)));
+            string Edits() => Texts.Count("Files.Run.Edits", result.AllEdits, ("count", FileStatus.Count(result.AllEdits)));
+            string Errors() => Texts.Count("Files.Run.ValueErrors.Count", valueErrors.Count, ("count", FileStatus.Count(valueErrors.Count)));
             // "Hold back files that fail the safety check" off: written anyway, the row still red with what is wrong
             if (write && !settings.HoldBackFailing && text is not null && (result.ParseError != "" || valueErrors.Count > 0))
             {
                 entry.IsError = true;
-                string errors = Texts.Count("Files.Run.ValueErrors.Count", valueErrors.Count, ("count", FileStatus.Count(valueErrors.Count)));
-                Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text), result.ParseError != ""
+                Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text), () => result.ParseError != ""
                     ? Texts.Get("Files.Run.ExportedInvalid", ("problem", result.ParseError))
-                    : Texts.Get("Files.Run.ExportedWithErrors", ("edits", edits), ("errors", errors)));
+                    : Texts.Get("Files.Run.ExportedWithErrors", ("edits", Edits()), ("errors", Errors())));
             }
             else if (result.ParseError != "")
             {
                 // held back: not written to the export folder
                 entry.IsError = true;
                 if (write) entry.HeldOutput = text;
-                entry.Message = write ? Texts.Get("Files.Run.InvalidNotExported", ("problem", result.ParseError)) : Texts.Get("Files.Run.InvalidPreview", ("problem", result.ParseError));
+                entry.Say(() => write ? Texts.Get("Files.Run.InvalidNotExported", ("problem", result.ParseError)) : Texts.Get("Files.Run.InvalidPreview", ("problem", result.ParseError)));
             }
             else if (valueErrors.Count > 0)
             {
                 // held back too: mod generation would stop on these values, or the game would crash on them
                 entry.IsError = true;
                 if (write) entry.HeldOutput = text;
-                string errors = Texts.Count("Files.Run.ValueErrors.Count", valueErrors.Count, ("count", FileStatus.Count(valueErrors.Count)));
-                entry.Message = write ? Texts.Get("Files.Run.ValueErrors.Held", ("errors", errors)) : Texts.Get("Files.Run.ValueErrors.Preview", ("edits", edits), ("errors", errors));
+                entry.Say(() => write ? Texts.Get("Files.Run.ValueErrors.Held", ("errors", Errors())) : Texts.Get("Files.Run.ValueErrors.Preview", ("edits", Edits()), ("errors", Errors())));
             }
-            else if (!write) entry.Message = Texts.Get("Files.Run.Preview", ("edits", edits));
+            else if (!write) entry.Say(() => Texts.Get("Files.Run.Preview", ("edits", Edits())));
             else if (result.Edits == 0 && !everyFile && HoldsEarlierExport(entry))
-                Deliver(entry, work.Content.Bytes(), Texts.Get("Files.Run.Restored"));
-            else if (result.Edits == 0 && !everyFile) entry.Message = Texts.Get("Files.Run.NoChanges");
-            else if (result.Edits == 0) Deliver(entry, work.Content.Bytes(), Texts.Get("Files.Run.UnchangedCopyNoChanges"));
-            else Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text!), edits);
+                Deliver(entry, work.Content.Bytes(), () => Texts.Get("Files.Run.Restored"));
+            else if (result.Edits == 0 && !everyFile) entry.Say(() => Texts.Get("Files.Run.NoChanges"));
+            else if (result.Edits == 0) Deliver(entry, work.Content.Bytes(), () => Texts.Get("Files.Run.UnchangedCopyNoChanges"));
+            else Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text!), Edits);
             if (write) WriteModFiles(entry, work.ModFiles, null);
         }
         catch (Exception error)
@@ -1311,9 +1409,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     private void RunWithModsOff(FileEntry entry, FileContent.Snapshot content, bool write, bool everyFile, string openModName)
     {
         if (DeckNameFiles.Contains(entry.Name)) lock (madeTexts) madeTexts[entry.Name] = content.Text();
-        if (write && everyFile) Deliver(entry, content.Bytes(), Texts.Get("Files.Run.UnchangedCopy"));
-        else if (write && HoldsEarlierExport(entry)) Deliver(entry, content.Bytes(), Texts.Get("Files.Run.Restored"));
-        else entry.Message = Texts.Get("Files.Run.ModOff", ("mod", openModName));
+        if (write && everyFile) Deliver(entry, content.Bytes(), () => Texts.Get("Files.Run.UnchangedCopy"));
+        else if (write && HoldsEarlierExport(entry)) Deliver(entry, content.Bytes(), () => Texts.Get("Files.Run.Restored"));
+        else entry.Say(() => Texts.Get("Files.Run.ModOff", ("mod", openModName)));
     }
 
     // ---- the variables rule sets share ----
@@ -1378,14 +1476,15 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     {
         SharedVariables shared = Shared;
         var segments = new List<RuleSegment>();
-        int first = 0;
+        // the mod's Armory changes, before its rule sets or after them
+        if (part.ArmoryRules > 0 && part.ArmoryFirst) segments.Add(new RuleSegment(0, shared.At(part.Mod, null, entry)));
+        int first = part.RuleSetsStart;
         foreach (ModPreset ruleSet in part.RuleSets)
         {
             segments.Add(new RuleSegment(first, shared.At(part.Mod, ruleSet, entry)));
             first += ruleSet.Rules.Count;
         }
-        // the mod's Armory changes, after its rule sets
-        if (part.Rules.Count > first) segments.Add(new RuleSegment(first, shared.At(part.Mod, null, entry)));
+        if (part.ArmoryRules > 0 && !part.ArmoryFirst) segments.Add(new RuleSegment(part.ArmoryStart, shared.At(part.Mod, null, entry)));
         return segments;
     }
 
@@ -1448,20 +1547,21 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         return (Together(results), info!);
     }
 
-    /// <summary>Where the rules of a file's run come from, in the order they run (<see cref="StackFor"/>): each rule set's, then the mod's Armory rules.</summary>
+    /// <summary>Where the rules of a file's run come from, in the order they run (<see cref="StackFor"/>): each mod's Armory rules, then its rule sets'.</summary>
     private static List<RuleSource> SourcesOf(List<ModRules> stack)
     {
         var sources = new List<RuleSource>();
         int first = 0;
         foreach (ModRules part in stack)
         {
-            int ofTheRuleSets = 0;
+            if (part.ArmoryRules > 0 && part.ArmoryFirst) sources.Add(new RuleSource(part.Mod.Name, null, first, part.ArmoryRules));
+            int at = first + part.RuleSetsStart;
             foreach (ModPreset ruleSet in part.RuleSets)
             {
-                sources.Add(new RuleSource(part.Mod.Name, ruleSet.Name, first + ofTheRuleSets, ruleSet.Rules.Count));
-                ofTheRuleSets += ruleSet.Rules.Count;
+                sources.Add(new RuleSource(part.Mod.Name, ruleSet.Name, at, ruleSet.Rules.Count));
+                at += ruleSet.Rules.Count;
             }
-            if (part.Rules.Count > ofTheRuleSets) sources.Add(new RuleSource(part.Mod.Name, null, first + ofTheRuleSets, part.Rules.Count - ofTheRuleSets));
+            if (part.ArmoryRules > 0 && !part.ArmoryFirst) sources.Add(new RuleSource(part.Mod.Name, null, first + part.ArmoryStart, part.ArmoryRules));
             first += part.Rules.Count;
         }
         return sources;
@@ -1548,16 +1648,16 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     {
         byte[] source = content.Bytes();
         (string text, int count) = DivisionExtras.WithTexts(content.Text(), dictionaryTexts, entry.Game);
-        string texts = Texts.Count("Files.Run.DivisionTexts", count, ("count", FileStatus.Count(count)));
+        string Written() => Texts.Count("Files.Run.DivisionTexts", count, ("count", FileStatus.Count(count)));
         if (!write)
         {
-            entry.Message = Texts.Get("Files.Run.Preview", ("edits", texts));
+            entry.Say(() => Texts.Get("Files.Run.Preview", ("edits", Written())));
             return;
         }
         // the file's own byte order mark is kept, or left out when it had none
         bool hasMark = source.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]);
         byte[] mark = hasMark ? [0xEF, 0xBB, 0xBF] : [];
-        Deliver(entry, [.. mark, .. System.Text.Encoding.UTF8.GetBytes(text)], gameMod is null ? texts : Texts.Get("Files.Run.NamesInto", ("texts", texts), ("mod", gameMod)), gameMod);
+        Deliver(entry, [.. mark, .. System.Text.Encoding.UTF8.GetBytes(text)], () => gameMod is null ? Written() : Texts.Get("Files.Run.NamesInto", ("texts", Written()), ("mod", gameMod)), gameMod);
     }
 
     /// <summary>
@@ -1590,9 +1690,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>
     /// Writes a finished file into its export folder, in the folders it sat in when it was added from a folder.
     /// </summary>
-    /// <param name="what">What the status says was written, such as "12 edits" or "unchanged copy".</param>
+    /// <param name="what">What the status says was written, such as "12 edits" or "unchanged copy", made again after a change of language.</param>
     /// <param name="gameMod">For UNITS.csv, the WARNO mod it is for: it goes into Localisation\&lt;that name&gt;.</param>
-    private void Deliver(FileEntry entry, byte[] content, string what, string? gameMod = null)
+    private void Deliver(FileEntry entry, byte[] content, Func<string> what, string? gameMod = null)
     {
         string exportFolder = entry.ExportFolder!;
         string path = ExportPathOf(entry, gameMod);
@@ -1630,7 +1730,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         entry.Done = true;
         entry.ExportedPath = path;
         // the Export folder column says where: the status says only what happened
-        entry.Message = Texts.Get("Files.Run.Exported", ("what", what));
+        entry.Say(() => Texts.Get("Files.Run.Exported", ("what", what())));
     }
 
     /// <summary>

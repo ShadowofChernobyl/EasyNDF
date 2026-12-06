@@ -1,0 +1,438 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using EasyNdf.App.Text;
+using EasyNdf.App.Windowing;
+using EasyNdf.Data;
+
+namespace EasyNdf.App.Dialogs;
+
+/// <summary>A line of the console, in its colour.</summary>
+public sealed record ConsoleLine(string Text, Brush Brush);
+
+/// <summary>
+/// The console for "Generate the mod after export": the mod's own GenerateMod.bat, run as a double-click runs it, its
+/// output shown line by line as it comes (errors in the warning colour), then the game started with the mod when
+/// "Launch" was ticked. The steps above the output say where it is. It stays open when done: any key, a click on the
+/// output, or Close closes it. There is one at most; it belongs to the main window but never blocks it.
+/// </summary>
+public partial class GenerateWindow : Window
+{
+    /// <summary>The window while it is open; null when closed.</summary>
+    public static GenerateWindow? Current { get; private set; }
+
+    /// <summary>Whether the window is open and still generating or launching: Export waits until it is done.</summary>
+    public static bool IsBusy => Current is { finished: false };
+
+    private readonly ObservableCollection<ConsoleLine> lines = [];
+
+    /// <summary>The script's own output, as it came, to judge how it went.</summary>
+    private readonly List<string> output = [];
+
+    private readonly GameModFolder mod;
+    private readonly bool launch, devMode, skipIntro;
+    private readonly DispatcherTimer clock;
+    private readonly DateTime started = DateTime.Now;
+    private readonly (string Name, Border Box)[] steps;
+    private Process? process;
+    private bool finished, stopped, scrollQueued;
+    private string clockText = "Generate.Running";
+
+    /// <summary>The question when the game is running already: true to close it and start again.</summary>
+    private TaskCompletionSource<bool>? gameAnswer;
+
+    private GenerateWindow(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files)
+    {
+        InitializeComponent();
+        Owner = owner;
+        this.mod = mod;
+        this.launch = launch;
+        this.devMode = devMode;
+        this.skipIntro = skipIntro;
+        if (nativeFrame) CaptionButtons.Visibility = Visibility.Collapsed;
+        else _ = new CustomTitleBar(this, IsTitleBarAt);
+        ApplyScale();
+        Title = TitleText.Text = Texts.Get("Generate.Title", ("mod", mod.Name));
+        Output.ItemsSource = lines;
+        List<string> names = [Texts.Get("Generate.Step.Export", ("files", Files.FileListModel.Files(files))), Texts.Get("Generate.Step.Generate")];
+        if (launch) names.Add(Texts.Get("Generate.Step.Launch", ("game", mod.GameName)));
+        steps = [.. names.Select(name => (name, Step(name)))];
+        foreach ((string _, Border box) in steps)
+        {
+            if (Steps.Children.Count > 0) Steps.Children.Add(new TextBlock { Text = "›", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("muted") });
+            Steps.Children.Add(box);
+        }
+        clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        clock.Tick += (_, _) => Status.Text = Texts.Get(clockText, ("time", Elapsed()));
+        Place(owner);
+        Closing += (_, _) => Stop();
+        Closed += (_, _) =>
+        {
+            clock.Stop();
+            Current = null;
+        };
+    }
+
+    /// <summary>
+    /// Opens the console and runs the mod's GenerateMod.bat, then starts the game when asked to. An earlier console,
+    /// finished, is closed first.
+    /// </summary>
+    /// <param name="owner">The main window.</param>
+    /// <param name="nativeFrame">Whether the main window uses Windows' own title bar; the console then does too.</param>
+    /// <param name="files">How many files the export wrote.</param>
+    /// <param name="folder">Where it wrote them, for the first line.</param>
+    public static void Start(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, string folder)
+    {
+        Current?.Close();
+        Current = new GenerateWindow(owner, nativeFrame, mod, launch, devMode, skipIntro, files);
+        Current.Show();
+        _ = Current.Run(files, folder);
+    }
+
+    /// <summary>Brings the console forward (Export while it still runs).</summary>
+    public static void BringForward()
+    {
+        if (Current is not { } open) return;
+        if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+        open.Activate();
+    }
+
+    private async Task Run(int files, string folder)
+    {
+        Say(Texts.Get("Generate.Exported", ("files", Files.FileListModel.Files(files)), ("folder", folder)), "ok");
+        SetStep(1, "accent");
+        // generating runs the game itself, which will not start a second time: an open game is closed first, if the user agrees
+        if (RunningGame() is { Length: > 0 } open)
+        {
+            Say(Texts.Get("Generate.GameRunning", ("game", mod.GameName), ("mod", mod.Name)), "caution");
+            if (!await AskAboutRunningGame(Texts.Get("Generate.CloseGame", ("game", mod.GameName)), Texts.Get("Common.Cancel")))
+            {
+                if (stopped) return;
+                SetStep(1, "muted", struck: true);
+                if (launch) SetStep(2, "muted", struck: true);
+                Say(Texts.Get("Generate.LeftRunning", ("game", mod.GameName)), "muted");
+                Finish(Texts.Get("Generate.Stopped"), "warn");
+                return;
+            }
+            await CloseGame(open);
+            if (stopped) return;
+        }
+        Say(Texts.Get("Generate.RunningScript", ("script", GameModFolder.ScriptName), ("folder", mod.Folder)), "accent");
+        // Steel Division 2's generator says it is done in a message box of its own, and waits there
+        if (mod.IsSteelDivision2) Say(Texts.Get("Generate.OkBox", ("game", mod.GameName)), "muted");
+        clock.Start();
+        bool generated = await Generate();
+        if (stopped) return;
+        if (!generated)
+        {
+            SetStep(1, "warn");
+            Say("");
+            Say(Texts.Get("Generate.Failed.Line", ("script", GameModFolder.ScriptName)), "warn");
+            // the game's scripts run Python 3; Windows' "python3" without it only points to the Microsoft Store
+            if (output.Any(line => line.Contains("Python was not found", StringComparison.OrdinalIgnoreCase) || line.Contains("'python3' is not recognized", StringComparison.OrdinalIgnoreCase)))
+                Say(Texts.Get("Generate.NeedsPython"), "caution");
+            if (launch)
+            {
+                SetStep(2, "muted", struck: true);
+                Say(Texts.Get("Generate.NoLaunch", ("game", mod.GameName)), "muted");
+            }
+            Finish(Texts.Get("Generate.Failed"), "warn");
+            return;
+        }
+        SetStep(1, "ok");
+        Say("");
+        Say(Texts.Get("Generate.Generated", ("mod", mod.Name), ("time", Elapsed())), "ok");
+        if (launch && !await Launch()) return;
+        Finish(Texts.Get("Generate.Done", ("time", Elapsed())), "ok");
+    }
+
+    /// <summary>
+    /// Runs GenerateMod.bat in the mod's folder, showing its lines as they come; true when it went well. Python is told
+    /// not to hold its lines back, so they show in the order they happen. The script ends with PAUSE: its prompt is
+    /// left out, as the console says its own.
+    /// </summary>
+    private async Task<bool> Generate()
+    {
+        // by its whole path: Windows may be set not to look in the current folder (NoDefaultCurrentDirectoryInExePath);
+        // /d leaves out any AutoRun command that could move away from the mod's folder, which the script takes its name from
+        var start = new ProcessStartInfo("cmd.exe", "/d /c \"\"" + mod.Script + "\"\"")
+        {
+            WorkingDirectory = mod.Folder,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+        start.Environment["PYTHONUNBUFFERED"] = "1";
+        start.Environment["PYTHONIOENCODING"] = "utf-8";
+        try
+        {
+            process = new Process { StartInfo = start };
+            process.OutputDataReceived += (_, e) => { if (e.Data is string line) Dispatcher.BeginInvoke(() => FromScript(line)); };
+            process.ErrorDataReceived += (_, e) => { if (e.Data is string line) Dispatcher.BeginInvoke(() => FromScript(line)); };
+            process.Start();
+            // PAUSE reads from here: closed, it goes on at once
+            process.StandardInput.Close();
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            await process.WaitForExitAsync();
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Say(Texts.Get("Generate.NoStart", ("script", GameModFolder.ScriptName), ("reason", error.Message)), "warn");
+            return false;
+        }
+        finally
+        {
+            process?.Dispose();
+            process = null;
+        }
+        // the last lines queued before this
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+        if (EndsWithPause() && output.Count > 0 && !output[^1].Contains(GameModFolder.SuccessLine, StringComparison.Ordinal) && lines.Count > 0)
+        {
+            output.RemoveAt(output.Count - 1);
+            lines.RemoveAt(lines.Count - 1);
+        }
+        return GameModFolder.Succeeded(output);
+    }
+
+    /// <summary>Whether the script's last command is PAUSE, whose prompt comes last.</summary>
+    private bool EndsWithPause()
+    {
+        try { return File.ReadLines(mod.Script).Select(line => line.Trim()).LastOrDefault(line => line != "") is string last && last.Equals("PAUSE", StringComparison.OrdinalIgnoreCase); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>A line of the script's output: errors in the warning colour, success in the OK colour.</summary>
+    private void FromScript(string line)
+    {
+        if (stopped) return;
+        output.Add(line);
+        Say(line, GameModFolder.IsError(line) ? "warn" : line.TrimStart().StartsWith(GameModFolder.SuccessLine, StringComparison.Ordinal) ? "ok" : "ink");
+    }
+
+    /// <summary>
+    /// Starts the game with the mod on, in dev mode when ticked. When it is running already, asks first: close it and
+    /// start again, or skip. False when the console was stopped meanwhile.
+    /// </summary>
+    private async Task<bool> Launch()
+    {
+        SetStep(2, "accent");
+        // started again meanwhile
+        if (RunningGame() is { Length: > 0 } running)
+        {
+            Say(Texts.Get("Generate.GameRunningAgain", ("game", mod.GameName), ("mod", mod.Name)), "caution");
+            if (!await AskAboutRunningGame(Texts.Get("Generate.CloseAndStart", ("game", mod.GameName)), Texts.Get("Generate.SkipLaunch")))
+            {
+                if (stopped) return false;
+                SetStep(2, "muted", struck: true);
+                Say(Texts.Get("Generate.Skipped", ("game", mod.GameName)), "muted");
+                return true;
+            }
+            await CloseGame(running);
+            if (stopped) return false;
+        }
+        // Steel Division 2 is started plainly: the mod is switched on in the game, as it takes no mod option
+        Say(Texts.Get(mod.IsSteelDivision2 ? "Generate.StartingPlain" : devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
+        Say("  " + Path.GetFileName(mod.GameExe) + " " + mod.LaunchArguments(devMode, skipIntro), "muted");
+        try
+        {
+            Process.Start(new ProcessStartInfo(mod.GameExe, mod.LaunchArguments(devMode, skipIntro)) { WorkingDirectory = Path.GetDirectoryName(mod.GameExe), UseShellExecute = false })?.Dispose();
+            SetStep(2, "ok");
+            Say(Texts.Get("Generate.Started", ("game", mod.GameName)), "ok");
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            SetStep(2, "warn");
+            Say(Texts.Get("Generate.LaunchFailed", ("game", mod.GameName), ("reason", error.Message)), "warn");
+        }
+        return true;
+    }
+
+    /// <summary>The game's processes that are running, by the name of its .exe.</summary>
+    private Process[] RunningGame() => Process.GetProcessesByName(Path.GetFileNameWithoutExtension(mod.GameExe));
+
+    /// <summary>Closes the game as its own close button does; ended outright when still open after 20 seconds.</summary>
+    private async Task CloseGame(Process[] running)
+    {
+        Say(Texts.Get("Generate.Closing", ("game", mod.GameName)), "muted");
+        foreach (Process game in running)
+        {
+            try
+            {
+                game.CloseMainWindow();
+                using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+                try { await game.WaitForExitAsync(wait.Token); }
+                catch (OperationCanceledException) { game.Kill(entireProcessTree: true); await game.WaitForExitAsync(); }
+            }
+            catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            finally { game.Dispose(); }
+        }
+    }
+
+    /// <summary>The question in the footer, with its two answers; true for the first (close the game).</summary>
+    private async Task<bool> AskAboutRunningGame(string yes, string no)
+    {
+        gameAnswer = new TaskCompletionSource<bool>();
+        AnswerYes.Content = yes;
+        AnswerNo.Content = no;
+        AnswerYes.Visibility = AnswerNo.Visibility = Visibility.Visible;
+        StopButton.Visibility = Visibility.Collapsed;
+        bool answer = await gameAnswer.Task;
+        gameAnswer = null;
+        AnswerYes.Visibility = AnswerNo.Visibility = Visibility.Collapsed;
+        StopButton.Visibility = Visibility.Visible;
+        return answer;
+    }
+
+    private void CloseGameClicked(object sender, RoutedEventArgs e) => gameAnswer?.TrySetResult(true);
+
+    private void SkipLaunchClicked(object sender, RoutedEventArgs e) => gameAnswer?.TrySetResult(false);
+
+    /// <summary>Done, well or not: the console stays open until a key, a click on the output, or Close.</summary>
+    private void Finish(string status, string colour)
+    {
+        finished = true;
+        clock.Stop();
+        Say("");
+        Say(Texts.Get("Generate.PressAnyKey"), "ink");
+        Status.Text = status;
+        Status.Foreground = Brush(colour);
+        StopButton.Visibility = Visibility.Collapsed;
+        CopyButton.Visibility = CloseButton.Visibility = Visibility.Visible;
+        CloseButton.Focus();
+    }
+
+    /// <summary>Stop: the script and all it started (the game making the mod, the asset cooker) are ended.</summary>
+    private void Stop()
+    {
+        if (finished) return;
+        stopped = true;
+        gameAnswer?.TrySetResult(false);
+        try { process?.Kill(entireProcessTree: true); }
+        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+        SetStep(1, "warn");
+        if (launch) SetStep(2, "muted", struck: true);
+        Say("");
+        Say(Texts.Get("Generate.StoppedLine"), "warn");
+        Finish(Texts.Get("Generate.Stopped"), "warn");
+    }
+
+    private void StopClicked(object sender, RoutedEventArgs e) => Stop();
+
+    private void CloseClicked(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Copy Output: every line, as text.</summary>
+    private void CopyClicked(object sender, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(string.Join(Environment.NewLine, lines.Select(line => line.Text))); }
+        catch (System.Runtime.InteropServices.COMException) { }
+    }
+
+    /// <summary>Once done, any key closes it, as "Press any key to close" says.</summary>
+    private void KeyPressed(object sender, KeyEventArgs e)
+    {
+        if (!finished || e.Key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.System) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.C) return;
+        e.Handled = true;
+        Close();
+    }
+
+    /// <summary>Once done, a click on the output closes it too.</summary>
+    private void OutputClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (finished && e.OriginalSource is not ScrollBar && FindParent<ScrollBar>(e.OriginalSource as DependencyObject) is null) Close();
+    }
+
+    private static T? FindParent<T>(DependencyObject? from) where T : DependencyObject
+    {
+        for (DependencyObject? at = from; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            if (at is T found) return found;
+        return null;
+    }
+
+    /// <summary>A line at the end of the output, kept in view.</summary>
+    private void Say(string text, string colour = "ink")
+    {
+        // one blank line between parts, even after the script's own
+        if (text == "" && lines.Count > 0 && lines[^1].Text.Trim() == "") return;
+        lines.Add(new ConsoleLine(text, Brush(colour)));
+        if (scrollQueued) return;
+        scrollQueued = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            scrollQueued = false;
+            if (lines.Count > 0) Output.ScrollIntoView(lines[^1]);
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>A step's box, as the app's raised boxes.</summary>
+    private Border Step(string name)
+    {
+        var box = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Child = new TextBlock { Text = name } };
+        box.SetResourceReference(Border.BorderBrushProperty, "line");
+        box.SetResourceReference(Border.BackgroundProperty, "well");
+        ((TextBlock)box.Child).Foreground = Brush("muted");
+        return box;
+    }
+
+    private void SetStep(int index, string colour, bool struck = false)
+    {
+        if (index >= steps.Length) return;
+        var text = (TextBlock)steps[index].Box.Child;
+        text.Foreground = Brush(colour);
+        text.TextDecorations = struck ? TextDecorations.Strikethrough : null;
+        if (index == 1 && colour == "accent") steps[0].Box.Child.SetValue(TextBlock.ForegroundProperty, Brush("ok"));
+        if (index == 2) clockText = colour == "accent" ? "Generate.Launching" : clockText;
+    }
+
+    private string Elapsed()
+    {
+        TimeSpan time = DateTime.Now - started;
+        return ((int)time.TotalMinutes).ToString(Texts.Catalog.Culture) + ":" + time.Seconds.ToString("00", Texts.Catalog.Culture);
+    }
+
+    private Brush Brush(string key) => TryFindResource(key) as Brush ?? Brushes.Gray;
+
+    /// <summary>"Interface size" applies here too, as in the main window.</summary>
+    private void ApplyScale()
+    {
+        double percent = double.TryParse(AppData.Current.Settings["uiScale"]?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out double chosen) ? chosen : 100;
+        double scale = Math.Clamp(percent, 50, 200) / 100;
+        Page.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+    }
+
+    /// <summary>Over the middle of the main window, kept on the screen.</summary>
+    private void Place(Window owner)
+    {
+        Rect screen = SystemParameters.WorkArea;
+        bool maximized = owner.WindowState == WindowState.Maximized;
+        double left = maximized ? screen.Left : owner.Left, top = maximized ? screen.Top : owner.Top;
+        double width = maximized ? screen.Width : owner.ActualWidth, height = maximized ? screen.Height : owner.ActualHeight;
+        Width = Math.Min(Width, screen.Width - 40);
+        Height = Math.Min(Height, screen.Height - 40);
+        Left = Math.Max(screen.Left, Math.Min(left + (width - Width) / 2, screen.Right - Width));
+        Top = Math.Max(screen.Top, Math.Min(top + (height - Height) / 2, screen.Bottom - Height));
+    }
+
+    /// <summary>Whether a point of the window is title bar that drags it: inside the title row, but not on its buttons.</summary>
+    private bool IsTitleBarAt(Point point)
+    {
+        double bottom = TitleRow.TranslatePoint(new Point(0, TitleRow.ActualHeight), this).Y;
+        if (point.Y < 0 || point.Y >= bottom) return false;
+        for (DependencyObject? hit = InputHitTest(point) as DependencyObject; hit is not null; hit = hit is Visual ? VisualTreeHelper.GetParent(hit) : LogicalTreeHelper.GetParent(hit))
+            if (hit is ButtonBase) return false;
+        return true;
+    }
+}

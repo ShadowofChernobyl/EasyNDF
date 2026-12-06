@@ -105,6 +105,18 @@
                         <controls:SettingRow Label="{t:Text Settings.OpenTheFolderAfter}" Note="{t:Text Settings.OpenTheFolderAfter.Note}">
                             <CheckBox x:Name="OpenFolderSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="openAfterExport" />
                         </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.GenerateAfterExport}" Note="{t:Text Settings.GenerateAfterExport.Note}">
+                            <CheckBox x:Name="GenerateSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="generateAfterExport" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.LaunchAfterGenerate}" Note="{t:Text Settings.LaunchAfterGenerate.Note}">
+                            <CheckBox x:Name="LaunchSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="launchAfterGenerate" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.LaunchDevMode}" Note="{t:Text Settings.LaunchDevMode.Note}">
+                            <CheckBox x:Name="DevModeSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="launchDevMode" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.LaunchSkipIntro}" Note="{t:Text Settings.LaunchSkipIntro.Note}">
+                            <CheckBox x:Name="SkipIntroSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="launchSkipIntro" />
+                        </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.EditedWithEasyNDFComment}" Note="{t:Text Settings.EditedWithEasyNDFComment.Note}">
                             <CheckBox x:Name="StampSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="stamp" />
                         </controls:SettingRow>

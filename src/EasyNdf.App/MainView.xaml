@@ -129,6 +129,8 @@
         </Grid>
         <!-- the app's windows and questions: moved into whichever of the app's windows is in use (MainView.PopOut.cs) -->
         <Grid x:Name="Overlays">
+        <!-- a mod's Properties, under the Watermark window, which its Watermark button opens over it -->
+        <dialogs:ModPropertiesWindow x:Name="ModProperties" />
         <!-- the Watermark window -->
         <dialogs:WatermarkWindow x:Name="Watermark" />
         <!-- the Armory's tab window: Edit Tab and New Tab -->

@@ -60,7 +60,10 @@ public static class ArmoryPresets
         foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part));
     }
 
-    /// <summary>The rules made from the Armory's changes: the divisions', then the units', then the weapons'.</summary>
+    /// <summary>
+    /// The rules made from the Armory's changes: the divisions', then the units', then the weapons', each that writes
+    /// texts or carries files followed by its Text or File rule (<see cref="ArmoryFileAndTextRules"/>).
+    /// </summary>
     public static JsonArray RulesFor(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName,
         IReadOnlySet<string>? gameCards, IReadOnlyList<Units.Unit> gameUnits, IReadOnlyList<Weapons.Weapon> gameWeapons,
         IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null, IReadOnlyDictionary<string, string>? shownTabs = null)
@@ -69,7 +72,8 @@ public static class ArmoryPresets
         foreach (JsonNode? rule in TabRulesFor(mod, game, texts, gameUnits, shownTabs)) rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons)) rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Weapons.WeaponChangeRules.For(mod, gameWeapons, texts, loadout => UnitsWithLoadout(gameUnits, loadout), gameLoadouts)) rules.Add(rule!.DeepClone());
-        return rules;
+        // what the changes write besides NDF, each as a Text or File rule of its own
+        return ArmoryFileAndTextRules.With(rules, mod.Game);
     }
 
     /// <summary>
@@ -108,7 +112,13 @@ public static class ArmoryPresets
     private static void UpdatePart(Mod mod, ArmoryPart part, JsonArray rules, string presetName)
     {
         ModPreset? preset = Of(mod, part);
-        foreach (JsonNode? kept in preset?.Rules.Where(rule => !IsLocked(rule)) ?? []) rules.Add(kept!.DeepClone());
+        // a locked Text or File rule switched off stays off when made again, so its texts or files stay out of the export
+        HashSet<string> off = [.. (preset?.Rules ?? []).Where(rule => IsLocked(rule) && FileAndTextRules.IsTextOrFileRule(rule) && JsonValues.IsFalse(rule!["Enabled"]))
+            .Select(ArmoryFileAndTextRules.Identity)];
+        if (off.Count > 0)
+            foreach (JsonNode? rule in rules)
+                if (FileAndTextRules.IsTextOrFileRule(rule) && off.Contains(ArmoryFileAndTextRules.Identity(rule))) rule!["Enabled"] = false;
+        foreach (JsonNode kept in KeptByHand(preset)) rules.Add(kept);
         if (rules.Count == 0)
         {
             if (preset is not null) mod.Presets.Remove(preset);
@@ -120,6 +130,53 @@ public static class ArmoryPresets
             mod.Presets.Add(preset);
         }
         preset.Rules = rules;
+    }
+
+    /// <summary>
+    /// The rules of a preset kept by hand, after those the Armory makes, each still in its group: a rule made editable
+    /// under one of the Armory's group headings gets a copy of that heading, kept by hand too, and the rules of one
+    /// group, made editable at different times, share one heading. Rules in no group come first, out of the group
+    /// above them.
+    /// </summary>
+    private static List<JsonNode> KeptByHand(ModPreset? preset)
+    {
+        var groups = new List<(JsonNode? Heading, List<JsonNode> Rules)> { (null, []) };
+        (JsonNode? Heading, List<JsonNode> Rules) GroupFor(JsonNode heading)
+        {
+            string name = (string?)heading["Name"] ?? "";
+            foreach (var group in groups)
+                if (group.Heading is not null && (string?)group.Heading["Name"] == name) return group;
+            JsonNode copy = heading.DeepClone();
+            if (copy[DivisionChangeRules.ArmoryKey] is JsonObject armory) armory[DivisionChangeRules.LockedKey] = false;
+            var made = (copy, new List<JsonNode>());
+            groups.Add(made);
+            return made;
+        }
+        JsonNode? heading = null;
+        foreach (JsonNode? rule in preset?.Rules ?? [])
+        {
+            if (rule is null) continue;
+            if ((string?)rule["Kind"] == "Group")
+            {
+                heading = rule;
+                // a heading kept by hand stays, with no rules under it too
+                if (!IsLocked(rule)) GroupFor(rule);
+                continue;
+            }
+            if (JsonValues.IsTruthy(rule["OutOfGroup"])) heading = null;
+            if (IsLocked(rule)) continue;
+            JsonNode copy = rule.DeepClone();
+            if (copy is JsonObject each) each.Remove("OutOfGroup");
+            (heading is null ? groups[0] : GroupFor(heading)).Rules.Add(copy);
+        }
+        var kept = new List<JsonNode>();
+        foreach ((JsonNode? groupHeading, List<JsonNode> under) in groups)
+        {
+            if (groupHeading is not null) kept.Add(groupHeading);
+            kept.AddRange(under);
+        }
+        if (groups[0].Rules.Count > 0) groups[0].Rules[0]["OutOfGroup"] = true;
+        return kept;
     }
 
     /// <summary>
@@ -287,6 +344,14 @@ public static class ArmoryPresets
     public static void MakeEditable(Mod mod, IReadOnlyList<Division> game, JsonNode rule)
     {
         if (rule[DivisionChangeRules.ArmoryKey] is not JsonObject armory) return;
+        // a group heading stands for every rule under it, as when it is deleted: each of their changes is let go of,
+        // and the heading is kept by hand with them, so they stay in their group
+        if ((string?)rule["Kind"] == "Group")
+        {
+            foreach (JsonNode under in RulesUnder(mod, rule).Where(IsLocked).ToList()) MakeEditable(mod, game, under);
+            armory[DivisionChangeRules.LockedKey] = false;
+            return;
+        }
         if ((string?)armory[Units.UnitChangeRules.UnitKey] is string unit)
         {
             MakeUnitEditable(mod, unit);
@@ -326,6 +391,25 @@ public static class ArmoryPresets
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 
+    /// <summary>The rules under a group heading of one of the mod's Armory presets, up to the next heading or the group's end.</summary>
+    private static List<JsonNode> RulesUnder(Mod mod, JsonNode heading)
+    {
+        foreach (ModPreset preset in AllOf(mod))
+        {
+            int at = preset.Rules.IndexOf(heading);
+            if (at < 0) continue;
+            var under = new List<JsonNode>();
+            foreach (JsonNode? rule in preset.Rules.Skip(at + 1))
+            {
+                if (rule is null) continue;
+                if ((string?)rule["Kind"] == "Group" || JsonValues.IsTruthy(rule["OutOfGroup"])) break;
+                under.Add(rule);
+            }
+            return under;
+        }
+        return [];
+    }
+
     /// <summary>
     /// A unit the mod adds, or its change to one of the game's, made editable: every one of its rules is kept by hand
     /// from now on, and the Armory lets go of the unit. The rules still make it, so the divisions that use it keep it.
@@ -358,5 +442,7 @@ public static class ArmoryPresets
     {
         entry.BattlegroupCards = null;
         entry.BattlegroupName = "";
+        // a generated battlegroup's settings too, or the Armory makes its rules again at once
+        entry.BattlegroupGeneration = null;
     }
 }

@@ -198,9 +198,6 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="AddUnitsButton" Style="{StaticResource HeadingButton}" Content="{t:Text Units.AddUnits}" ToolTip="{t:Text Units.AddUnits.Tip}"
                                         Margin="0,0,8,0" Click="AddUnitsClicked" />
-                                <!-- on the Battlegroups sub-tab, for a generated division's battlegroup -->
-                                <Button x:Name="GenerationSettingsButton" Style="{StaticResource HeadingButton}" Content="{t:Text Divisions.Battlegroup.Generation.Open}"
-                                        ToolTip="{t:Text Divisions.Battlegroup.Generation.Open.Tip}" Margin="0,0,8,0" Visibility="Collapsed" Click="GenerationSettingsClicked" />
                                 <!-- on the Battlegroups sub-tab, for a battlegroup the open mod changed -->
                                 <Button x:Name="RevertBattlegroupButton" Style="{StaticResource HeadingButton}" Content="{t:Text Divisions.Battlegroup.Revert}"
                                         ToolTip="{t:Text Divisions.Battlegroup.Revert.Tip}" Margin="0,0,8,0" Visibility="Collapsed" Click="RevertBattlegroupClicked" />
@@ -261,6 +258,9 @@
                                             <!-- on the Units sub-tab, at the list's top right: a new unit in the open mod, where it shows once made -->
                                             <Button x:Name="NewUnitButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Content="{t:Text Units.New.Button}" ToolTip="{t:Text Units.New.Button.Tip}"
                                                     VerticalAlignment="Bottom" Margin="8,0,0,3" Click="NewUnitClicked" />
+                                            <!-- on the Battlegroups sub-tab, for a generated division's battlegroup: where New Unit is on the Units sub-tab -->
+                                            <Button x:Name="GenerationSettingsButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Content="{t:Text Divisions.Battlegroup.Generation.Open}"
+                                                    ToolTip="{t:Text Divisions.Battlegroup.Generation.Open.Tip}" VerticalAlignment="Bottom" Margin="8,0,0,3" Visibility="Collapsed" Click="GenerationSettingsClicked" />
                                             <WrapPanel x:Name="FactoryTabs" VerticalAlignment="Bottom" />
                                         </DockPanel>
                                     </controls:Bevel>

@@ -85,6 +85,7 @@ public static partial class ModFiles
                 entry["Mod"] = mod.Name;
                 if (i == 0) entry["Game"] = mod.Game.Id;
                 if (i == 0 && mod.Watermark is not null) entry["Watermark"] = mod.Watermark.ToJson();
+                if (i == 0 && mod.ArmoryFirst) entry["ArmoryFirst"] = true;
                 // the divisions ride with the first preset, as the watermark does
                 if (i == 0 && mod.PresetGroups.Count > 0) entry["PresetGroups"] = PresetGroupsToJson(mod);
                 if (i == 0 && mod.Divisions.Count > 0) entry["Divisions"] = DivisionsToJson(mod);
@@ -151,6 +152,8 @@ public static partial class ModFiles
         {
             // a new division saved without a type would shut the game down
             foreach (Mod mod in mods) Divisions.NewDivisionStart.GivePlaceholderTypes(mod);
+            // a mod saved before the Armory's texts and files were rules of their own gets them, so none is unseen
+            foreach (Mod mod in mods) Divisions.ArmoryFileAndTextRules.AddMissing(mod);
             return mods;
         }
         if (LooksLikePresets(json))
@@ -165,6 +168,7 @@ public static partial class ModFiles
         Mod mod = ModWithPresets(name, presets);
         mod.Game = GameFromJson(modFile["Game"]);
         if (modFile["Watermark"] is JsonObject watermark) mod.Watermark = ModWatermark.FromJson(watermark);
+        mod.ArmoryFirst = JsonValues.IsTruthy(modFile["ArmoryFirst"]);
         mod.PresetGroups = PresetGroupsFromJson(modFile["PresetGroups"], mod);
         mod.Divisions = DivisionsFromJson(modFile["Divisions"]);
         mod.Units = UnitsFromJson(modFile["Units"]);
@@ -199,6 +203,7 @@ public static partial class ModFiles
             mod.Game = GameFromJson(byMod[name].Select(e => e["Game"]).FirstOrDefault(game => game is not null));
             JsonObject? withWatermark = byMod[name].FirstOrDefault(e => e["Watermark"] is JsonObject);
             if (withWatermark is not null) mod.Watermark = ModWatermark.FromJson((JsonObject)withWatermark["Watermark"]!);
+            mod.ArmoryFirst = byMod[name].Any(e => JsonValues.IsTruthy(e["ArmoryFirst"]));
             mod.PresetGroups = PresetGroupsFromJson(byMod[name].Select(e => e["PresetGroups"]).FirstOrDefault(groups => groups is JsonArray), mod);
             JsonObject? withDivisions = byMod[name].FirstOrDefault(e => e["Divisions"] is JsonArray);
             if (withDivisions is not null) mod.Divisions = DivisionsFromJson(withDivisions["Divisions"]);
@@ -277,6 +282,7 @@ public static partial class ModFiles
     {
         var json = new JsonObject { ["ModName"] = mod.Name, ["FormatVersion"] = 1, ["Game"] = mod.Game.Id };
         if (mod.Watermark is not null) json["Watermark"] = mod.Watermark.ToJson();
+        if (mod.ArmoryFirst) json["ArmoryFirst"] = true;
         json["Presets"] = new JsonArray(mod.Presets.Select(p => (JsonNode)PresetToJson(p, nameRows ? RulesWithRowNames(p.Rules) : p.Rules.DeepClone())).ToArray());
         if (mod.PresetGroups.Count > 0) json["PresetGroups"] = PresetGroupsToJson(mod);
         if (mod.Divisions.Count > 0) json["Divisions"] = DivisionsToJson(mod);
