@@ -28,6 +28,19 @@ public static class ArmoryFileAndTextRules
         [DivisionChangeRules.FileKey, DivisionChangeRules.DivisionKey, DivisionChangeRules.ChangeKey, DivisionChangeRules.LockedKey,
          Units.UnitChangeRules.UnitKey, Weapons.WeaponChangeRules.WeaponKey];
 
+    /// <summary>
+    /// What a Text or File rule the Armory made stands for, the same each time it is made again: its kind, and the
+    /// change it belongs to (file, division, change, unit, weapon, and whether it shows texts or files).
+    /// </summary>
+    public static string Identity(JsonNode? rule)
+    {
+        var parts = new List<string> { (string?)rule?["Kind"] ?? "" };
+        JsonNode? armory = rule?[DivisionChangeRules.ArmoryKey];
+        foreach (string key in ChangeKeys.Where(key => key != DivisionChangeRules.LockedKey).Append(DivisionChangeRules.ShowsKey))
+            parts.Add(armory?[key]?.ToJsonString() ?? "");
+        return string.Join("", parts);
+    }
+
     /// <summary>The rules with a Text or File rule after each that writes texts or carries files.</summary>
     public static JsonArray With(JsonArray rules, GameTitle game)
     {
@@ -56,16 +69,37 @@ public static class ArmoryFileAndTextRules
         foreach (ModPreset preset in mod.Presets.Where(preset => preset.IsArmoryPreset))
         {
             int before = preset.Rules.Count;
-            JsonArray rules = With(preset.Rules, mod.Game);
+            JsonArray rules = WithoutRepeatedFileRules(With(preset.Rules, mod.Game));
             preset.Rules = rules;
             added |= rules.Count != before;
         }
         return added;
     }
 
-    /// <summary>The Text rule for a rule's texts; null for a rule that gives none.</summary>
+    /// <summary>
+    /// The rules without a File rule that only repeats the one before it: reading a mod once added a second File rule
+    /// for a rule that had one already, on every read, so a mod saved then has it more than once.
+    /// </summary>
+    private static JsonArray WithoutRepeatedFileRules(JsonArray rules)
+    {
+        List<JsonNode?> each = [.. rules];
+        rules.Clear();
+        var kept = new JsonArray();
+        JsonNode? last = null;
+        foreach (JsonNode? rule in each)
+        {
+            bool repeat = last is not null && (string?)rule?["Kind"] == FileAndTextRules.FileKind && rule?[DivisionChangeRules.ArmoryKey] is not null
+                && JsonNode.DeepEquals(rule, last);
+            if (!repeat) kept.Add(rule);
+            last = rule;
+        }
+        return kept;
+    }
+
+    /// <summary>The Text rule for a rule's texts; null for a rule that gives none or whose Text rule is made.</summary>
     private static JsonObject? TextRule(JsonNode rule, JsonObject armory, GameTitle game)
     {
+        if (TextsInRule(rule)) return null;
         List<DictionaryText> texts;
         List<string> files;
         if (game == GameTitle.Warno && DivisionExtras.ArmoryTextsOf([rule], DivisionExtras.InterfaceFiles[0]) is { Count: > 0 } tab)
@@ -88,9 +122,10 @@ public static class ArmoryFileAndTextRules
         return made;
     }
 
-    /// <summary>The File rule for a rule's picture or model files; null for a rule that carries none.</summary>
+    /// <summary>The File rule for a rule's picture or model files; null for a rule that carries none or whose File rule is made.</summary>
     private static JsonObject? FileRule(JsonNode rule, JsonObject armory)
     {
+        if (FilesInRule(rule)) return null;
         var carried = DivisionExtras.CarriedFiles(rule).ToList();
         string? picture = (string?)armory[DivisionChangeRules.PictureFileKey];
         string? path = (string?)armory[DivisionChangeRules.PicturePathKey];

@@ -479,8 +479,11 @@ public partial class ModConflictsWindow : UserControl
         foreach (ModChange change in conflict.Changes)
         {
             bool kept = ReferenceEquals(change, conflict.Kept);
-            Panels.Children.Add(MakePanel(change.Mod, change, value.FileKey, kept ? "✓ " + Texts.Get("Files.Conflicts.InExport") : Texts.Get("Files.Conflicts.Lost"),
-                change.Text, kept ? LineLook.Kept : LineLook.Lost, change.New, scrollers));
+            // a change a later Scale, Formula or Multiply is made from still counts: "used", not "lost"
+            bool used = !kept && conflict.Counts(change);
+            Panels.Children.Add(MakePanel(change.Mod, change, value.FileKey,
+                kept ? "✓ " + Texts.Get("Files.Conflicts.InExport") : used ? Texts.Get("Files.Conflicts.Used") : Texts.Get("Files.Conflicts.Lost"),
+                change.Text, kept ? LineLook.Kept : used ? LineLook.Used : LineLook.Lost, change.New, scrollers));
         }
         // the panels show the same lines, so they scroll up and down together
         foreach (ScrollViewer scroller in scrollers)
@@ -492,7 +495,14 @@ public partial class ModConflictsWindow : UserControl
         PanelScroller.ScrollToHorizontalOffset(0);
 
         // the mods that lost: a few named, the rest counted, so the line stays short with fifty mods; all of them in the tooltip
-        List<string> lost = [.. conflict.Changes.Where(change => !ReferenceEquals(change, conflict.Kept)).Select(change => change.Mod).Distinct()];
+        List<string> lost = [.. conflict.Changes.Where(change => !conflict.Counts(change)).Select(change => change.Mod).Distinct()];
+        if (lost.Count == 0)
+        {
+            // every earlier change still counts: the last mod's value is made from the one before it
+            Verdict.Text = Texts.Get("Files.Conflicts.Verdict.Used", ("kept", conflict.Kept.Mod), ("other", conflict.Changes[^2].Mod), ("from", conflict.Kept.Old), ("to", conflict.Kept.New));
+            Verdict.ToolTip = Verdict.Text;
+            return;
+        }
         string others = string.Join(", ", lost.Take(NamedMods));
         if (lost.Count > NamedMods) others = Texts.Get("Files.Conflicts.NamesAndMore", ("names", others), ("count", Texts.Number(lost.Count - NamedMods)));
         Verdict.Text = conflict.IsNameClash
@@ -502,7 +512,7 @@ public partial class ModConflictsWindow : UserControl
     }
 
     /// <summary>How a panel marks the value's line: the game's as it was, the kept one's as in the export, a lost one's struck through.</summary>
-    private enum LineLook { Game, Kept, Lost }
+    private enum LineLook { Game, Kept, Lost, Used }
 
     /// <summary>
     /// One panel: its heading (the mod's name with "in export" or "lost", and its rule, a link to it; or "The Game"),
@@ -607,7 +617,7 @@ public partial class ModConflictsWindow : UserControl
         // the mark: a tint of the colour under the line, the text in full colour over it
         var mark = new Grid();
         var tint = new Border { Opacity = 0.22 };
-        tint.SetResourceReference(Border.BackgroundProperty, marked switch { LineLook.Kept => "ok", LineLook.Lost => "warn", _ => "caution" });
+        tint.SetResourceReference(Border.BackgroundProperty, marked switch { LineLook.Kept => "ok", LineLook.Lost => "warn", LineLook.Used => "ok", _ => "caution" });
         mark.Children.Add(tint);
         if (marked == LineLook.Lost)
         {
@@ -697,6 +707,12 @@ public partial class ModConflictsWindow : UserControl
         foreach ((string _, ConflictedValue value) in shown)
         {
             string what = value.IsNameClash ? value.Descriptor : value.Descriptor + " › " + value.Property;
+            if (value.Changes.All(value.Counts))
+            {
+                text.AppendLine(Texts.Get("Files.Conflicts.Copy.UsedLine", ("file", value.File), ("value", what), ("kept", value.Kept.Mod), ("other", value.Changes[^2].Mod),
+                    ("from", value.Kept.Old), ("to", value.Kept.New)));
+                continue;
+            }
             string mods = string.Join(", ", value.Changes.Where(change => !ReferenceEquals(change, value.Kept)).Select(change => change.Mod + " (" + change.New + ")"));
             text.AppendLine(Texts.Get("Files.Conflicts.Copy.Line", ("file", value.File), ("value", what), ("kept", value.Kept.Mod + " (" + value.Kept.New + ")"), ("others", mods)));
         }

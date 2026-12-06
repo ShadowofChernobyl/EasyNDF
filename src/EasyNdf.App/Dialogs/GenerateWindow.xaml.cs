@@ -125,6 +125,8 @@ public partial class GenerateWindow : Window
             if (stopped) return;
         }
         Say(Texts.Get("Generate.RunningScript", ("script", GameModFolder.ScriptName), ("folder", mod.Folder)), "accent");
+        // Steel Division 2's generator says it is done in a message box of its own, and waits there
+        if (mod.IsSteelDivision2) Say(Texts.Get("Generate.OkBox", ("game", mod.GameName)), "muted");
         clock.Start();
         bool generated = await Generate();
         if (stopped) return;
@@ -241,7 +243,8 @@ public partial class GenerateWindow : Window
             await CloseGame(running);
             if (stopped) return false;
         }
-        Say(Texts.Get(devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
+        // Steel Division 2 is started plainly: the mod is switched on in the game, as it takes no mod option
+        Say(Texts.Get(mod.IsSteelDivision2 ? "Generate.StartingPlain" : devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
         Say("  " + Path.GetFileName(mod.GameExe) + " " + mod.LaunchArguments(devMode, skipIntro), "muted");
         try
         {

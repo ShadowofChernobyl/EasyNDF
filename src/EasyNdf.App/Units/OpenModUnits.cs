@@ -27,6 +27,13 @@ public sealed record ModUnits(UnitCatalog Catalog, UnitChanges Changes)
     /// source, files that are not that mod's own copies (see <see cref="OpenModUnits"/>).
     /// </summary>
     public IReadOnlyList<string> FilesNotShown { get; init; } = [];
+
+    /// <summary>
+    /// The units files the open mod's Armory changes were run on as rules, before its rules kept by hand, as export
+    /// runs them (<see cref="OpenModUnits.RunsArmoryRules"/>): its units there are as the game gets them, so the
+    /// Armory does not make its changes to them again.
+    /// </summary>
+    public IReadOnlySet<string> RunWithArmoryRules { get; init; } = new HashSet<string>();
 }
 
 /// <summary>
@@ -228,11 +235,35 @@ public static class OpenModUnits
     {
         List<JsonNode> ruleSets = [.. FileRunner.RuleSetsFor(entry, openMod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()];
         IReadOnlyList<JsonNode?> armoryRules = ArmoryPresets.RulesOf(openMod);
+        // rules kept by hand on a units file run after the Armory's changes, as on export: the Armory shows what the game gets
+        if (RunsArmoryRules(entry, openMod, ruleSets, armoryRules)) return OtherModRulesFor(entry, openMod);
         if (!HasRuleKeptByHand(armoryRules, entry)) return ruleSets;
         List<JsonNode> byHand = [.. DivisionChangeRules.ForFile(armoryRules, entry)
             .Where(rule => (string?)rule?["Kind"] == "Group" || !ArmoryPresets.IsLocked(rule)).OfType<JsonNode>()];
         if (!byHand.Any(rule => (string?)rule["Kind"] != "Group")) return ruleSets;
-        return ArmoryThenRuleSets(byHand, ruleSets);
+        // a mod with the Armory after its rule sets (Mod.ArmoryFirst off) runs them first, as export does
+        return openMod.ArmoryFirst ? ArmoryThenRuleSets(byHand, ruleSets) : [.. ruleSets, .. byHand];
+    }
+
+    /// <summary>The units files: those whose values a unit's change in the Armory makes.</summary>
+    private static readonly string[] UnitsFiles = ["UniteDescriptor.ndf", "TacticalUnits.ndf"];
+
+    /// <summary>
+    /// Whether the open mod's locked rules are run on a file too, before its rules kept by hand, as export runs them:
+    /// on a units file that the mod both changes in the Armory and has rules kept by hand for (its rule sets', or Armory
+    /// rules made editable). Its units then show the values the game gets, such as a cost the Armory sets and a hand
+    /// rule then halves.
+    /// </summary>
+    internal static bool RunsArmoryRules(FileEntry entry, Mod openMod) =>
+        RunsArmoryRules(entry, openMod, [.. FileRunner.RuleSetsFor(entry, openMod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()], ArmoryPresets.RulesOf(openMod));
+
+    private static bool RunsArmoryRules(FileEntry entry, Mod openMod, List<JsonNode> ruleSets, IReadOnlyList<JsonNode?> armoryRules)
+    {
+        // with the Armory after the rule sets, the Armory's own changes come last and it shows them as it makes them
+        if (!openMod.ArmoryFirst) return false;
+        if (!UnitsFiles.Contains(entry.Name, StringComparer.OrdinalIgnoreCase) || (openMod.UnitEdits.Count == 0 && openMod.Units.Count == 0)) return false;
+        bool byHand = ruleSets.Any(rule => (string?)rule["Kind"] != "Group") || HasRuleKeptByHand(armoryRules, entry);
+        return byHand && DivisionChangeRules.ForFile(armoryRules, entry).Any(rule => (string?)rule?["Kind"] != "Group" && ArmoryPresets.IsLocked(rule));
     }
 
     /// <summary>
@@ -256,9 +287,12 @@ public static class OpenModUnits
     /// Another mod's rules for a file, as export runs them: all its Armory presets' rules for it, locked ones too, as
     /// the Armory makes only the open mod's changes itself, then those of its rule sets that apply to the file.
     /// </summary>
-    private static List<JsonNode> OtherModRulesFor(FileEntry entry, Mod mod) =>
-        ArmoryThenRuleSets([.. DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry).OfType<JsonNode>()],
-            [.. FileRunner.RuleSetsFor(entry, mod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()]);
+    private static List<JsonNode> OtherModRulesFor(FileEntry entry, Mod mod)
+    {
+        List<JsonNode> armory = [.. DivisionChangeRules.ForFile(ArmoryPresets.RulesOf(mod), entry).OfType<JsonNode>()];
+        List<JsonNode> ruleSets = [.. FileRunner.RuleSetsFor(entry, mod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>()];
+        return mod.ArmoryFirst ? ArmoryThenRuleSets(armory, ruleSets) : [.. ruleSets, .. armory];
+    }
 
     /// <summary>
     /// A mod's Armory rules for a file, then its rule sets' rules, as export runs them; the first rule set rule is a
@@ -292,6 +326,7 @@ public static class OpenModUnits
     {
         var inputs = new System.Text.StringBuilder();
         inputs.Append(openMod.Name).Append('\n').Append(game.Id).Append('\n').Append(settings).Append('\n');
+        foreach ((string key, string text) in NamesGiven(game)) inputs.Append(key).Append('=').Append(text).Append('\n');
         foreach ((FileEntry entry, List<(Mod Mod, List<JsonNode> Rules)> parts) in WithRules(entries, openMod, game))
         {
             inputs.Append(entry.Source).Append('|').Append(entry.Modified?.Ticks);
@@ -334,11 +369,22 @@ public static class OpenModUnits
         List<FileToRun> files = FilesToRun(entries, openMod, loaded.Source, notShown, loaded.Catalog);
         if (files.Count == 0) return new ModUnits(loaded.Catalog, UnitChanges.None) { FilesNotShown = notShown };
         progress?.Report(ModApplyStep.RunningRules);
-        ModUnits read = await Task.Run(() => RunAndRead(loaded, files, openMod.Name, settings, progress));
-        return read with { FilesNotShown = notShown };
+        List<(string Key, string Text)> texts = NamesGiven(loaded.Source.Game);
+        ModUnits read = await Task.Run(() => RunAndRead(loaded, files, openMod.Name, settings, progress, texts));
+        HashSet<string> withArmory = new([.. files.Select(file => file.Entry)
+            .Where(entry => RunsArmoryRules(entry, openMod)).Select(entry => entry.Name)], StringComparer.OrdinalIgnoreCase);
+        return read with { FilesNotShown = notShown, RunWithArmoryRules = withArmory };
     }
 
-    private static ModUnits RunAndRead(LoadedUnits loaded, List<FileToRun> files, string modName, RunSettings settings, IProgress<ModApplyStep>? progress)
+    /// <summary>
+    /// The texts the mods that are on give the game's dictionary (UNITS.csv), as the export writes them: their Text
+    /// rules, those made editable too, so a unit renamed by a rule kept by hand shows its name.
+    /// </summary>
+    private static List<(string Key, string Text)> NamesGiven(GameTitle game) =>
+        [.. FileRunner.DictionaryTextsFor(DivisionExtras.NamesFileOf(game), "", ModStack.RunningFor(game)).Select(text => (text.Token, text.Text))];
+
+    private static ModUnits RunAndRead(LoadedUnits loaded, List<FileToRun> files, string modName, RunSettings settings, IProgress<ModApplyStep>? progress,
+        IReadOnlyList<(string Key, string Text)> texts)
     {
         var changedFiles = new List<ChangedFile>();
         var edits = new List<RuleEdit>();
@@ -356,7 +402,7 @@ public static class OpenModUnits
         }
         if (changedFiles.Count == 0) return new ModUnits(loaded.Catalog, UnitChanges.None);
         progress?.Report(ModApplyStep.ReadingUnits);
-        UnitCatalog catalog = UnitLibrary.ReadChanged(loaded, changedFiles);
+        UnitCatalog catalog = UnitLibrary.ReadChanged(loaded, changedFiles, texts);
         return new ModUnits(catalog, UnitChanges.Between(modName, loaded.Catalog, catalog, edits))
         {
             WeaponChanges = WeaponChanges.Between(modName, loaded.Catalog.Weapons ?? [], catalog.Weapons ?? [], edits),

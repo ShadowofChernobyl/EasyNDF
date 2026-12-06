@@ -57,7 +57,23 @@ public sealed class FileEntry
     public int? Lines { get; set; }
 
     /// <summary>What the file holds, once it has been read, such as "952 descriptors" (see <see cref="FileStatus.Holds"/>).</summary>
-    public string Info { get; set; } = "";
+    public string Info
+    {
+        get => info;
+        set { info = value; remakeInfo = null; }
+    }
+
+    private string info = "";
+
+    /// <summary>How <see cref="Info"/> was made, when it was made with <see cref="Holds"/>: made again in another language.</summary>
+    private Func<string>? remakeInfo;
+
+    /// <summary>Sets <see cref="Info"/> from texts that can be made again, so it follows a change of language (<see cref="SayAgain"/>).</summary>
+    public void Holds(Func<string> make)
+    {
+        info = make();
+        remakeInfo = make;
+    }
 
     /// <summary>Whether the file has been read.</summary>
     public bool Scanned { get; set; }
@@ -69,7 +85,30 @@ public sealed class FileEntry
     public string? ExportStamp { get; set; }
 
     /// <summary>What the last action on the row said, such as "Preview: 120 edits"; "" for none.</summary>
-    public string Message { get; set; } = "";
+    public string Message
+    {
+        get => message;
+        set { message = value; remake = null; }
+    }
+
+    private string message = "";
+
+    /// <summary>How <see cref="Message"/> was made, when it was made with <see cref="Say"/>: made again in another language.</summary>
+    private Func<string>? remake;
+
+    /// <summary>Sets <see cref="Message"/> from texts that can be made again, so it follows a change of language (<see cref="SayAgain"/>).</summary>
+    public void Say(Func<string> make)
+    {
+        message = make();
+        remake = make;
+    }
+
+    /// <summary>Makes <see cref="Message"/> and <see cref="Info"/> again, in the language now chosen, when they were made with <see cref="Say"/> and <see cref="Holds"/>.</summary>
+    public void SayAgain()
+    {
+        if (remake is not null) message = remake();
+        if (remakeInfo is not null) info = remakeInfo();
+    }
 
     /// <summary>Whether <see cref="Message"/> reports a failure.</summary>
     public bool IsError { get; set; }

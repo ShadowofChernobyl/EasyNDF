@@ -269,6 +269,25 @@ public class UnitChangeRulesTests
     }
 
     [Fact]
+    public void A_switched_off_Text_rule_stays_off_when_the_Armory_makes_its_rules_again()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = Tank, Name = "HUNTER", DeckNumber = 5 });
+        void Update() => ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        Update();
+        JsonNode Text() => ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules.Single(rule => (string?)rule?["Kind"] == "Text")!;
+        Text()["Enabled"] = false;
+
+        mod.Units[0].Name = "HUNTER 2";
+        Update();
+
+        Assert.False((bool)Text()["Enabled"]!);
+        Assert.Contains("HUNTER 2", (string?)Text()["Name"]);
+        Assert.Empty(DivisionExtras.ArmoryTextsOf(ArmoryPresets.Of(mod, ArmoryPart.Units)!.Rules, "UNITS.csv"));
+    }
+
+    [Fact]
     public void A_picture_and_model_files_are_copied_by_a_File_rule_of_their_own_which_switched_off_copies_nothing()
     {
         var rule = new JsonObject
@@ -342,6 +361,31 @@ public class UnitChangeRulesTests
         JsonNode text = Assert.Single(kept, rule => (string?)rule?["Kind"] == "Text")!;
         Assert.False(ArmoryPresets.IsLocked(text));
         Assert.Equal("HUNTER", Assert.Single(DivisionExtras.ArmoryTextsOf(kept, "UNITS.csv")).Text);
+    }
+
+    [Fact]
+    public void A_card_picture_keeps_one_File_rule_however_often_the_mod_is_read_and_one_repeated_before_is_dropped()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var rule = new JsonObject
+        {
+            ["Name"] = "Card", ["Kind"] = "Edit", ["Enabled"] = true,
+            [DivisionChangeRules.ArmoryKey] = new JsonObject
+            {
+                [DivisionChangeRules.FileKey] = "TacticalUnits.ndf", [UnitChangeRules.UnitKey] = "Descriptor_Unit_X", [DivisionChangeRules.ChangeKey] = "Edit",
+                [DivisionChangeRules.LockedKey] = true, [DivisionChangeRules.PictureFileKey] = "C:/Pics/card.png",
+                [DivisionChangeRules.PicturePathKey] = "Assets/2D/Interface/UnitsIcons/X.png",
+            },
+        };
+        mod.Presets.Add(new ModPreset { Name = "Units", Rules = ArmoryFileAndTextRules.With([rule], GameTitle.Warno), ArmoryPart = ArmoryPart.Units });
+        JsonArray made = mod.Presets[0].Rules;
+        // as saved by a build that added the File rule again on each read
+        made.Add(made[1]!.DeepClone());
+
+        Mod read = ModFiles.Read(ModFiles.ExportText(mod), "mod.json").Single();
+        Mod again = ModFiles.Read(ModFiles.ExportText(read), "mod.json").Single();
+
+        Assert.Equal(["Edit", "File"], again.Presets[0].Rules.Select(each => (string?)each?["Kind"]));
     }
 
     [Fact]

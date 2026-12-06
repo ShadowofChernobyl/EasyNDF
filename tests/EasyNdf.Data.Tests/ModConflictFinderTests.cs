@@ -109,4 +109,25 @@ public class ModConflictFinderTests
 
         Assert.Null(texts.Find("Descriptor_Unit_C", "MaxSpeedInKmph"));
     }
+
+    [Fact]
+    public void An_earlier_value_a_later_Scale_is_made_from_still_counts_but_one_a_later_Set_To_replaces_is_lost()
+    {
+        (string, int, EditLogEntry) Scaled(string rule, string old, string now) => (rule, 0, new EditLogEntry("Leopard", "MaxSpeedInKmph", old, now) { BuildsOn = true });
+        ConflictedValue scaled = Assert.Single(ModConflictFinder.Find("Units.ndf",
+        [
+            ("Test 06", [Change("Armory", "Leopard", "MaxSpeedInKmph", "55", "66")]),
+            ("Test 10", [Scaled("Faster", "66", "79")]),
+        ]));
+        Assert.True(scaled.Counts(scaled.Changes[0]));
+        Assert.Empty(scaled.Pairs());
+
+        ConflictedValue set = Assert.Single(ModConflictFinder.Find("Units.ndf",
+        [
+            ("Test 06", [Change("Armory", "Leopard", "MaxSpeedInKmph", "55", "66")]),
+            ("Test 10", [Change("Set", "Leopard", "MaxSpeedInKmph", "66", "80")]),
+        ]));
+        Assert.False(set.Counts(set.Changes[0]));
+        Assert.Single(set.Pairs());
+    }
 }

@@ -129,6 +129,9 @@ public partial class RuleWindow : UserControl
         // the changes are kept until Done, and nothing is filed for Undo meanwhile: Cancel is the window's undo
         if (!several) model.StartEditingRule();
         history.IsPaused = true;
+        // it opens in the middle; moved beside a row window, it stays there until it closes (see ShowBeside)
+        Box.HorizontalAlignment = HorizontalAlignment.Center;
+        Box.Margin = new Thickness();
         Visibility = Visibility.Visible;
         Scroller.ScrollToTop();
         // the name takes the keys, with the caret ready to type a name when it has none
@@ -246,14 +249,14 @@ public partial class RuleWindow : UserControl
     {
         MainView view = MainView.Of(this);
         if (!await view.Messages.Confirm(Texts.Get("Rules.Locked.MakeEditable.Ask"), Texts.Get("Rules.Locked.MakeEditable"), DialogIcon.Warning)) return;
-        if (!view.UnitsTab.CanMakeEditable)
+        if (model is null || !view.UnitsTab.CanMakeEditableIn(model.OpenMod))
         {
             await view.Messages.Tell(view.UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
             return;
         }
         JsonNode? armory = rule[DivisionChangeRules.ArmoryKey]?.DeepClone();
         Close();
-        view.UnitsTab.MakeEditable(rule);
+        view.UnitsTab.MakeEditable(rule, model.OpenMod);
         if (model is null || history is null) return;
         // the rule is now among those kept by hand, at the end of the preset
         int index = model.Rules.ToList().FindIndex(each =>
@@ -280,11 +283,13 @@ public partial class RuleWindow : UserControl
     }
 
     /// <summary>
-    /// Moves the window to the left while the row window is open beside it (the HTML app's <c>#ruleDlg.side</c>), or back
-    /// to the middle.
+    /// Moves the window to the left when the row window opens beside it (the HTML app's <c>#ruleDlg.side</c>). Once moved
+    /// it stays there until it closes: sliding back when the row window closed put another part of it under the mouse,
+    /// so a click meant for Done landed on the Property scan list. It opens in the middle again.
     /// </summary>
     public void ShowBeside(bool beside)
     {
+        if (!beside && IsOpen) return;
         Box.HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Box.Margin = beside ? new Thickness(BesideGap(ActualWidth), 0, 0, 0) : new Thickness();
     }

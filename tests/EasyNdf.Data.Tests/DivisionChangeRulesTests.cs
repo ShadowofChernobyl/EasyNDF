@@ -450,6 +450,7 @@ public class DivisionChangeRulesTests
     [InlineData(@"E:\Mods\Test Mod\GameData\Gameplay\Decks\DivisionCostMatrix.ndf", false)]
     [InlineData(@"C:\Mods\Mod.zip > GameData/Gameplay/Decks/DivisionCostMatrix.ndf", false)]
     [InlineData(@"C:\Desktop\DivisionCostMatrix.ndf", true)]
+    [InlineData(@"E:\Steel Division 2\CommonData\Gameplay\Gfx\DivisionCostMatrix.ndf", false)]
     public void The_Armory_writes_only_to_a_game_folders_Generated_files(string source, bool writes)
     {
         // Steel Division 2 has a short DivisionCostMatrix.ndf outside Generated: a new division's costs added to it too were declared twice

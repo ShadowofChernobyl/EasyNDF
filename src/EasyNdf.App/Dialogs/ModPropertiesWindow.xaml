@@ -1,0 +1,89 @@
+<!--
+  A mod's Properties, from its right-click menu or a double-click on it on the Mods tab. General: its name, its game
+  and whether its Armory changes run before its rule sets. Watermark: its watermark. OK keeps the changes; Cancel, ×, Escape or a click
+  outside close without keeping them.
+-->
+<UserControl x:Class="EasyNdf.App.Dialogs.ModPropertiesWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:EasyNdf.App.Text"
+             xmlns:controls="clr-namespace:EasyNdf.App.Controls"
+             Visibility="Collapsed">
+    <!-- the dimmed backdrop; a click on it closes the window without keeping the changes -->
+    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
+        <controls:Bevel x:Name="Box" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
+                        Padding="12,10,12,12" Width="416" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        MouseLeftButtonDown="BoxPressed" KeyboardNavigation.TabNavigation="Cycle">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Rules.Properties.Cancel.Tip}" Click="CancelClicked"
+                            AutomationProperties.Name="{t:Text Rules.Properties.Cancel.Tip}" />
+                    <TextBlock x:Name="Title" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource accent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <controls:SnappedRow DockPanel.Dock="Bottom" Gap="6" HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Button x:Name="OkButton" Style="{StaticResource GoButton}" Content="{t:Text Rules.Properties.OK}" ToolTip="{t:Text Rules.Properties.OK.Tip}" Click="OkClicked" />
+                    <Button Content="{t:Text Common.Cancel}" ToolTip="{t:Text Rules.Properties.Cancel.Tip}" Click="CancelClicked" />
+                </controls:SnappedRow>
+                <!-- two tabs on a sheet, as in Windows' Properties windows; OK and Cancel under the sheet act on both -->
+                <TabControl x:Name="Sheets" Style="{StaticResource SheetTabs}" Margin="0,10,0,0">
+                    <TabItem x:Name="GeneralTab" Style="{StaticResource SheetTab}" Header="{t:Text Rules.Properties.General}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="GeneralPage">
+                                <TextBlock x:Name="NameLabel" Foreground="{DynamicResource muted}" Margin="0,4,0,3" />
+                                <TextBox x:Name="NameBox" AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}" />
+                                <TextBlock x:Name="GameLabel" Foreground="{DynamicResource muted}" Margin="0,7,0,3" />
+                                <ComboBox x:Name="GameChoice" HorizontalAlignment="Left" MinWidth="180" ToolTip="{t:Text Rules.Properties.Game.Tip}"
+                                          AutomationProperties.LabeledBy="{Binding ElementName=GameLabel}" />
+                                <!-- a groove between the mod's name and game and how it runs -->
+                                <StackPanel Margin="0,12,0,8">
+                                    <Border Height="1" Background="{DynamicResource lo}" />
+                                    <Border Height="1" Background="{DynamicResource hi}" />
+                                </StackPanel>
+                                <CheckBox x:Name="ArmoryFirstSwitch" Style="{StaticResource Toggle}" Content="{t:Text Rules.Properties.ArmoryFirst}"
+                                          ToolTip="{t:Text Rules.Properties.ArmoryFirst.Tip}" HorizontalAlignment="Left" Click="OrderChanged" />
+                                <!-- which runs first, flipping with the switch -->
+                                <WrapPanel Margin="0,6,0,0">
+                                    <Border x:Name="FirstBox" BorderThickness="1" Padding="5,0" Background="{DynamicResource well}" VerticalAlignment="Center">
+                                        <TextBlock x:Name="FirstText" FontSize="12" />
+                                    </Border>
+                                    <TextBlock Text="&#x2192;" Foreground="{DynamicResource muted}" Margin="5,0" VerticalAlignment="Center" />
+                                    <Border x:Name="SecondBox" BorderThickness="1" Padding="5,0" Background="{DynamicResource well}" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SecondText" FontSize="12" />
+                                    </Border>
+                                </WrapPanel>
+                                <!-- what the order means, on its own line so it stays put when the switch flips -->
+                                <TextBlock x:Name="OrderNote" FontSize="12" Foreground="{DynamicResource muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem x:Name="WatermarkTab" Style="{StaticResource SheetTab}" Header="{t:Text Rules.Properties.Watermark}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="WatermarkPage">
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource HelpButton}" ToolTip="{t:Text Rules.Watermark.AboutTheWatermark.Tip}"
+                                            controls:QuickHelp.Page="watermark" AutomationProperties.Name="{t:Text Rules.Watermark.AboutTheWatermark.Tip}" />
+                                    <CheckBox x:Name="MarkSwitch" Style="{StaticResource Toggle}" Content="{t:Text Rules.Watermark.Enable}" HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" ToolTip="{t:Text Rules.Watermark.OnSwitch.Tip}" Click="MarkChanged" />
+                                </DockPanel>
+                                <TextBlock x:Name="AuthorLabel" Foreground="{DynamicResource muted}" Margin="0,7,0,3" />
+                                <TextBox x:Name="AuthorBox" ToolTip="{t:Text Rules.Watermark.AuthorBox.Tip}" TextChanged="MarkChanged"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=AuthorLabel}" controls:OffReason.Text="{t:Text Rules.Watermark.Off}" />
+                                <TextBlock x:Name="VersionLabel" Foreground="{DynamicResource muted}" Margin="0,7,0,3" />
+                                <TextBox x:Name="VersionBox" ToolTip="{t:Text Rules.Watermark.VersionBox.Tip}" TextChanged="MarkChanged"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=VersionLabel}" controls:OffReason.Text="{t:Text Rules.Watermark.Off}" />
+                                <TextBlock x:Name="GameVersionLabel" Foreground="{DynamicResource muted}" Margin="0,7,0,3" />
+                                <TextBox x:Name="GameVersionBox" ToolTip="{t:Text Rules.Watermark.GameBox.Tip}" TextChanged="MarkChanged"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=GameVersionLabel}" controls:OffReason.Text="{t:Text Rules.Watermark.Off}" />
+                                <Border x:Name="PreviewBox" Margin="0,10,0,0" Padding="6,4" BorderThickness="1" BorderBrush="{DynamicResource line}" Background="{DynamicResource well}">
+                                    <TextBlock x:Name="Preview" FontFamily="{DynamicResource mono}" FontSize="12" LineHeight="16.8" Foreground="{DynamicResource muted}" TextWrapping="Wrap" />
+                                </Border>
+                                <CheckBox x:Name="AskTick" Style="{StaticResource Tick}" Content="{t:Text Rules.Watermark.AskOnExport}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                                          ToolTip="{t:Text Rules.Watermark.AskTick.Tip}" controls:OffReason.Text="{t:Text Rules.Watermark.Off}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </controls:Bevel>
+    </Grid>
+</UserControl>

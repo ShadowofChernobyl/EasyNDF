@@ -182,9 +182,14 @@ public partial class UnitsPage : IUnitActions
             Tip: can ? descriptor : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", file)));
     }
 
-    /// <summary>A file on the Files tab with this name that has been read; null when there is none.</summary>
+    /// <summary>
+    /// A file on the Files tab with this name that has been read; null when there is none. Of two of one name (Steel
+    /// Division 2 has a short CommonData UniteDescriptor.ndf beside the Generated one), the one the Armory writes to.
+    /// </summary>
     private FileEntry? LoadedFile(string file) =>
-        MainView.Find(this)?.FilesTab.Model.Entries.FirstOrDefault(entry => entry.Source is not null && !Files.TutorialSample.Is(entry) && string.Equals(entry.Name, file, StringComparison.OrdinalIgnoreCase));
+        MainView.Find(this)?.FilesTab.Model.Entries
+            .Where(entry => entry.Source is not null && !Files.TutorialSample.Is(entry) && string.Equals(entry.Name, file, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(Data.Divisions.DivisionChangeRules.WritesTo).FirstOrDefault();
 
     /// <inheritdoc/>
     /// <remarks>True while a source is read too: a file not on the Files tab is added from it (<see cref="ShowInEditor(string, string)"/>).</remarks>
@@ -211,7 +216,7 @@ public partial class UnitsPage : IUnitActions
     public void ShowInEditor(Unit unit) => ShowInEditor(unit.Descriptor, unit.File);
 
     /// <inheritdoc/>
-    public void NewRuleFor(Unit unit) => NewRule(unit.Name, [unit.Descriptor]);
+    public void NewRuleFor(Unit unit) => NewRule(unit.Name, [unit.Descriptor], unit.File);
 
     /// <inheritdoc/>
     public void Compare(Unit unit) => AddToCompare([unit]);
@@ -227,11 +232,14 @@ public partial class UnitsPage : IUnitActions
     {
         if (units.Count > 100 && !await MainView.Of(this).Messages.Confirm(Texts.Get("Units.Rule.ManyUnits", ("count", Texts.Number(units.Count))), Texts.Get("Units.Rule.MakeIt"), DialogIcon.Question))
             return;
-        NewRule(name, [.. units.Select(unit => unit.Descriptor)]);
+        // the units' file, when they share one (a building is in another), is the one the rule set made for it applies to
+        List<string> files = [.. units.Select(unit => unit.File).Distinct(StringComparer.OrdinalIgnoreCase)];
+        NewRule(name, [.. units.Select(unit => unit.Descriptor)], files.Count == 1 ? files[0] : null);
     }
 
     /// <summary>A new Edit rule on the Rules tab for some descriptors, opened to choose what it changes.</summary>
-    internal void NewRule(string name, IReadOnlyList<string> descriptors) => MainView.Of(this).RulesTab.AddRuleFor(name, descriptors);
+    /// <param name="file">The file the descriptors are in: a rule set made to hold the rule applies to it.</param>
+    internal void NewRule(string name, IReadOnlyList<string> descriptors, string? file = null) => MainView.Of(this).RulesTab.AddRuleFor(name, descriptors, file);
 
     internal static void Copy(string text)
     {

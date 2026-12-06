@@ -40,6 +40,12 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     public int NewLeftOut { get; init; }
 
     /// <summary>
+    /// Whether the new value is made from the old one (Multiply, Add, Scale, Formula, Append and the like), so an
+    /// earlier mod's change to it still counts; false when it is set whatever it was (Set To, removed).
+    /// </summary>
+    public bool BuildsOn { get; init; }
+
+    /// <summary>
     /// Tells the whole value after the edit from other values, for comparing what two mods leave when <see cref="New"/>
     /// holds only a part of it; 0 for an entry not made by <see cref="OfChange"/>.
     /// </summary>
@@ -251,7 +257,10 @@ public sealed partial class ActionApplier
         context.Edits++;
         bool kept = context.Log.Count < context.LogLimit;
         if (!kept && context.Step is null) return;
-        var entry = EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText);
+        var entry = EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText) with
+        {
+            BuildsOn = op is not ("Set To" or SetWholeOperator or RemovePropertyOperator),
+        };
         if (kept) context.Log.Add(entry);
         context.Step?.Edits.Add(entry);
     }

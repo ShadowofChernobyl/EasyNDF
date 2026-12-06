@@ -40,6 +40,23 @@ public class GameModFolderTests
     }
 
     [Fact]
+    public void A_Steel_Division_2_script_names_no_game_and_the_game_is_found_by_its_exe()
+    {
+        using var temp = new TemporaryFolder();
+        string mod = Path.Combine(temp.Path, "Steel Division 2", "Mods", "MyMod");
+        Directory.CreateDirectory(mod);
+        File.WriteAllText(Path.Combine(temp.Path, "Steel Division 2", "SteelDivision2.exe"), "");
+        File.WriteAllText(Path.Combine(mod, GameModFolder.ScriptName), "@echo off\r\n..\\..\\ModGen.exe /datapackonly /generateMod \"Mods/%CurrDirName%/\"\r\n");
+
+        GameModFolder found = GameModFolder.Of(mod)!;
+
+        Assert.Equal("Steel Division 2", found.GameName);
+        Assert.True(found.IsSteelDivision2);
+        Assert.Equal("", found.LaunchArguments(devMode: true, skipIntro: true));
+        Assert.True(GameModFolder.Succeeded(["Mod Generation Success"]));
+    }
+
+    [Fact]
     public void The_game_name_comes_from_the_script()
     {
         using var temp = new TemporaryFolder();

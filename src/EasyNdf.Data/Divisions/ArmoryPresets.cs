@@ -112,6 +112,12 @@ public static class ArmoryPresets
     private static void UpdatePart(Mod mod, ArmoryPart part, JsonArray rules, string presetName)
     {
         ModPreset? preset = Of(mod, part);
+        // a locked Text or File rule switched off stays off when made again, so its texts or files stay out of the export
+        HashSet<string> off = [.. (preset?.Rules ?? []).Where(rule => IsLocked(rule) && FileAndTextRules.IsTextOrFileRule(rule) && JsonValues.IsFalse(rule!["Enabled"]))
+            .Select(ArmoryFileAndTextRules.Identity)];
+        if (off.Count > 0)
+            foreach (JsonNode? rule in rules)
+                if (FileAndTextRules.IsTextOrFileRule(rule) && off.Contains(ArmoryFileAndTextRules.Identity(rule))) rule!["Enabled"] = false;
         foreach (JsonNode kept in KeptByHand(preset)) rules.Add(kept);
         if (rules.Count == 0)
         {

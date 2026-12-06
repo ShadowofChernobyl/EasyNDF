@@ -114,9 +114,15 @@ public sealed class PaneHalfButtons
         drawing.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "accent");
         var name = new TextBlock { FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
         name.SetResourceReference(TextBlock.ForegroundProperty, "accent");
-        var arrow = new TextBlock { Margin = new Thickness(5, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        var arrow = new TextBlock { Margin = new Thickness(5, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
         var button = new Button { HorizontalAlignment = HorizontalAlignment.Left, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { drawing, name, arrow } } };
-        button.Click += (_, _) => Clicked(isLeft);
+        // a half showing folds only from its arrow (or the keyboard): a click on the name, aimed near the heading's
+        // other buttons, folded the pane by mistake; a folded half opens from anywhere on its button
+        button.Click += (_, _) =>
+        {
+            bool open = (isLeft ? LeftShows : RightShows) && !panes.IsFolded;
+            if (!open || arrow.IsMouseOver || System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice) Clicked(isLeft);
+        };
         return button;
     }
 
@@ -190,8 +196,12 @@ public sealed class PaneHalfButtons
         parts.Children[2].Visibility = foldedBeside ? Visibility.Collapsed : Visibility.Visible;
         if (foldedBeside) button.Padding = new Thickness(7, 1, 7, 1);
         else button.ClearValue(Control.PaddingProperty);
-        ((TextBlock)parts.Children[2]).Text = open ? "▾" : "▸";
-        button.ToolTip = open ? Texts.Get("Common.Pane.Fold.Tip") : Texts.Get("Common.Pane.Open.Tip", ("name", name));
+        var arrow = (TextBlock)parts.Children[2];
+        arrow.Text = open ? "▾" : "▸";
+        // open, only the arrow folds it, so the arrow has the tip and the hand
+        arrow.ToolTip = open ? Texts.Get("Common.Pane.Fold.Tip") : null;
+        arrow.Cursor = open ? System.Windows.Input.Cursors.Hand : null;
+        button.ToolTip = open ? null : Texts.Get("Common.Pane.Open.Tip", ("name", name));
     }
 
     /// <summary>

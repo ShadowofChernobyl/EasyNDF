@@ -238,6 +238,8 @@ public partial class ExportWindow : UserControl
                     : new Planned(entry.Name, Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), entry.Size, path, "zip", false, entry));
             foreach ((string path, string stored) in FileRunner.PlannedModFiles(paths, carried))
                 planned.Add(new Planned(Path.GetFileName(path), Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), StoredSize(stored), path, "zip", true));
+            foreach ((string path, string? from) in FileRunner.PlannedExtras(paths, entries))
+                planned.Add(new Planned(Path.GetFileName(path), Relative(Path.GetDirectoryName(SafeFull(path)) ?? "", root), SizeOf(from), path, "zip", false));
             return (planned, 0);
         }
         // straight into the folder, two files of the same name would be one
@@ -267,7 +269,21 @@ public partial class ExportWindow : UserControl
             bool exists = InFolder(where, Path.GetFileName(path));
             planned.Add(new Planned(Path.GetFileName(path), Relative(where, folder is not null && IsUnder(where, folder) ? folder : null), StoredSize(stored), path, exists ? "replaces" : "new", true));
         }
+        // what the export makes or copies besides: the dictionaries it makes (UNITS.csv) and the Armory's own pictures
+        foreach ((string path, string? from) in FileRunner.PlannedExtras(paths, entries))
+        {
+            string where = Path.GetDirectoryName(path) ?? "";
+            bool exists = InFolder(where, Path.GetFileName(path));
+            planned.Add(new Planned(Path.GetFileName(path), Relative(where, folder is not null && IsUnder(where, folder) ? folder : null), SizeOf(from), path, exists ? "replaces" : "new", false));
+        }
         return (planned, sources);
+    }
+
+    /// <summary>A file's size; null for none, or one that cannot be read.</summary>
+    private static long? SizeOf(string? file)
+    {
+        try { return file is not null && File.Exists(file) ? new FileInfo(file).Length : null; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>The size of a file the File rules carry, as it is stored; null when the store no longer has it.</summary>
@@ -354,9 +370,9 @@ public partial class ExportWindow : UserControl
         IReadOnlySet<FileEntry> leftOut = ScopeSelected.IsChecked == true ? entries.Except(selected).ToHashSet() : new HashSet<FileEntry>();
         string? zip = Zips && folder is not null ? FreeName(Path.Combine(folder, ZipNameNow())) : null;
         bool generate = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && generateMod is not null;
+        bool launch = generate && LaunchTick.IsEnabled && LaunchTick.IsChecked == true, options = launch && DevTick.IsEnabled;
         Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip,
-            generate ? generateMod : null, generate && LaunchTick.IsChecked == true, generate && LaunchTick.IsChecked == true && DevTick.IsChecked == true,
-            generate && LaunchTick.IsChecked == true && SkipIntroTick.IsChecked == true));
+            generate ? generateMod : null, launch, options && DevTick.IsChecked == true, options && SkipIntroTick.IsChecked == true));
     }
 
     private void BrowseClicked(object sender, RoutedEventArgs e)
@@ -416,9 +432,21 @@ public partial class ExportWindow : UserControl
             : generateMod is null ? Texts.Get("Files.Export.Generate.NotMod") : null;
         GenerateTick.IsEnabled = why is null;
         Controls.OffReason.SetText(GenerateTick, why);
-        LaunchTick.Content = Texts.Get("Files.Export.Launch", ("game", generateMod?.GameName ?? "WARNO"));
-        LaunchTick.IsEnabled = GenerateTick.IsEnabled && GenerateTick.IsChecked == true;
-        DevTick.IsEnabled = SkipIntroTick.IsEnabled = LaunchTick.IsEnabled && LaunchTick.IsChecked == true;
+        // "Launch" names the game of the mods that are on; with mods of two games on it is off, as is a launch of a
+        // game other than the one the files go into
+        List<string> games = [.. EasyNdf.App.Mods.ModStack.Running.Select(mod => mod.Game.Name).Distinct()];
+        string game = games.Count == 1 ? games[0] : generateMod?.GameName ?? "WARNO";
+        string? whyNoLaunch = games.Count > 1 ? Texts.Get("Files.Export.Launch.TwoGames", ("games", string.Join(", ", games)))
+            : generateMod is not null && generateMod.GameName != game ? Texts.Get("Files.Export.Launch.OtherGame", ("game", generateMod.GameName))
+            : null;
+        LaunchTick.Content = games.Count > 1 ? Texts.Get("Files.Export.LaunchGame") : Texts.Get("Files.Export.Launch", ("game", game));
+        LaunchTick.IsEnabled = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && whyNoLaunch is null;
+        Controls.OffReason.SetText(LaunchTick, whyNoLaunch);
+        // Steel Division 2 is started plainly: it takes no dev mode or intro option
+        bool plainStart = generateMod?.IsSteelDivision2 == true;
+        DevTick.IsEnabled = SkipIntroTick.IsEnabled = LaunchTick.IsEnabled && LaunchTick.IsChecked == true && !plainStart;
+        Controls.OffReason.SetText(DevTick, plainStart ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
+        Controls.OffReason.SetText(SkipIntroTick, plainStart ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
         PipelineHint.Text = why ?? Texts.Get("Files.Export.Generate.Mod", ("mod", generateMod!.Name));
         PipelineHint.SetResourceReference(TextBlock.ForegroundProperty, why is null ? "muted" : "caution");
     }

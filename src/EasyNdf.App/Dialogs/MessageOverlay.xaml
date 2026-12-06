@@ -25,6 +25,7 @@
                     <Button x:Name="OkButton" TabIndex="3" ToolTip="{t:Text Common.Message.Ok.Tip}" Style="{StaticResource GoButton}" Click="OkClicked" />
                     <Button x:Name="AlternativeButton" TabIndex="4" ToolTip="{t:Text Common.Message.Alternative.Tip}" Click="AlternativeClicked" />
                     <Button x:Name="CancelButton" TabIndex="5" ToolTip="{t:Text Common.Message.Cancel.Tip}" Click="CancelClicked" />
+                    <Button x:Name="StopButton" TabIndex="6" ToolTip="{t:Text Common.Message.Cancel.Tip}" Click="StopClicked" />
                 </controls:SnappedRow>
                 <!-- a web page sets this checkbox and its text on a line of text, which puts it about a pixel lower -->
                 <CheckBox x:Name="Check" TabIndex="2" DockPanel.Dock="Bottom" ToolTip="{t:Text Common.Message.Check.Tip}" Style="{StaticResource Tick}" Margin="0,0.94,0,10" HorizontalAlignment="Left" />

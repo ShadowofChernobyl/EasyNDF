@@ -132,6 +132,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
     {
         JsonObject heading = Heading("A division"), byHand = ArmoryRule("Cards", "Divisions.ndf", locked: false);
         Mod mod = MakeMod("Inputs test, order", heading, byHand);
+        mod.ArmoryFirst = true;
         mod.Presets.Insert(0, new ModPreset { Name = mod.Name + " (Divisions.ndf)", Rules = [new JsonObject { ["Name"] = "By hand", ["Kind"] = "Edit", ["Enabled"] = true }] });
         FileEntry divisions = Entry("Divisions.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
@@ -143,6 +144,20 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         Assert.Contains(Line(divisions, mod, heading, byHand, afterArmory), inputs);
         // the rule set's own rule is not changed, only the copy run
         Assert.Null(mod.Presets[0].Rules[0]!["OutOfGroup"]);
+    }
+
+    [Fact]
+    public void Armory_rules_run_after_the_rule_sets_in_a_mod_saved_before_the_order_was_chosen()
+    {
+        JsonObject heading = Heading("A division"), byHand = ArmoryRule("Cards", "Divisions.ndf", locked: false);
+        Mod mod = MakeMod("Inputs test, old order", heading, byHand);
+        mod.Presets.Insert(0, new ModPreset { Name = mod.Name + " (Divisions.ndf)", Rules = [new JsonObject { ["Name"] = "By hand", ["Kind"] = "Edit", ["Enabled"] = true }] });
+        FileEntry divisions = Entry("Divisions.ndf");
+        var settings = RunSettings.From(AppData.Current.Settings);
+
+        string inputs = OpenModUnits.InputsOf([divisions], mod, GameTitle.Warno, settings);
+
+        Assert.Contains(Line(divisions, mod, (JsonObject)mod.Presets[0].Rules[0]!, heading, byHand), inputs);
     }
 
     /// <summary>A file the Files tab does not list, as the Armory stands in for it: no place on the disk, the source's own text.</summary>

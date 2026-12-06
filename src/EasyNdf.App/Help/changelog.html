@@ -5,13 +5,40 @@
   <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>
   <li>New Unit: the 3D Model step's view moves with the right or wheel button held, as the unit's 3D view does.</li>
   <li>Mods: a generated Official Battlegroup made editable or deleted no longer comes back as a locked copy.</li>
+  <li>3D viewer: a part attached on its own, such as the M-4 VBE's M2HB, is drawn.</li>
+  <li>3D viewer: gun smoke reaches forward from the muzzle instead of lying back over the turret.</li>
+  <li>Steel Division 2: a tracked vehicle's right-hand dust rises at its right track.</li>
+  <li>Armory: reading a mod no longer adds another File rule for its card pictures each time; repeated ones are dropped.</li>
+  <li>Own 3D models: a missing picture gets a plain stand-in, so the mod generates.</li>
+  <li>Export: a recent folder of another game is no longer offered.</li>
+  <li>Steel Division 2: Show in File Editor on a unit opens the generated UniteDescriptor.ndf, and the short one of the same name is no longer listed as changed by the Armory.</li>
+  <li>Files: the Status column and what a file holds follow a change of language.</li>
+  <li>Files: Details clears when the search or filter hides the file it shows.</li>
+  <li>Mods: a new or imported mod whose name differs from another only in capitals is refused, as the same name is.</li>
+  <li>Rule popup: it stays where a condition or action popup moved it until it closes, so a click meant for Done no longer lands elsewhere.</li>
+  <li>Applies To: the window keeps its height while the search narrows its list, so its buttons stay in place.</li>
+  <li>Languages: German, French and Russian labels and hints that were cut off show whole.</li>
 </ul>
 <h3>Changed</h3>
 <ul>
   <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>
-  <li>Mods: a mod's Armory changes run before its rule sets, so your own rules can change what the Armory made, such as a unit made there.</li>
+  <li>Mods: a mod's Armory changes can run before its rule sets, so your own rules can change what the Armory made, such as a unit made there. Switch it on in the mod's Properties; new mods have it on, and mods saved before keep their order.</li>
   <li>Mods: every name, text, picture and 3D model the Armory writes now shows under Armory Changes as a Text or File rule of its own; switch one off to leave it out of the export.</li>
   <li>Mods: Make Editable on an Armory group heading makes every rule under it editable; rules made editable stay under their group's heading.</li>
+  <li>Mod Conflicts: an earlier mod's value that a later Scale, Formula or Multiply builds on shows as used, not lost, and a line says how the later mod changes it.</li>
+  <li>Mods: mods of one game are on at a time. Switching on a mod of another game switches the others off, with a note; the Files tab leaves out files of a game other than the list's.</li>
+  <li>Armory: names and card pictures from Text and File rules you keep by hand show in the Armory.</li>
+  <li>Armory: New Rule from a unit or weapon puts the new rule set on that unit's or weapon's file.</li>
+  <li>Armory: divisions made by the Division Generator get a plain placeholder emblem.</li>
+  <li>Armory: in a division unit's popup, Esc first ends typing in a box; the Add Units window is twice as large; the Transports popup keeps its nation and order while the app runs.</li>
+  <li>Generate Divisions: the side-wide choice is named after its side, such as NATO Freedom Deck.</li>
+  <li>Panes: an open pane folds only from the arrow on its heading, not from a click on its name.</li>
+  <li>Restore Backup asks with Do this for all and Cancel.</li>
+  <li>Export: What will be written lists the dictionaries the export makes, such as UNITS.csv, and the Armory's pictures.</li>
+</ul>
+<h3>Moved</h3>
+<ul>
+  <li>Armory, Battlegroups: Generation Settings is at the top right of the cards, where New Unit is on the Units sub-tab.</li>
 </ul>
 <h3>Added</h3>
 <ul>
@@ -22,6 +49,9 @@
   <li>Armory: right-click a division › Official Battlegroup to disable, enable or delete its Official Battlegroup.</li>
   <li>Export: Generate the mod after export runs the mod's GenerateMod.bat and shows its output in a window of its own; Launch WARNO then starts the game with the mod, in dev mode or without the intro if ticked. Also on the Settings tab.</li>
   <li>Export: a filter button beside the search box, as in the Editor, shows only some of the files to be written.</li>
+  <li>Export: Steel Division 2 mods can be generated after export and the game launched too; Launch names the game of the mods that are on.</li>
+  <li>Export: a warning when texts go into a mod whose LocalisationDicos.ndf doesn't declare them.</li>
+  <li>Mods: Properties for a mod, from a double-click or its right-click menu: its name, game, Armory order and watermark. Switch On, Game, Rename and Watermark left the right-click menu.</li>
 </ul>
 <h2>1.1.7</h2>
 <h3>Fixed</h3>

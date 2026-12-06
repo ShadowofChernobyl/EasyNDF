@@ -405,6 +405,34 @@ public static class DivisionExtras
     /// Copies the pictures of the user's own that the rules that are on give, where they say. Returns how many, and
     /// how many of them are division emblems.
     /// </summary>
+    /// <summary>
+    /// The files <see cref="CopyPictures"/> would write into a GameData folder, without copying: each its place, and
+    /// the file it is copied from (null when it is missing). For the Export window's list of what will be written.
+    /// </summary>
+    public static List<(string Target, string? From)> PlannedPictures(IEnumerable<JsonNode?> rules, string gameData, IReadOnlyList<string> pictureFolders)
+    {
+        var planned = new List<(string, string?)>();
+        bool models = false;
+        foreach (JsonNode? rule in RulesThatAreOn(rules))
+        {
+            if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || JsonValues.IsFalse(rule["Enabled"]) || ArmoryFileAndTextRules.FilesInRule(rule)) continue;
+            foreach ((string file, string place) in CarriedFiles(rule))
+                if (TargetUnder(gameData, place) is string to)
+                {
+                    planned.Add((to, Located(file, pictureFolders)));
+                    models = true;
+                }
+            if ((string?)armory[DivisionChangeRules.PictureFileKey] is string picture && (string?)armory[DivisionChangeRules.PicturePathKey] is string path
+                && PictureTargetOf(gameData, path) is string target)
+                planned.Add((target, Located(picture, pictureFolders)));
+        }
+        // the mesh pack's declaration, written when the mod has none (DeclareMeshPack)
+        if (models && Path.GetFileName(Path.GetDirectoryName(gameData)) is { Length: > 0 } modName
+            && Path.Combine(gameData, "ResourcePacks", modName, "ResourcePacks.ndf") is var declared && !File.Exists(declared))
+            planned.Add((declared, null));
+        return planned;
+    }
+
     private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, out int emblems, out int modelFiles)
     {
         int copied = 0;

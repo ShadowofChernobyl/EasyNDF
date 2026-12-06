@@ -135,10 +135,11 @@ public static class UnitLibrary
     /// Reads a source's units again with some of its files as an EasyNDF mod's rules make them. The game's texts read
     /// the first time are used again. Slow (seconds): run it in the background.
     /// </summary>
-    public static UnitCatalog ReadChanged(LoadedUnits loaded, IReadOnlyList<ChangedFile> changedFiles)
+    /// <param name="texts">The texts the mods give the game's dictionary, by key, over the game's; none for the game's alone.</param>
+    public static UnitCatalog ReadChanged(LoadedUnits loaded, IReadOnlyList<ChangedFile> changedFiles, IReadOnlyList<(string Key, string Text)>? texts = null)
     {
         UnitSource source = loaded.Source;
         using var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder, changedFiles);
-        return UnitReader.Read(files, source.Game, loaded.Texts, loaded.Catalog.FlagSources);
+        return UnitReader.Read(files, source.Game, texts is { Count: > 0 } ? loaded.Texts.With(texts) : loaded.Texts, loaded.Catalog.FlagSources);
     }
 }

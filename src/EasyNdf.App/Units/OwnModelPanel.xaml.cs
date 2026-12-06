@@ -900,7 +900,10 @@ public partial class OwnModelPanel : UserControl
         };
         // a kept file keeps the name the model was picked with
         string name = keptName ?? System.IO.Path.GetFileName(picked.File);
-        model.Files.Add(new OwnModelFile(keep(fit.MakeCopy(picked.Bytes), key + " - " + name), name, "High"));
+        byte[] high = fit.MakeCopy(picked.Bytes);
+        model.Files.Add(new OwnModelFile(keep(high, key + " - " + name), name, "High"));
+        // the pictures the game's mod tools look for: those the model names, and each material's maps by their names
+        var named = new List<string>(PickedModel.PicturesNamed(high).Concat(picked.Materials.SelectMany(material => material.MissingNames)));
         var pictures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string file in picked.Materials.SelectMany(material => material.Found)) pictures.TryAdd(System.IO.Path.GetFileName(file), file);
         foreach ((string level, string? file) in new[] { ("Mid", midFile), ("Low", lowFile) })
@@ -908,10 +911,14 @@ public partial class OwnModelPanel : UserControl
             if (file is null) continue;
             string levelName = System.IO.Path.GetFileName(file);
             if (string.Equals(levelName, name, StringComparison.OrdinalIgnoreCase)) levelName = System.IO.Path.GetFileNameWithoutExtension(name) + "_" + level.ToUpperInvariant() + ".fbx";
-            model.Files.Add(new OwnModelFile(keep(File.ReadAllBytes(file), key + " - " + levelName), levelName, level));
+            byte[] levelBytes = File.ReadAllBytes(file);
+            model.Files.Add(new OwnModelFile(keep(levelBytes, key + " - " + levelName), levelName, level));
             try
             {
-                foreach (string map in PickedModel.MapsBeside(file, keptPictures).SelectMany(material => material.Found)) pictures.TryAdd(System.IO.Path.GetFileName(map), map);
+                named.AddRange(PickedModel.PicturesNamed(levelBytes));
+                List<MaterialMaps> levelMaps = PickedModel.MapsBeside(file, keptPictures);
+                named.AddRange(levelMaps.SelectMany(material => material.MissingNames));
+                foreach (string map in levelMaps.SelectMany(material => material.Found)) pictures.TryAdd(System.IO.Path.GetFileName(map), map);
             }
             catch (InvalidDataException) { }
         }
@@ -919,6 +926,10 @@ public partial class OwnModelPanel : UserControl
         foreach ((string given, string file) in keptPictures ?? []) if (pictures.Remove(System.IO.Path.GetFileName(file))) pictures[given] = file;
         // a picture the unit's model has already is used as it is kept
         var keptAlready = new HashSet<string>((IEnumerable<string>?)keptPictures?.Values ?? [], StringComparer.OrdinalIgnoreCase);
+        // the game's mod tools stop at a picture a model names that is not carried with it: a plain stand-in is carried
+        // in its place, so the material shows plain, as the checks say
+        foreach (string missing in named.Where(picture => !pictures.ContainsKey(picture)).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+            keptAlready.Add(pictures[missing] = keep(PickedModel.StandIn(missing), key + " - " + missing));
         foreach ((string pictureName, string file) in pictures)
             model.Files.Add(new OwnModelFile(keptAlready.Contains(file) ? file : keep(File.ReadAllBytes(file), key + " - " + pictureName), pictureName));
         return model;

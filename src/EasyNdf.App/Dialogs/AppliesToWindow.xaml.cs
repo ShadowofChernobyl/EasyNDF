@@ -29,7 +29,11 @@ public partial class AppliesToWindow : UserControl
     {
         InitializeComponent();
         // the window stays inside a small app window, 8 pixels in from each edge: the list gives up its height first
-        Backdrop.SizeChanged += (_, _) => DialogFit.Keep(Box, Backdrop, Widest);
+        Backdrop.SizeChanged += (_, _) =>
+        {
+            DialogFit.Keep(Box, Backdrop, Widest);
+            if (IsOpen) KeepListHeight();
+        };
     }
 
     /// <summary>Whether the window is open.</summary>
@@ -81,7 +85,18 @@ public partial class AppliesToWindow : UserControl
         ShowWhatIsUsed();
         Visibility = Visibility.Visible;
         DialogFit.Keep(Box, Backdrop, Widest);
+        KeepListHeight();
         Dispatcher.BeginInvoke(() => ByNameSwitch.Focus());
+    }
+
+    /// <summary>
+    /// Keeps the list at the height it opens with (or has after the app window is resized), so the window does not
+    /// shrink and move about while the search narrows the list.
+    /// </summary>
+    private void KeepListHeight()
+    {
+        ListFrame.Height = double.NaN;
+        Dispatcher.BeginInvoke(() => { if (IsOpen) ListFrame.Height = ListFrame.ActualHeight; }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>

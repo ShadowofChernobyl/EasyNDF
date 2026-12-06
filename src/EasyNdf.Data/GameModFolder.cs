@@ -4,7 +4,8 @@ namespace EasyNdf.Data;
 
 /// <summary>
 /// A mod in a game's own Mods folder, which the game's scripts can generate and launch: the folder holding
-/// GenerateMod.bat, two folders under the game's exe (as the scripts expect: ..\..\WARNO.exe).
+/// GenerateMod.bat, two folders under the game's exe (as the scripts expect: ..\..\WARNO.exe). Steel Division 2's
+/// script names no game: it runs ModGen.exe beside SteelDivision2.exe.
 /// </summary>
 /// <param name="Folder">The mod's folder, such as ...\WARNO\Mods\MyMod.</param>
 /// <param name="Name">Its folder name, which the scripts pass to the game.</param>
@@ -16,8 +17,14 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
     /// <summary>The script that generates a mod, in the mod's folder.</summary>
     public const string ScriptName = "GenerateMod.bat";
 
-    /// <summary>The line the game's script prints once the mod and its assets are generated.</summary>
-    public const string SuccessLine = "Mod Generation Success!";
+    /// <summary>The line the game's generator prints once the mod and its assets are generated (WARNO's ends with "!").</summary>
+    public const string SuccessLine = "Mod Generation Success";
+
+    /// <summary>The games whose scripts name none, by their exe beside the Mods folder, and the name each is shown by.</summary>
+    private static readonly (string Exe, string Game)[] UnnamedGames = [("WARNO.exe", "WARNO"), ("SteelDivision2.exe", "Steel Division 2")];
+
+    /// <summary>Whether it is a Steel Division 2 mod: the game is started plainly, as it takes no mod or intro options.</summary>
+    public bool IsSteelDivision2 => string.Equals(Path.GetFileName(GameExe), "SteelDivision2.exe", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The mod a path is in (a file written, or a folder): the nearest folder above it, or itself, that holds
@@ -32,17 +39,25 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
         {
             string script = Path.Combine(folder, ScriptName);
             if (!File.Exists(script)) continue;
-            string game = GameNameIn(script);
             string? gameFolder = Path.GetDirectoryName(Path.GetDirectoryName(folder));
             if (gameFolder is null) return null;
-            string exe = Path.Combine(gameFolder, game + ".exe");
-            return File.Exists(exe) ? new GameModFolder(folder, Path.GetFileName(folder), script, exe, game) : null;
+            if (NamedGameIn(script) is string game)
+            {
+                string exe = Path.Combine(gameFolder, game + ".exe");
+                return File.Exists(exe) ? new GameModFolder(folder, Path.GetFileName(folder), script, exe, game) : null;
+            }
+            foreach ((string exe, string name) in UnnamedGames)
+                if (File.Exists(Path.Combine(gameFolder, exe))) return new GameModFolder(folder, Path.GetFileName(folder), script, Path.Combine(gameFolder, exe), name);
+            return null;
         }
         return null;
     }
 
     /// <summary>The game the script is for: its "set GAME_NAME=..." line; WARNO when it has none.</summary>
-    public static string GameNameIn(string script)
+    public static string GameNameIn(string script) => NamedGameIn(script) ?? "WARNO";
+
+    /// <summary>The game the script names in its "set GAME_NAME=..." line; null when it names none.</summary>
+    private static string? NamedGameIn(string script)
     {
         try
         {
@@ -51,7 +66,7 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
                     return found.Groups[1].Value.Trim('"');
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
-        return "WARNO";
+        return null;
     }
 
     /// <summary>
@@ -82,6 +97,6 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
     /// The game's command line to start it with the mod on, as the mod's launch scripts do; dev mode as
     /// LaunchGameDevMode.bat; "Skip Intro" leaves out the intro films.
     /// </summary>
-    public string LaunchArguments(bool devMode, bool skipIntro = false) =>
+    public string LaunchArguments(bool devMode, bool skipIntro = false) => IsSteelDivision2 ? "" :
         "-activatemods \"" + Name + "\"" + (devMode ? " -devmode -rootdata \"Mods/" + Name + "\"" : "") + (skipIntro ? " -skipintro" : "");
 }

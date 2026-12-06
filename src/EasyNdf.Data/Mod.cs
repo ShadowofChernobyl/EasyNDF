@@ -21,20 +21,29 @@ public sealed class Mod
     public List<ModPreset> Presets { get; set; } = [];
 
     /// <summary>
-    /// The rule sets in the order they run: the Armory's presets first, which are listed apart (under Armory Changes)
-    /// and run before a mod's own rule sets, so rules made by hand can change what the Armory made; then those in no
-    /// group, as <see cref="Presets"/> holds them, then each group's, the groups as <see cref="PresetGroups"/> holds
-    /// them. Moving a rule set or a group up or down moves it in its list.
+    /// Whether the mod's Armory changes run before its own rule sets, so rules made by hand can change what the Armory
+    /// made; otherwise after them, as in mods saved before 1.1.8, which read without it and keep exporting the same.
+    /// New mods have it on. Set in the mod's Properties.
+    /// </summary>
+    public bool ArmoryFirst { get; set; }
+
+    /// <summary>
+    /// The rule sets in the order they run: those in no group, as <see cref="Presets"/> holds them, then each group's,
+    /// the groups as <see cref="PresetGroups"/> holds them; the Armory's presets, listed apart (under Armory Changes),
+    /// run before them with <see cref="ArmoryFirst"/> on, else after them. Moving a rule set or a group up or down
+    /// moves it in its list.
     /// </summary>
     public List<ModPreset> PresetsInOrder()
     {
         HashSet<string> groups = [.. PresetGroups.Select(group => group.Name)];
         List<ModPreset> own = [.. Presets.Where(preset => !preset.IsArmoryPreset)];
+        List<ModPreset> armory = [.. Presets.Where(preset => preset.IsArmoryPreset)];
         return
         [
-            .. Presets.Where(preset => preset.IsArmoryPreset),
+            .. ArmoryFirst ? armory : [],
             .. own.Where(preset => preset.Group is null || !groups.Contains(preset.Group)),
             .. PresetGroups.Select(group => group.Name).Distinct().SelectMany(group => own.Where(preset => preset.Group == group)),
+            .. ArmoryFirst ? [] : armory,
         ];
     }
 
@@ -120,6 +129,7 @@ public sealed class Mod
         Name = Name,
         Game = Game,
         Watermark = Watermark,
+        ArmoryFirst = ArmoryFirst,
         Presets = [.. Presets.Select((p, i) => p.Copy(packRules, sameRulesAs?.Presets.ElementAtOrDefault(i)))],
         PresetGroups = [.. PresetGroups.Select(group => new PresetGroup { Name = group.Name, IsFolded = group.IsFolded })],
         Divisions = [.. Divisions.Select(division => Data.Divisions.ModDivision.FromJson(division.ToJson()))],

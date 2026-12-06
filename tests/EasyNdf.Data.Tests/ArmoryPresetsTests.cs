@@ -2,6 +2,9 @@ using System.Text.Json.Nodes;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Game;
 using EasyNdf.Data.Languages;
+using EasyNdf.Engine;
+using EasyNdf.Engine.Mods;
+using EasyNdf.Engine.Rules;
 
 namespace EasyNdf.Data.Tests;
 
@@ -151,6 +154,23 @@ public class ArmoryPresetsTests
         Assert.False(ArmoryPresets.HasAny(mod));
     }
 
+    /// <summary>Decks.ndf as the game has it: one deck per division, each a descriptor of its own.</summary>
+    private static readonly string Decks = """
+        export Descriptor_Deck_US_Armored_multi is TDeckDescriptor
+        (
+            DeckDivision = $/GFX/Division/Descriptor_Deck_Division_US_Armored_multi
+            DeckName = "ARMOREDBG"
+            DeckPackList = [ ~/Descriptor_Deck_Pack_Tank_US_1_1 ]
+        )
+        export Descriptor_Deck_US_Airborne_multi is TDeckDescriptor
+        (
+            DeckDivision = $/GFX/Division/Descriptor_Deck_Division_US_Airborne_multi
+            DeckName = "AIRBORNEBG"
+            DeckPackList = [ ~/Descriptor_Deck_Pack_Squad_US_1_1 ]
+        )
+
+        """.ReplaceLineEndings("\n");
+
     [Fact]
     public void A_game_divisions_battlegroup_disabled_leaves_the_deck_out_and_enabled_again_comes_back_as_it_was()
     {
@@ -167,6 +187,13 @@ public class ArmoryPresetsTests
         Assert.Equal("Decks.ndf", (string?)remove[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey]);
         Assert.Contains("Descriptor_Deck_US_Armored_multi", remove["Conditions"]!.ToJsonString(), StringComparison.Ordinal);
         Assert.Empty(RulesFor(mod, "BattlegroupName"));
+        // run on Decks.ndf, it takes the deck out and leaves the others
+        var engine = new NdfEngine();
+        engine.Load(Decks);
+        RunResult result = engine.Run(RuleLoading.LoadForEngine(new JsonArray(remove.DeepClone())), new RunOptions());
+        Assert.DoesNotContain("Descriptor_Deck_US_Armored_multi", result.Text);
+        Assert.Contains("Descriptor_Deck_US_Airborne_multi", result.Text);
+        Assert.Equal(1, result.Edits);
         // kept in the mod file
         Mod read = ModFiles.Read(ModFiles.ExportText(mod), "mod.json").Single();
         Assert.True(read.Divisions.Single().BattlegroupOff);

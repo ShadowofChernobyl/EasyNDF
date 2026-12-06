@@ -140,12 +140,15 @@ public partial class UnitsPage
     public string? ArmoryRulesBlockedReason => WhyRulesCannotBeMade();
 
     /// <summary>The Armory presets made again from the mod's changes, and the mod saved.</summary>
-    private void SaveDivisionChanges()
+    private void SaveDivisionChanges() => SaveDivisionChanges(OpenMod);
+
+    /// <summary>As <see cref="SaveDivisionChanges()"/>, for a mod of the Armory's game other than the one it edits (one open on the Mods tab).</summary>
+    private void SaveDivisionChanges(Mod mod)
     {
         // made again without some changes' rules, those changes would go unseen (see WhyRulesCannotBeMade)
         if (WhyRulesCannotBeMade() is not null) return;
-        ArmoryPresets.Update(OpenMod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs());
-        AppData.Current.Save(OpenMod);
+        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs());
+        AppData.Current.Save(mod);
     }
 
     /// <summary>
@@ -246,25 +249,33 @@ public partial class UnitsPage
     public bool CanMakeEditable => WhyRulesCannotBeMade() is null;
 
     /// <summary>
+    /// Whether the Armory can make a mod's Armory rules again: it has read a source of the mod's game. The mod is the
+    /// one the rules are in (open on the Mods tab), which need not be the one the Armory edits.
+    /// </summary>
+    public bool CanMakeEditableIn(Mod mod) => CanMakeEditable && mod.Game == Game;
+
+    /// <summary>
     /// Make Editable, from the Rules tab: the change's rules are kept by hand from now on, and the Armory lets go of
     /// the change.
     /// </summary>
-    public void MakeEditable(JsonNode rule)
+    /// <param name="mod">The mod the rule is in: the one open on the Mods tab, which need not be the one the Armory edits.</param>
+    public void MakeEditable(JsonNode rule, Mod mod)
     {
-        if (!CanMakeEditable) return;
-        ArmoryPresets.MakeEditable(OpenMod, GameDivisions, rule);
-        SaveDivisionChanges();
+        if (!CanMakeEditableIn(mod)) return;
+        ArmoryPresets.MakeEditable(mod, GameDivisions, rule);
+        SaveDivisionChanges(mod);
     }
 
     /// <summary>
     /// Rules of an Armory preset deleted on the Rules tab: the Armory takes their changes back (see
     /// <see cref="ArmoryPresets.TakeBack"/>), and the presets are made again without them.
     /// </summary>
-    public void TakeBack(IReadOnlyList<JsonNode?> rules)
+    /// <param name="mod">The mod the rules are in: the one open on the Mods tab, which need not be the one the Armory edits.</param>
+    public void TakeBack(IReadOnlyList<JsonNode?> rules, Mod mod)
     {
-        if (!CanMakeEditable) return;
-        ArmoryPresets.TakeBack(OpenMod, GameDivisions, rules);
-        SaveDivisionChanges();
+        if (!CanMakeEditableIn(mod)) return;
+        ArmoryPresets.TakeBack(mod, GameDivisions, rules);
+        SaveDivisionChanges(mod);
     }
 
     /// <summary>
