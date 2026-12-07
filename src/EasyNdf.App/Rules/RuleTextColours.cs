@@ -46,17 +46,8 @@ public static partial class RuleTextColours
     {
         var pieces = new List<ColouredPiece>();
         if (kind == RuleTextKind.None) return pieces;
+        if (kind == RuleTextKind.Value) return ValuePieces(text);
         int position = 0;
-        if (kind == RuleTextKind.Value)
-        {
-            // "LastIndex - 1: value": the list position before the colon, for Insert and Replace
-            Match listPosition = ListPosition().Match(text);
-            if (listPosition.Success)
-            {
-                AddListPosition(pieces, text, listPosition.Length);
-                position = listPosition.Length;
-            }
-        }
 
         Regex tokens = kind switch
         {
@@ -72,6 +63,53 @@ public static partial class RuleTextColours
         }
         if (position < text.Length) AddPlain(pieces, text, position, text.Length - position);
         return pieces;
+    }
+
+    /// <summary>
+    /// A value's pieces: the File Editor's NDF colours (so the Value popup, which is the File Editor's own box, shows the
+    /// same colours), then over them the list position before the colon and the <c>{Variable}</c> names.
+    /// </summary>
+    private static List<ColouredPiece> ValuePieces(string text)
+    {
+        var colours = new string[text.Length];
+        Array.Fill(colours, "ink");
+        int block = 0, lineStart = 0;
+        while (lineStart < text.Length)
+        {
+            int lineEnd = text.IndexOfAny(['\r', '\n'], lineStart);
+            if (lineEnd < 0) lineEnd = text.Length;
+            (List<EasyNdf.Engine.Editing.ColouredPart> parts, int endsInside) = EasyNdf.Engine.Editing.NdfColouring.ColourLine(text[lineStart..lineEnd], block);
+            foreach (EasyNdf.Engine.Editing.ColouredPart part in parts)
+                for (int i = part.Start; i < part.End; i++) colours[lineStart + i] = "s-" + part.Colour;
+            block = endsInside;
+            if (lineEnd >= text.Length) break;
+            lineStart = lineEnd + (text[lineEnd] == '\r' && lineEnd + 1 < text.Length && text[lineEnd + 1] == '\n' ? 2 : 1);
+        }
+        foreach ((int start, int length, string colour) in ValueExtras(text))
+            for (int i = start; i < start + length; i++) colours[i] = colour;
+        // runs of one colour; AddPlain leaves the line breaks out
+        var pieces = new List<ColouredPiece>();
+        int from = 0;
+        for (int i = 1; i <= text.Length; i++)
+        {
+            if (i < text.Length && colours[i] == colours[from]) continue;
+            AddPlain(pieces, text, from, i - from, colours[from]);
+            from = i;
+        }
+        return pieces;
+    }
+
+    /// <summary>
+    /// What a value colours beyond NDF: the list position before the colon (<c>LastIndex - 1:</c>, for Insert and
+    /// Replace) and <c>{Variable}</c> names. The Value popup draws these over its NDF colours too.
+    /// </summary>
+    public static IEnumerable<(int Start, int Length, string Colour)> ValueExtras(string text)
+    {
+        Match listPosition = ListPosition().Match(text);
+        if (listPosition.Success)
+            foreach (Match word in WordOrNumber().Matches(text[..listPosition.Length]))
+                yield return (word.Index, word.Length, IndexWordOrNumber(word.Value));
+        foreach (Match name in VariableName().Matches(text)) yield return (name.Index, name.Length, "s-const");
     }
 
     /// <summary>The colour of one token: what it is, and for a word, which word.</summary>
@@ -106,19 +144,6 @@ public static partial class RuleTextColours
         return '\0';
     }
 
-    /// <summary>Adds the list position at the start of a value: its word and numbers each in their colour, the rest plain.</summary>
-    private static void AddListPosition(List<ColouredPiece> pieces, string text, int length)
-    {
-        int position = 0;
-        foreach (Match word in WordOrNumber().Matches(text[..length]))
-        {
-            if (word.Index > position) AddPlain(pieces, text, position, word.Index - position);
-            AddPlain(pieces, text, word.Index, word.Length, IndexWordOrNumber(word.Value));
-            position = word.Index + word.Length;
-        }
-        if (position < length) AddPlain(pieces, text, position, length - position);
-    }
-
     /// <summary>Adds a piece in one colour, split at its line breaks (which are left out).</summary>
     private static void AddPlain(List<ColouredPiece> pieces, string text, int start, int length, string colour = "ink")
     {
@@ -138,6 +163,9 @@ public static partial class RuleTextColours
 
     [GeneratedRegex(@"[A-Za-z_][A-Za-z0-9_]*|[0-9]+")]
     private static partial Regex WordOrNumber();
+
+    [GeneratedRegex(@"\{[A-Za-z0-9_]+\}")]
+    private static partial Regex VariableName();
 
     // a variable, a [name/with/slash], a number, or a word
     [GeneratedRegex(@"\{[A-Za-z0-9_]+\}|\[[^\]\r\n]*\]|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|[A-Za-z_][A-Za-z0-9_]*")]

@@ -193,16 +193,26 @@ public partial class RowWindow : UserControl
         Close();
     }
 
+    /// <summary>The rule window's width, which the window sits beside.</summary>
+    private double ruleWidth = double.NaN;
+
+    /// <summary>Places the window beside a rule window of this width (see <see cref="RuleWindow.BesideGap"/>).</summary>
+    public void PlaceBeside(double width)
+    {
+        ruleWidth = width;
+        Box.Margin = new Thickness(0, 0, RuleWindow.BesideGap(ActualWidth, ruleWidth), 0);
+    }
+
     /// <summary>The window sits right of the middle, as far from it as the rule window is left of it (see <see cref="RuleWindow.BesideGap"/>).</summary>
     private void Place()
     {
-        Box.Margin = new Thickness(0, 0, RuleWindow.BesideGap(ActualWidth), 0);
+        Box.Margin = new Thickness(0, 0, RuleWindow.BesideGap(ActualWidth, ruleWidth), 0);
         // 30rem wide and at most 92% of the app tall, or less in a small window, so its Done button always shows
-        if (ActualWidth > 0) Box.Width = Math.Max(200, Math.Min(480, ActualWidth - 20));
+        if (ActualWidth > 0) Box.Width = Math.Max(200, Math.Min(RuleWindow.RowWidth, ActualWidth - 20));
         if (ActualHeight > 0) Box.MaxHeight = Math.Max(160, ActualHeight * 0.92);
-        // the Value popup: in the middle, 760 wide and 92% of the app tall at most, 10 pixels clear of the edges
-        if (ActualWidth > 0) ValueBox.Width = Math.Max(200, Math.Min(760, ActualWidth - 20));
-        if (ActualHeight > 0) ValueBox.Height = Math.Max(200, Math.Min(832, ActualHeight * 0.92));
+        // the Value popup: as large as the app's window, 8 pixels in from each edge as the 3D showroom at full size
+        if (ActualWidth > 0) ValueBox.Width = Math.Max(200, ActualWidth - 16);
+        if (ActualHeight > 0) ValueBox.Height = Math.Max(200, ActualHeight - 16);
     }
 
     // ---- the Value popup ----
@@ -228,6 +238,8 @@ public partial class RowWindow : UserControl
     {
         if (row is null || valueBox is null || IsValuePopupOpen) return;
         var text = new Editor.NdfTextBox(valueBox.Text, row);
+        // {Variable} names in the Value box's colour, over the NDF colours
+        text.InnerEditor.TextArea.TextView.LineTransformers.Add(new Editor.VariableColourizer());
         ValueEditorHost.Content = text;
         string name = JsonValues.AsText(row["Name"]);
         ValueRowName.Text = name.Trim() == "" ? "" : " · " + name;

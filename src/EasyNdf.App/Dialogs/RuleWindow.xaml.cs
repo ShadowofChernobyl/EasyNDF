@@ -30,7 +30,18 @@ public partial class RuleWindow : UserControl
     /// How far from the side of the app the rule window and the row window sit while both are open: as far from the
     /// middle as 31rem, or 10 pixels from the edge (the HTML app's <c>max(10px, calc(50vw - 31rem))</c>).
     /// </summary>
-    public static double BesideGap(double viewWidth) => Math.Max(10, (viewWidth + 2 * PageBorder) / 2 - 496) - PageBorder;
+    public static double BesideGap(double viewWidth, double ruleWidth)
+    {
+        // the two windows side by side, 32 pixels apart, in the middle; they only overlap when the app is too narrow for both
+        double both = (double.IsNaN(ruleWidth) ? 480 : ruleWidth) + 32 + RowWidth;
+        return Math.Max(10, (viewWidth + 2 * PageBorder - both) / 2) - PageBorder;
+    }
+
+    /// <summary>The condition or action window's width beside this one.</summary>
+    public const double RowWidth = 480;
+
+    /// <summary>This window's width, for the row window placed beside it.</summary>
+    public double ShownWidth => Box.Width;
 
     /// <summary>The condition or action window, which closes first, and beside which this window moves left.</summary>
     public RowWindow? Rows { get; set; }
@@ -181,7 +192,7 @@ public partial class RuleWindow : UserControl
         string kind = RuleEditor.KindOf(rule);
         Title.Text = model.IsConfiguringSeveral ? Text.TitleCase.Of(RulesModel.CountRules(model.SeveralCount)) : RuleEditor.TitleOf(kind);
         // the Add Descriptor window is wider, for the descriptor's text: 64rem, or 96% of the app
-        Box.Width = kind == "Add" ? Math.Min(1024, (ActualWidth > 0 ? ActualWidth + 2 * PageBorder : 1280) * 0.96) : UsualWidth(kind);
+        Box.Width = kind == "Add" ? AddWidth() : UsualWidth(kind);
         // the height too: a rule that fits its content does not keep the room the rule shown before it filled
         if (FitsContent(rule)) Editor.MinHeight = 0;
         FitHeight();
@@ -294,7 +305,9 @@ public partial class RuleWindow : UserControl
     {
         if (!beside && IsOpen) return;
         Box.HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-        Box.Margin = beside ? new Thickness(BesideGap(ActualWidth), 0, 0, 0) : new Thickness();
+        Box.Margin = beside ? new Thickness(BesideGap(ActualWidth, Box.Width), 0, 0, 0) : new Thickness();
+        // the row window sits as far right of the middle, so it moves with this window's width
+        if (beside) Rows?.PlaceBeside(Box.Width);
     }
 
     /// <summary>A change in the window: it shows in the window's lists, and is saved on Done.</summary>
@@ -553,12 +566,12 @@ public partial class RuleWindow : UserControl
         bool fits = FitsContent(shownRule);
         Box.Height = fits ? double.NaN : tallest;
         Box.MaxHeight = fits ? tallest : double.PositiveInfinity;
-        if (shownRule is not null && RuleEditor.KindOf(shownRule) == "Add") Box.Width = Math.Min(1024, (ActualWidth + 2 * PageBorder) * 0.96);
+        if (shownRule is not null && RuleEditor.KindOf(shownRule) == "Add") Box.Width = AddWidth();
         else Box.Width = UsualWidth(shownRule is null ? "" : RuleEditor.KindOf(shownRule));
         if (Box.HorizontalAlignment == HorizontalAlignment.Left) ShowBeside(true);
-        // the text popup: 760 wide and 92% of the app tall at most, 10 pixels clear of the edges, as a row's Value popup
-        if (ActualWidth > 0) TextPopupBox.Width = Math.Max(200, Math.Min(760, ActualWidth - 20));
-        if (ActualHeight > 0) TextPopupBox.Height = Math.Max(200, Math.Min(832, ActualHeight * 0.92));
+        // the text popup: as large as the app's window, 8 pixels in from each edge as the 3D showroom at full size
+        if (ActualWidth > 0) TextPopupBox.Width = Math.Max(200, ActualWidth - 16);
+        if (ActualHeight > 0) TextPopupBox.Height = Math.Max(200, ActualHeight - 16);
     }
 
     // ---- the text popup ----
@@ -654,6 +667,9 @@ public partial class RuleWindow : UserControl
 
     /// <summary>Rules whose window is only as tall as the rule, growing as conditions are added.</summary>
     private static readonly HashSet<string> FitKinds = ["File", "Variable", "Text", "Check", "Scale", "Formula", "Replace", "Group", "Remove"];
+
+    /// <summary>The Add Descriptor window's width: 64rem, or 96% of the app (1280 wide until the window is laid out).</summary>
+    private double AddWidth() => Math.Min(1024, (ActualWidth > 0 ? ActualWidth + 2 * PageBorder : 1280) * 0.96);
 
     private static bool FitsContent(JsonObject? rule) => rule is not null && FitKinds.Contains(RuleEditor.KindOf(rule));
 
