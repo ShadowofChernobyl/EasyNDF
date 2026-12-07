@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
+using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Rendering;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -31,7 +32,7 @@ public partial class GenerateWindow : Window
     /// <summary>Whether the window is open and still generating or launching: Export waits until it is done.</summary>
     public static bool IsBusy => Current is { finished: false };
 
-    private readonly ObservableCollection<ConsoleLine> lines = [];
+    private readonly List<ConsoleLine> lines = [];
 
     /// <summary>The script's own output, as it came, to judge how it went.</summary>
     private readonly List<string> output = [];
@@ -60,7 +61,14 @@ public partial class GenerateWindow : Window
         else _ = new CustomTitleBar(this, IsTitleBarAt);
         ApplyScale();
         Title = TitleText.Text = Texts.Get("Generate.Title", ("mod", mod.Name));
-        Output.ItemsSource = lines;
+        Output.TextArea.TextView.LineTransformers.Add(new OutputColours(lines));
+        // the File Editor's selection: the theme's selection colour, the text keeping its own colours
+        Output.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionBrushProperty, "sel");
+        Output.TextArea.SelectionForeground = null;
+        Output.TextArea.SelectionBorder = null;
+        Output.TextArea.SelectionCornerRadius = 0;
+        // Escape closes it once done, as the Close button does
+        PreviewKeyDown += (_, e) => { if (finished && e.Key == Key.Escape) { e.Handled = true; Close(); } };
         List<string> names = [Texts.Get("Generate.Step.Export", ("files", Files.FileListModel.Files(files))), Texts.Get("Generate.Step.Generate")];
         if (launch) names.Add(Texts.Get("Generate.Step.Launch", ("game", mod.GameName)));
         steps = [.. names.Select(name => (name, Step(name)))];
@@ -202,7 +210,7 @@ public partial class GenerateWindow : Window
         if (EndsWithPause() && output.Count > 0 && !output[^1].Contains(GameModFolder.SuccessLine, StringComparison.Ordinal) && lines.Count > 0)
         {
             output.RemoveAt(output.Count - 1);
-            lines.RemoveAt(lines.Count - 1);
+            RemoveLastLine();
         }
         return GameModFolder.Succeeded(output);
     }
@@ -300,13 +308,11 @@ public partial class GenerateWindow : Window
 
     private void SkipLaunchClicked(object sender, RoutedEventArgs e) => gameAnswer?.TrySetResult(false);
 
-    /// <summary>Done, well or not: the console stays open until a key, a click on the output, or Close.</summary>
+    /// <summary>Done, well or not: the console stays open until Close (or Escape); its text can be selected and copied.</summary>
     private void Finish(string status, string colour)
     {
         finished = true;
         clock.Stop();
-        Say("");
-        Say(Texts.Get("Generate.PressAnyKey"), "ink");
         Status.Text = status;
         Status.Foreground = Brush(colour);
         StopButton.Visibility = Visibility.Collapsed;
@@ -340,41 +346,43 @@ public partial class GenerateWindow : Window
         catch (System.Runtime.InteropServices.COMException) { }
     }
 
-    /// <summary>Once done, any key closes it, as "Press any key to close" says.</summary>
-    private void KeyPressed(object sender, KeyEventArgs e)
-    {
-        if (!finished || e.Key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.System) return;
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.C) return;
-        e.Handled = true;
-        Close();
-    }
-
-    /// <summary>Once done, a click on the output closes it too.</summary>
-    private void OutputClicked(object sender, MouseButtonEventArgs e)
-    {
-        if (finished && e.OriginalSource is not ScrollBar && FindParent<ScrollBar>(e.OriginalSource as DependencyObject) is null) Close();
-    }
-
-    private static T? FindParent<T>(DependencyObject? from) where T : DependencyObject
-    {
-        for (DependencyObject? at = from; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
-            if (at is T found) return found;
-        return null;
-    }
-
     /// <summary>A line at the end of the output, kept in view.</summary>
     private void Say(string text, string colour = "ink")
     {
         // one blank line between parts, even after the script's own
         if (text == "" && lines.Count > 0 && lines[^1].Text.Trim() == "") return;
+        TextDocument document = Output.Document;
+        document.Insert(document.TextLength, (lines.Count > 0 ? "\n" : "") + text);
         lines.Add(new ConsoleLine(text, Brush(colour)));
         if (scrollQueued) return;
         scrollQueued = true;
         Dispatcher.BeginInvoke(() =>
         {
             scrollQueued = false;
-            if (lines.Count > 0) Output.ScrollIntoView(lines[^1]);
+            Output.ScrollToEnd();
         }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Takes the last line out of the output (the script's PAUSE prompt).</summary>
+    private void RemoveLastLine()
+    {
+        if (lines.Count == 0) return;
+        TextDocument document = Output.Document;
+        DocumentLine last = document.GetLineByNumber(document.LineCount);
+        int start = lines.Count > 1 ? last.Offset - last.PreviousLine.DelimiterLength : 0;
+        document.Remove(start, document.TextLength - start);
+        lines.RemoveAt(lines.Count - 1);
+    }
+
+    /// <summary>Draws each line of the output in its own colour.</summary>
+    private sealed class OutputColours(List<ConsoleLine> lines) : DocumentColorizingTransformer
+    {
+        protected override void ColorizeLine(DocumentLine line)
+        {
+            if (line.LineNumber > lines.Count || line.Length == 0) return;
+            Brush brush = lines[line.LineNumber - 1].Brush;
+            ChangeLinePart(line.Offset, line.EndOffset, element => element.TextRunProperties.SetForegroundBrush(brush));
+        }
     }
 
     /// <summary>A step's box, as the app's raised boxes.</summary>

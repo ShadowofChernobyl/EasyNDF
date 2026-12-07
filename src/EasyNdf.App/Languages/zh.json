@@ -7364,11 +7364,6 @@
       "text": "› 已停止。模组可能处于半生成状态，直到下次运行。",
       "machine": true
     },
-    "Generate.PressAnyKey": {
-      "english": "Press any key to close . . .",
-      "text": "按任意键关闭 . . .",
-      "machine": true
-    },
     "Generate.Copy": {
       "english": "Copy Output",
       "text": "复制输出",

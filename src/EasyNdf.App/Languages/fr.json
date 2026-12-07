@@ -7375,11 +7375,6 @@
       "text": "› Arrêté. Le mod peut rester à moitié généré jusqu’à la prochaine exécution.",
       "machine": true
     },
-    "Generate.PressAnyKey": {
-      "english": "Press any key to close . . .",
-      "text": "Appuyez sur une touche pour fermer . . .",
-      "machine": true
-    },
     "Generate.Copy": {
       "english": "Copy Output",
       "text": "Copier la sortie",

@@ -17,6 +17,12 @@ public sealed class WholeRows : Decorator
     /// <summary>The room <see cref="whole"/> was worked out for.</summary>
     private double wholeFor = double.NaN;
 
+    /// <summary>
+    /// The height last worked out for a scrolling box. It is measured at that height too, not only drawn at it: measured at
+    /// the full room, it scrolls as if it were that tall, and its last row stays out of sight under the empty room.
+    /// </summary>
+    private double wholeScroller = double.PositiveInfinity;
+
     /// <summary>Makes the box, which follows the list as rows come and go.</summary>
     public WholeRows() => Loaded += (_, _) =>
     {
@@ -43,7 +49,7 @@ public sealed class WholeRows : Decorator
     protected override Size MeasureOverride(Size constraint)
     {
         // a list that makes only the rows in sight scrolls by the height it is measured at, or its last row would stay out of sight
-        Child?.Measure(Child is ItemsControl ? new Size(constraint.Width, Math.Min(constraint.Height, whole)) : constraint);
+        Child?.Measure(new Size(constraint.Width, Math.Min(constraint.Height, Child is ItemsControl ? whole : wholeScroller)));
         return new Size(Child?.DesiredSize.Width ?? 0, Child is ItemsControl ? constraint.Height : Child?.DesiredSize.Height ?? 0);
     }
 
@@ -61,10 +67,13 @@ public sealed class WholeRows : Decorator
             if (Math.Abs(Math.Min(arrangeSize.Height, whole) - shown) > 0.5) InvalidateMeasure();
             return arrangeSize;
         }
-        // the rows have their places only once the list is laid out at its full room
-        Child.Arrange(new Rect(arrangeSize));
+        // the rows' places in the scrolled content do not depend on the box's height, so the height that ends on a whole
+        // row is found with the box as it is; a new one is measured again and comes to the same height after that
+        double drawn = Math.Min(arrangeSize.Height, wholeScroller);
+        Child.Arrange(new Rect(0, 0, arrangeSize.Width, drawn));
         double height = WholeHeight(arrangeSize.Height);
-        if (height < arrangeSize.Height) Child.Arrange(new Rect(0, 0, arrangeSize.Width, height));
+        wholeScroller = height < arrangeSize.Height ? height : double.PositiveInfinity;
+        if (Math.Abs(Math.Min(arrangeSize.Height, wholeScroller) - drawn) > 0.5) InvalidateMeasure();
         return arrangeSize;
     }
 

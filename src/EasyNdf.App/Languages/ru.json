@@ -7364,11 +7364,6 @@
       "text": "› Остановлено. Мод может остаться сгенерированным наполовину до следующего запуска.",
       "machine": true
     },
-    "Generate.PressAnyKey": {
-      "english": "Press any key to close . . .",
-      "text": "Нажмите любую клавишу, чтобы закрыть . . .",
-      "machine": true
-    },
     "Generate.Copy": {
       "english": "Copy Output",
       "text": "Копировать вывод",

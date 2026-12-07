@@ -7364,11 +7364,6 @@
       "text": "› Gestoppt. Die Mod bleibt bis zum nächsten Lauf eventuell halb generiert.",
       "machine": true
     },
-    "Generate.PressAnyKey": {
-      "english": "Press any key to close . . .",
-      "text": "Beliebige Taste zum Schließen drücken . . .",
-      "machine": true
-    },
     "Generate.Copy": {
       "english": "Copy Output",
       "text": "Ausgabe kopieren",
