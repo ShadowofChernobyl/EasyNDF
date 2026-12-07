@@ -990,7 +990,7 @@ public partial class RulesPage : UserControl
                     Texts.Get("Rules.Mod.ImportExists", ("mod", mod.Name), ("existing", RulesModel.Count(existing.Presets.Count)), ("count", mod.Presets.Count)),
                     new DialogOptions
                     {
-                        Icon = DialogIcon.Warning, Ok = Texts.Get("Files.Duplicate.Replace"), Alternative = Texts.Get("Files.Duplicate.KeepBoth"), Cancel = Texts.Get("Files.Duplicate.Skip"),
+                        Icon = DialogIcon.Warning, Ok = Texts.Get("Files.Duplicate.Replace"), Alternative = Texts.Get("Files.Duplicate.KeepBoth"), AlternativeIsDefault = true, Cancel = Texts.Get("Files.Duplicate.Skip"),
                         Stop = Texts.Get("Common.Cancel"),
                         CheckText = at < clashes.Count - 1 || moreFiles ? Texts.Get("Rules.Mod.ImportSameForAll") : null,
                     });

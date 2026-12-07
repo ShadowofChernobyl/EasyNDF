@@ -1,0 +1,5395 @@
+{
+ "file": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n",
+ "cases": [
+  {
+   "name": "add > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 50\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 50 )\n)\n"
+  },
+  {
+   "name": "add > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 10\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 10 )\n)\n"
+  },
+  {
+   "name": "add > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 90\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 90 )\n)\n"
+  },
+  {
+   "name": "add > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 109\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 109 )\n)\n"
+  },
+  {
+   "name": "add > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_N,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 77\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 77 )\n)\n"
+  },
+  {
+   "name": "add > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "add > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n    Extra2 = 3\n)\n"
+  },
+  {
+   "name": "add > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "add > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_N",
+      "NewName": "Ammo_N_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\nexport Ammo_N_K is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "add > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_N"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\n"
+  },
+  {
+   "name": "add > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "add > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N_Q is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "add > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 60\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 60\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 60 )\n)\n"
+  },
+  {
+   "name": "add > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 61 )\n)\n"
+  },
+  {
+   "name": "add > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = \"n\"\n    Tags = [\"z\"]\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "add > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_N is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 88\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 88 )\n)\n"
+  },
+  {
+   "name": "clone > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 50\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 50 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 10\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 10 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 101\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 101 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_C,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 77\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 77 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_C",
+      "NewName": "Ammo_C_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C_K is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_C"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\n"
+  },
+  {
+   "name": "clone > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C_Q is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 60\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 60\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 1\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "clone > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_C is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 88\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 88 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 50\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Extra",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 6\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Extra",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 50\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Extra",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 105\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Extra\nAmmo_A,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 77\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_A_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_A_K is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_A"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_Q is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Extra",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 60\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n    Extra = 5\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n    Extra = 5\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addprop > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_A is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 88\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 50\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 50 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 10\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 10 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 101\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 101 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_A_R,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 77\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 77 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A_R",
+      "NewName": "Ammo_A_R_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_A_R_K is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_A_R"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_R_Q is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 60\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 1\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "rename > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A_R"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_A_R is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A_R is TAmmunition\n(\n    Power = 88\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 88 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 50\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 50 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 10\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 10 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 101\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 101 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_A,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 77\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 77 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_A_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_A_K is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_A"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_Q is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 1\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "retype > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Type",
+       "Operator": "Append",
+       "Value": "X"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_A is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunitionX\n(\n    Power = 88\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 88 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > edit-set",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 50 )\n    Power = 50\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n    Power = 9\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 10 )\n    Power = 80\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > formula",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 101 )\n    Power = 108\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > table",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_A,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 77 )\n    Power = 77\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > add-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_A_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_A_K is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > add-after",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_A"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > check",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > rename",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_Q is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n    Power = 60\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > nested-type-scope",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n    Power = 8\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n    Power = 8\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "remprop+addprop > lookup",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add Property",
+       "Value": "8"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_A is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 88 )\n    Power = 88\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "addconst > const-edit",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Range",
+      "Text": "Range is 40",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Range"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Range",
+       "Operator": "Set To",
+       "Value": "45"
+      }
+     ],
+     "Params": {
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nRange is 40\n"
+  },
+  {
+   "name": "addconst > const-scale",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Range",
+      "Text": "Range is 40",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Params": {
+      "Target": "Range",
+      "Op": "Multiply",
+      "Value": "2",
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nRange is 80\n"
+  },
+  {
+   "name": "addconst > const-remove",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Range",
+      "Text": "Range is 40",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Params": {
+      "Scope": "constants"
+     },
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Range"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nRange is 40\n"
+  },
+  {
+   "name": "addconst > const-cond-value",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Range",
+      "Text": "Range is 40",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Range",
+       "Operator": "Is Greater Than",
+       "Value": "1"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Range",
+       "Operator": "Set To",
+       "Value": "46"
+      }
+     ],
+     "Params": {
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nRange is 46\n"
+  },
+  {
+   "name": "none > edit-set",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 50\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 50 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > edit-cond-on-value",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "0"
+      },
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Add",
+       "Value": "1"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 2\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 3\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 3 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > scale",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Op": "Multiply",
+      "Value": "10"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 10\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 10 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > formula",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Formula",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Target": "Power",
+      "Expression": "value + 100"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 101\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 101 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > table",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Table",
+     "Enabled": true,
+     "Params": {
+      "Op": "Set To",
+      "Text": "Name,Power\nAmmo_A,77"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 77\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 77 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > remove-prop",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > add-prop",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra2",
+       "Operator": "Add Property",
+       "Value": "3"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra2 = 3\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > remove",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > clone",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_A_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_A_K is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > add-after",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_Z",
+      "Text": "export Ammo_Z is TAmmunition\n(\n    Power = 0\n)",
+      "Position": "after",
+      "After": "Ammo_A"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_Z is TAmmunition\n(\n    Power = 0\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > check",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Check",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Expect": "exactly",
+      "Count": "1",
+      "Message": "not found"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > rename",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_Q"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A_Q is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > type-scope",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "60"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TAmmunition"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 60\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 60 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 60\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 60 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > nested-type-scope",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-1000"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "61"
+      }
+     ],
+     "Params": {
+      "Scope": "type",
+      "ScopeType": "TInner"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 61 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 61 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > replace",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "'",
+      "Replace": "\"",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = \"a\"\n    Tags = [\"x\"]\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none > lookup",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Lookup",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "88"
+      }
+     ],
+     "Params": {
+      "SourceFile": "other.ndf",
+      "Collect": "Descriptor Title",
+      "MatchOn": "Descriptor Title",
+      "SourceConditions": []
+     }
+    }
+   ],
+   "aux": {
+    "other.ndf": "export Ammo_A is TSrc\n(\n    Val = 123\n)\n"
+   },
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 88\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 88 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none-const > const-edit",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Speed"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Speed",
+       "Operator": "Set To",
+       "Value": "45"
+      }
+     ],
+     "Params": {
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none-const > const-scale",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Scale",
+     "Enabled": true,
+     "Params": {
+      "Target": "Speed",
+      "Op": "Multiply",
+      "Value": "2",
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 20\n"
+  },
+  {
+   "name": "none-const > const-remove",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Params": {
+      "Scope": "constants"
+     },
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Speed"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "none-const > const-cond-value",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Speed",
+       "Operator": "Is Greater Than",
+       "Value": "1"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Speed",
+       "Operator": "Set To",
+       "Value": "46"
+      }
+     ],
+     "Params": {
+      "Scope": "constants"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 46\n"
+  },
+  {
+   "name": "x add>remove>add-same",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ]
+    },
+    {
+     "Name": "P2",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "x add>rename>clone-to-old-name",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_N",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_N is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N_R is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "x add>remove>clone-from-it",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_N",
+      "NewName": "Ammo_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x add>rename>clone-from-old-name",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Descriptor Title",
+       "Operator": "Append",
+       "Value": "_R"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_N",
+      "NewName": "Ammo_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N_R is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)\n"
+  },
+  {
+   "name": "x add>edit>clone",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_N"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "50"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_N",
+      "NewName": "Ammo_K",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 50\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 50 )\n)\nexport Ammo_K is TAmmunition\n(\n    Power = 50\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 50 )\n)\n"
+  },
+  {
+   "name": "x add>entire-descriptor-cond",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Entire Descriptor",
+       "Operator": "Contains",
+       "Value": "'n'"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "51"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 51\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 51 )\n)\n"
+  },
+  {
+   "name": "x replace>entire-descriptor-cond",
+   "rules": [
+    {
+     "Name": "R",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "'a'",
+      "Replace": "'q'",
+      "Mode": "part"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Entire Descriptor",
+       "Operator": "Contains",
+       "Value": "'q'"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "52"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 52\n    Label = 'q'\n    Tags = ['x']\n    Inner = TInner ( Power = 52 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x edit>entire-descriptor-cond",
+   "rules": [
+    {
+     "Name": "E",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Label",
+       "Operator": "Set To",
+       "Value": "'w'"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Entire Descriptor",
+       "Operator": "Contains",
+       "Value": "'w'"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "53"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 53\n    Label = 'w'\n    Tags = ['x']\n    Inner = TInner ( Power = 53 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x addprop>replace",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Replace",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Params": {
+      "Find": "5",
+      "Replace": "6",
+      "Mode": "part"
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 6\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x addprop>remove-prop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x addprop>remove-prop>addprop",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "5"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Remove Property",
+       "Value": ""
+      }
+     ]
+    },
+    {
+     "Name": "D",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Extra",
+       "Operator": "Add Property",
+       "Value": "7"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n    Extra = 7\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x add-two>remove-one",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "",
+      "Text": "// pair\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n)\nexport Ammo_M is TAmmunition\n(\n    Power = 8\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_M"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n// pair\nexport Ammo_N is TAmmunition\n(\n    Power = 9\n)\n"
+  },
+  {
+   "name": "x add-only-when-none>after-remove",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_A"
+      }
+     ]
+    },
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_A",
+      "Text": "export Ammo_A is TAmmunition\n(\n    Power = 5\n)",
+      "Position": "end"
+     }
+    }
+   ],
+   "expected": "export Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_A is TAmmunition\n(\n    Power = 5\n)\n"
+  },
+  {
+   "name": "x clone>remove>clone-same",
+   "rules": [
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_A",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Remove",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Is Equal To",
+       "Value": "Ammo_C"
+      }
+     ]
+    },
+    {
+     "Name": "C",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Params": {
+      "Source": "Ammo_B",
+      "NewName": "Ammo_C",
+      "NewIds": true
+     }
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_C is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x clone-each>edit",
+   "rules": [
+    {
+     "Name": "P",
+     "Kind": "Clone",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Starts With",
+       "Value": "Ammo_"
+      }
+     ],
+     "Params": {
+      "CopyMode": "each",
+      "NewName": "{Title}_E",
+      "NewIds": true
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Ends With",
+       "Value": "_E"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "54"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_A_E is TAmmunition\n(\n    Power = 54\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 54 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nexport Ammo_B_E is TAmmunition\n(\n    Power = 54\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 54 )\n)\nSpeed is 10\n"
+  },
+  {
+   "name": "x add-in-group",
+   "rules": [
+    {
+     "Name": "G",
+     "Kind": "Group",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Descriptor Title",
+       "Operator": "Starts With",
+       "Value": "Ammo_N"
+      }
+     ]
+    },
+    {
+     "Name": "P",
+     "Kind": "Add",
+     "Enabled": true,
+     "Params": {
+      "Name": "Ammo_N",
+      "Text": "export Ammo_N is TAmmunition\n(\n    Power = 9\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 9 )\n)",
+      "Position": "end"
+     }
+    },
+    {
+     "Name": "C",
+     "Kind": "Edit",
+     "Enabled": true,
+     "Conditions": [
+      {
+       "Operand": "Power",
+       "Operator": "Greater Than",
+       "Value": "-5"
+      },
+      {
+       "Operand": "Power",
+       "Operator": "Is Greater Than",
+       "Value": "-5"
+      }
+     ],
+     "Actions": [
+      {
+       "Target": "Power",
+       "Operator": "Set To",
+       "Value": "55"
+      }
+     ]
+    }
+   ],
+   "expected": "export Ammo_A is TAmmunition\n(\n    Power = 1\n    Label = 'a'\n    Tags = ['x']\n    Inner = TInner ( Power = 1 )\n)\nexport Ammo_B is TAmmunition\n(\n    Power = 2\n    Label = 'b'\n    Tags = ['y']\n    Inner = TInner ( Power = 2 )\n)\nSpeed is 10\nexport Ammo_N is TAmmunition\n(\n    Power = 55\n    Label = 'n'\n    Tags = ['z']\n    Inner = TInner ( Power = 55 )\n)\n"
+  }
+ ]
+}

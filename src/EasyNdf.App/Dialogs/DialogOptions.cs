@@ -15,6 +15,12 @@ public sealed record DialogOptions
     /// <summary>A middle button for a second choice, such as "Keep both"; none when null.</summary>
     public string? Alternative { get; init; }
 
+    /// <summary>
+    /// Whether the middle button is the default instead of the first: drawn bold, with the keyboard focus, so Enter
+    /// presses it. "Keep both" is the default wherever it is offered beside "Replace", as it loses nothing.
+    /// </summary>
+    public bool AlternativeIsDefault { get; init; }
+
     /// <summary>The last button: "Cancel" unless named.</summary>
     public string Cancel { get; init; } = Texts.Get("Common.Cancel");
 

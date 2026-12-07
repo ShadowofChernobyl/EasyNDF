@@ -453,7 +453,7 @@ public static class DivisionExtras
                 }
                 if (TargetUnder(gameData, place) is not string to) continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-                File.Copy(foundFile, to, overwrite: true);
+                WritableCopies.Copy(foundFile, to);
                 modelFiles++;
             }
             if ((string?)armory[DivisionChangeRules.PictureFileKey] is not string picture || (string?)armory[DivisionChangeRules.PicturePathKey] is not string path) continue;
@@ -466,7 +466,7 @@ public static class DivisionExtras
             }
             if (PictureTargetOf(gameData, path) is not string target) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(found, target, overwrite: true);
+            WritableCopies.Copy(found, target);
             copied++;
             if (path.StartsWith(DivisionChangeRules.EmblemFolder, StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith(DivisionChangeRules.SteelDivisionEmblemFolder, StringComparison.OrdinalIgnoreCase)) emblems++;

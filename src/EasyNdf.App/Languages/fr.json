@@ -9267,8 +9267,8 @@
       "machine": true
     },
     "Rules.Editor.Add.Note": {
-      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Written as typed; later rules do not edit it.",
-      "text": "S’exécute une fois par fichier. Ignoré si le nom figure déjà dans le fichier ou si le texte n’est pas au format NDF valide. Écrit tel qu’il a été saisi ; les règles suivantes ne le modifient pas.",
+      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Later rules can edit what it adds.",
+      "text": "S’exécute une fois par fichier. Ignoré si le nom figure déjà dans le fichier ou si le texte n’est pas au format NDF valide. Les règles suivantes peuvent modifier ce qu’il ajoute.",
       "machine": true
     },
     "Rules.Editor.Clone.Note": {

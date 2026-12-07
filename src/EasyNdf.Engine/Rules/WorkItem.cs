@@ -32,11 +32,24 @@ public sealed class WorkItem
     /// <summary>For an Add rule: the declarations read from its text, so a later Clone rule can copy one.</summary>
     public List<Declaration> AddedDeclarations { get; init; } = [];
 
+    /// <summary>
+    /// For an Add rule: one item for each declaration its text holds, right after it in the list, which later rules
+    /// see and change as they do the file's own. The Add rule's text is written as typed, but for the declarations
+    /// a later rule changed or removed.
+    /// </summary>
+    public List<WorkItem> AddedParts { get; } = [];
+
+    /// <summary>For a declaration an Add rule added: that rule's item, which writes it (see <see cref="AddedParts"/>).</summary>
+    public WorkItem? AddedBy { get; init; }
+
+    /// <summary>For a declaration an Add rule added: where it is in the rule's text (one of <see cref="AddedDeclarations"/>).</summary>
+    public Declaration? AddedAs { get; init; }
+
     /// <summary>True for text an Add rule added.</summary>
     public bool IsAdded => AddedText is not null;
 
     /// <summary>True for a declaration of the file itself, not one a rule added or cloned.</summary>
-    public bool IsFromFile => !IsAdded && !IsClone;
+    public bool IsFromFile => !IsAdded && !IsClone && AddedBy is null;
 
     /// <summary>A live descriptor: from the file or a clone, not removed, named, and an object.</summary>
     public bool IsLiveDescriptor =>

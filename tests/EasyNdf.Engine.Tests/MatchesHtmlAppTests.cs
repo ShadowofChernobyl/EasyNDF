@@ -29,12 +29,19 @@ public class MatchesHtmlAppTests
     /// <summary>
     /// Whether a case uses a setting this engine has and the HTML app's does not, so the two rightly differ: a Table
     /// rule with conditions of its own (the HTML app ignores them), or a Lookup rule applied to objects of one type or
-    /// to the constants. LookupScopeAndTableConditionTests covers those here.
+    /// to the constants. LookupScopeAndTableConditionTests covers those here. Also a rule that looks at descriptors
+    /// after an Add rule: here it changes the added descriptors as well, which the HTML app's never did
+    /// (AddedDescriptorEditTests covers that).
     /// </summary>
-    private static bool UsesWhatTheHtmlAppLacks(EngineCase c) =>
-        c.Rules.OfType<System.Text.Json.Nodes.JsonObject>().Any(rule =>
+    private static bool UsesWhatTheHtmlAppLacks(EngineCase c)
+    {
+        var rules = c.Rules.OfType<System.Text.Json.Nodes.JsonObject>().ToList();
+        int firstAdd = rules.FindIndex(rule => (string?)rule["Kind"] == "Add");
+        return rules.Any(rule =>
             ((string?)rule["Kind"] == "Table" && rule["Conditions"] is System.Text.Json.Nodes.JsonArray { Count: > 0 }) ||
-            ((string?)rule["Kind"] == "Lookup" && (string?)rule["Params"]?["Scope"] is "type" or "constants"));
+            ((string?)rule["Kind"] == "Lookup" && (string?)rule["Params"]?["Scope"] is "type" or "constants"))
+            || (firstAdd >= 0 && rules.Skip(firstAdd + 1).Any(rule => ((string?)rule["Kind"] ?? "Edit") is not ("Add" or "Clone" or "Group" or "Variable" or "Text" or "File")));
+    }
 
     [Theory]
     [MemberData(nameof(CaseNames))]

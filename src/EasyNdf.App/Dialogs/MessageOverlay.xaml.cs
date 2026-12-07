@@ -67,6 +67,13 @@ public partial class MessageOverlay : UserControl
         OkButton.Content = options.Ok;
         AlternativeButton.Content = options.Alternative;
         AlternativeButton.Visibility = options.Alternative is null ? Visibility.Collapsed : Visibility.Visible;
+        // the default button is drawn bold: the first one, or the middle one when it is the default
+        bool alternativeFirst = options.AlternativeIsDefault && options.Alternative is not null;
+        // (cleared, not set to null, so the other button keeps the app's own button look)
+        Style go = (Style)FindResource("GoButton");
+        Button bold = alternativeFirst ? AlternativeButton : OkButton, plain = alternativeFirst ? OkButton : AlternativeButton;
+        bold.Style = go;
+        plain.ClearValue(StyleProperty);
         CancelButton.Content = options.Cancel;
         CancelButton.Visibility = options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
         StopButton.Content = options.Stop;
@@ -80,7 +87,7 @@ public partial class MessageOverlay : UserControl
         // out: the first time it shows, its controls can't take the focus before that, and the keys would reach the app behind
         Dispatcher.BeginInvoke(() =>
         {
-            if (options.Input is null) { OkButton.Focus(); return; }
+            if (options.Input is null) { (alternativeFirst ? AlternativeButton : OkButton).Focus(); return; }
             Input.Focus();
             Input.SelectAll();
         }, System.Windows.Threading.DispatcherPriority.Loaded);

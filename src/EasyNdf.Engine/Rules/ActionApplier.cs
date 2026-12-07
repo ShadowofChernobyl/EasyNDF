@@ -442,11 +442,12 @@ public sealed partial class ActionApplier
     /// </summary>
     private bool RemoveFrom(ObjectValue obj)
     {
-        int index = obj.Properties.FindIndex(property => property.Name == target && !property.IsAddedByRule);
+        int index = obj.Properties.FindIndex(property => property.Name == target);
         if (index < 0) return false;
         Property removed = obj.Properties[index];
         obj.Properties.RemoveAt(index);
-        (obj.RemovedProperties ??= []).Add(removed);
+        // one an earlier rule added has no line in the file to leave out: it is simply not written
+        if (!removed.IsAddedByRule) (obj.RemovedProperties ??= []).Add(removed);
         removedAny = true;
         Note(CanonicalWriter.Write(removed.Value), "(removed)");
         return true;

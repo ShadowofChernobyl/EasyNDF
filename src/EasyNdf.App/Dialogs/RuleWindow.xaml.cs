@@ -98,7 +98,7 @@ public partial class RuleWindow : UserControl
             foot.Children.Insert(at, joined);
         }
         AppData.Current.ScansChanged += ScansChanged;
-        Scroller.ScrollChanged += (_, _) => Editor.MinHeight = Math.Max(0, Scroller.ViewportHeight - 20);
+        Scroller.ScrollChanged += (_, _) => Editor.MinHeight = FitsContent(shownRule) ? 0 : Math.Max(0, Scroller.ViewportHeight - 20);
         ShowScan();
     }
 
@@ -182,11 +182,14 @@ public partial class RuleWindow : UserControl
         Title.Text = model.IsConfiguringSeveral ? Text.TitleCase.Of(RulesModel.CountRules(model.SeveralCount)) : RuleEditor.TitleOf(kind);
         // the Add Descriptor window is wider, for the descriptor's text: 64rem, or 96% of the app
         Box.Width = kind == "Add" ? Math.Min(1024, (ActualWidth > 0 ? ActualWidth + 2 * PageBorder : 1280) * 0.96) : UsualWidth(kind);
+        // the height too: a rule that fits its content does not keep the room the rule shown before it filled
+        if (FitsContent(rule)) Editor.MinHeight = 0;
+        FitHeight();
         // a Lookup rule's 20 more pixels go evenly to both sides of its framed sections, so they sit in the middle
         Editor.Margin = kind == "Lookup" ? new Thickness(22, 10, 22, 10) : new Thickness(12, 10, 12, 10);
         ShowScan();
         CloseTextPopup(keep: false);
-        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build)) { PopOut = OpenTextPopup };
+        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build)) { PopOut = OpenTextPopup, ListsFitRows = FitsContent(rule) };
         Editor.Children.Clear();
         bool locked = model.IsOpenRuleLocked;
         if (locked) Editor.Children.Add(LockedBanner(rule));
@@ -539,9 +542,17 @@ public partial class RuleWindow : UserControl
     }
 
     /// <summary>The window is as tall as 92% of the app, or 52rem; it stays beside the row window as the app is resized.</summary>
+    // the window's height: 92% of the app, or 52rem
+    private double tallest = 832;
+
     private void FitHeight()
     {
-        if (ActualHeight > 0) Box.Height = Math.Min(832, (ActualHeight + 2 * PageBorder) * 0.92);
+        // (kept for when the window is not laid out yet, as when a rule is opened while it is closed)
+        if (ActualHeight > 0) tallest = Math.Min(832, (ActualHeight + 2 * PageBorder) * 0.92);
+        // a rule with no lists to fill the window is only as tall as it is, up to that height
+        bool fits = FitsContent(shownRule);
+        Box.Height = fits ? double.NaN : tallest;
+        Box.MaxHeight = fits ? tallest : double.PositiveInfinity;
         if (shownRule is not null && RuleEditor.KindOf(shownRule) == "Add") Box.Width = Math.Min(1024, (ActualWidth + 2 * PageBorder) * 0.96);
         else Box.Width = UsualWidth(shownRule is null ? "" : RuleEditor.KindOf(shownRule));
         if (Box.HorizontalAlignment == HorizontalAlignment.Left) ShowBeside(true);
@@ -638,13 +649,21 @@ public partial class RuleWindow : UserControl
 
     private void TextCancelClicked(object sender, RoutedEventArgs e) => CloseTextPopup(keep: false);
 
+    /// <summary>Rules whose window is 760 wide and only as tall as the rule: a File rule, for its long paths.</summary>
+    private static readonly HashSet<string> WideKinds = ["File", "Variable", "Text", "Edit", "Clone"];
+
+    /// <summary>Rules whose window is only as tall as the rule, growing as conditions are added.</summary>
+    private static readonly HashSet<string> FitKinds = ["File", "Variable", "Text", "Check", "Scale", "Formula", "Replace", "Group", "Remove"];
+
+    private static bool FitsContent(JsonObject? rule) => rule is not null && FitKinds.Contains(RuleEditor.KindOf(rule));
+
     /// <summary>
     /// The window's width for every rule but Add Descriptor: 30rem, 20 pixels more for a Lookup rule (its framed
     /// the room goes between its framed sections and the scrollbar), or less in a window too narrow, 10 pixels in from each side.
     /// </summary>
     private double UsualWidth(string kind)
     {
-        double widest = kind == "Lookup" ? 500 : 480;
+        double widest = kind == "Lookup" ? 500 : WideKinds.Contains(kind) ? 760 : 480;
         return ActualWidth > 0 ? Math.Max(200, Math.Min(widest, ActualWidth - 20)) : widest;
     }
 

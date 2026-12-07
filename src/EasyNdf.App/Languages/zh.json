@@ -9256,8 +9256,8 @@
       "machine": true
     },
     "Rules.Editor.Add.Note": {
-      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Written as typed; later rules do not edit it.",
-      "text": "每个文件运行一次。如果名称已在文件中存在或文本不是有效的NDF格式，则跳过。按输入内容写入；后续规则不会对其进行编辑。",
+      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Later rules can edit what it adds.",
+      "text": "每个文件运行一次。如果名称已在文件中存在或文本不是有效的NDF格式，则跳过。后续规则可以编辑其添加的内容。",
       "machine": true
     },
     "Rules.Editor.Clone.Note": {
