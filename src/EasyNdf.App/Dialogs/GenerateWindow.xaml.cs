@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -16,7 +16,7 @@ using EasyNdf.Data;
 namespace EasyNdf.App.Dialogs;
 
 /// <summary>A line of the console, in its colour.</summary>
-public sealed record ConsoleLine(string Text, Brush Brush);
+public sealed record ConsoleLine(string Text, string Colour);
 
 /// <summary>
 /// The console for "Generate the mod after export": the mod's own GenerateMod.bat, run as a double-click runs it, its
@@ -61,12 +61,26 @@ public partial class GenerateWindow : Window
         else _ = new CustomTitleBar(this, IsTitleBarAt);
         ApplyScale();
         Title = TitleText.Text = Texts.Get("Generate.Title", ("mod", mod.Name));
-        Output.TextArea.TextView.LineTransformers.Add(new OutputColours(lines));
+        Output.TextArea.TextView.LineTransformers.Add(new OutputColours(lines, Brush));
         // the File Editor's selection: the theme's selection colour, the text keeping its own colours
         Output.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionBrushProperty, "sel");
         Output.TextArea.SelectionForeground = null;
         Output.TextArea.SelectionBorder = null;
         Output.TextArea.SelectionCornerRadius = 0;
+        // a theme chosen while it is open: the output's lines are drawn again in it
+        Theming.ThemeManager.Applied += RedrawInTheme;
+        Closed += (_, _) => Theming.ThemeManager.Applied -= RedrawInTheme;
+        // its ? button opens the Help popup here, over this window; See more shows the page on the Help tab
+        HelpPopup.ShowPage += id =>
+        {
+            if (MainView.Find(owner) is MainView view) view.ShowHelpPage(id);
+            owner.Activate();
+        };
+        PreviewMouseDown += (_, e) =>
+        {
+            if (HelpPopup.IsOpen && !HelpPopup.Contains(e.GetPosition(HelpPopup)) && !IsHelpButton(e.OriginalSource as DependencyObject)) HelpPopup.Close();
+        };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && HelpPopup.IsOpen) { e.Handled = true; HelpPopup.Close(); } };
         // Escape closes it once done, as the Close button does
         PreviewKeyDown += (_, e) => { if (finished && e.Key == Key.Escape) { e.Handled = true; Close(); } };
         List<string> names = [Texts.Get("Generate.Step.Export", ("files", Files.FileListModel.Files(files))), Texts.Get("Generate.Step.Generate")];
@@ -74,7 +88,12 @@ public partial class GenerateWindow : Window
         steps = [.. names.Select(name => (name, Step(name)))];
         foreach ((string _, Border box) in steps)
         {
-            if (Steps.Children.Count > 0) Steps.Children.Add(new TextBlock { Text = "›", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("muted") });
+            if (Steps.Children.Count > 0)
+            {
+                var between = new TextBlock { Text = "›", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                between.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+                Steps.Children.Add(between);
+            }
             Steps.Children.Add(box);
         }
         clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -314,7 +333,7 @@ public partial class GenerateWindow : Window
         finished = true;
         clock.Stop();
         Status.Text = status;
-        Status.Foreground = Brush(colour);
+        Status.SetResourceReference(TextBlock.ForegroundProperty, colour);
         StopButton.Visibility = Visibility.Collapsed;
         CopyButton.Visibility = CloseButton.Visibility = Visibility.Visible;
         CloseButton.Focus();
@@ -353,7 +372,7 @@ public partial class GenerateWindow : Window
         if (text == "" && lines.Count > 0 && lines[^1].Text.Trim() == "") return;
         TextDocument document = Output.Document;
         document.Insert(document.TextLength, (lines.Count > 0 ? "\n" : "") + text);
-        lines.Add(new ConsoleLine(text, Brush(colour)));
+        lines.Add(new ConsoleLine(text, colour));
         if (scrollQueued) return;
         scrollQueued = true;
         Dispatcher.BeginInvoke(() =>
@@ -375,12 +394,13 @@ public partial class GenerateWindow : Window
     }
 
     /// <summary>Draws each line of the output in its own colour.</summary>
-    private sealed class OutputColours(List<ConsoleLine> lines) : DocumentColorizingTransformer
+    private sealed class OutputColours(List<ConsoleLine> lines, Func<string, Brush> brushOf) : DocumentColorizingTransformer
     {
         protected override void ColorizeLine(DocumentLine line)
         {
             if (line.LineNumber > lines.Count || line.Length == 0) return;
-            Brush brush = lines[line.LineNumber - 1].Brush;
+            // looked up as drawn, so a theme chosen while the window is open reaches the lines already there
+            Brush brush = brushOf(lines[line.LineNumber - 1].Colour);
             ChangeLinePart(line.Offset, line.EndOffset, element => element.TextRunProperties.SetForegroundBrush(brush));
         }
     }
@@ -391,7 +411,7 @@ public partial class GenerateWindow : Window
         var box = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Child = new TextBlock { Text = name } };
         box.SetResourceReference(Border.BorderBrushProperty, "line");
         box.SetResourceReference(Border.BackgroundProperty, "well");
-        ((TextBlock)box.Child).Foreground = Brush("muted");
+        ((TextBlock)box.Child).SetResourceReference(TextBlock.ForegroundProperty, "muted");
         return box;
     }
 
@@ -399,9 +419,9 @@ public partial class GenerateWindow : Window
     {
         if (index >= steps.Length) return;
         var text = (TextBlock)steps[index].Box.Child;
-        text.Foreground = Brush(colour);
+        text.SetResourceReference(TextBlock.ForegroundProperty, colour);
         text.TextDecorations = struck ? TextDecorations.Strikethrough : null;
-        if (index == 1 && colour == "accent") steps[0].Box.Child.SetValue(TextBlock.ForegroundProperty, Brush("ok"));
+        if (index == 1 && colour == "accent") ((TextBlock)steps[0].Box.Child).SetResourceReference(TextBlock.ForegroundProperty, "ok");
         if (index == 2) clockText = colour == "accent" ? "Generate.Launching" : clockText;
     }
 
@@ -412,6 +432,16 @@ public partial class GenerateWindow : Window
     }
 
     private Brush Brush(string key) => TryFindResource(key) as Brush ?? Brushes.Gray;
+
+    private void RedrawInTheme() => Output.TextArea.TextView.Redraw();
+
+    /// <summary>Whether a click is on a ? button, which opens or closes the popup itself.</summary>
+    private static bool IsHelpButton(DependencyObject? at)
+    {
+        for (; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            if (at is Button button && Controls.QuickHelp.GetPage(button) is not null) return true;
+        return false;
+    }
 
     /// <summary>"Interface size" applies here too, as in the main window.</summary>
     private void ApplyScale()

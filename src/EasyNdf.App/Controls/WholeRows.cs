@@ -6,8 +6,9 @@ namespace EasyNdf.App.Controls;
 
 /// <summary>
 /// Around a list's scrolling box: a list too long for its room stops after the last row that fits whole at the top of
-/// the list, and what is left of the room stays empty, so the list does not end on a row cut in half. The list can be
-/// a scrolling box, or a list that scrolls by itself and makes only the rows in sight.
+/// the list, so the list does not end on a row cut in half. The box around it (a <see cref="Bevel"/> holding it) ends
+/// with the last row, and what is left of the room sits under the box, outside it; a list that fits keeps all of its
+/// room. The list can be a scrolling box, or a list that scrolls by itself and makes only the rows in sight.
 /// </summary>
 public sealed class WholeRows : Decorator
 {
@@ -23,6 +24,9 @@ public sealed class WholeRows : Decorator
     /// </summary>
     private double wholeScroller = double.PositiveInfinity;
 
+    /// <summary>The height the list was given at its last measure: its room, which the whole-row height is worked out in.</summary>
+    private double room = double.NaN;
+
     /// <summary>Makes the box, which follows the list as rows come and go.</summary>
     public WholeRows() => Loaded += (_, _) =>
     {
@@ -31,6 +35,8 @@ public sealed class WholeRows : Decorator
             scroller.ScrollChanged -= ScrollerChanged;
             scroller.ScrollChanged += ScrollerChanged;
         }
+        // the box drawn around the list takes the list's height, not the whole room, so its border ends at the last row
+        if (Parent is Bevel { VerticalAlignment: VerticalAlignment.Stretch } box) box.VerticalAlignment = VerticalAlignment.Top;
     };
 
     private static ScrollViewer? ScrollerOf(UIElement? child) => child switch
@@ -48,9 +54,15 @@ public sealed class WholeRows : Decorator
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size constraint)
     {
-        // a list that makes only the rows in sight scrolls by the height it is measured at, or its last row would stay out of sight
-        Child?.Measure(new Size(constraint.Width, Math.Min(constraint.Height, Child is ItemsControl ? whole : wholeScroller)));
-        return new Size(Child?.DesiredSize.Width ?? 0, Child is ItemsControl ? constraint.Height : Child?.DesiredSize.Height ?? 0);
+        room = constraint.Height;
+        double cap = Child is ItemsControl ? whole : wholeScroller;
+        // measured at the whole-row height: a list scrolls by the height it is measured at, or its last row would stay out of sight
+        Child?.Measure(new Size(constraint.Width, Math.Min(constraint.Height, cap)));
+        // too long: as tall as its whole rows, so the box around it ends there; fitting: all of the room, as before
+        double height = cap < constraint.Height ? cap
+            : !double.IsInfinity(constraint.Height) ? constraint.Height
+            : Child?.DesiredSize.Height ?? 0;
+        return new Size(Child?.DesiredSize.Width ?? 0, height);
     }
 
     /// <inheritdoc/>
@@ -61,19 +73,22 @@ public sealed class WholeRows : Decorator
         {
             double shown = Math.Min(arrangeSize.Height, whole);
             Child.Arrange(new Rect(0, 0, arrangeSize.Width, shown));
-            whole = WholeHeightOf(list, arrangeSize.Height);
-            wholeFor = arrangeSize.Height;
+            // worked out in the room it was given, not in the box's height, which ends at the rows found last time
+            double before = Math.Min(room, whole);
+            whole = WholeHeightOf(list, room);
+            wholeFor = room;
             // measured again at the height found; the rows just past it stay made, so it comes to the same height again
-            if (Math.Abs(Math.Min(arrangeSize.Height, whole) - shown) > 0.5) InvalidateMeasure();
+            if (Math.Abs(Math.Min(room, whole) - before) > 0.5) InvalidateMeasure();
             return arrangeSize;
         }
         // the rows' places in the scrolled content do not depend on the box's height, so the height that ends on a whole
         // row is found with the box as it is; a new one is measured again and comes to the same height after that
         double drawn = Math.Min(arrangeSize.Height, wholeScroller);
         Child.Arrange(new Rect(0, 0, arrangeSize.Width, drawn));
-        double height = WholeHeight(arrangeSize.Height);
-        wholeScroller = height < arrangeSize.Height ? height : double.PositiveInfinity;
-        if (Math.Abs(Math.Min(arrangeSize.Height, wholeScroller) - drawn) > 0.5) InvalidateMeasure();
+        double was = Math.Min(room, wholeScroller);
+        double height = WholeHeight(room);
+        wholeScroller = height < room ? height : double.PositiveInfinity;
+        if (Math.Abs(Math.Min(room, wholeScroller) - was) > 0.5) InvalidateMeasure();
         return arrangeSize;
     }
 

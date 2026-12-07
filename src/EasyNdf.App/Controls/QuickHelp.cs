@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 
 namespace EasyNdf.App.Controls;
@@ -28,7 +28,9 @@ public static class QuickHelp
 
     private static void Clicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && GetPage(button) is string page && MainView.Find(button) is MainView view)
-            view.HelpPopup.Open(button, page);
+        if (sender is not Button button || GetPage(button) is not string page) return;
+        // a window of its own (the Generate console) has its own popup: the main view's would open behind it
+        if (Window.GetWindow(button) is Dialogs.GenerateWindow own) own.HelpPopup.Open(button, page);
+        else if (MainView.Find(button) is MainView view) view.HelpPopup.Open(button, page);
     }
 }
