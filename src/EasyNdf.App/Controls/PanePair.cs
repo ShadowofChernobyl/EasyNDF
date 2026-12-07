@@ -87,16 +87,8 @@ public sealed class PanePair : Grid
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         DockPanel.SetDock(foldIcon, Dock.Left);
         DockPanel.SetDock(arrow, Dock.Right);
-        foldButton = new Button { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 3), Content = new DockPanel { Children = { foldIcon, arrow, title } } };
-        // only the arrow folds the pane (or the keyboard): a click on the name, aimed near the heading's other
-        // buttons, folded the whole pane by mistake
-        arrow.Background = Brushes.Transparent;
-        arrow.Cursor = System.Windows.Input.Cursors.Hand;
-        arrow.ToolTip = Texts.Get("Common.Pane.Fold.Tip");
-        foldButton.Click += (_, _) =>
-        {
-            if (arrow.IsMouseOver || System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice) Fold(!isFolded);
-        };
+        foldButton = new Button { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 3), ToolTip = Texts.Get("Common.Pane.Fold.Tip"), Content = new DockPanel { Children = { foldIcon, arrow, title } } };
+        foldButton.Click += (_, _) => Fold(!isFolded);
         // 3 pixels kept under the buttons, so they do not sit on the heading's line
         tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3), Children = { besideButton, belowButton } };
         DockPanel.SetDock(tools, Dock.Right);

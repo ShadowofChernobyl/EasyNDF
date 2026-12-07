@@ -183,7 +183,7 @@
   "Rules.Editor.CommentTextHint.EmptyForNone": "Empty for none",
   "Rules.Editor.CommentOriginal": "Include original value",
   "Rules.Editor.Group.Note": "Holds the rules in its box, under it. Ctrl+Down on the box's last rule takes that rule out; Ctrl+Up just below the box puts it back. Rules can also be dragged in and out. They only touch descriptors that also meet these conditions, and disabling the group disables them. With no conditions it is just a heading.",
-  "Rules.Editor.Add.Note": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Written as typed; later rules do not edit it.",
+  "Rules.Editor.Add.Note": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Later rules can edit what it adds.",
   "Rules.Editor.Add.When": "Only add when",
   "Rules.Editor.Add.When.Always": "Always",
   "Rules.Editor.Add.When.Pass": "A descriptor passes the conditions",

@@ -587,6 +587,48 @@ public sealed partial class ExportWriter
         return next < work.Count && !work[next].IsFromFile;
     }
 
+    /// <summary>
+    /// An Add rule's text, as typed, but for the declarations a later rule changed (written as changed) or removed (left
+    /// out).
+    /// </summary>
+    /// <summary>An Add rule's item whose declarations later rules all removed, and that holds nothing else but blank space.</summary>
+    private static bool IsAllRemoved(WorkItem item)
+    {
+        if (!item.IsAdded || item.AddedParts.Count == 0 || !item.AddedParts.All(part => part.IsRemoved)) return false;
+        string text = item.AddedText!;
+        int at = 0;
+        foreach (WorkItem part in item.AddedParts.OrderBy(part => part.AddedAs!.Start))
+        {
+            if (JsText.HasNonWhiteSpace(JsText.Slice(text, at, part.AddedAs!.Start))) return false;
+            at = part.AddedAs.End;
+        }
+        return !JsText.HasNonWhiteSpace(JsText.Slice(text, at));
+    }
+
+    private void WriteAdded(WorkItem item)
+    {
+        string text = item.AddedText!;
+        if (!item.AddedParts.Any(part => part.IsOwnCopy || part.IsRemoved))
+        {
+            Put(WithFileLineBreaks(text));
+            return;
+        }
+        int at = 0;
+        foreach (WorkItem part in item.AddedParts.OrderBy(part => part.AddedAs!.Start))
+        {
+            Declaration typed = part.AddedAs!;
+            string before = JsText.Slice(text, at, typed.Start);
+            // a removed declaration takes the blank space before it along, so no empty line is left
+            if (part.IsRemoved) before = before.TrimEnd();
+            Put(WithFileLineBreaks(before));
+            if (part.IsRemoved) { }
+            else if (part.IsOwnCopy) WriteDeclaration(part.Declaration!);
+            else Put(WithFileLineBreaks(JsText.Slice(text, typed.Start, typed.End)));
+            at = typed.End;
+        }
+        Put(WithFileLineBreaks(JsText.Slice(text, at)));
+    }
+
     private Result WriteAll(List<WorkItem> work)
     {
         int copiedUpTo = 0;      // how far into the file the text between declarations has been written
@@ -596,9 +638,12 @@ public sealed partial class ExportWriter
         {
             WorkItem item = work[k];
 
+            // a declaration an Add rule added is written with that rule's text, by the rule's own item
+            if (item.AddedBy is not null) continue;
+
             if (!item.IsFromFile)
             {
-                if (item.IsRemoved) continue;
+                if (item.IsRemoved || IsAllRemoved(item)) continue;
 
                 // A declaration a rule added is set apart from the one before it the way the file sets its own apart.
                 string separator = "";
@@ -615,7 +660,7 @@ public sealed partial class ExportWriter
                 int segmentStart = pieces.Count;
                 if (item.IsAdded)
                 {
-                    Put(WithFileLineBreaks(item.AddedText!));
+                    WriteAdded(item);
                 }
                 else
                 {

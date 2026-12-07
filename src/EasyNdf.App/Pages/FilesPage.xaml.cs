@@ -206,6 +206,7 @@ public partial class FilesPage : UserControl
                 Extra = new ComparisonTable(comparison),
                 Ok = Texts.Get("Files.Duplicate.Replace"),
                 Alternative = Texts.Get("Files.Duplicate.KeepBoth"),
+                AlternativeIsDefault = true,
                 Cancel = Texts.Get("Files.Duplicate.Skip"),
                 CheckText = several ? Texts.Get("Files.Duplicate.SameForOthers") : null,
             });

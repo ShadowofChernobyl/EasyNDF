@@ -71,6 +71,7 @@ public partial class MainView
             Extra = never,
             Ok = Texts.Get("Main.BundledMod.Update"),
             Alternative = Texts.Get("Files.Duplicate.KeepBoth"),
+            AlternativeIsDefault = true,
             Cancel = Texts.Get("Main.BundledMod.NotNow"),
         });
         if (never.IsChecked == true)

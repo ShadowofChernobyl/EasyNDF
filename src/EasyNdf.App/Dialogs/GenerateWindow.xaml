@@ -1,4 +1,4 @@
-<!--
+﻿<!--
   The console for "Generate the mod after export": a window of its own, opened once the files are written. It runs the
   mod's GenerateMod.bat and shows its output as it comes, then starts the game when asked to. The app can be used
   meanwhile. Like the main window it has the app's own title row (Windowing/CustomTitleBar.cs).
@@ -8,10 +8,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:t="clr-namespace:EasyNdf.App.Text"
         xmlns:controls="clr-namespace:EasyNdf.App.Controls"
+        xmlns:dialogs="clr-namespace:EasyNdf.App.Dialogs"
+        xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         Icon="../Assets/EasyNDF.ico"
         Width="880" Height="560" MinWidth="420" MinHeight="260"
         ShowInTaskbar="False" WindowStartupLocation="Manual"
-        Background="{DynamicResource panel}" PreviewKeyDown="KeyPressed">
+        Background="{DynamicResource panel}">
 
     <Grid x:Name="Page" Background="{DynamicResource panel}"
           TextElement.Foreground="{DynamicResource ink}" TextElement.FontFamily="{DynamicResource ui-font}" TextElement.FontSize="12.5"
@@ -44,30 +46,15 @@
                         <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource muted}" />
                     </DockPanel>
                     <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}">
-                        <ListBox x:Name="Output" Background="Transparent" BorderThickness="0" Padding="4,4" FontFamily="{DynamicResource mono}" FontSize="12"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                 MouseLeftButtonUp="OutputClicked">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Focusable" Value="False" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <ContentPresenter Margin="4,0" />
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Text}" Foreground="{Binding Brush}" TextWrapping="Wrap" LineHeight="17" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                        <!-- read-only text, so lines can be selected and copied; each line in its colour (OutputColours) -->
+                        <avalon:TextEditor x:Name="Output" IsReadOnly="True" WordWrap="True" Background="Transparent" Padding="8,4"
+                                           FontFamily="{DynamicResource mono}" FontSize="12" Foreground="{DynamicResource ink}"
+                                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
                     </controls:Bevel>
                 </DockPanel>
             </DockPanel>
         </controls:Bevel>
+        <!-- the popup of its ? button, over the window -->
+        <dialogs:HelpPopup x:Name="HelpPopup" />
     </Grid>
 </Window>

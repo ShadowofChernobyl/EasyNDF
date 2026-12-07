@@ -7364,11 +7364,6 @@
       "text": "› 已停止。模组可能处于半生成状态，直到下次运行。",
       "machine": true
     },
-    "Generate.PressAnyKey": {
-      "english": "Press any key to close . . .",
-      "text": "按任意键关闭 . . .",
-      "machine": true
-    },
     "Generate.Copy": {
       "english": "Copy Output",
       "text": "复制输出",
@@ -9256,8 +9251,8 @@
       "machine": true
     },
     "Rules.Editor.Add.Note": {
-      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Written as typed; later rules do not edit it.",
-      "text": "每个文件运行一次。如果名称已在文件中存在或文本不是有效的NDF格式，则跳过。按输入内容写入；后续规则不会对其进行编辑。",
+      "english": "Runs once per file. Skipped if the name is already in the file or the text is not valid NDF. Later rules can edit what it adds.",
+      "text": "每个文件运行一次。如果名称已在文件中存在或文本不是有效的NDF格式，则跳过。后续规则可以编辑其添加的内容。",
       "machine": true
     },
     "Rules.Editor.Clone.Note": {
@@ -18947,6 +18942,11 @@
     "Help.ChangeLog.1.1.4.Html": {
       "english": "<h2>1.1.4</h2>\n<h3>Added</h3>\n<ul>\n  <li>F11 switches the main window, or a tab in its own window, to full screen and back. The title row stays. F11 does nothing while a popup, a question or the rule popup is open.</li>\n</ul>\n<h3>Fixed</h3>\n<ul>\n  <li>The window's place and the File Editor's open files are kept again when the app closes.</li>\n  <li>Tabs in their own windows: the File Editor's file list and buttons follow the Files tab at once.</li>\n  <li>Tabs in their own windows: a new language reaches their titles and the main window's notes.</li>\n  <li>Tabs in their own windows: Show in File Editor shows the File Editor.</li>\n  <li>Tabs in their own windows: a window that cannot close yet comes to the front, showing why.</li>\n  <li>Tabs in their own windows: the Theme Designer stays open when the Settings window closes.</li>\n  <li>The maximize button shows Restore when a window opens maximized.</li>\n  <li>Mod Conflicts: Show in File Editor on a conflicting constant goes to that constant.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Reset Look and Layout also forgets where tabs in their own windows open.</li>\n  <li>Open in New Window is greyed out while a rule is open.</li>\n</ul>\n",
       "text": "<h2>1.1.4</h2>\n<h3>新增</h3>\n<ul>\n  <li>F11 可将主窗口或单独窗口中的选项卡切换为全屏，再按一次恢复。标题行保留。弹出窗口、提问或规则弹出窗口打开时，F11 不起作用。</li>\n</ul>\n<h3>修复</h3>\n<ul>\n  <li>关闭应用时，窗口位置和文件编辑器中打开的文件会再次保存。</li>\n  <li>单独窗口中的选项卡：文件编辑器的文件列表和按钮会立即跟随“文件”选项卡更新。</li>\n  <li>单独窗口中的选项卡：切换语言后，其标题和主窗口中的提示会随之更新。</li>\n  <li>单独窗口中的选项卡：“在文件编辑器中显示”会显示文件编辑器。</li>\n  <li>单独窗口中的选项卡：暂时无法关闭的窗口会移到最前面，显示原因。</li>\n  <li>单独窗口中的选项卡：关闭“设置”窗口时，主题设计器保持打开。</li>\n  <li>窗口以最大化方式打开时，最大化按钮显示“还原”。</li>\n  <li>模组冲突：对冲突常量使用“在文件编辑器中显示”会跳转到该常量。</li>\n</ul>\n<h3>更改</h3>\n<ul>\n  <li>“重置外观和布局”也会忘记单独窗口中选项卡的打开位置。</li>\n  <li>有规则打开时，“在新窗口中打开”显示为灰色。</li>\n</ul>\n",
+      "machine": true
+    },
+    "Help.ChangeLog.1.1.9.Html": {
+      "english": "<h2>1.1.9</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>Panes: a click anywhere on an open pane's heading button folds it again, not only on its arrow.</li>\n  <li>Lists: the last row of a scrolling list can be scrolled into view.</li>\n  <li>Rules: rules after an Add or Add Property rule change what it added, as they change the file's own descriptors; Remove Property takes out a property a rule added.</li>\n  <li>Rule popup: the Add Descriptor popup opens at its full width instead of a thin strip.</li>\n  <li>Export: pictures and File rule files copied from read-only files can be replaced by the next export instead of failing with \"access denied\".</li>\n  <li>Generate window: keys and clicks no longer close it (Close or Escape do); its text can be selected and copied.</li>\n  <li>Generate window: its ? button opens Help, and its colors follow a change of theme.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Rule popup: each kind of rule opens at a size that fits it; condition and action popups open beside it when there is room.</li>\n  <li>Rule popup: the full-size Value and Text popups fill the app window, with a small margin.</li>\n  <li>Rule popup: a value is colored the same in the Value box and the Value popup.</li>\n  <li>Keep Both is the default button wherever Replace or Keep Both is asked.</li>\n  <li>Lists: the box of a scrolling list ends at its last whole row; the spare room sits under the box.</li>\n  <li>Export: the popup remembers All, New or Replaces and its file filter.</li>\n</ul>\n",
+      "text": "<h2>1.1.9</h2>\n<h3>已修复</h3>\n<ul>\n  <li>面板：点击已打开面板标题按钮的任意位置都会再次折叠它，不只是箭头。</li>\n  <li>列表：可滚动列表的最后一行可以滚动到可见处。</li>\n  <li>规则：添加描述符或属性的规则之后的规则，会像修改文件自身的描述符一样修改所添加的内容；移除属性也能移除规则添加的属性。</li>\n  <li>规则弹窗：“添加描述符”弹窗以完整宽度打开，不再是一条细条。</li>\n  <li>导出：从只读文件复制的图片和文件规则的文件，下次导出时可以被替换，不再因“拒绝访问”而失败。</li>\n  <li>生成窗口：按键和点击不再关闭它（“关闭”或 Escape 才会）；其文本可以选中并复制。</li>\n  <li>生成窗口：其 ? 按钮会打开帮助，颜色会随主题切换而改变。</li>\n</ul>\n<h3>已更改</h3>\n<ul>\n  <li>规则弹窗：每种规则都以合适的大小打开；有空间时，条件和操作弹窗在其旁边打开。</li>\n  <li>规则弹窗：全尺寸的“值”和“文本”弹窗会填满应用窗口，留有少许边距。</li>\n  <li>规则弹窗：值在“值”框和“值”弹窗中的颜色一致。</li>\n  <li>凡是询问“替换”或“保留两者”的地方，“保留两者”都是默认按钮。</li>\n  <li>列表：可滚动列表的边框止于最后一整行；多余的空间位于边框下方。</li>\n  <li>导出：弹窗会记住“全部”“新建”或“替换”以及文件筛选。</li>\n</ul>\n",
       "machine": true
     },
     "Help.ChangeLog.1.1.8.Html": {

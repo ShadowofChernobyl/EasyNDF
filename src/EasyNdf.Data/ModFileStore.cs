@@ -96,7 +96,7 @@ public sealed partial class ModFileStore(string folder)
             if (PathOf(name) is not string path) return false;
             try
             {
-                File.Copy(path, target, overwrite: true);
+                WritableCopies.Copy(path, target);
                 return true;
             }
             catch (Exception problem) when (attempt == 0 && problem is FileNotFoundException or DirectoryNotFoundException) { }

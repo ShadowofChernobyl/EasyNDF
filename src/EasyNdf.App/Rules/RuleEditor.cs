@@ -20,6 +20,9 @@ public sealed class RuleEditor
     /// <summary>A list's starting height, 7.5rem; lists share what is left of the window's height.</summary>
     private const double ListHeight = 120;
 
+    // a list's height, heading included, in a window only as tall as the rule: about 8 rows
+    private const double FixedListHeight = 210;
+
     private readonly RulesModel model;
     private readonly ScanLists scan;
     private readonly Action changed;
@@ -36,6 +39,9 @@ public sealed class RuleEditor
     /// and what Done does with the text; set by the window.
     /// </summary>
     public Action<string, string, bool, Action<string>>? PopOut { get; set; }
+
+    /// <summary>Whether the conditions and actions lists keep one fixed height, for a window only as tall as the rule.</summary>
+    public bool ListsFitRows { get; init; }
 
     /// <summary>The rule's name box, for the tutorial to point at.</summary>
     internal TextBox? NameBox { get; private set; }
@@ -138,10 +144,10 @@ public sealed class RuleEditor
         // a data file gives the variables instead, one a row: the name and value boxes then have no say
         bool fromFile = JsonValues.AsText(parameters["DataFile"]).Trim() != "";
         nameBox.IsEnabled = !fromFile;
-        AddRow(Texts.Get("Rules.Editor.VariableName"), nameBox);
         TextBox valueBox = TextField("Value", Texts.Get("Rules.Editor.ValueHint.ForExample2"), mono: true);
         valueBox.IsEnabled = !fromFile;
-        AddRow(Texts.Get("Rules.Editor.Value"), valueBox);
+        // the name and its value side by side
+        AddSideBySide(RowOf(Texts.Get("Rules.Editor.VariableName"), nameBox), RowOf(Texts.Get("Rules.Editor.Value"), valueBox), firstWidth: null);
         AddDataFileRow("Rules.Editor.DataFile.VariableNote");
         // where it can be used: its own rule set unless said otherwise; the note under it follows the choice
         AddRow(Texts.Get("Rules.Editor.Variable.Scope"), Choice("VarScope",
@@ -422,9 +428,11 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         AddNote(Note("Rules.Editor.File.Note"));
         var choose = new Button { Content = Texts.Get("Rules.Editor.File.Choose"), ToolTip = Texts.Get("Rules.Editor.File.Choose.Tip") };
         choose.Click += (_, _) => ChooseCarriedFile();
-        AddRow(Texts.Get("Rules.Editor.File.File"), choose, CarriedFileText());
         var destination = TextField(FileAndTextRules.DestinationKey, Texts.Get("Rules.Editor.File.DestinationHint"), mono: true);
-        AddRow(Texts.Get("Rules.Editor.File.Destination"), destination);
+        FlexRow.SetGrow(destination, 1);
+        // the file and where it goes side by side, the path taking the room left
+        AddSideBySide(RowOf(Texts.Get("Rules.Editor.File.File"), choose, CarriedFileText()),
+            RowOf(Texts.Get("Rules.Editor.File.Destination"), destination), firstWidth: 250);
     }
 
     /// <summary>What the File rule carries: the chosen file's name and size, or that none is chosen, or that the app no longer has it.</summary>
@@ -560,7 +568,10 @@ AddNote(Note("Rules.Editor.Formula.Note"));
     private void AddList(string list, string title, FrameworkElement? gate, string what, string empty)
     {
         var view = new RowListView(model, list, title, gate, what, empty);
-        FlexColumn.SetGrowBasis(view, ListHeight);
+        // in a window that fits the rule, a list keeps one fixed height (its empty space below the rows takes clicks and the
+        // right-click menu); else it fills the room
+        if (ListsFitRows) view.Height = FixedListHeight;
+        else FlexColumn.SetGrowBasis(view, ListHeight);
         Lists.Add(view);
         parts.Add(view);
     }
@@ -758,7 +769,23 @@ AddNote(Note("Rules.Editor.Formula.Note"));
     }
 
     /// <summary>.prow: a label, then its controls on a wrapping line, 3 pixels under it.</summary>
-    private void AddRow(string label, params FrameworkElement?[] controls)
+    private void AddRow(string label, params FrameworkElement?[] controls) => parts.Add(RowOf(label, controls));
+
+    /// <summary>Two rows side by side, 10 pixels apart: the first as wide as given (half when null), the second taking the rest.</summary>
+    private void AddSideBySide(FrameworkElement first, FrameworkElement second, double? firstWidth)
+    {
+        var both = new Grid();
+        both.ColumnDefinitions.Add(new ColumnDefinition { Width = firstWidth is double width ? new GridLength(width) : new GridLength(1, GridUnitType.Star) });
+        both.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        second.Margin = new Thickness(10, 0, 0, 0);
+        Grid.SetColumn(second, 1);
+        both.Children.Add(first);
+        both.Children.Add(second);
+        parts.Add(both);
+    }
+
+    /// <summary>A row's label with its controls under it, not yet placed.</summary>
+    private StackPanel RowOf(string label, params FrameworkElement?[] controls)
     {
         var row = new StackPanel();
         var text = Label(label);
@@ -773,7 +800,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
             line.Children.Add(control);
         }
         row.Children.Add(line);
-        parts.Add(row);
+        return row;
     }
 
     /// <summary>A label in the dim colour, with the colon the HTML app's style adds.</summary>

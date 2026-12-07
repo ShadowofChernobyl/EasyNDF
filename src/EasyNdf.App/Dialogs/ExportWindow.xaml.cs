@@ -108,12 +108,14 @@ public partial class ExportWindow : UserControl
         DevTick.IsChecked = settings["launchDevMode"]?.GetValue<bool>() == true;
         SkipIntroTick.IsChecked = settings["launchSkipIntro"]?.GetValue<bool>() == true;
         generateMod = null;
-        fileFilter = ShowOnly.All;
+        // the list's filters as they were left at the last export
+        fileFilter = Enum.TryParse(settings["exportFileFilter"]?.GetValue<string>(), out ShowOnly kept) && Enum.IsDefined(kept) ? kept : ShowOnly.All;
         string eol = (string?)settings["eol"] ?? "lf";
         LineEndChoice.SelectedItem = LineEndChoice.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string)item.Tag == eol) ?? LineEndChoice.Items[0];
         FolderBox.Text = startFolder ?? "";
         FilterBox.Text = "";
-        ShowAll.IsChecked = true;
+        string shown = (string?)settings["exportShow"] ?? "all";
+        (shown == "new" ? ShowNew : shown == "replaces" ? ShowReplaces : ShowAll).IsChecked = true;
         SourceOk.IsChecked = false;
         filling = false;
         ShowRecent();
@@ -364,6 +366,8 @@ public partial class ExportWindow : UserControl
             settings["launchSkipIntro"] = SkipIntroTick.IsChecked == true;
         }
         settings["eol"] = (string?)(LineEndChoice.SelectedItem as ComboBoxItem)?.Tag ?? "lf";
+        settings["exportShow"] = ShowNew.IsChecked == true ? "new" : ShowReplaces.IsChecked == true ? "replaces" : "all";
+        settings["exportFileFilter"] = fileFilter.ToString();
         string? folder = ChosenFolder is string given ? Path.GetFullPath(given) : null;
         if (folder is not null) Remember(folder);
         AppData.Current.SaveSettings();

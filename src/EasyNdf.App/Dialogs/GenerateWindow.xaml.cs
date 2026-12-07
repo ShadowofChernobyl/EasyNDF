@@ -1,8 +1,9 @@
-using System.Collections.ObjectModel;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
+using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Rendering;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -15,7 +16,7 @@ using EasyNdf.Data;
 namespace EasyNdf.App.Dialogs;
 
 /// <summary>A line of the console, in its colour.</summary>
-public sealed record ConsoleLine(string Text, Brush Brush);
+public sealed record ConsoleLine(string Text, string Colour);
 
 /// <summary>
 /// The console for "Generate the mod after export": the mod's own GenerateMod.bat, run as a double-click runs it, its
@@ -31,7 +32,7 @@ public partial class GenerateWindow : Window
     /// <summary>Whether the window is open and still generating or launching: Export waits until it is done.</summary>
     public static bool IsBusy => Current is { finished: false };
 
-    private readonly ObservableCollection<ConsoleLine> lines = [];
+    private readonly List<ConsoleLine> lines = [];
 
     /// <summary>The script's own output, as it came, to judge how it went.</summary>
     private readonly List<string> output = [];
@@ -60,13 +61,39 @@ public partial class GenerateWindow : Window
         else _ = new CustomTitleBar(this, IsTitleBarAt);
         ApplyScale();
         Title = TitleText.Text = Texts.Get("Generate.Title", ("mod", mod.Name));
-        Output.ItemsSource = lines;
+        Output.TextArea.TextView.LineTransformers.Add(new OutputColours(lines, Brush));
+        // the File Editor's selection: the theme's selection colour, the text keeping its own colours
+        Output.TextArea.SetResourceReference(ICSharpCode.AvalonEdit.Editing.TextArea.SelectionBrushProperty, "sel");
+        Output.TextArea.SelectionForeground = null;
+        Output.TextArea.SelectionBorder = null;
+        Output.TextArea.SelectionCornerRadius = 0;
+        // a theme chosen while it is open: the output's lines are drawn again in it
+        Theming.ThemeManager.Applied += RedrawInTheme;
+        Closed += (_, _) => Theming.ThemeManager.Applied -= RedrawInTheme;
+        // its ? button opens the Help popup here, over this window; See more shows the page on the Help tab
+        HelpPopup.ShowPage += id =>
+        {
+            if (MainView.Find(owner) is MainView view) view.ShowHelpPage(id);
+            owner.Activate();
+        };
+        PreviewMouseDown += (_, e) =>
+        {
+            if (HelpPopup.IsOpen && !HelpPopup.Contains(e.GetPosition(HelpPopup)) && !IsHelpButton(e.OriginalSource as DependencyObject)) HelpPopup.Close();
+        };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && HelpPopup.IsOpen) { e.Handled = true; HelpPopup.Close(); } };
+        // Escape closes it once done, as the Close button does
+        PreviewKeyDown += (_, e) => { if (finished && e.Key == Key.Escape) { e.Handled = true; Close(); } };
         List<string> names = [Texts.Get("Generate.Step.Export", ("files", Files.FileListModel.Files(files))), Texts.Get("Generate.Step.Generate")];
         if (launch) names.Add(Texts.Get("Generate.Step.Launch", ("game", mod.GameName)));
         steps = [.. names.Select(name => (name, Step(name)))];
         foreach ((string _, Border box) in steps)
         {
-            if (Steps.Children.Count > 0) Steps.Children.Add(new TextBlock { Text = "›", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = Brush("muted") });
+            if (Steps.Children.Count > 0)
+            {
+                var between = new TextBlock { Text = "›", Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                between.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+                Steps.Children.Add(between);
+            }
             Steps.Children.Add(box);
         }
         clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -202,7 +229,7 @@ public partial class GenerateWindow : Window
         if (EndsWithPause() && output.Count > 0 && !output[^1].Contains(GameModFolder.SuccessLine, StringComparison.Ordinal) && lines.Count > 0)
         {
             output.RemoveAt(output.Count - 1);
-            lines.RemoveAt(lines.Count - 1);
+            RemoveLastLine();
         }
         return GameModFolder.Succeeded(output);
     }
@@ -300,15 +327,13 @@ public partial class GenerateWindow : Window
 
     private void SkipLaunchClicked(object sender, RoutedEventArgs e) => gameAnswer?.TrySetResult(false);
 
-    /// <summary>Done, well or not: the console stays open until a key, a click on the output, or Close.</summary>
+    /// <summary>Done, well or not: the console stays open until Close (or Escape); its text can be selected and copied.</summary>
     private void Finish(string status, string colour)
     {
         finished = true;
         clock.Stop();
-        Say("");
-        Say(Texts.Get("Generate.PressAnyKey"), "ink");
         Status.Text = status;
-        Status.Foreground = Brush(colour);
+        Status.SetResourceReference(TextBlock.ForegroundProperty, colour);
         StopButton.Visibility = Visibility.Collapsed;
         CopyButton.Visibility = CloseButton.Visibility = Visibility.Visible;
         CloseButton.Focus();
@@ -340,41 +365,44 @@ public partial class GenerateWindow : Window
         catch (System.Runtime.InteropServices.COMException) { }
     }
 
-    /// <summary>Once done, any key closes it, as "Press any key to close" says.</summary>
-    private void KeyPressed(object sender, KeyEventArgs e)
-    {
-        if (!finished || e.Key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.System) return;
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.C) return;
-        e.Handled = true;
-        Close();
-    }
-
-    /// <summary>Once done, a click on the output closes it too.</summary>
-    private void OutputClicked(object sender, MouseButtonEventArgs e)
-    {
-        if (finished && e.OriginalSource is not ScrollBar && FindParent<ScrollBar>(e.OriginalSource as DependencyObject) is null) Close();
-    }
-
-    private static T? FindParent<T>(DependencyObject? from) where T : DependencyObject
-    {
-        for (DependencyObject? at = from; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
-            if (at is T found) return found;
-        return null;
-    }
-
     /// <summary>A line at the end of the output, kept in view.</summary>
     private void Say(string text, string colour = "ink")
     {
         // one blank line between parts, even after the script's own
         if (text == "" && lines.Count > 0 && lines[^1].Text.Trim() == "") return;
-        lines.Add(new ConsoleLine(text, Brush(colour)));
+        TextDocument document = Output.Document;
+        document.Insert(document.TextLength, (lines.Count > 0 ? "\n" : "") + text);
+        lines.Add(new ConsoleLine(text, colour));
         if (scrollQueued) return;
         scrollQueued = true;
         Dispatcher.BeginInvoke(() =>
         {
             scrollQueued = false;
-            if (lines.Count > 0) Output.ScrollIntoView(lines[^1]);
+            Output.ScrollToEnd();
         }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Takes the last line out of the output (the script's PAUSE prompt).</summary>
+    private void RemoveLastLine()
+    {
+        if (lines.Count == 0) return;
+        TextDocument document = Output.Document;
+        DocumentLine last = document.GetLineByNumber(document.LineCount);
+        int start = lines.Count > 1 ? last.Offset - last.PreviousLine.DelimiterLength : 0;
+        document.Remove(start, document.TextLength - start);
+        lines.RemoveAt(lines.Count - 1);
+    }
+
+    /// <summary>Draws each line of the output in its own colour.</summary>
+    private sealed class OutputColours(List<ConsoleLine> lines, Func<string, Brush> brushOf) : DocumentColorizingTransformer
+    {
+        protected override void ColorizeLine(DocumentLine line)
+        {
+            if (line.LineNumber > lines.Count || line.Length == 0) return;
+            // looked up as drawn, so a theme chosen while the window is open reaches the lines already there
+            Brush brush = brushOf(lines[line.LineNumber - 1].Colour);
+            ChangeLinePart(line.Offset, line.EndOffset, element => element.TextRunProperties.SetForegroundBrush(brush));
+        }
     }
 
     /// <summary>A step's box, as the app's raised boxes.</summary>
@@ -383,7 +411,7 @@ public partial class GenerateWindow : Window
         var box = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(9, 2, 9, 2), Child = new TextBlock { Text = name } };
         box.SetResourceReference(Border.BorderBrushProperty, "line");
         box.SetResourceReference(Border.BackgroundProperty, "well");
-        ((TextBlock)box.Child).Foreground = Brush("muted");
+        ((TextBlock)box.Child).SetResourceReference(TextBlock.ForegroundProperty, "muted");
         return box;
     }
 
@@ -391,9 +419,9 @@ public partial class GenerateWindow : Window
     {
         if (index >= steps.Length) return;
         var text = (TextBlock)steps[index].Box.Child;
-        text.Foreground = Brush(colour);
+        text.SetResourceReference(TextBlock.ForegroundProperty, colour);
         text.TextDecorations = struck ? TextDecorations.Strikethrough : null;
-        if (index == 1 && colour == "accent") steps[0].Box.Child.SetValue(TextBlock.ForegroundProperty, Brush("ok"));
+        if (index == 1 && colour == "accent") ((TextBlock)steps[0].Box.Child).SetResourceReference(TextBlock.ForegroundProperty, "ok");
         if (index == 2) clockText = colour == "accent" ? "Generate.Launching" : clockText;
     }
 
@@ -404,6 +432,16 @@ public partial class GenerateWindow : Window
     }
 
     private Brush Brush(string key) => TryFindResource(key) as Brush ?? Brushes.Gray;
+
+    private void RedrawInTheme() => Output.TextArea.TextView.Redraw();
+
+    /// <summary>Whether a click is on a ? button, which opens or closes the popup itself.</summary>
+    private static bool IsHelpButton(DependencyObject? at)
+    {
+        for (; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            if (at is Button button && Controls.QuickHelp.GetPage(button) is not null) return true;
+        return false;
+    }
 
     /// <summary>"Interface size" applies here too, as in the main window.</summary>
     private void ApplyScale()

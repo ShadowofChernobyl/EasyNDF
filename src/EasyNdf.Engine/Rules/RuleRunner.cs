@@ -352,8 +352,17 @@ public sealed partial class RuleRunner
         }
     }
 
-    private bool HasName(string name) => work.Any(w => !w.IsRemoved &&
-        (w.IsAdded ? w.AddedNames.Contains(name) : (!w.Declaration!.IsUnnamed && w.Declaration.Name == name)));
+    private bool HasName(string name) => work.Any(w => !w.IsRemoved && NamesOf(w).Contains(name));
+
+    /// <summary>
+    /// The names an item declares now. An Add rule's item gives only the name in the rule's name box when its text
+    /// declares no such name; the declarations of its text are items of their own, with the names later rules gave them.
+    /// </summary>
+    private static IEnumerable<string> NamesOf(WorkItem w)
+    {
+        if (w.IsAdded) return w.AddedNames.Where(name => !w.AddedDeclarations.Any(d => !d.IsUnnamed && d.Name == name));
+        return w.Declaration!.IsUnnamed ? [] : [w.Declaration.Name];
+    }
 
     private bool InGroup(Declaration d) => group is null || Conditions.Pass(d, group.Conditions, group.GateIsAll, whenNoConditions: true);
 
@@ -813,10 +822,13 @@ public sealed partial class RuleRunner
         string after = JsText.Trim(p.TextOr("After", ""));
         bool wantsAfter = p.Is("Position", "after") && after != "";
         int at = wantsAfter
-            ? work.FindIndex(w => !w.IsRemoved && !w.IsAdded && !w.Declaration!.IsUnnamed && w.Declaration.Name == after)
+            ? work.FindIndex(w => !w.IsRemoved && w.IsFromFile && !w.Declaration!.IsUnnamed && w.Declaration.Name == after)
             : -1;
-        if (at >= 0) work.Insert(at + 1, item);
-        else work.Add(item);
+        // each declaration of the text is also an item of its own, which later rules change as they do the file's own
+        foreach (Declaration declaration in declarations)
+            item.AddedParts.Add(new WorkItem { Declaration = declaration, AddedBy = item, AddedAs = declaration });
+        if (at >= 0) work.InsertRange(at + 1, [item, .. item.AddedParts]);
+        else work.AddRange([item, .. item.AddedParts]);
         current.Edits++;
 
         string where = at >= 0
@@ -907,16 +919,9 @@ public sealed partial class RuleRunner
             return;
         }
 
+        // it can also be a descriptor an Add rule added, as later rules left it (each is an item of its own)
         int sourceAt = work.FindIndex(w => !w.IsRemoved && !w.IsAdded && !w.Declaration!.IsUnnamed && w.Declaration.Name == from);
         Declaration? source = sourceAt >= 0 ? work[sourceAt].Declaration : null;
-        for (int k = 0; k < work.Count && source is null; k++)
-        {
-            // it can also be a descriptor an Add rule added
-            var w = work[k];
-            if (!w.IsAdded || w.IsRemoved) continue;
-            var found = w.AddedDeclarations.FirstOrDefault(d => !d.IsUnnamed && d.Name == from);
-            if (found is not null) { source = found; sourceAt = k; }
-        }
         // removed by an earlier mod (or never in this file's version): copied from the game's own version of the file,
         // as a tool that writes the descriptor whole would make it; placed at the end of the file
         bool fromGame = false;
@@ -1527,8 +1532,7 @@ public sealed partial class RuleRunner
         foreach (var w in work)
         {
             if (w.IsRemoved) continue;
-            IEnumerable<string> names = w.IsAdded ? w.AddedNames : w.Declaration!.IsUnnamed ? [] : [w.Declaration.Name];
-            foreach (string name in names) counts[name] = counts.GetValueOrDefault(name) + 1;
+            foreach (string name in NamesOf(w)) counts[name] = counts.GetValueOrDefault(name) + 1;
         }
         foreach (var (name, by) in renamed)
             if (counts.GetValueOrDefault(name) > 1)

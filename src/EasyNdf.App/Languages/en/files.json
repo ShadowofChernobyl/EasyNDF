@@ -474,7 +474,6 @@
   "Generate.Started": "› {game} started.",
   "Generate.LaunchFailed": "› {game} could not be started: {reason}",
   "Generate.StoppedLine": "› Stopped. The mod may be left half-generated until the next run.",
-  "Generate.PressAnyKey": "Press any key to close . . .",
   "Generate.Copy": "Copy Output",
   "Generate.Stop": "Stop",
   "Generate.CloseButton": "Close",
