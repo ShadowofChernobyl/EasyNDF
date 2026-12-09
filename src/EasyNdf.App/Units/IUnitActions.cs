@@ -59,6 +59,15 @@ public interface IUnitActions
     /// </summary>
     IReadOnlyList<string> DivisionsOf(Unit unit) => unit.Divisions;
 
+    /// <summary>The generated decks the unit is in (the open mod's divisions made of every unit of a side), by name.</summary>
+    IReadOnlyList<string> GeneratedDecksOf(Unit unit) => [];
+
+    /// <summary>The divisions that offer the unit as a transport, each with the names of the units it carries there.</summary>
+    IReadOnlyList<(string Division, IReadOnlyList<string> Carries)> TransportDivisionsOf(Unit unit) => [];
+
+    /// <summary>The divisions the open mod puts the unit in that the source does not, each with its tooltip.</summary>
+    IReadOnlyDictionary<string, string> DivisionsByMod(Unit unit) => new Dictionary<string, string>();
+
     /// <summary>Whether a division named in the Unit pane can be opened with a click: on the Armory tab, it can.</summary>
     bool CanShowDivisions => false;
 

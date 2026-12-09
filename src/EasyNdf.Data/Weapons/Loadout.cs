@@ -58,4 +58,11 @@ public sealed record TurretMotion(double? TurnLimit, double? LowestPitch, double
 /// Its number in the unit, which the 3D model's firing points use: the N of WeaponAlternative_N; in Steel Division 2,
 /// which has none, the N of its EffectTag 'weapon_effet_tagN', one of its own in each loadout.
 /// </param>
-public sealed record LoadoutMount(int Turret, int Index, string Ammunition, int AmmoBox, int Count, string EffectTag, int WeaponNumber);
+public sealed record LoadoutMount(int Turret, int Index, string Ammunition, int AmmoBox, int Count, string EffectTag, int WeaponNumber)
+{
+    /// <summary>
+    /// The N of its WeaponShootDataPropertyName ("WeaponShootData_0_N"): what WARNO's depictions name the weapon by (an
+    /// aircraft's operator for it, a squad's firing); 0 when it has none.
+    /// </summary>
+    public int ShootNumber { get; init; }
+}

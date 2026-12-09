@@ -123,24 +123,17 @@ public sealed class DivisionUnitPopup
     }
 
     /// <summary>
-    /// Esc first ends typing in a box (which takes the value typed), then leaves the changes; Enter keeps them, the
-    /// value being typed with them.
+    /// Esc first ends typing in a box (which takes the value typed), then leaves the changes. Enter likewise first ends
+    /// typing in a box, keeping the value typed; a second Enter keeps the changes and closes the pop-up.
     /// </summary>
     private void KeyPressed(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            if (Keyboard.FocusedElement is TextBox) box.Focus();
-            else floating.Close();
-        }
-        else if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            // the box being typed in takes its value as it loses the keyboard
-            box.Focus();
-            Keep();
-        }
+        if (e.Key is not (Key.Escape or Key.Enter)) return;
+        e.Handled = true;
+        // the box being typed in takes its value as it loses the keyboard
+        if (Keyboard.FocusedElement is TextBox) box.Focus();
+        else if (e.Key == Key.Escape) floating.Close();
+        else Keep();
     }
 
     /// <summary>The rule with the changes made in the pop-up.</summary>

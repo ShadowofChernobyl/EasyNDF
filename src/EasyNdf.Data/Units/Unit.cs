@@ -280,7 +280,11 @@ public sealed record UnitCatalog(
     IReadOnlyList<Divisions.Division> Divisions, IReadOnlySet<string>? BattlegroupCards = null, IReadOnlyDictionary<string, int>? ArmorLevels = null,
     IReadOnlyList<Weapons.Weapon>? Weapons = null, IReadOnlyDictionary<string, Weapons.Loadout>? Loadouts = null,
     IReadOnlyDictionary<string, Weapons.WeaponTrait>? Traits = null, IReadOnlyDictionary<string, string>? WeaponPictures = null,
-    IReadOnlyList<string>? TabOrder = null);
+    IReadOnlyList<string>? TabOrder = null)
+{
+    /// <summary>How the game shows the weapons its squads and aircraft carry (WARNO's; null for another game, or when not read).</summary>
+    public WeaponLooks? Looks { get; init; }
+}
 
 /// <summary>
 /// The armour levels the game allows: an armour family's levels run from 1 to the number DamageResistance.ndf gives it

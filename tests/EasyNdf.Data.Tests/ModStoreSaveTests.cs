@@ -62,6 +62,26 @@ public class ModStoreSaveTests
     }
 
     [Fact]
+    public void A_read_only_mod_file_can_be_deleted_and_replaced()
+    {
+        // a mod copied in from a read-only place: Import's Replace deletes it, then saves the new one under its name
+        using var folder = new TemporaryFolder();
+        var store = new ModStore(folder.Path);
+        Mod old = MadeUpMod(1);
+        store.Add(old);
+        store.Save(old);
+        string file = Directory.GetFiles(folder.Path, "*.mod.json", SearchOption.AllDirectories).Single();
+        File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly);
+
+        store.Delete(old);
+        Assert.False(File.Exists(file));
+        Mod incoming = MadeUpMod(1);
+        store.Add(incoming);
+        store.Save(incoming);
+        Assert.Equal([file], Directory.GetFiles(folder.Path, "*.mod.json", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void Every_character_is_saved_as_before()
     {
         // each UTF-16 character on its own (halves of pairs among them), and with a whole pair after it

@@ -1,0 +1,63 @@
+namespace EasyNdf.Data.Tests;
+
+/// <summary>Which map mods are offered to start with an exported mod: map mods only, up to date, and not clashing with it.</summary>
+public class MapModsTests
+{
+    private static readonly Dictionary<string, string> Game = new() { ["GFX/Weapon"] = "aaa", ["GFX/Unit"] = "bbb", ["Scenario/GFX/Skirmish"] = "ccc" };
+
+    private static string Mod(string root, string folder, string name, string tags, int modGen, string hashes = "", int maps = 0)
+    {
+        string path = Path.Combine(root, folder);
+        Directory.CreateDirectory(Path.Combine(path, "Maps"));
+        File.WriteAllText(Path.Combine(path, "Config.ini"),
+            $"[Properties]\nName = {name}\nTagList = {tags} ; Mod Steam Tags, do not modify\nModGenVersion = {modGen} ; ModGen revision, do not modify\n\n[Config] ; Used for mod compatibility check\n{hashes}");
+        for (int map = 0; map < maps; map++) File.WriteAllText(Path.Combine(path, "Maps", $"Map{map}_Definition.dat"), "");
+        return path;
+    }
+
+    [Fact]
+    public void A_config_ini_is_read_with_its_comments_left_out()
+    {
+        ModConfig config = ModConfig.Parse(["[Properties]", "Name = Helbe", "TagList = Scenarios,Maps ; Mod Steam Tags", "ModGenVersion = 212400 ; ModGen",
+            "[Config] ; Used for mod compatibility check", "GFX/Weapon=c4f2"]);
+
+        Assert.Equal("Helbe", config.Name);
+        Assert.Equal(["Scenarios", "Maps"], config.Tags);
+        Assert.Equal(212400, config.ModGenVersion);
+        Assert.Equal("c4f2", config.Hashes["GFX/Weapon"]);
+    }
+
+    [Fact]
+    public void Only_up_to_date_map_mods_that_change_nothing_the_mod_changes_are_offered()
+    {
+        using var temp = new TemporaryFolder();
+        string local = Path.Combine(temp.Path, "local"), workshop = Path.Combine(temp.Path, "workshop");
+        Mod(local, "Helbe", "Helbe", "", 212400, maps: 2);                                  // no tags, but maps: a map mod
+        Mod(local, "Empty", "Empty", "", 212400);                                           // no tags, no maps
+        Mod(local, "MyMod", "MyMod", "Gameplay", 212400, "GFX/Weapon=aaa");                 // the mod itself
+        Mod(workshop, "1", "Highway", "Scenarios,Maps", 135139, maps: 1);                   // too old
+        Mod(workshop, "2", "Somero", "Scenarios,Maps", 197351, maps: 1);
+        Mod(workshop, "3", "Playmobill", "Scenarios", 212400);                              // scenarios count as maps
+        Mod(workshop, "4", "WTO", "Gameplay,Interface", 212400, "GFX/Unit=bbb");            // not a map mod
+        Mod(workshop, "5", "Galactic", "Gameplay,Maps", 212400, "GFX/Weapon=aaa");          // shares GFX/Weapon with MyMod
+        Mod(workshop, "6", "OldHashes", "Maps", 212400, "GFX/Unit=old");                    // built for another game version
+        Mod(workshop, "7", "Helbe", "Maps", 212400, maps: 1);                               // same name as a local one
+        Mod(workshop, "8", "Skirmish", "Maps", 201602, "Scenario/GFX/Skirmish=ccc", maps: 3);
+
+        List<MapMod> found = MapMods.Find(Game, [(local, false), (workshop, true), (null, true)], "MyMod",
+            ModConfig.Read(Path.Combine(local, "MyMod", "Config.ini")));
+
+        Assert.Equal(["Helbe", "Somero", "Playmobill", "Skirmish"], found.Select(map => map.Name));
+        Assert.False(found[0].Workshop);
+        Assert.Equal(2, found[0].MapCount);
+        Assert.True(found[3].Workshop);
+    }
+
+    [Fact]
+    public void The_workshop_folder_is_beside_the_games_common_folder()
+    {
+        string? folder = MapMods.WorkshopFolder(Path.Combine("E:", "Steam", "steamapps", "common", "WARNO", "WARNO.exe"));
+
+        Assert.Equal(Path.Combine("E:", "Steam", "steamapps", "workshop", "content", "1611600"), folder);
+    }
+}

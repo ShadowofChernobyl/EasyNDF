@@ -32,6 +32,24 @@ public partial class MainView
     public static string BundledModMark(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
 
     /// <summary>
+    /// Update: the user's copy takes the new one's rule sets, their groups and every Armory change, as the question
+    /// says, in place: it keeps its place in the list, its switch, its group, and its deck numbers, so decks shared as
+    /// codes still read.
+    /// </summary>
+    public static void UpdateInPlace(Mod existing, Mod bundled)
+    {
+        existing.Presets = bundled.Presets;
+        existing.PresetGroups = bundled.PresetGroups;
+        existing.Divisions = bundled.Divisions;
+        existing.Units = bundled.Units;
+        existing.UnitEdits = bundled.UnitEdits;
+        existing.Tabs = bundled.Tabs;
+        existing.TabOrder = bundled.TabOrder;
+        existing.Weapons = bundled.Weapons;
+        existing.WeaponEdits = bundled.WeaponEdits;
+    }
+
+    /// <summary>
     /// Whether to ask: the bundled mod is not the one last offered, the setting allows it, and the user still has a mod
     /// of its name. The state remembers the mod offered either way, so each new one is offered once.
     /// </summary>
@@ -70,9 +88,12 @@ public partial class MainView
             Icon = DialogIcon.Question,
             Extra = never,
             Ok = Texts.Get("Main.BundledMod.Update"),
-            Alternative = Texts.Get("Files.Duplicate.KeepBoth"),
+            OkTip = Texts.Get("Main.BundledMod.Update.Tip", ("mod", bundled.Name)),
+            Alternative = Texts.Get("Main.BundledMod.KeepBoth"),
+            AlternativeTip = Texts.Get("Main.BundledMod.KeepBoth.Tip", ("mod", bundled.Name)),
             AlternativeIsDefault = true,
             Cancel = Texts.Get("Main.BundledMod.NotNow"),
+            CancelTip = Texts.Get("Main.BundledMod.NotNow.Tip"),
         });
         if (never.IsChecked == true)
         {
@@ -81,10 +102,7 @@ public partial class MainView
         }
         if (answer.Choice == DialogChoice.Ok)
         {
-            // in place: the mod keeps its place in the list, its switch and its group
-            existing.Presets = bundled.Presets;
-            existing.Divisions = bundled.Divisions;
-            existing.Tabs = bundled.Tabs;
+            UpdateInPlace(existing, bundled);
             AppData.Current.ModStore.Save(existing);
         }
         else if (answer.Choice == DialogChoice.Alternative)

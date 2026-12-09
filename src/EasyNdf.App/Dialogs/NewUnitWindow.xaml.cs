@@ -408,7 +408,7 @@ public partial class NewUnitWindow : UserControl
             var button = new ToggleButton
             {
                 Content = choice == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(choice), IsChecked = filter.Side == choice,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
             };
             button.Click += (_, _) =>
             {

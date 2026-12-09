@@ -166,4 +166,44 @@ public class ModelLinksTests
         Assert.Equal(["Assets/3D/Units/GER/Infanterie/A.Ase2NdfBin", "Assets/3D/Units/GER/Infanterie/B.Ase2NdfBin"], links.SteelDivisionModels("Gfx_Squad_Squad"));
         Assert.Empty(links.SteelDivisionModels("Gfx_None"));
     }
+
+    [Fact]
+    public void A_Steel_Division_gun_depicted_in_the_generated_files_gives_its_gun()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, new Dictionary<string, string>
+        {
+            ["Gameplay/Gfx/Units/FIN/Canon/203_H17_FIN.ndf"] = "export ModelFile_203_H17_FIN is 'GameData:Assets\\3D\\Units\\FIN\\Canon\\203_H17_FIN\\203_H17_FIN.Ase2NdfBin'\nModele_203_H17_FIN is TResourceMultiMaterialMeshWithLod\n(\n    FileName = ModelFile_203_H17_FIN\n)\n",
+            ["Generated/Gameplay/Gfx/Depictions/GeneratedDepictionCarriableUnits.ndf"] = """
+                private Gfx_203_H17_FIN_Servant_1 is TDepictionTemplate
+                (
+                    DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor = TemplateMeshDescriptor_Crew( ModelFile = ModelFile_Crew ) ) ]
+                )
+                private Gfx_203_H17_FIN_Weapon_Autogen is TDepictionTemplate
+                (
+                    DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor = Modele_203_H17_FIN ) ]
+                )
+                private MeshDescriptor_Boites_203_H17_FIN is TemplateMeshDescriptor_Canon( ModelFile = 'GameData:Assets\3D\Units\FIN\Canon\203_H17_FIN\Boites_203_H17_FIN.Ase2NdfBin' )
+                Gfx_203_H17_FIN_Autogen is TTimelyReceiverFactoryCarrier
+                (
+                    DepictionTemplate = TDepictionTemplate
+                    (
+                        DepictionAlternatives = [ DepictionDescriptor_LOD_High( MeshDescriptor = MeshDescriptor_Boites_203_H17_FIN ) ]
+                        SubDepictions =
+                        [
+                            TSubDepiction( Anchor = 'servant_G' Depiction = Gfx_203_H17_FIN_Servant_1 ),
+                            TSubDepiction( Anchor = 'Canon_AT' Depiction = Gfx_203_H17_FIN_Weapon_Autogen ),
+                        ]
+                    )
+                )
+                """.Replace("\r\n", "\n"),
+        });
+        using var files = new GameDataFiles(zip, null);
+        var links = new ModelLinks(files);
+
+        Assert.Equal(["Assets/3D/Units/FIN/Canon/203_H17_FIN/203_H17_FIN.Ase2NdfBin"], links.SteelDivisionModels("Gfx_203_H17_FIN_Autogen"));
+        // the gun's own block, then its crew's and its gun's
+        Assert.Equal(3, links.DepictionBlocks("Gfx_203_H17_FIN_Autogen").Count());
+    }
 }

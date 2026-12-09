@@ -42,6 +42,12 @@ public sealed class UnitFilter
     /// <summary>Only units that are in at least one multiplayer division.</summary>
     public bool OnlyInDivision { get; set; }
 
+    /// <summary>
+    /// With <see cref="OnlyInDivision"/>: the units counted as in a division, when the tab knows better than the units'
+    /// own (the open mod's divisions, units offered only as transports); null to use the units' own divisions.
+    /// </summary>
+    public IReadOnlySet<string>? InADivision { get; set; }
+
     /// <summary>Only modded units: those not in <see cref="VanillaUnits"/>.</summary>
     public bool OnlyModded { get; set; }
 
@@ -58,7 +64,7 @@ public sealed class UnitFilter
         if (ignoring != Ignoring.NationAndFactory && Nations.Count > 0 && !Nations.Contains(unit.Nation)) return false;
         if (Role != "" && unit.Role != Role) return false;
         if (InDivision is not null && !InDivision.Contains(unit.Descriptor)) return false;
-        if (InDivision is null && OnlyInDivision && unit.Divisions.Count == 0) return false;
+        if (InDivision is null && OnlyInDivision && (InADivision is null ? unit.Divisions.Count == 0 : !InADivision.Contains(unit.Descriptor))) return false;
         if (Carrying is not null && !Carrying.Contains(unit.Descriptor)) return false;
         if (OnlyModded && VanillaUnits.Contains(unit.Descriptor)) return false;
         if (ignoring == Ignoring.Nothing && Factory != "" && unit.Factory != Factory) return false;

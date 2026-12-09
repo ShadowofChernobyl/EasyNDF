@@ -95,8 +95,10 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
 
     /// <summary>
     /// The game's command line to start it with the mod on, as the mod's launch scripts do; dev mode as
-    /// LaunchGameDevMode.bat; "Skip Intro" leaves out the intro films.
+    /// LaunchGameDevMode.bat; "Skip Intro" leaves out the intro films. Map mods ticked to start with it follow its name,
+    /// each after a "|", as the game's own mod list writes them ("WTOArma|Helbe"); not in dev mode, whose hot reload
+    /// the game allows with one mod only ("Can't activate more than one mod when hot reload feature is enabled").
     /// </summary>
-    public string LaunchArguments(bool devMode, bool skipIntro = false) => IsSteelDivision2 ? "" :
-        "-activatemods \"" + Name + "\"" + (devMode ? " -devmode -rootdata \"Mods/" + Name + "\"" : "") + (skipIntro ? " -skipintro" : "");
+    public string LaunchArguments(bool devMode, bool skipIntro = false, IEnumerable<string>? with = null) => IsSteelDivision2 ? "" :
+        "-activatemods \"" + string.Join("|", [Name, .. devMode ? [] : with ?? []]) + "\"" + (devMode ? " -devmode -rootdata \"Mods/" + Name + "\"" : "") + (skipIntro ? " -skipintro" : "");
 }

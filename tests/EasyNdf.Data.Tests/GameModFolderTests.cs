@@ -84,4 +84,15 @@ public class GameModFolderTests
         Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true));
         Assert.Equal("-activatemods \"MyMod\" -skipintro", mod.LaunchArguments(devMode: false, skipIntro: true));
     }
+
+    [Fact]
+    public void Map_mods_follow_the_mods_name_after_a_bar()
+    {
+        var mod = new GameModFolder("C:/G/Mods/MyMod", "MyMod", "", "C:/G/WARNO.exe", "WARNO");
+
+        Assert.Equal("-activatemods \"MyMod|Helbe|Poland\" -skipintro", mod.LaunchArguments(devMode: false, skipIntro: true, ["Helbe", "Poland"]));
+        Assert.Equal("-activatemods \"MyMod\"", mod.LaunchArguments(devMode: false, with: []));
+        // dev mode's hot reload takes one mod only
+        Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true, with: ["Helbe"]));
+    }
 }

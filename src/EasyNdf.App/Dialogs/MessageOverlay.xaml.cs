@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using EasyNdf.App.Text;
 
 namespace EasyNdf.App.Dialogs;
 
@@ -75,6 +76,9 @@ public partial class MessageOverlay : UserControl
         bold.Style = go;
         plain.ClearValue(StyleProperty);
         CancelButton.Content = options.Cancel;
+        OkButton.ToolTip = options.OkTip ?? Texts.Get("Common.Message.Ok.Tip");
+        AlternativeButton.ToolTip = options.AlternativeTip ?? Texts.Get("Common.Message.Alternative.Tip");
+        CancelButton.ToolTip = options.CancelTip ?? Texts.Get("Common.Message.Cancel.Tip");
         CancelButton.Visibility = options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
         StopButton.Content = options.Stop;
         StopButton.Visibility = options.Stop is null || options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;

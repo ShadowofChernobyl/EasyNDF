@@ -37,7 +37,7 @@ public static partial class Conditions
         if (ParentOperand(operand) is string onParent) (descriptor, operand) = (descriptor.Parent ?? descriptor, onParent);
         // the whole text is too long to show; the descriptor's own title starts the log's line already
         if (operand == EntireDescriptor || (operand == DescriptorTitle && condition.OperandInUse == DescriptorTitle)) return "";
-        List<Candidate> candidates = CandidatesFor(descriptor, operand);
+        List<Candidate> candidates = CandidatesFor(descriptor, operand, condition.VariableValue);
         if (candidates.Count == 0) return " (not found)";
         IEnumerable<string> shown = candidates.Take(3).Select(candidate => Short(candidate.Forms.FirstOrDefault() ?? ""));
         return " (is " + string.Join(", ", shown) + (candidates.Count > 3 ? $", and {candidates.Count - 3} more" : "") + ")";

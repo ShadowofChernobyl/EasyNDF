@@ -653,7 +653,7 @@ public static class LoadoutEditor
     /// <summary>A small button, as Compare's: 20 pixels high, 11.5-pixel text.</summary>
     private static Button SmallButton(string text, string tip, Action click)
     {
-        var button = new Button { Content = text, ToolTip = tip, MinHeight = 20, Padding = new Thickness(7, 0, 7, 0), FontSize = 11.5 };
+        var button = new Button { Content = text, ToolTip = tip, Style = (Style)Application.Current.FindResource("SmallButton") };
         // a screen reader says what the button does, not its "✕"
         System.Windows.Automation.AutomationProperties.SetName(button, tip);
         button.Click += (_, _) => click();

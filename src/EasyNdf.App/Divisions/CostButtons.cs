@@ -39,7 +39,7 @@ public static class CostButtons
             SwitchOff(button, whyOff);
             row.Children.Add(button);
         }
-        var add = new Button { Style = (Style)Application.Current.FindResource("DashedButton"), Content = "+", Padding = new Thickness(0), Width = 20, Height = 20, Margin = new Thickness(0, 0, 2, 2) };
+        var add = new Button { Style = (Style)Application.Current.FindResource("DashedButton"), Content = "+", Padding = new Thickness(0), Width = 20, Height = 20, MinWidth = 20, MinHeight = 20, FontSize = 12.5, Margin = new Thickness(0, 0, 2, 2) };
         add.ToolTip = Texts.Get("Divisions.Pane.AddSlot.Tip");
         System.Windows.Automation.AutomationProperties.SetName(add, (string)add.ToolTip);
         add.Click += (_, _) => editing.AddCost(factory);

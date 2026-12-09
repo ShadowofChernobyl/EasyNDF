@@ -879,8 +879,21 @@ public partial class FilesPage : UserControl
     /// <summary>The Conflicts button: the Mod Conflicts window, on every conflict found.</summary>
     private void ConflictsClicked(object sender, RoutedEventArgs e) => MainView.Of(this).Conflicts.Open();
 
-    /// <summary>What the Preview button does.</summary>
-    internal Task Preview() => Runner.Run(write: false, ChooseExportFolder);
+    /// <summary>
+    /// What the Preview button does: the run, then what Export would ask about in the divisions and units (see
+    /// <see cref="DivisionsAreChecked"/>) as notices, with no question.
+    /// </summary>
+    internal async Task Preview()
+    {
+        await Runner.Run(write: false, ChooseExportFolder);
+        if (Model.IsCancelRequested) return;
+        foreach (UnitsPage.ModWarnings mod in await DivisionWarningsFound())
+        {
+            string shown = string.Join(" ", mod.Warnings.Take(3))
+                + (mod.Warnings.Count > 3 ? " " + Texts.Get("Files.Run.DivisionWarnings.More", ("count", mod.Warnings.Count - 3)) : "");
+            Model.Say(Texts.Get("Files.Run.DivisionWarnings", ("mod", mod.Mod), ("warnings", shown)), NoticeKind.Problem);
+        }
+    }
 
     /// <summary>A Preview of one file only, as Details offers for a file with no run yet.</summary>
     internal Task PreviewOnly(FileEntry entry) => Runner.Run(write: false, ChooseExportFolder, Model.Entries.Where(other => !ReferenceEquals(other, entry)).ToHashSet());
@@ -982,7 +995,7 @@ public partial class FilesPage : UserControl
         string inside = Path.TrimEndingDirectorySeparator(mod.Folder) + Path.DirectorySeparatorChar;
         int written = Model.Entries.Count(entry => entry.Done && entry.ExportedPath is string path && path.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
         if (written == 0) return;
-        Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder);
+        Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder, choice.Maps ?? []);
     }
 
     /// <summary>"Pack into one .zip": the files gathered for it, in their folders, into the .zip; said under the list.</summary>
@@ -1038,12 +1051,7 @@ public partial class FilesPage : UserControl
     private async Task<bool> DivisionsAreChecked()
     {
         if (divisionCheckHidden) return true;
-        HashSet<string> running = [.. Mods.ModStack.RunningOn(FilesToExport()).Select(mod => mod.Name)];
-        if (running.Count == 0) return true;
-        // the Armory may not have seen the Files tab's files since they changed: its units are brought up to date first
-        UnitsPage armory = MainView.Of(this).UnitsTab;
-        await armory.BringModValuesUpToDate();
-        List<UnitsPage.ModWarnings> warnings = [.. armory.DivisionWarnings().Where(found => running.Contains(found.Mod))];
+        List<UnitsPage.ModWarnings> warnings = await DivisionWarningsFound();
         if (warnings.Count == 0) return true;
         DialogAnswer answer = await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
         {
@@ -1057,32 +1065,133 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>
+    /// What may not work in the game in the divisions and units changed by the mods that run on the files Export would
+    /// write, by mod. A mod switched off, or for another game, is not checked: none of its divisions are written.
+    /// </summary>
+    private async Task<List<UnitsPage.ModWarnings>> DivisionWarningsFound()
+    {
+        HashSet<string> running = [.. Mods.ModStack.RunningOn(FilesToExport()).Select(mod => mod.Name)];
+        if (running.Count == 0) return [];
+        // the Armory may not have seen the Files tab's files since they changed: its units are brought up to date first
+        UnitsPage armory = MainView.Of(this).UnitsTab;
+        await armory.BringModValuesUpToDate();
+        return [.. armory.DivisionWarnings().Where(found => running.Contains(found.Mod))];
+    }
+
+    /// <summary>
     /// The warnings in a sunken list, as Mod Conflicts lists its files: a line for each mod, with how many warnings it
     /// has, that a click (or Enter or Space) unfolds to its warnings. Every mod starts folded.
     /// </summary>
+    /// <remarks>
+    /// Tuned for speed: only the lines in view are made (<see cref="LinesInView"/>), and a mod's warnings join the list
+    /// when it is unfolded. A mod can have thousands; making a line for each before the popup opened took minutes.
+    /// </remarks>
     private static FrameworkElement WarningList(List<UnitsPage.ModWarnings> found)
     {
-        var lines = new StackPanel();
-        foreach (UnitsPage.ModWarnings mod in found)
+        var open = new HashSet<UnitsPage.ModWarnings>();
+        var headers = new Dictionary<UnitsPage.ModWarnings, Border>();
+        var list = new LinesInView(item => item is UnitsPage.ModWarnings mod ? headers[mod] : WarningLine(((WarningItem)item).Text)) { MaxHeight = 300 };
+        void Show(UnitsPage.ModWarnings? clicked)
         {
-            var warnings = new StackPanel { Visibility = Visibility.Collapsed };
-            foreach (string warning in mod.Warnings) warnings.Children.Add(WarningLine(warning));
-            lines.Children.Add(ModLine(mod, warnings));
-            lines.Children.Add(warnings);
+            var items = new List<object>();
+            foreach (UnitsPage.ModWarnings mod in found)
+            {
+                items.Add(mod);
+                if (open.Contains(mod)) items.AddRange(mod.Warnings.Select(warning => new WarningItem(warning)));
+            }
+            list.ItemsSource = items;
+            // the mod's line keeps the keyboard, and stays in sight
+            if (clicked is not null)
+                list.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+                {
+                    list.ScrollIntoView(items.IndexOf(clicked));
+                    headers[clicked].Focus();
+                });
         }
-        var list = new Bevel
-        {
-            Child = new ScrollViewer { Content = lines, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false },
-            Margin = new Thickness(0, 6, 0, 0),
-        };
-        list.SetResourceReference(Bevel.TopLeftProperty, "lo");
-        list.SetResourceReference(Bevel.BottomRightProperty, "hi");
-        list.SetResourceReference(Bevel.BackgroundProperty, "well");
-        return list;
+        foreach (UnitsPage.ModWarnings mod in found)
+            headers[mod] = ModLine(mod, () =>
+            {
+                bool opens = open.Add(mod);
+                if (!opens) open.Remove(mod);
+                Show(mod);
+                return opens;
+            });
+        Show(null);
+        var box = new Bevel { Child = list, Margin = new Thickness(0, 6, 0, 0) };
+        box.SetResourceReference(Bevel.TopLeftProperty, "lo");
+        box.SetResourceReference(Bevel.BottomRightProperty, "hi");
+        box.SetResourceReference(Bevel.BackgroundProperty, "well");
+        return box;
     }
 
-    /// <summary>A mod's line in the warnings: ▸ or ▾, its name in the accent colour, and how many warnings it has.</summary>
-    private static Border ModLine(UnitsPage.ModWarnings mod, StackPanel warnings)
+    /// <summary>A warning in <see cref="WarningList"/>: a class of its own, so two warnings of the same text are two lines.</summary>
+    private sealed record WarningItem(string Text)
+    {
+        public bool Equals(WarningItem? other) => ReferenceEquals(this, other);
+        public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
+    }
+
+    /// <summary>
+    /// A list that makes only the lines in view (and a few around them) as it scrolls, one line for each item by the
+    /// function given, and lets them go once out of sight.
+    /// </summary>
+    private sealed class LinesInView : ItemsControl
+    {
+        private readonly Func<object, UIElement> lineFor;
+
+        public LinesInView(Func<object, UIElement> lineFor)
+        {
+            this.lineFor = lineFor;
+            Focusable = false;
+            VirtualizingPanel.SetIsVirtualizing(this, true);
+            VirtualizingPanel.SetVirtualizationMode(this, VirtualizationMode.Standard);
+            ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
+            var scroll = new FrameworkElementFactory(typeof(ScrollViewer));
+            scroll.SetValue(ScrollViewer.CanContentScrollProperty, true);
+            scroll.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
+            scroll.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+            scroll.SetValue(FocusableProperty, false);
+            scroll.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
+            Template = new ControlTemplate(typeof(ItemsControl)) { VisualTree = scroll };
+        }
+
+        /// <summary>Scrolls the line at this place into view.</summary>
+        public void ScrollIntoView(int place)
+        {
+            if (place < 0) return;
+            if (ItemsHost() is VirtualizingStackPanel panel) panel.BringIndexIntoViewPublic(place);
+        }
+
+        private VirtualizingStackPanel? ItemsHost()
+        {
+            if (VisualTreeHelper.GetChildrenCount(this) == 0) return null;
+            var stack = new Stack<DependencyObject>([this]);
+            while (stack.Count > 0)
+            {
+                DependencyObject node = stack.Pop();
+                if (node is VirtualizingStackPanel panel) return panel;
+                for (int at = 0; at < VisualTreeHelper.GetChildrenCount(node); at++) stack.Push(VisualTreeHelper.GetChild(node, at));
+            }
+            return null;
+        }
+
+        protected override bool IsItemItsOwnContainerOverride(object item) => false;
+
+        protected override DependencyObject GetContainerForItemOverride() => new ContentPresenter();
+
+        protected override void PrepareContainerForItemOverride(DependencyObject element, object item) =>
+            ((ContentPresenter)element).Content = lineFor(item);
+
+        // a mod's line is kept and shown again: it lets go of the holder it was in
+        protected override void ClearContainerForItemOverride(DependencyObject element, object item) =>
+            ((ContentPresenter)element).Content = null;
+    }
+
+    /// <summary>
+    /// A mod's line in the warnings: ▸ or ▾, its name in the accent colour, and how many warnings it has. A click (or
+    /// Enter or Space) calls <paramref name="fold"/>, which says whether the mod is now open.
+    /// </summary>
+    private static Border ModLine(UnitsPage.ModWarnings mod, Func<bool> fold)
     {
         var arrow = new TextBlock { Text = "▸", Width = 12, VerticalAlignment = VerticalAlignment.Center };
         arrow.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -1103,12 +1212,7 @@ public partial class FilesPage : UserControl
         line.SetResourceReference(Border.BackgroundProperty, "panel");
         line.SetResourceReference(Border.BorderBrushProperty, "line");
         System.Windows.Automation.AutomationProperties.SetName(line, mod.Mod);
-        void Fold()
-        {
-            bool open = warnings.Visibility != Visibility.Visible;
-            warnings.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            arrow.Text = open ? "▾" : "▸";
-        }
+        void Fold() => arrow.Text = fold() ? "▾" : "▸";
         line.MouseLeftButtonUp += (_, _) => Fold();
         line.KeyDown += (_, e) =>
         {

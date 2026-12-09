@@ -5800,6 +5800,16 @@
       "text": "Aucune règle ne correspond à « {text} ».",
       "machine": true
     },
+    "Files.Details.NoRulesMatchHere": {
+      "english": "No rules match \"{text}\" here.",
+      "text": "Aucune règle ne correspond à « {text} » ici.",
+      "machine": true
+    },
+    "Files.Details.WithoutFilters": {
+      "english": "{count} without filters",
+      "text": "{count} sans filtre",
+      "machine": true
+    },
     "Files.Details.Meta.File": {
       "english": "file",
       "text": "fichier",
@@ -6242,6 +6252,16 @@
     "Files.Run.ValueErrors.ShowIt": {
       "english": "Show It",
       "text": "L’afficher",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings": {
+      "english": "{mod} may not work in the game as it is: {warnings}",
+      "text": "{mod} risque de ne pas fonctionner en jeu tel quel : {warnings}",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings.More": {
+      "english": "and {count} more.",
+      "text": "et {count} de plus.",
       "machine": true
     },
     "Files.Run.Preview": {
@@ -7195,6 +7215,116 @@
       "text": "Uniquement pour WARNO.",
       "machine": true
     },
+    "Files.Export.Maps": {
+      "english": "Maps...",
+      "text": "Cartes...",
+      "machine": true
+    },
+    "Files.Export.Maps.Tip": {
+      "english": "Map mods to start with the mod",
+      "text": "Mods de cartes à lancer avec le mod",
+      "machine": true
+    },
+    "Files.Export.Maps.Off": {
+      "english": "Tick Launch first.",
+      "text": "Cochez d'abord Lancer.",
+      "machine": true
+    },
+    "Files.Export.Maps.NotDev": {
+      "english": "Not with Dev mode: the game starts only one mod in it.",
+      "text": "Pas avec le mode Dev : le jeu n'y lance qu'un seul mod.",
+      "machine": true
+    },
+    "Files.Export.Maps.With": {
+      "english": "with {count} map mod|with {count} map mods",
+      "text": "avec {count} mod de cartes|avec {count} mods de cartes",
+      "machine": true
+    },
+    "Files.Export.Maps.Title": {
+      "english": "Map Mods",
+      "text": "Mods de cartes",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Hint": {
+      "english": "Find a map mod",
+      "text": "Rechercher un mod de cartes",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Tip": {
+      "english": "Shows only the map mods whose name holds this",
+      "text": "Affiche uniquement les mods de cartes dont le nom contient ceci",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll": {
+      "english": "Select All",
+      "text": "Tout sélectionner",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll.Tip": {
+      "english": "Ticks every map mod shown",
+      "text": "Coche tous les mods de cartes affichés",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone": {
+      "english": "Select None",
+      "text": "Ne rien sélectionner",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone.Tip": {
+      "english": "Unticks every map mod shown",
+      "text": "Décoche tous les mods de cartes affichés",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop": {
+      "english": "Workshop",
+      "text": "Workshop",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop.Tip": {
+      "english": "From the Steam Workshop downloads: {folder}",
+      "text": "Des téléchargements du Workshop Steam : {folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.Local": {
+      "english": "Local",
+      "text": "Local",
+      "machine": true
+    },
+    "Files.Export.Maps.Local.Tip": {
+      "english": "From the local mod folder: {folder}",
+      "text": "Du dossier local des mods : {folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.MapCount": {
+      "english": "{count} map|{count} maps",
+      "text": "{count} carte|{count} cartes",
+      "machine": true
+    },
+    "Files.Export.Maps.Summary": {
+      "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
+      "text": "{count} mod de cartes · {ticked} coché(s)|{count} mods de cartes · {ticked} coché(s)",
+      "machine": true
+    },
+    "Files.Export.Maps.None": {
+      "english": "No map mod can start with {mod}: none is up to date and changes nothing it changes.",
+      "text": "Aucun mod de cartes ne peut se lancer avec {mod} : aucun n'est à jour sans modifier ce qu'il modifie.",
+      "machine": true
+    },
+    "Files.Export.Maps.NoneFound": {
+      "english": "No map mod by that name.",
+      "text": "Aucun mod de cartes de ce nom.",
+      "machine": true
+    },
+    "Files.Export.Maps.Done": {
+      "english": "Done",
+      "text": "Terminé",
+      "machine": true
+    },
+    "Files.Export.Maps.Done.Tip": {
+      "english": "Keep the ticked map mods (Enter)",
+      "text": "Garder les mods de cartes cochés (Entrée)",
+      "machine": true
+    },
     "Files.Export.Launch.OtherGame": {
       "english": "The files go into a {game} mod.",
       "text": "Les fichiers vont dans un mod de {game}.",
@@ -7280,6 +7410,16 @@
       "text": "› Le générateur de {game} se termine par une boîte de message : cliquez sur OK pour finir.",
       "machine": true
     },
+    "Generate.GameBox": {
+      "english": "› {game} shows a message box \"{title}\":",
+      "text": "› {game} affiche une boîte de message « {title} » :",
+      "machine": true
+    },
+    "Generate.GameBox.Answer": {
+      "english": "› {game} waits for an answer in that box.",
+      "text": "› {game} attend une réponse dans cette boîte.",
+      "machine": true
+    },
     "Generate.NoStart": {
       "english": "› {script} could not be started: {reason}",
       "text": "› Impossible de lancer {script} : {reason}",
@@ -7348,6 +7488,11 @@
     "Generate.Starting": {
       "english": "› Starting {game} with {mod}...",
       "text": "› Lancement de {game} avec {mod}...",
+      "machine": true
+    },
+    "Generate.MapLeftOut": {
+      "english": "› {map} is left out: it can no longer start with {mod}.",
+      "text": "› {map} est laissé de côté : il ne peut plus se lancer avec {mod}.",
       "machine": true
     },
     "Generate.StartingPlain": {
@@ -9322,18 +9467,18 @@
       "machine": true
     },
     "Rules.Editor.Variable.Note": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target.",
-      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule. Les formules acceptent également le nom nu. S’applique à l’ensemble des règles, où qu’il se trouve, sauf si son groupe est désactivé. L’action d’une règle « Règle de modification » peut la modifier pour les règles suivantes : choisissez-la comme cible de l’action.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target. A condition can test it: choose it as the condition's Operand.",
+      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule. Les formules acceptent également le nom nu. S’applique à l’ensemble des règles, où qu’il se trouve, sauf si son groupe est désactivé. L’action d’une règle « Règle de modification » peut la modifier pour les règles suivantes : choisissez-la comme cible de l’action. Une condition peut la tester : choisissez-la comme opérande de la condition.",
       "machine": true
     },
     "Rules.Editor.Variable.Note.Mod": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it.",
-      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule de **n’importe quel ensemble de règles de ce mod**. L’action d’une règle « Règle de modification » peut la modifier : choisissez-la comme cible de l’action. Les ensembles de règles s’exécutent dans l’ordre de la liste ; une modification atteint donc les ensembles situés en dessous.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it. A condition can test it: choose it as the condition's Operand.",
+      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule de **n’importe quel ensemble de règles de ce mod**. L’action d’une règle « Règle de modification » peut la modifier : choisissez-la comme cible de l’action. Les ensembles de règles s’exécutent dans l’ordre de la liste ; une modification atteint donc les ensembles situés en dessous. Une condition peut la tester : choisissez-la comme opérande de la condition.",
       "machine": true
     },
     "Rules.Editor.Variable.Note.AllMods": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it.",
-      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule de **n’importe quel mod de ce jeu qui est activé**. L’action d’une règle « Règle de modification » peut la modifier : choisissez-la comme cible de l’action. Les mods s’exécutent dans l’ordre de la liste des mods, et les ensembles de règles de chaque mod dans l’ordre de sa liste ; une modification atteint donc tout ce qui s’exécute ensuite.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it. A condition can test it: choose it as the condition's Operand.",
+      "text": "Écrivez `{variable}` dans n’importe quelle valeur, condition, cellule de tableau ou formule de **n’importe quel mod de ce jeu qui est activé**. L’action d’une règle « Règle de modification » peut la modifier : choisissez-la comme cible de l’action. Les mods s’exécutent dans l’ordre de la liste des mods, et les ensembles de règles de chaque mod dans l’ordre de sa liste ; une modification atteint donc tout ce qui s’exécute ensuite. Une condition peut la tester : choisissez-la comme opérande de la condition.",
       "machine": true
     },
     "Rules.Editor.Variable.Scope": {
@@ -10034,6 +10179,126 @@
     "Rules.Row.Value.Tip": {
       "english": "Enter closes this popup. Shift+Enter adds a line break.",
       "text": "La touche Entrée ferme cette fenêtre contextuelle. La combinaison Maj+Entrée ajoute un saut de ligne.",
+      "machine": true
+    },
+    "Rules.Operator.StartsWith": {
+      "english": "Starts With",
+      "text": "Commence par",
+      "machine": true
+    },
+    "Rules.Operator.EndsWith": {
+      "english": "Ends With",
+      "text": "Se termine par",
+      "machine": true
+    },
+    "Rules.Operator.Contains": {
+      "english": "Contains",
+      "text": "Contient",
+      "machine": true
+    },
+    "Rules.Operator.DoesNotContain": {
+      "english": "Does Not Contain",
+      "text": "Ne contient pas",
+      "machine": true
+    },
+    "Rules.Operator.IsEqualTo": {
+      "english": "Is Equal To",
+      "text": "Est égal à",
+      "machine": true
+    },
+    "Rules.Operator.IsNotEqualTo": {
+      "english": "Is Not Equal To",
+      "text": "Est différent de",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThan": {
+      "english": "Is Less Than",
+      "text": "Est inférieur à",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThanOrEqualTo": {
+      "english": "Is Less Than Or Equal To",
+      "text": "Est inférieur ou égal à",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThan": {
+      "english": "Is Greater Than",
+      "text": "Est supérieur à",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThanOrEqualTo": {
+      "english": "Is Greater Than Or Equal To",
+      "text": "Est supérieur ou égal à",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAnyOf": {
+      "english": "Contains Any Of",
+      "text": "Contient l’un de",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAllOf": {
+      "english": "Contains All Of",
+      "text": "Contient tous",
+      "machine": true
+    },
+    "Rules.Operator.Add": {
+      "english": "Add",
+      "text": "Ajouter",
+      "machine": true
+    },
+    "Rules.Operator.Subtract": {
+      "english": "Subtract",
+      "text": "Soustraire",
+      "machine": true
+    },
+    "Rules.Operator.Multiply": {
+      "english": "Multiply",
+      "text": "Multiplier",
+      "machine": true
+    },
+    "Rules.Operator.Divide": {
+      "english": "Divide",
+      "text": "Diviser",
+      "machine": true
+    },
+    "Rules.Operator.SetTo": {
+      "english": "Set To",
+      "text": "Définir à",
+      "machine": true
+    },
+    "Rules.Operator.Append": {
+      "english": "Append",
+      "text": "Ajouter à la fin",
+      "machine": true
+    },
+    "Rules.Operator.Prepend": {
+      "english": "Prepend",
+      "text": "Ajouter au début",
+      "machine": true
+    },
+    "Rules.Operator.Insert": {
+      "english": "Insert",
+      "text": "Insérer",
+      "machine": true
+    },
+    "Rules.Operator.Replace": {
+      "english": "Replace",
+      "text": "Remplacer",
+      "machine": true
+    },
+    "Rules.Operator.Remove": {
+      "english": "Remove",
+      "text": "Supprimer",
+      "machine": true
+    },
+    "Rules.Operator.AddProperty": {
+      "english": "Add Property",
+      "text": "Ajouter une propriété",
+      "machine": true
+    },
+    "Rules.Operator.RemoveProperty": {
+      "english": "Remove Property",
+      "text": "Supprimer la propriété",
       "machine": true
     },
     "Rules.Row.Choose": {
@@ -14401,6 +14666,11 @@
       "text": "Elle doit être déployée pour tirer, ce que l'arme à cet emplacement ne fait pas.",
       "machine": true
     },
+    "Weapons.Swap.BombsOnly": {
+      "english": "Only a bomb can go here.",
+      "text": "Seule une bombe peut aller ici.",
+      "machine": true
+    },
     "Weapons.Swap.SharedBox": {
       "english": "It shares its ammo box with {weapon}, which fires {shots} a salvo: weapons sharing a box must fire the same.",
       "text": "Elle partage sa boîte de munitions avec {weapon}, qui tire {shots} par salve : les armes partageant une même boîte doivent tirer de la même manière.",
@@ -14414,6 +14684,11 @@
     "Weapons.Add.MustDeploy": {
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "Elle doit se déployer pour tirer, ce qu’aucune arme de cette tourelle ne fait.",
+      "machine": true
+    },
+    "Weapons.Add.BombsOnly": {
+      "english": "This turret drops bombs only.",
+      "text": "Cette tourelle ne largue que des bombes.",
       "machine": true
     },
     "Weapons.Risky.MustDeploy": {
@@ -16314,6 +16589,26 @@
       "text": "armes modifiées ({count})",
       "machine": true
     },
+    "Units.Rule.OwnLook": {
+      "english": "a look of its own for its weapons ({key})",
+      "text": "un aspect propre pour ses armes ({key})",
+      "machine": true
+    },
+    "Units.Rule.UsesOwnLook": {
+      "english": "uses its own look {key}",
+      "text": "utilise son propre aspect {key}",
+      "machine": true
+    },
+    "Units.Rule.LookKept": {
+      "english": "{weapon} has no model, so the {old} model stays.",
+      "text": "{weapon} n'a pas de modèle, le modèle de {old} est donc conservé.",
+      "machine": true
+    },
+    "Units.Rule.LookMissing": {
+      "english": "{weapon} has no model, so none is shown.",
+      "text": "{weapon} n'a pas de modèle, aucun n'est donc affiché.",
+      "machine": true
+    },
     "Weapons.Rule.Changed": {
       "english": "changed in the Armory",
       "text": "modifié dans l’Armurerie",
@@ -16817,6 +17112,26 @@
     "Units.Pane.Linked.NoDivision": {
       "english": "In no division.",
       "text": "Dans aucune division.",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport": {
+      "english": "A transport in {count} division: {divisions}.|A transport in {count} divisions: {divisions}.",
+      "text": "Transport dans {count} division : {divisions}.|Transport dans {count} divisions : {divisions}.",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport.Tip": {
+      "english": "{division}: carries {units}",
+      "text": "{division} : transporte {units}",
+      "machine": true
+    },
+    "Units.Pane.GeneratedDecks": {
+      "english": "+ {count} generated deck|+ {count} generated decks",
+      "text": "+ {count} deck généré|+ {count} decks générés",
+      "machine": true
+    },
+    "Units.Pane.Division.ByMod.Tip": {
+      "english": "A mod that is on puts the unit in this division",
+      "text": "Un mod activé place l'unité dans cette division",
       "machine": true
     },
     "Units.Pane.Linked.SharedLoadout": {
@@ -18750,6 +19065,26 @@
     "Main.BundledMod.DontShow": {
       "english": "Please don't show again",
       "text": "Ne plus afficher",
+      "machine": true
+    },
+    "Main.BundledMod.Update.Tip": {
+      "english": "Replace your {mod}'s rule sets and Armory changes with the new ones. Your deck numbers stay.",
+      "text": "Remplace les ensembles de règles et les modifications de l’Armurerie de votre {mod} par les nouveaux. Vos numéros de deck restent.",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth": {
+      "english": "Keep Both",
+      "text": "Conserver les deux",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth.Tip": {
+      "english": "Add the new {mod} beside yours, switched off. Yours stays as it is.",
+      "text": "Ajoute le nouveau {mod} à côté du vôtre, désactivé. Le vôtre reste tel quel.",
+      "machine": true
+    },
+    "Main.BundledMod.NotNow.Tip": {
+      "english": "Change nothing now and ask again at the next start",
+      "text": "Ne rien changer maintenant et redemander au prochain démarrage",
       "machine": true
     },
     "Settings.AskBundledMod": {

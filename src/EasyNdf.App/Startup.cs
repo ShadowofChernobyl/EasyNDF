@@ -48,7 +48,7 @@ public static class Startup
         new System.Windows.SplashScreen(typeof(Startup).Assembly, "Assets/StartSplash.png").Show(autoClose: true, topMost: false);
 
     /// <summary>Writes the error where it can be found (the data folder, else Temp) and shows it.</summary>
-    private static void Report(Exception? problem)
+    internal static void Report(Exception? problem)
     {
         StartForm.Close();
         string text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "  EasyNDF "

@@ -137,7 +137,7 @@ public static class DivisionCards
             var button = new ToggleButton
             {
                 Content = choice < 0 ? Texts.Get("Divisions.Phase.All") : ((char)('A' + choice)).ToString(), IsChecked = phase == choice,
-                Style = (Style)Application.Current.FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(choice < 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)Application.Current.FindResource("PressedToggle"), Margin = new Thickness(choice < 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = choice < 0 ? Texts.Get("Divisions.Phase.All.Tip") : Texts.Get("Divisions.Phase.One.Tip", ("phase", ((char)('A' + choice)).ToString())),
             };
             button.Click += (_, _) => phaseChosen(chosen);

@@ -105,7 +105,16 @@ public static class UnitLibrary
         progress?.Report(UnitReadStep.ReadingUnits);
         UnitCatalog catalog;
         using (var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder))
+        {
             catalog = UnitReader.Read(files, source.Game, texts);
+            // what a unit given another weapon shows it with (WARNO's squads and aircraft)
+            if (source.Game == GameTitle.Warno)
+                try { catalog = catalog with { Looks = WeaponLooks.Read(files, catalog.Units, catalog.Loadouts ?? new Dictionary<string, Weapons.Loadout>()) }; }
+                catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    problems.Add(problem.Message);
+                }
+        }
         problems.AddRange(catalog.Problems);
         (IReadOnlySet<string> vanilla, IReadOnlySet<string> vanillaWeapons) = VanillaOf(source, catalog);
 

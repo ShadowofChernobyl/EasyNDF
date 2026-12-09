@@ -39,6 +39,9 @@ public partial class GenerateWindow : Window
 
     private readonly GameModFolder mod;
     private readonly bool launch, devMode, skipIntro;
+
+    /// <summary>The map mods ticked to start with the mod (Export's "Maps..."), by name.</summary>
+    private readonly IReadOnlyList<string> maps;
     private readonly DispatcherTimer clock;
     private readonly DateTime started = DateTime.Now;
     private readonly (string Name, Border Box)[] steps;
@@ -49,7 +52,7 @@ public partial class GenerateWindow : Window
     /// <summary>The question when the game is running already: true to close it and start again.</summary>
     private TaskCompletionSource<bool>? gameAnswer;
 
-    private GenerateWindow(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files)
+    private GenerateWindow(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, IReadOnlyList<string> maps)
     {
         InitializeComponent();
         Owner = owner;
@@ -57,6 +60,7 @@ public partial class GenerateWindow : Window
         this.launch = launch;
         this.devMode = devMode;
         this.skipIntro = skipIntro;
+        this.maps = maps;
         if (nativeFrame) CaptionButtons.Visibility = Visibility.Collapsed;
         else _ = new CustomTitleBar(this, IsTitleBarAt);
         ApplyScale();
@@ -115,10 +119,12 @@ public partial class GenerateWindow : Window
     /// <param name="nativeFrame">Whether the main window uses Windows' own title bar; the console then does too.</param>
     /// <param name="files">How many files the export wrote.</param>
     /// <param name="folder">Where it wrote them, for the first line.</param>
-    public static void Start(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, string folder)
+    /// <param name="maps">The map mods to start with the mod, by name.</param>
+    public static void Start(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, string folder,
+        IReadOnlyList<string>? maps = null)
     {
         Current?.Close();
-        Current = new GenerateWindow(owner, nativeFrame, mod, launch, devMode, skipIntro, files);
+        Current = new GenerateWindow(owner, nativeFrame, mod, launch, devMode, skipIntro, files, maps ?? []);
         Current.Show();
         _ = Current.Run(files, folder);
     }
@@ -212,7 +218,12 @@ public partial class GenerateWindow : Window
             process.StandardInput.Close();
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await process.WaitForExitAsync();
+            // the game waits in a message box of its own on an NDF error ("Retry?"): what it says is shown here too
+            var boxes = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+            boxes.Tick += (_, _) => ShowGameBoxes();
+            boxes.Start();
+            try { await process.WaitForExitAsync(); }
+            finally { boxes.Stop(); }
         }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
@@ -232,6 +243,27 @@ public partial class GenerateWindow : Window
             RemoveLastLine();
         }
         return GameModFolder.Succeeded(output);
+    }
+
+    /// <summary>The game's message boxes already shown, so each shows once.</summary>
+    private readonly HashSet<IntPtr> boxesShown = [];
+
+    /// <summary>
+    /// Shows any new message box of the game's: its title, then its text, in the warning colour when it reports an
+    /// error. The box itself keeps waiting for its answer.
+    /// </summary>
+    private void ShowGameBoxes()
+    {
+        if (stopped) return;
+        foreach (GameMessageBox box in GameMessageBoxes.Open(Path.GetFileNameWithoutExtension(mod.GameExe)))
+        {
+            if (!boxesShown.Add(box.Handle)) continue;
+            bool error = box.Title.Contains("error", StringComparison.OrdinalIgnoreCase) || box.Text.Contains("error", StringComparison.OrdinalIgnoreCase);
+            string colour = error ? "warn" : "caution";
+            Say(Texts.Get("Generate.GameBox", ("game", mod.GameName), ("title", box.Title)), colour);
+            foreach (string line in box.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries)) Say("   " + line.Trim(), colour);
+            Say(Texts.Get("Generate.GameBox.Answer", ("game", mod.GameName)), "muted");
+        }
     }
 
     /// <summary>Whether the script's last command is PAUSE, whose prompt comes last.</summary>
@@ -272,10 +304,12 @@ public partial class GenerateWindow : Window
         }
         // Steel Division 2 is started plainly: the mod is switched on in the game, as it takes no mod option
         Say(Texts.Get(mod.IsSteelDivision2 ? "Generate.StartingPlain" : devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
-        Say("  " + Path.GetFileName(mod.GameExe) + " " + mod.LaunchArguments(devMode, skipIntro), "muted");
+        List<string> with = await MapsThatCanStart();
+        string arguments = mod.LaunchArguments(devMode, skipIntro, with);
+        Say("  " + Path.GetFileName(mod.GameExe) + " " + arguments, "muted");
         try
         {
-            Process.Start(new ProcessStartInfo(mod.GameExe, mod.LaunchArguments(devMode, skipIntro)) { WorkingDirectory = Path.GetDirectoryName(mod.GameExe), UseShellExecute = false })?.Dispose();
+            Process.Start(new ProcessStartInfo(mod.GameExe, arguments) { WorkingDirectory = Path.GetDirectoryName(mod.GameExe), UseShellExecute = false })?.Dispose();
             SetStep(2, "ok");
             Say(Texts.Get("Generate.Started", ("game", mod.GameName)), "ok");
         }
@@ -285,6 +319,18 @@ public partial class GenerateWindow : Window
             Say(Texts.Get("Generate.LaunchFailed", ("game", mod.GameName), ("reason", error.Message)), "warn");
         }
         return true;
+    }
+
+    /// <summary>
+    /// The ticked map mods the game takes with the mod as it was just generated: one that now changes a part the mod
+    /// changes, or is gone or out of date, would stop the game, so it is left out and said so.
+    /// </summary>
+    private async Task<List<string>> MapsThatCanStart()
+    {
+        if (maps.Count == 0 || mod.IsSteelDivision2 || devMode) return [];
+        HashSet<string> offered = new(await Task.Run(() => MapMods.For(mod).Select(map => map.Name)), StringComparer.OrdinalIgnoreCase);
+        foreach (string map in maps.Where(map => !offered.Contains(map))) Say(Texts.Get("Generate.MapLeftOut", ("map", map), ("mod", mod.Name)), "caution");
+        return [.. maps.Where(offered.Contains)];
     }
 
     /// <summary>The game's processes that are running, by the name of its .exe.</summary>

@@ -5,7 +5,8 @@ namespace EasyNdf.Data.Game;
 /// <summary>A mod in a game's Mods folder: a folder with its own GameData, as the game's CreateNewMod makes.</summary>
 /// <param name="Name">Its name, from its Config.ini, or else its folder's name.</param>
 /// <param name="Folder">Its folder.</param>
-public sealed record GameMod(string Name, string Folder);
+/// <param name="FromToolkit">Made by YuriWarnoToolkit, in Mods\.ywt-generated: the game doesn't load it from there.</param>
+public sealed record GameMod(string Name, string Folder, bool FromToolkit = false);
 
 /// <summary>Where a game is installed, and the mods in its Mods folder.</summary>
 public static class GameInstall
@@ -71,9 +72,16 @@ public static class GameInstall
         }
     }
 
+    /// <summary>The folder in Mods where YuriWarnoToolkit puts the mods it makes.</summary>
+    public const string ToolkitFolder = ".ywt-generated";
+
+    /// <summary>YuriWarnoToolkit's name, as the Source list heads its mods.</summary>
+    public const string ToolkitName = "YuriWarnoToolkit";
+
     /// <summary>
     /// The mods in a game's Mods folder, by name: every folder with a GameData folder in it. ModData, the game's own,
     /// is not a mod. Mods from the Steam Workshop are elsewhere and are not listed: EasyNDF is for mods being made.
+    /// The mods YuriWarnoToolkit made, in Mods\.ywt-generated, come after the others, by name.
     /// </summary>
     public static List<GameMod> ModsOf(string gameFolder)
     {
@@ -86,7 +94,12 @@ public static class GameInstall
             if (!Directory.Exists(Path.Combine(folder, "GameData"))) continue;
             found.Add(new GameMod(NameOf(folder), folder));
         }
-        return found.OrderBy(mod => mod.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var toolkit = new List<GameMod>();
+        string toolkitFolder = Path.Combine(mods, ToolkitFolder);
+        if (Directory.Exists(toolkitFolder))
+            foreach (string folder in Directory.EnumerateDirectories(toolkitFolder))
+                if (Directory.Exists(Path.Combine(folder, "GameData"))) toolkit.Add(new GameMod(NameOf(folder), folder, FromToolkit: true));
+        return [.. found.OrderBy(mod => mod.Name, StringComparer.OrdinalIgnoreCase), .. toolkit.OrderBy(mod => mod.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>A mod's name: the Name in its Config.ini when it has one, else its folder's name.</summary>

@@ -122,8 +122,8 @@
                     <DockPanel Grid.Column="0">
                         <TextBox x:Name="FindBox" DockPanel.Dock="Top" Tag="{t:Text Files.Conflicts.Find.Hint}" ToolTip="{t:Text Files.Conflicts.Find.Tip}" TextChanged="FindChanged" />
                         <DockPanel DockPanel.Dock="Top" Margin="0,6,0,6">
-                            <ToggleButton x:Name="ClashToggle" Style="{StaticResource PressedToggle}" Padding="7,2" IsChecked="True" Click="FilterClicked" ToolTip="{t:Text Files.Conflicts.Clashes.Tip}" />
-                            <ToggleButton x:Name="OverToggle" Style="{StaticResource PressedToggle}" Padding="7,2" Margin="4,0,0,0" IsChecked="True" Click="FilterClicked" ToolTip="{t:Text Files.Conflicts.Overwritten.Tip}" />
+                            <ToggleButton x:Name="ClashToggle" Style="{StaticResource PressedToggle}"  IsChecked="True" Click="FilterClicked" ToolTip="{t:Text Files.Conflicts.Clashes.Tip}" />
+                            <ToggleButton x:Name="OverToggle" Style="{StaticResource PressedToggle}"  Margin="4,0,0,0" IsChecked="True" Click="FilterClicked" ToolTip="{t:Text Files.Conflicts.Overwritten.Tip}" />
                             <ComboBox x:Name="ModChoice" Margin="6,0,0,0" ToolTip="{t:Text Files.Conflicts.Mod.Tip}" SelectionChanged="ModChosen" />
                         </DockPanel>
                         <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}">

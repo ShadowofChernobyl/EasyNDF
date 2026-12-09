@@ -76,7 +76,7 @@ public partial class UnitsPage
         return [.. needed.Where(file => !entries.Any(entry => entry.Source is not null && entry.Game == Game && UnitReader.SameFile(file, entry.Name)))];
     }
 
-    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs());
+    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks);
 
     /// <summary>
     /// The source's loadouts before the open mod's rules, which units' weapon changes are made on: without them, no
@@ -147,7 +147,7 @@ public partial class UnitsPage
     {
         // made again without some changes' rules, those changes would go unseen (see WhyRulesCannotBeMade)
         if (WhyRulesCannotBeMade() is not null) return;
-        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs());
+        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks);
         AppData.Current.Save(mod);
     }
 

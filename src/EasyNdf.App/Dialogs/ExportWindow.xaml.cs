@@ -21,8 +21,9 @@ namespace EasyNdf.App.Dialogs;
 /// <param name="Launch">"Launch WARNO": the game is started with the mod once it is generated.</param>
 /// <param name="DevMode">"Dev mode": the game is started in dev mode.</param>
 /// <param name="SkipIntro">"Skip Intro": the game starts without its intro films.</param>
+/// <param name="Maps">The map mods ticked under "Maps...", started with the mod (by name).</param>
 public sealed record ExportChoice(string? Folder, IReadOnlySet<FileEntry> LeftOut, bool OverwriteSource = false, string? Zip = null,
-    GameModFolder? Generate = null, bool Launch = false, bool DevMode = false, bool SkipIntro = false);
+    GameModFolder? Generate = null, bool Launch = false, bool DevMode = false, bool SkipIntro = false, IReadOnlyList<string>? Maps = null);
 
 /// <summary>One line of the Export window's list.</summary>
 /// <param name="Entry">The file list's row it is written from; null for a file a File rule carries.</param>
@@ -108,6 +109,8 @@ public partial class ExportWindow : UserControl
         DevTick.IsChecked = settings["launchDevMode"]?.GetValue<bool>() == true;
         SkipIntroTick.IsChecked = settings["launchSkipIntro"]?.GetValue<bool>() == true;
         generateMod = null;
+        mapsFolder = null;
+        chosenMaps = [];
         // the list's filters as they were left at the last export
         fileFilter = Enum.TryParse(settings["exportFileFilter"]?.GetValue<string>(), out ShowOnly kept) && Enum.IsDefined(kept) ? kept : ShowOnly.All;
         string eol = (string?)settings["eol"] ?? "lf";
@@ -315,7 +318,7 @@ public partial class ExportWindow : UserControl
         RecentFolders.Children.Clear();
         foreach (string folder in Recent().Where(Directory.Exists).Take(RecentCount))
         {
-            var button = new Button { Content = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } name ? name : folder, ToolTip = folder, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(8, 1, 8, 1) };
+            var button = new Button { Content = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } name ? name : folder, ToolTip = folder, Margin = new Thickness(0, 0, 6, 0) };
             button.Click += (_, _) => FolderBox.Text = folder;
             RecentFolders.Children.Add(button);
         }
@@ -370,13 +373,14 @@ public partial class ExportWindow : UserControl
         settings["exportFileFilter"] = fileFilter.ToString();
         string? folder = ChosenFolder is string given ? Path.GetFullPath(given) : null;
         if (folder is not null) Remember(folder);
+        SaveMaps();
         AppData.Current.SaveSettings();
         IReadOnlySet<FileEntry> leftOut = ScopeSelected.IsChecked == true ? entries.Except(selected).ToHashSet() : new HashSet<FileEntry>();
         string? zip = Zips && folder is not null ? FreeName(Path.Combine(folder, ZipNameNow())) : null;
         bool generate = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && generateMod is not null;
         bool launch = generate && LaunchTick.IsEnabled && LaunchTick.IsChecked == true, options = launch && DevTick.IsEnabled;
         Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip,
-            generate ? generateMod : null, launch, options && DevTick.IsChecked == true, options && SkipIntroTick.IsChecked == true));
+            generate ? generateMod : null, launch, options && DevTick.IsChecked == true, options && SkipIntroTick.IsChecked == true, MapsToLaunch(launch)));
     }
 
     private void BrowseClicked(object sender, RoutedEventArgs e)
@@ -453,6 +457,7 @@ public partial class ExportWindow : UserControl
         Controls.OffReason.SetText(SkipIntroTick, plainStart ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
         PipelineHint.Text = why ?? Texts.Get("Files.Export.Generate.Mod", ("mod", generateMod!.Name));
         PipelineHint.SetResourceReference(TextBlock.ForegroundProperty, why is null ? "muted" : "caution");
+        ShowMaps();
     }
 
     private void PipelineClicked(object sender, RoutedEventArgs e) => ShowPipeline();
@@ -532,6 +537,7 @@ public partial class ExportWindow : UserControl
     private void Close(ExportChoice? choice)
     {
         FileFilterPopup.IsOpen = false;
+        if (MapsOpen) CloseMaps();
         Visibility = Visibility.Collapsed;
         FileList.ItemsSource = null;
         lines = [];
@@ -542,7 +548,9 @@ public partial class ExportWindow : UserControl
 
     private void KeyPressed(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        // Esc and Enter belong to the Map Mods window while it is open
+        if (MapsKey(e.Key)) e.Handled = true;
+        else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             // Esc closes the file filter's panel first, as it does any menu
@@ -558,7 +566,9 @@ public partial class ExportWindow : UserControl
 
     private void BackdropPressed(object sender, MouseButtonEventArgs e)
     {
-        if (ReferenceEquals(e.OriginalSource, Backdrop)) Close(null);
+        if (!ReferenceEquals(e.OriginalSource, Backdrop)) return;
+        if (MapsOpen) CloseMaps();
+        else Close(null);
     }
 
     private void BoxPressed(object sender, MouseButtonEventArgs e) => e.Handled = true;
@@ -568,6 +578,7 @@ public partial class ExportWindow : UserControl
     {
         Box.Width = Math.Min(860, (e.NewSize.Width + 20) * 0.96);
         Box.MaxHeight = e.NewSize.Height * 0.96;
+        PlaceMaps();
     }
 
     private Brush Brush(string key) => TryFindResource(key) as Brush ?? Brushes.Gray;

@@ -102,6 +102,15 @@ public sealed class UnitChangeRules
     /// <summary>What a mounted weapon of each weapon is given besides its ammunition (<see cref="Weapons.WeaponChangeRules.MountValuesFor"/>); null for nothing.</summary>
     private Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues;
 
+    /// <summary>How the game shows the weapons its squads and aircraft carry (<see cref="WeaponLooks"/>); null when not known, and nothing is written for them.</summary>
+    private WeaponLooks? looks;
+
+    /// <summary>The mod's copies of weapons, each with the weapon it is a copy of, and its name.</summary>
+    private IReadOnlyList<Weapons.ModWeapon> modWeapons = [];
+
+    /// <summary>The game's weapons' names, by descriptor, for the rules' notes.</summary>
+    private Dictionary<string, string> weaponNames = new(StringComparer.Ordinal);
+
     private UnitChangeRules(TextCatalog texts, IReadOnlyDictionary<string, Weapons.Loadout>? loadouts, GameTitle? game = null)
     {
         this.texts = texts;
@@ -125,15 +134,21 @@ public sealed class UnitChangeRules
     /// The game's weapons, before the mod's changes: from WARNO v210942 on, a weapon put in a loadout is given its name,
     /// picture and traits there (<see cref="Weapons.WeaponChangeRules.MountValuesFor"/>). None when not given.
     /// </param>
+    /// <param name="looks">
+    /// How the game shows the weapons its squads and aircraft carry: a unit given another weapon gets a look of its own
+    /// that shows it (<see cref="WeaponLooks"/>). None when not given.
+    /// </param>
     public static JsonArray For(Mod mod, IReadOnlyList<Unit> game, TextCatalog texts, IReadOnlyDictionary<string, Weapons.Loadout>? loadouts = null,
-        Func<string, string>? unitName = null, IReadOnlyList<Weapons.Weapon>? weapons = null)
+        Func<string, string>? unitName = null, IReadOnlyList<Weapons.Weapon>? weapons = null, WeaponLooks? looks = null)
     {
         var byDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in game) byDescriptor.TryAdd(unit.Descriptor, unit);
         var writer = new UnitChangeRules(texts, loadouts, mod.Game)
         {
             unitsFile = UnitsFileOf(game), mountValues = weapons is null ? null : Weapons.WeaponChangeRules.MountValuesFor(mod, weapons),
+            looks = looks, modWeapons = mod.Weapons,
         };
+        foreach (Weapons.Weapon weapon in weapons ?? []) writer.weaponNames.TryAdd(weapon.Descriptor, weapon.Name);
         foreach (UnitEdit given in mod.UnitEdits)
         {
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
@@ -146,7 +161,7 @@ public sealed class UnitChangeRules
             if (edit.PictureFile is string pictureFile)
                 writer.PictureRule(edit.Descriptor, edit.Name ?? gameUnit.Name, pictureFile, EditChange, EditedPictureTexture(edit.Descriptor), EditedPicturePath(edit, gameUnit),
                     edit.Side ?? gameUnit.Side);
-            writer.LoadoutRules(edit, edit.Descriptor, edit.Name ?? gameUnit.Name, gameUnit.WeaponSet, gameUnit.File, EditChange);
+            writer.LoadoutRules(edit, edit.Descriptor, edit.Name ?? gameUnit.Name, gameUnit.WeaponSet, gameUnit.File, EditChange, gameUnit);
         }
         // new units, and their numbers for deck codes, are written for the games the Armory adds units to only
         if (!AddsUnits(mod.Game)) return writer.rules;
@@ -163,7 +178,7 @@ public sealed class UnitChangeRules
             if (mod.Game == GameTitle.SteelDivision2) writer.SteelDivisionNewUnitRules(unit, madeFrom);
             if (unit.PictureFile is string pictureFile)
                 writer.PictureRule(unit.Descriptor, unit.Name, pictureFile, NewChange, PictureTexture(unit.Descriptor), PicturePath(unit, madeFrom), unit.Side ?? madeFrom.Side);
-            writer.LoadoutRules(unit, unit.Descriptor, unit.Name, madeFrom.WeaponSet, writer.unitsFile, NewChange);
+            writer.LoadoutRules(unit, unit.Descriptor, unit.Name, madeFrom.WeaponSet, writer.unitsFile, NewChange, madeFrom);
         }
         foreach ((string descriptor, int number) in mod.UnitDeckNumbers)
         {
@@ -432,10 +447,14 @@ public sealed class UnitChangeRules
     /// <param name="loadout">The loadout it has, by descriptor: its model's, for a unit the mod adds.</param>
     /// <param name="unitFile">The file the unit is in, where it is pointed at its own loadout.</param>
     /// <param name="change">Whether it is a unit the mod adds or one it changes.</param>
-    private void LoadoutRules(UnitValues values, string descriptor, string unitName, string? loadout, string unitFile, string change)
+    /// <param name="looksOf">The game's unit whose look it has (itself, or the one a new unit is made from), for its weapons' look (<see cref="LookPlanFor"/>).</param>
+    private void LoadoutRules(UnitValues values, string descriptor, string unitName, string? loadout, string unitFile, string change, Unit looksOf)
     {
+        string? ownLoadout = loadout;
         loadout = values.LoadoutFrom ?? loadout;
         if (values.LoadoutChanges.Count == 0 || loadout is null || !loadouts.TryGetValue(loadout, out Weapons.Loadout? original)) return;
+        // a model of the user's own has a look of its own
+        LookPlan? look = values.OwnModel is null ? LookPlanFor(values.LoadoutChanges, original, ownLoadout, looksOf, descriptor) : null;
         string own = Weapons.LoadoutRules.OwnLoadoutName(descriptor);
         Rule(new JsonObject
         {
@@ -451,15 +470,168 @@ public sealed class UnitChangeRules
             ["Params"] = new JsonObject { ["Find"] = Weapons.LoadoutRules.LoadoutReference(loadout, game), ["Replace"] = Weapons.LoadoutRules.LoadoutReference(own, game) },
         }, unitFile, descriptor, "Loadout", change);
         var actions = new JsonArray();
-        foreach (Weapons.LoadoutRules.LoadoutAction action in Weapons.LoadoutRules.ActionsFor(original, values.LoadoutChanges, game, mountValues))
+        // soldiers fire a weapon given them with its own flash and sound, as the squad's depiction copy does
+        Func<string, IReadOnlyList<(string Property, string Value)>>? values2 = look?.Squad is null ? mountValues
+            : ammunition => [.. mountValues?.Invoke(ammunition) ?? [], .. looks!.HeldOf(OriginalOf(ammunition))?.Fire is string fire ? [("EffectTag", "\"" + fire + "\"")] : Array.Empty<(string, string)>()];
+        foreach (Weapons.LoadoutRules.LoadoutAction action in Weapons.LoadoutRules.ActionsFor(original, values.LoadoutChanges, game, values2))
             actions.Add(Action(action.Target, action.Operator, action.Value));
-        Rule(new JsonObject
+        JsonObject weaponsRule = Rule(new JsonObject
         {
             ["Name"] = Line(unitName, "Units.Rule.WeaponsChanged", ("count", values.LoadoutChanges.Count)),
             ["Kind"] = "Edit",
             ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, own)),
             ["Actions"] = actions,
         }, LoadoutsFile, descriptor, "Weapons", change);
+        if (look is null) return;
+        // the Export log says which weapons keep the model they had
+        if (look.Notes.Count > 0) ((JsonObject)weaponsRule["Params"]!)[NoteKey] = string.Join(" ", look.Notes);
+        LookRules(look, descriptor, unitName, unitFile, change);
+    }
+
+    /// <summary>The key of a rule's note for the Export log (an Armory rule's own, which the engine writes there when the rule runs).</summary>
+    public const string NoteKey = Engine.Rules.RuleRunner.NoteKey;
+
+    // ---- the look of the weapons ----
+
+    /// <summary>What a unit's weapon changes make of its look: a copy of its squad's or aircraft's (none when nothing shows differently), and notes for the weapons that keep their model.</summary>
+    private sealed record LookPlan(WeaponLooks.SquadCopy? Squad, WeaponLooks.AircraftCopy? Aircraft, IReadOnlyList<string> Notes);
+
+    /// <summary>
+    /// What a unit's weapon changes make of its look (<see cref="WeaponLooks"/>): each weapon it carries that its
+    /// squad or aircraft does not show yet is shown as the game's units with it show it, in a copy of the look under a key
+    /// of the unit's own; one no unit shows keeps the model its place had. Null for a unit with no such look, and for a
+    /// game other than WARNO.
+    /// </summary>
+    /// <param name="changes">The unit's weapon changes.</param>
+    /// <param name="start">The loadout they are made on: its own, or the one chosen to start from.</param>
+    /// <param name="ownLoadout">The unit's own loadout, which its look shows.</param>
+    /// <param name="unit">The game's unit whose look it has.</param>
+    /// <param name="descriptor">The unit's descriptor, which names the copy.</param>
+    private LookPlan? LookPlanFor(IReadOnlyList<Weapons.LoadoutChange> changes, Weapons.Loadout start, string? ownLoadout, Unit unit, string descriptor)
+    {
+        if (looks is null || game != GameTitle.Warno || ownLoadout is null || !loadouts.TryGetValue(ownLoadout, out Weapons.Loadout? own)) return null;
+        string key = Weapons.LoadoutRules.OwnLoadoutName(descriptor)["WeaponDescriptor_".Length..];
+        var notes = new List<string>();
+        if (looks.SquadOf(unit.Look?.Depiction) is WeaponLooks.Squad squad)
+        {
+            var shown = new Dictionary<int, string>();
+            foreach (Weapons.LoadoutMount mount in own.Mounts)
+                if (mount.WeaponNumber > 0) shown.TryAdd(mount.WeaponNumber, mount.Ammunition);
+            var weapons = new Dictionary<int, WeaponLooks.Held>();
+            foreach ((int number, string ammunition) in WeaponsByNumber(start, changes))
+            {
+                string? was = shown.GetValueOrDefault(number);
+                if (was == ammunition) continue;
+                if (looks.HeldOf(OriginalOf(ammunition)) is WeaponLooks.Held held) weapons[number] = held;
+                else notes.Add(KeptNote(ammunition, was));
+            }
+            return new LookPlan(weapons.Count == 0 ? null : WeaponLooks.CopySquad(squad, key, weapons), null, notes);
+        }
+        if (looks.AircraftOf(unit.Look?.Depiction) is WeaponLooks.Aircraft plane)
+        {
+            // each weapon by the aircraft's operator firing it (WeaponShootData_0_N); a weapon added has none
+            var weapons = new List<WeaponLooks.AircraftWeapon>();
+            var swapped = new Dictionary<int, (string Weapon, string Was)>();
+            foreach (Weapons.LoadoutMount mount in start.Mounts)
+            {
+                if (IsRemoved(changes, mount) || mount.ShootNumber <= 0) continue;
+                string ammunition = SwapAt(changes, mount)?.Ammunition ?? mount.Ammunition;
+                string? was = own.Mounts.FirstOrDefault(each => each.ShootNumber == mount.ShootNumber)?.Ammunition;
+                if (was is null || was == ammunition) continue;
+                weapons.Add(new WeaponLooks.AircraftWeapon(mount.ShootNumber, looks.OrdnanceOf(OriginalOf(ammunition)) ?? new WeaponLooks.Ordnance(null, null, null, null)));
+                swapped[mount.ShootNumber] = (ammunition, was);
+            }
+            WeaponLooks.AircraftCopy? copy = weapons.Count == 0 ? null : WeaponLooks.CopyAircraft(plane, key, weapons);
+            foreach (int shoot in copy?.Kept ?? []) notes.Add(KeptNote(swapped[shoot].Weapon, swapped[shoot].Was));
+            return new LookPlan(null, copy is { Added.Count: > 0 } ? copy : null, notes);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The weapons a loadout has once the changes are made, by weapon number: its own (each swapped one as the other),
+    /// less those taken off, then those added, each with the next number, in the order they were added, as
+    /// <see cref="Weapons.LoadoutRules.ActionsFor"/> numbers them.
+    /// </summary>
+    private static Dictionary<int, string> WeaponsByNumber(Weapons.Loadout start, IReadOnlyList<Weapons.LoadoutChange> changes)
+    {
+        var weapons = new Dictionary<int, string>();
+        foreach (Weapons.LoadoutMount mount in start.Mounts)
+            if (mount.WeaponNumber > 0 && !IsRemoved(changes, mount)) weapons[mount.WeaponNumber] = SwapAt(changes, mount)?.Ammunition ?? mount.Ammunition;
+        int number = start.HighestWeaponNumber;
+        foreach (Weapons.LoadoutChange add in changes.Where(change => change.Kind == Weapons.LoadoutChange.Add)) weapons[++number] = add.Ammunition;
+        return weapons;
+    }
+
+    private static bool IsRemoved(IReadOnlyList<Weapons.LoadoutChange> changes, Weapons.LoadoutMount mount) =>
+        changes.Any(change => change.Kind == Weapons.LoadoutChange.Remove && change.Turret == mount.Turret && change.Mount == mount.Index);
+
+    private static Weapons.LoadoutChange? SwapAt(IReadOnlyList<Weapons.LoadoutChange> changes, Weapons.LoadoutMount mount) =>
+        changes.LastOrDefault(change => change.Kind == Weapons.LoadoutChange.Swap && change.Turret == mount.Turret && change.Mount == mount.Index);
+
+    /// <summary>The game's weapon a weapon is: itself, or for the mod's copy, the weapon it is a copy of.</summary>
+    private string OriginalOf(string ammunition)
+    {
+        for (int step = 0; step < 10 && modWeapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
+        return ammunition;
+    }
+
+    /// <summary>A weapon's name: the mod's copy's, or the game's weapon's; its descriptor when neither is known.</summary>
+    private string WeaponName(string ammunition) =>
+        modWeapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { Name.Length: > 0 } copy ? copy.Name
+            : weaponNames.TryGetValue(ammunition, out string? name) && name != "" ? name : ammunition;
+
+    /// <summary>The Export log's note for a weapon with no model to show: "M242 Bushmaster has no model, so the M60 model stays."</summary>
+    private string KeptNote(string ammunition, string? was) => was is null
+        ? texts.Get("Units.Rule.LookMissing", ("weapon", WeaponName(ammunition)))
+        : texts.Get("Units.Rule.LookKept", ("weapon", WeaponName(ammunition)), ("old", WeaponName(was)));
+
+    /// <summary>
+    /// The rules that give a unit its look of its own (<see cref="LookPlanFor"/>): the copy added to the files, and the
+    /// unit pointed at it. A squad's is added after its ghost, with an entry of its own in the squads' catalog; the unit
+    /// takes its key as its soldiers' (SoldierBlackHoleKey, BlackHoleKey, TransportedSoldier) and its showroom's
+    /// ("squad_" and the key). An aircraft's goes after its own, and the unit takes its key, its carriage, and its
+    /// showroom's key ("showroom_" and the key).
+    /// </summary>
+    private void LookRules(LookPlan look, string descriptor, string unitName, string unitFile, string change)
+    {
+        var actions = new JsonArray();
+        string key;
+        if (look.Squad is WeaponLooks.SquadCopy squad)
+        {
+            key = squad.Identifier;
+            string name = Line(unitName, "Units.Rule.OwnLook", ("key", key));
+            Rule(AddAfterRule(name, squad.Added, squad.After), WeaponLooks.InfantryFile, descriptor, "Weapons", change);
+            Rule(new JsonObject
+            {
+                ["Name"] = name,
+                ["Kind"] = "Edit",
+                ["Params"] = new JsonObject { ["Scope"] = "type", ["ScopeType"] = "TTransportedInfantryCatalogEntries" },
+                ["Actions"] = new JsonArray(Action("Entries", "Insert [array]", "LastIndex: " + squad.Entry)),
+            }, WeaponLooks.InfantryFile, descriptor, "Weapons", change);
+            actions.Add(Action("SoldierBlackHoleKey", SetValue, "'" + key + "'"));
+            actions.Add(Action("BlackHoleKey", SetValue, "'" + key + "'"));
+            actions.Add(Action("TransportedSoldier", SetValue, "'" + key + "'"));
+            actions.Add(Action("ShowRoomBlackHoleIdentifier", SetValue, "\"squad_" + key + "\""));
+        }
+        else if (look.Aircraft is WeaponLooks.AircraftCopy plane)
+        {
+            key = plane.Key;
+            string name = Line(unitName, "Units.Rule.OwnLook", ("key", key));
+            foreach ((string file, string text, string? after) in plane.Added)
+                Rule(after is null ? AddRule(name, text) : AddAfterRule(name, text, after), file, descriptor, "Weapons", change);
+            actions.Add(Action("BlackHoleKey", SetValue, "\"" + key + "\""));
+            if (plane.Carriage is string carriage) actions.Add(Action("Connoisseur", SetValue, "$/GFX/Depiction/" + carriage));
+            if (plane.HasShowroom) actions.Add(Action("ShowRoomBlackHoleIdentifier", SetValue, "\"showroom_" + key + "\""));
+        }
+        else return;
+        Rule(new JsonObject
+        {
+            ["Name"] = Line(unitName, "Units.Rule.UsesOwnLook", ("key", key)),
+            ["Kind"] = "Edit",
+            ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, descriptor)),
+            ["Actions"] = actions,
+        }, unitFile, descriptor, "Weapons", change);
     }
 
     /// <summary>
@@ -647,6 +819,14 @@ public sealed class UnitChangeRules
         Rule(AddRule(title, own.GhostText()), GhostsFile, descriptor, "Model", change);
         Rule(AddRule(title, own.ShowroomText()), ShowroomFile, descriptor, "Model", change);
     }
+
+    /// <summary>An Add rule: NDF text added after a declaration of its file (at its end when the file has none of that name).</summary>
+    private static JsonObject AddAfterRule(string name, string text, string after) => new()
+    {
+        ["Name"] = name,
+        ["Kind"] = "Add",
+        ["Params"] = new JsonObject { ["Text"] = text, ["Name"] = "", ["Position"] = "after", ["After"] = after },
+    };
 
     /// <summary>An Add rule: NDF text added at the end of its file.</summary>
     private static JsonObject AddRule(string name, string text) => new()

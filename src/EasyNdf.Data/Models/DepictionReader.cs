@@ -58,6 +58,7 @@ public sealed partial class DepictionReader(GameDataFiles files)
     {
         var weaponOperators = new List<(string Tag, IReadOnlyList<string> Anchors, bool Continuous)>();
         var recoils = new Dictionary<int, GunRecoil>();
+        var aims = new Dictionary<string, TurretAim>(StringComparer.Ordinal);
         var rotors = new List<UnitRotor>();
         var carriages = new List<string>();
         // a missile carriage's weapons by their WeaponIndex there, as its firing operators name the unit's weapon for each
@@ -106,6 +107,9 @@ public sealed partial class DepictionReader(GameDataFiles files)
                     .Select(rotor => rotor with { IsPropeller = operation.TypeName == "DepictionOperator_Propellers" }));
             else if (TypeChain(operation).Any(t => t.StartsWith("DepictionOperator_TurretCannonGatling", StringComparison.Ordinal) || t == "TCosmeticCannonGatlingOperatorDesc"))
                 gatling = GatlingOf(operation);
+            // a turret the depiction turns: DepictionOperator_Turret_1_Aim ( OperatorId = 'tourelle1' ZAxisNode = 'tourelle_01' ... )
+            else if (TypeChain(operation).Contains("TCosmeticTurretOperatorDesc") && Text(Value(operation, "OperatorId")) is string aimed)
+                aims.TryAdd(aimed, new TurretAim(aimed, Text(Value(operation, "ZAxisNode")), Text(Value(operation, "YAxisNode"))));
             else if (name.StartsWith("DepictionOperator_MovementSound_", StringComparison.Ordinal))
                 engine = EngineOf(operation);
             else if (name.StartsWith("DepictionOperator_TurretSound_", StringComparison.Ordinal))
@@ -131,6 +135,7 @@ public sealed partial class DepictionReader(GameDataFiles files)
         {
             Weapons = weapons,
             Recoils = recoils,
+            Aims = aims,
             Gatling = gatling,
             MovementEffects = [.. AddedActions(Own(registration, "Actions")).Where(name => name.StartsWith("DepictionAction_MovementFX_", StringComparison.Ordinal))],
             SubModels = subModels,

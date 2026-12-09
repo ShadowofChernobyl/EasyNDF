@@ -44,7 +44,7 @@ public partial class EditorPage
         return pattern;
     }
 
-    /// <summary>Where Find looks in the file: the In Selection range while it is on, else the whole text.</summary>
+    /// <summary>Where Find looks in the file or view: the In Selection range while it is on, else the whole text.</summary>
     private (int Start, int End) FindScope()
     {
         int length = Text.Document.TextLength;
@@ -88,13 +88,18 @@ public partial class EditorPage
         if (FindPattern(wanted) is not Regex pattern) return;
         TextDocument document = shown!.Document;
         int count = document.LineCount;
+        // with In Selection on, only the lines of that range, and only the part of each line inside it
+        (int scopeFrom, int scopeTo) = FindScope();
         int start = shown.PointedAt is { IsDeleted: false } anchor ? anchor.Line - 1 : direction > 0 ? -1 : 0;
         for (int step = 1; step <= count; step++)
         {
             int index = ((start + direction * step) % count + count) % count;
-            string line = document.GetText(document.GetLineByNumber(index + 1));
+            DocumentLine row = document.GetLineByNumber(index + 1);
+            int from = Math.Max(row.Offset, scopeFrom), to = Math.Min(row.EndOffset, scopeTo);
+            if (to <= from) continue;
+            string line = document.GetText(row);
             bool has;
-            try { has = SearchOptions.Matches(pattern, line, 0, line.Length).Any(); }
+            try { has = SearchOptions.Matches(pattern, line, from - row.Offset, to - row.Offset).Any(); }
             catch (RegexMatchTimeoutException) { Say(Texts.Get("Editor.Find.TooSlow"), NoticeKind.Caution); return; }
             if (!has) continue;
             // the marked line shows where it is: no notice for every Enter
@@ -226,7 +231,7 @@ public partial class EditorPage
     {
         if (SelectionToggle.IsChecked == true)
         {
-            if (shown is not { IsFile: true } || Text.SelectionLength == 0)
+            if (shown is null || Text.SelectionLength == 0)   // files and read-only views alike
             {
                 SelectionToggle.IsChecked = false;
                 Say(Texts.Get("Editor.Find.SelectFirst"), NoticeKind.Caution);

@@ -135,8 +135,12 @@ public sealed class SourceChoice : ComboBox
         if (mods.Count > 0)
         {
             Items.Add(new ComboBoxItem { Content = CategoryHeading(Texts.Get("Units.Mods")), IsEnabled = false });
-            foreach (UnitSource mod in mods)
+            // YuriWarnoToolkit's mods under its own heading, after the others
+            List<UnitSource> toolkit = [.. mods.Where(mod => mod.Mod!.FromToolkit)];
+            foreach (UnitSource mod in mods.Where(mod => !mod.Mod!.FromToolkit).Concat(toolkit))
             {
+                if (ReferenceEquals(mod, toolkit.FirstOrDefault()))
+                    Items.Add(new ComboBoxItem { Content = CategoryHeading(EasyNdf.Data.Game.GameInstall.ToolkitName), IsEnabled = false });
                 // a mod of a game installed twice names which install it is in, as the game's own line does
                 UnitSource? install = games.FirstOrDefault(each => each.GameFolder == mod.GameFolder);
                 var game = new Run("  " + mod.Game.Name + (install is null ? "" : FolderOf(install)));

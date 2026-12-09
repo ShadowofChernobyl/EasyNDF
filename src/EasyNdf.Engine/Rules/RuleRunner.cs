@@ -152,6 +152,8 @@ public sealed partial class RuleRunner
                 case "Lookup": RunLookup(rule, scope); break;
                 case "Check": RunCheck(rule, scope); break;
             }
+            // an Armory rule's note for the Export log, such as a weapon that keeps the model it had
+            if (JsText.Trim(rule.P.TextOr(NoteKey, "")) is { Length: > 0 } note) FileNote(current.Name, kind, note);
         }
 
         WarnAboutDuplicateNames();
@@ -292,10 +294,17 @@ public sealed partial class RuleRunner
     private string Substitute(string? text) =>
         VariableReference().Replace(text ?? "", m => variables.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value);
 
-    /// <summary>The conditions that have an operator, with variables filled in.</summary>
+    /// <summary>The conditions that have an operator, with variables filled in: in the value, and a "{Name}" operand's value.</summary>
     private List<Condition> Prepare(List<Condition?>? conditions) =>
         (conditions ?? []).Where(c => c is not null && !string.IsNullOrEmpty(c.Operator))
-            .Select(c => c!.With(Substitute(c!.Value))).ToList();
+            .Select(c => c!.With(Substitute(c!.Value), VariableOperandValue(c!.OperandInUse))).ToList();
+
+    /// <summary>The value of the variable a condition's operand names ("{Name}", a variable in reach); null for anything else.</summary>
+    private string? VariableOperandValue(string? operand)
+    {
+        string name = JsText.Trim(operand ?? "");
+        return name.Length >= 3 && name[0] == '{' && name[^1] == '}' && variables.TryGetValue(name[1..^1], out string? value) ? value : null;
+    }
 
     /// <summary>The actions, with variables filled in.</summary>
     private List<RuleAction> PrepareActions(Rule rule) =>
@@ -852,6 +861,9 @@ public sealed partial class RuleRunner
 
     /// <summary>What a Clone rule's new name writes for the source's name, with "Each descriptor that passes".</summary>
     public const string TitleToken = "{Title}";
+
+    /// <summary>A rule's note (its Params' "Note"), written in the Export log when the rule runs: the Armory's word on what its rule could not do.</summary>
+    public const string NoteKey = "Note";
 
     /// <summary>
     /// Clone: copies a descriptor under a new name, with new GUIDs, and applies the rule's actions to the copy. "Copy"

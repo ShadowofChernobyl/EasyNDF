@@ -75,7 +75,8 @@ public static class CommentText
     /// <summary>A text with its comments taken out, for the copy of a descriptor that conditions read.</summary>
     public static string StripForConditions(string text)
     {
-        if (!text.Contains('/')) return text;
+        // Tuned for speed: every reference ($/GFX/...) has a '/', and only "//" and "/*" start a comment
+        if (!text.Contains("//", StringComparison.Ordinal) && !text.Contains("/*", StringComparison.Ordinal)) return text;
         var output = new StringBuilder();
         char quote = '\0';
         for (int i = 0; i < text.Length; i++)

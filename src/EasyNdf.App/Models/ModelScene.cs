@@ -41,7 +41,7 @@ internal sealed class ModelScene
     /// <summary>Gets a model ready to move.</summary>
     /// <param name="mesh">The model.</param>
     /// <param name="turrets">The unit's turrets; none for a model with no loadout.</param>
-    /// <param name="flies">Whether the unit flies: an aircraft's turret angles are the arcs its weapons fire in, not parts that move.</param>
+    /// <param name="flies">Whether the unit flies: an aircraft's turret angles are the arcs its weapons fire in, not parts that move, unless its depiction aims the turret.</param>
     /// <param name="depiction">How the game shows the unit; null when it was not found.</param>
     /// <param name="drive">How the vehicle drives; null for <see cref="DriveMotion.Slow"/>.</param>
     /// <param name="launchers">Where the weapons hung on the model fire from, by weapon number; null for none.</param>
@@ -107,8 +107,10 @@ internal sealed class ModelScene
     /// <summary>
     /// A loadout turret as shown, or null when the model has no node of its number. Its tag's number picks the nodes:
     /// tourelle_0N, axe_canon_0N, and the firing points fx_tourelleN_tir_...; a weapon hung on pylons, which has none,
-    /// fires from its munitions or its pods' tubes. It is offered to aim only when parts of the model follow those nodes,
-    /// and its limits allow more than a sliver of movement. Its first weapon fires with the depiction's weapon of the
+    /// fires from its munitions or its pods' tubes; the depiction's aiming operator, when it has one, names the nodes
+    /// instead. It is offered to aim only when parts of the model follow those nodes, and its limits allow more than a
+    /// sliver of movement. An aircraft's turret moves only when the depiction aims it (an AC-130's side guns): otherwise
+    /// its angles are the arcs its weapons fire in. Its first weapon fires with the depiction's weapon of the
     /// same number (weapon_effet_tagN), and its gun recoils as the depiction's recoil says.
     /// </summary>
     private ViewTurret? TurretOf(TurretGiven given, bool flies, UnitDepiction? depiction)
@@ -117,7 +119,8 @@ internal sealed class ModelScene
         string digits = new([.. turret.Tag.Where(char.IsAsciiDigit)]);
         if (!int.TryParse(digits, out int number)) return null;
         string padded = number.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
-        int centre = mesh.NodeNamed("tourelle_" + padded);
+        TurretAim? aim = depiction?.Aims.GetValueOrDefault(turret.Tag);
+        int centre = mesh.NodeNamed(aim?.TurnNode ?? "tourelle_" + padded);
         List<int> firingPoints = [.. Enumerable.Range(0, mesh.Nodes.Count).Where(n => mesh.Nodes[n].Name.StartsWith($"fx_tourelle{number}_tir_", StringComparison.Ordinal))];
         if (centre < 0 && firingPoints.Count == 0 && turret.Mounts.Count > 0 && launchers.TryGetValue(turret.Mounts[0].WeaponNumber, out IReadOnlyList<int>? hung))
             firingPoints = [.. hung];
@@ -125,8 +128,8 @@ internal sealed class ModelScene
         TurretMotion? motion = turret.Motion;
         double turnLimit = Math.Min(180, Degrees(motion?.TurnLimit) ?? 180);
         double lowest = Degrees(motion?.LowestPitch) ?? 0, highest = Degrees(motion?.HighestPitch) ?? 0;
-        int raiseNode = mesh.NodeNamed("axe_canon_" + padded);
-        bool moves = !flies && turret.Type != "TTurretUnitDescriptor";
+        int raiseNode = mesh.NodeNamed(aim?.RaiseNode ?? "axe_canon_" + padded);
+        bool moves = (!flies || aim is not null) && turret.Type != "TTurretUnitDescriptor";
         DepictedWeapon? weapon = null;
         if (turret.Mounts.Count > 0 && depiction is not null) depiction.Weapons.TryGetValue(turret.Mounts[0].WeaponNumber, out weapon);
         List<int> muzzles = [.. (weapon?.Anchors ?? []).Select(mesh.NodeNamed).Where(node => node >= 0)];

@@ -239,21 +239,14 @@ public sealed partial class DivisionChangeRules
     }
 
     /// <summary>
-    /// The rules of the Armory presets for one file, by its name: those for it, and the group headings, so the rules
-    /// that add or copy descriptors run only on their own file. Empty when none is for it.
+    /// The rules of the Armory presets for one file, by its name: those for it, and the group headings with any of them
+    /// under, so the rules that add or copy descriptors run only on their own file. Empty when none is for it.
     /// </summary>
     public static JsonArray ForFile(IEnumerable<JsonNode?> rules, string fileName)
     {
+        List<JsonNode?> all = [.. rules];
         var found = new JsonArray();
-        foreach (JsonNode? rule in rules)
-        {
-            string? file = (string?)rule?[ArmoryKey]?[FileKey];
-            bool isGroup = (string?)rule?["Kind"] == "Group";
-            // a change's Text and File rules (ArmoryFileAndTextRules) are written by the export apart from the file
-            if (FileAndTextRules.IsTextOrFileRule(rule)) continue;
-            // the units file under either name (UnitReader.SameFile): WARNO v210942 renamed it TacticalUnits.ndf
-            if (isGroup || Units.UnitReader.SameFile(file, fileName)) found.Add(rule!.DeepClone());
-        }
+        foreach (int index in PickedFor(all, fileName)) found.Add(all[index]!.DeepClone());
         // headings alone change nothing
         if (!found.Any(rule => (string?)rule?["Kind"] != "Group")) return [];
         // they start with a group of their own: rules made editable, with no division heading left above them, would
@@ -268,20 +261,46 @@ public sealed partial class DivisionChangeRules
     }
 
     /// <summary>
+    /// Where the rules <see cref="ForFile(IEnumerable{JsonNode?}, string)"/> keeps for a file are among the rules given.
+    /// A group heading with none of them under it is left out: a division's heading is in each part that has rules for
+    /// it, so a file none of them is for listed the same empty group once per part.
+    /// </summary>
+    private static List<int> PickedFor(IReadOnlyList<JsonNode?> rules, string fileName)
+    {
+        var picked = new List<int>();
+        for (int index = 0; index < rules.Count; index++)
+        {
+            JsonNode? rule = rules[index];
+            // a change's Text and File rules (ArmoryFileAndTextRules) are written by the export apart from the file
+            if (FileAndTextRules.IsTextOrFileRule(rule)) continue;
+            // the units file under either name (UnitReader.SameFile): WARNO v210942 renamed it TacticalUnits.ndf
+            if (IsGroup(rule) || Units.UnitReader.SameFile((string?)rule?[ArmoryKey]?[FileKey], fileName)) picked.Add(index);
+        }
+        var kept = new List<int>(picked.Count);
+        for (int at = 0; at < picked.Count; at++)
+        {
+            // a heading's rules are those right after it, up to the next heading or a rule outside every group
+            JsonNode? next = at + 1 < picked.Count ? rules[picked[at + 1]] : null;
+            if (IsGroup(rules[picked[at]]) && (next is null || IsGroup(next) || JsonValues.IsTruthy(next["OutOfGroup"]))) continue;
+            kept.Add(picked[at]);
+        }
+        return kept;
+    }
+
+    private static bool IsGroup(JsonNode? rule) => (string?)rule?["Kind"] == "Group";
+
+    /// <summary>
     /// Where a rule of what <see cref="ForFile(IEnumerable{JsonNode?}, FileList.FileEntry)"/> gives comes from: the Armory
     /// preset that holds it, and its place there. Null when that place holds no rule of a preset.
     /// </summary>
     public static (ModPreset? Preset, int Index) SourceOf(Mod mod, FileList.FileEntry entry, int place)
     {
-        var found = new List<(ModPreset Preset, int Index)>();
+        var places = new List<(ModPreset Preset, int Index)>();
         foreach (ModPreset preset in ArmoryPresets.AllOf(mod))
-            for (int index = 0; index < preset.Rules.Count; index++)
-            {
-                JsonNode? rule = preset.Rules[index];
-                if ((string?)rule?["Kind"] == "Group" || Units.UnitReader.SameFile((string?)rule?[ArmoryKey]?[FileKey], entry.Name)) found.Add((preset, index));
-            }
+            for (int index = 0; index < preset.Rules.Count; index++) places.Add((preset, index));
+        List<(ModPreset Preset, int Index)> found = [.. PickedFor([.. places.Select(each => each.Preset.Rules[each.Index])], entry.Name).Select(at => places[at])];
         // the heading ForFile puts first when the rules start without one is in no preset
-        if (found.Count > 0 && (string?)found[0].Preset.Rules[found[0].Index]?["Kind"] != "Group") place--;
+        if (found.Count > 0 && !IsGroup(found[0].Preset.Rules[found[0].Index])) place--;
         return place >= 0 && place < found.Count ? found[place] : (null, -1);
     }
 

@@ -339,7 +339,7 @@ public partial class UnitsPage : UserControl
             var button = new ToggleButton
             {
                 Content = side == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(side), IsChecked = filter.Side == side,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = side == "" ? Texts.Get("Units.BothSides.Tip") : Texts.Get("Units.Side.Tip", ("side", UnitNames.Side(side))),
             };
             button.Click += (_, _) =>
@@ -603,6 +603,7 @@ public partial class UnitsPage : UserControl
         DivisionCardsScroller.Visibility = divisionCards ? Visibility.Visible : Visibility.Collapsed;
         TableList.Visibility = view == UnitView.Table && !battlegroup ? Visibility.Visible : Visibility.Collapsed;
         BattlegroupScroller.Visibility = battlegroup ? Visibility.Visible : Visibility.Collapsed;
+        filter.InADivision = UnitsInADivision();
         shown = filter.Apply(loaded.Catalog.Units);
         // the battlegroup's cards are not filtered, so the unit selected there stays selected
         if (!battlegroup) selection.KeepOnly(shown);

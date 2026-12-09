@@ -52,11 +52,11 @@
                     <ComboBox x:Name="SortChoice" Grid.Column="8" SelectionChanged="FilterChosen" />
                     <!-- Cards or Table, as the Armory's own icons; the window keeps the one chosen last -->
                     <StackPanel Grid.Column="9" Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
-                        <ToggleButton x:Name="CardsViewButton" Style="{StaticResource PressedToggle}" Padding="5,4" AutomationProperties.Name="{t:Text Units.Cards}"
+                        <ToggleButton x:Name="CardsViewButton" Style="{StaticResource PressedToggle}" Padding="0" Width="26" AutomationProperties.Name="{t:Text Units.Cards}"
                                       ToolTip="{t:Text Units.AddUnits.Cards.Tip}" Click="ViewClicked">
                             <controls:ViewIcon Shape="Cards" />
                         </ToggleButton>
-                        <ToggleButton x:Name="TableViewButton" Style="{StaticResource PressedToggle}" Padding="5,4" Margin="-1,0,0,0" AutomationProperties.Name="{t:Text Units.Table}"
+                        <ToggleButton x:Name="TableViewButton" Style="{StaticResource PressedToggle}" Padding="0" Width="26" Margin="-1,0,0,0" AutomationProperties.Name="{t:Text Units.Table}"
                                       ToolTip="{t:Text Units.AddUnits.Table.Tip}" Click="ViewClicked">
                             <controls:ViewIcon Shape="Table" />
                         </ToggleButton>

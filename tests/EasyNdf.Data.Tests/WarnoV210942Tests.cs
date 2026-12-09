@@ -166,6 +166,28 @@ public class WarnoV210942Tests
     }
 
     [Fact]
+    public void A_weapon_put_in_a_place_brings_its_traits_there()
+    {
+        // a Stinger place (no traits) given the gun (MOTION, KINETIC): the card must show the gun's traits
+        UnitCatalog catalog = Read();
+        var mod = new Mod { Game = GameTitle.Warno };
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = "Descriptor_Unit_Tank_US", LoadoutChanges = [new LoadoutChange(LoadoutChange.Swap, 0, 1, Ammunition)] });
+        JsonArray rules = UnitChangeRules.For(mod, catalog.Units, new TextCatalog(), catalog.Loadouts, null, catalog.Weapons);
+
+        JsonArray forFile = DivisionChangeRules.ForFile(rules, "WeaponDescriptor.ndf");
+        var engine = new Engine.NdfEngine();
+        engine.Load(Weapons);
+        Engine.Rules.RunResult result = engine.Run(Engine.Mods.RuleLoading.LoadForEngine(forFile), new Engine.Rules.RunOptions());
+
+        Assert.Equal("", result.ParseError);
+        Assert.All(result.Stats, rule => Assert.Equal(0, rule.Skipped));
+        string own = result.Text![result.Text.LastIndexOf("export ", StringComparison.Ordinal)..];
+        string swapped = own[own.LastIndexOf("TMountedWeaponDescriptor", StringComparison.Ordinal)..];
+        Assert.Contains("Ammo_Canon_AP_120mm", swapped, StringComparison.Ordinal);
+        Assert.Matches(@"TraitsToken\s*=\s*\[\s*""MOTION"",\s*""KINETIC"",?\s*\]", swapped);
+    }
+
+    [Fact]
     public void A_change_to_a_weapon_s_picture_and_traits_is_written_in_its_mounted_weapons()
     {
         UnitCatalog catalog = Read();

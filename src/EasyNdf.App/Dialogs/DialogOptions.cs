@@ -21,6 +21,15 @@ public sealed record DialogOptions
     /// </summary>
     public bool AlternativeIsDefault { get; init; }
 
+    /// <summary>Tooltips that say what the first, middle and last buttons do; the general ones when null.</summary>
+    public string? OkTip { get; init; }
+
+    /// <inheritdoc cref="OkTip"/>
+    public string? AlternativeTip { get; init; }
+
+    /// <inheritdoc cref="OkTip"/>
+    public string? CancelTip { get; init; }
+
     /// <summary>The last button: "Cancel" unless named.</summary>
     public string Cancel { get; init; } = Texts.Get("Common.Cancel");
 

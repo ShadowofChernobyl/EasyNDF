@@ -5789,6 +5789,16 @@
       "text": "Ни одно правило не соответствует «{text}».",
       "machine": true
     },
+    "Files.Details.NoRulesMatchHere": {
+      "english": "No rules match \"{text}\" here.",
+      "text": "Здесь ни одно правило не соответствует «{text}».",
+      "machine": true
+    },
+    "Files.Details.WithoutFilters": {
+      "english": "{count} without filters",
+      "text": "{count} без фильтров",
+      "machine": true
+    },
     "Files.Details.Meta.File": {
       "english": "file",
       "text": "файл",
@@ -6231,6 +6241,16 @@
     "Files.Run.ValueErrors.ShowIt": {
       "english": "Show It",
       "text": "Показать это",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings": {
+      "english": "{mod} may not work in the game as it is: {warnings}",
+      "text": "{mod} может не работать в игре в нынешнем виде: {warnings}",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings.More": {
+      "english": "and {count} more.",
+      "text": "и ещё {count}.",
       "machine": true
     },
     "Files.Run.Preview": {
@@ -7184,6 +7204,116 @@
       "text": "Только для WARNO.",
       "machine": true
     },
+    "Files.Export.Maps": {
+      "english": "Maps...",
+      "text": "Карты...",
+      "machine": true
+    },
+    "Files.Export.Maps.Tip": {
+      "english": "Map mods to start with the mod",
+      "text": "Моды карт, запускаемые вместе с модом",
+      "machine": true
+    },
+    "Files.Export.Maps.Off": {
+      "english": "Tick Launch first.",
+      "text": "Сначала отметьте «Запустить».",
+      "machine": true
+    },
+    "Files.Export.Maps.NotDev": {
+      "english": "Not with Dev mode: the game starts only one mod in it.",
+      "text": "Не в режиме разработчика: в нём игра запускает только один мод.",
+      "machine": true
+    },
+    "Files.Export.Maps.With": {
+      "english": "with {count} map mod|with {count} map mods",
+      "text": "с {count} модом карт|с {count} модами карт|с {count} модами карт",
+      "machine": true
+    },
+    "Files.Export.Maps.Title": {
+      "english": "Map Mods",
+      "text": "Моды карт",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Hint": {
+      "english": "Find a map mod",
+      "text": "Найти мод карт",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Tip": {
+      "english": "Shows only the map mods whose name holds this",
+      "text": "Показывает только моды карт, в названии которых есть это",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll": {
+      "english": "Select All",
+      "text": "Выбрать все",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll.Tip": {
+      "english": "Ticks every map mod shown",
+      "text": "Отмечает все показанные моды карт",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone": {
+      "english": "Select None",
+      "text": "Снять выбор",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone.Tip": {
+      "english": "Unticks every map mod shown",
+      "text": "Снимает отметку со всех показанных модов карт",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop": {
+      "english": "Workshop",
+      "text": "Мастерская",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop.Tip": {
+      "english": "From the Steam Workshop downloads: {folder}",
+      "text": "Из загрузок Мастерской Steam: {folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.Local": {
+      "english": "Local",
+      "text": "Локальный",
+      "machine": true
+    },
+    "Files.Export.Maps.Local.Tip": {
+      "english": "From the local mod folder: {folder}",
+      "text": "Из локальной папки модов: {folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.MapCount": {
+      "english": "{count} map|{count} maps",
+      "text": "{count} карта|{count} карты|{count} карт",
+      "machine": true
+    },
+    "Files.Export.Maps.Summary": {
+      "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
+      "text": "{count} мод карт · отмечено: {ticked}|{count} мода карт · отмечено: {ticked}|{count} модов карт · отмечено: {ticked}",
+      "machine": true
+    },
+    "Files.Export.Maps.None": {
+      "english": "No map mod can start with {mod}: none is up to date and changes nothing it changes.",
+      "text": "Ни один мод карт не может запуститься с {mod}: нет актуальных модов, которые не меняют то же, что и он.",
+      "machine": true
+    },
+    "Files.Export.Maps.NoneFound": {
+      "english": "No map mod by that name.",
+      "text": "Мод карт с таким названием отсутствует.",
+      "machine": true
+    },
+    "Files.Export.Maps.Done": {
+      "english": "Done",
+      "text": "Готово",
+      "machine": true
+    },
+    "Files.Export.Maps.Done.Tip": {
+      "english": "Keep the ticked map mods (Enter)",
+      "text": "Сохранить отмеченные моды карт (Enter)",
+      "machine": true
+    },
     "Files.Export.Launch.OtherGame": {
       "english": "The files go into a {game} mod.",
       "text": "Файлы идут в мод {game}.",
@@ -7269,6 +7399,16 @@
       "text": "› Генератор {game} завершается окном сообщения: нажмите в нём OK, чтобы закончить.",
       "machine": true
     },
+    "Generate.GameBox": {
+      "english": "› {game} shows a message box \"{title}\":",
+      "text": "› {game} показывает окно сообщения «{title}»:",
+      "machine": true
+    },
+    "Generate.GameBox.Answer": {
+      "english": "› {game} waits for an answer in that box.",
+      "text": "› {game} ждёт ответа в этом окне.",
+      "machine": true
+    },
     "Generate.NoStart": {
       "english": "› {script} could not be started: {reason}",
       "text": "› Не удалось запустить {script}: {reason}",
@@ -7337,6 +7477,11 @@
     "Generate.Starting": {
       "english": "› Starting {game} with {mod}...",
       "text": "› Запуск {game} с {mod}...",
+      "machine": true
+    },
+    "Generate.MapLeftOut": {
+      "english": "› {map} is left out: it can no longer start with {mod}.",
+      "text": "› {map} пропущен: он больше не может запускаться с {mod}.",
       "machine": true
     },
     "Generate.StartingPlain": {
@@ -9311,18 +9456,18 @@
       "machine": true
     },
     "Rules.Editor.Variable.Note": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target.",
-      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу. Формулы также принимают простое имя. Применяется ко всему набору правил, независимо от его расположения, если только его группа не отключена. Действие правила «Редактировать правило» может изменить её для следующих правил: выберите её как цель действия.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target. A condition can test it: choose it as the condition's Operand.",
+      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу. Формулы также принимают простое имя. Применяется ко всему набору правил, независимо от его расположения, если только его группа не отключена. Действие правила «Редактировать правило» может изменить её для следующих правил: выберите её как цель действия. Условие может её проверить: выберите её как операнд условия.",
       "machine": true
     },
     "Rules.Editor.Variable.Note.Mod": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it.",
-      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу **любого набора правил этого мода**. Действие правила «Редактировать правило» может изменить её: выберите её как цель действия. Наборы правил выполняются в порядке списка, поэтому изменение доходит до наборов ниже.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it. A condition can test it: choose it as the condition's Operand.",
+      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу **любого набора правил этого мода**. Действие правила «Редактировать правило» может изменить её: выберите её как цель действия. Наборы правил выполняются в порядке списка, поэтому изменение доходит до наборов ниже. Условие может её проверить: выберите её как операнд условия.",
       "machine": true
     },
     "Rules.Editor.Variable.Note.AllMods": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it.",
-      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу **любого включённого мода этой игры**. Действие правила «Редактировать правило» может изменить её: выберите её как цель действия. Моды выполняются в порядке списка модов, а наборы правил каждого мода — в порядке его списка, поэтому изменение доходит до всего, что выполняется после.",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it. A condition can test it: choose it as the condition's Operand.",
+      "text": "Введите `{variable}` в любое значение, условие, ячейку таблицы или формулу **любого включённого мода этой игры**. Действие правила «Редактировать правило» может изменить её: выберите её как цель действия. Моды выполняются в порядке списка модов, а наборы правил каждого мода — в порядке его списка, поэтому изменение доходит до всего, что выполняется после. Условие может её проверить: выберите её как операнд условия.",
       "machine": true
     },
     "Rules.Editor.Variable.Scope": {
@@ -10023,6 +10168,126 @@
     "Rules.Row.Value.Tip": {
       "english": "Enter closes this popup. Shift+Enter adds a line break.",
       "text": "Нажатие клавиши Enter закрывает это всплывающее окно. Сочетание клавиш Shift+Enter добавляет разрыв строки.",
+      "machine": true
+    },
+    "Rules.Operator.StartsWith": {
+      "english": "Starts With",
+      "text": "Начинается с",
+      "machine": true
+    },
+    "Rules.Operator.EndsWith": {
+      "english": "Ends With",
+      "text": "Заканчивается на",
+      "machine": true
+    },
+    "Rules.Operator.Contains": {
+      "english": "Contains",
+      "text": "Содержит",
+      "machine": true
+    },
+    "Rules.Operator.DoesNotContain": {
+      "english": "Does Not Contain",
+      "text": "Не содержит",
+      "machine": true
+    },
+    "Rules.Operator.IsEqualTo": {
+      "english": "Is Equal To",
+      "text": "Равно",
+      "machine": true
+    },
+    "Rules.Operator.IsNotEqualTo": {
+      "english": "Is Not Equal To",
+      "text": "Не равно",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThan": {
+      "english": "Is Less Than",
+      "text": "Меньше",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThanOrEqualTo": {
+      "english": "Is Less Than Or Equal To",
+      "text": "Меньше или равно",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThan": {
+      "english": "Is Greater Than",
+      "text": "Больше",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThanOrEqualTo": {
+      "english": "Is Greater Than Or Equal To",
+      "text": "Больше или равно",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAnyOf": {
+      "english": "Contains Any Of",
+      "text": "Содержит любое из",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAllOf": {
+      "english": "Contains All Of",
+      "text": "Содержит все из",
+      "machine": true
+    },
+    "Rules.Operator.Add": {
+      "english": "Add",
+      "text": "Прибавить",
+      "machine": true
+    },
+    "Rules.Operator.Subtract": {
+      "english": "Subtract",
+      "text": "Вычесть",
+      "machine": true
+    },
+    "Rules.Operator.Multiply": {
+      "english": "Multiply",
+      "text": "Умножить",
+      "machine": true
+    },
+    "Rules.Operator.Divide": {
+      "english": "Divide",
+      "text": "Разделить",
+      "machine": true
+    },
+    "Rules.Operator.SetTo": {
+      "english": "Set To",
+      "text": "Установить",
+      "machine": true
+    },
+    "Rules.Operator.Append": {
+      "english": "Append",
+      "text": "Добавить в конец",
+      "machine": true
+    },
+    "Rules.Operator.Prepend": {
+      "english": "Prepend",
+      "text": "Добавить в начало",
+      "machine": true
+    },
+    "Rules.Operator.Insert": {
+      "english": "Insert",
+      "text": "Вставить",
+      "machine": true
+    },
+    "Rules.Operator.Replace": {
+      "english": "Replace",
+      "text": "Заменить",
+      "machine": true
+    },
+    "Rules.Operator.Remove": {
+      "english": "Remove",
+      "text": "Удалить",
+      "machine": true
+    },
+    "Rules.Operator.AddProperty": {
+      "english": "Add Property",
+      "text": "Добавить свойство",
+      "machine": true
+    },
+    "Rules.Operator.RemoveProperty": {
+      "english": "Remove Property",
+      "text": "Удалить свойство",
       "machine": true
     },
     "Rules.Row.Choose": {
@@ -14388,6 +14653,11 @@
       "text": "Она должна развернуться для стрельбы, чего не делает оружие, расположенное в этом месте.",
       "machine": true
     },
+    "Weapons.Swap.BombsOnly": {
+      "english": "Only a bomb can go here.",
+      "text": "Сюда можно поставить только бомбу.",
+      "machine": true
+    },
     "Weapons.Swap.SharedBox": {
       "english": "It shares its ammo box with {weapon}, which fires {shots} a salvo: weapons sharing a box must fire the same.",
       "text": "Оно использует один ящик с боеприпасами с {weapon}, которое производит {shots} за залп: оружия, использующие один ящик, должны стрелять одинаково.",
@@ -14401,6 +14671,11 @@
     "Weapons.Add.MustDeploy": {
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "Оно должно развернуться для стрельбы, чего не делает ни одно орудие на этой турели.",
+      "machine": true
+    },
+    "Weapons.Add.BombsOnly": {
+      "english": "This turret drops bombs only.",
+      "text": "Эта башня сбрасывает только бомбы.",
       "machine": true
     },
     "Weapons.Risky.MustDeploy": {
@@ -16301,6 +16576,26 @@
       "text": "изменено оружие ({count})",
       "machine": true
     },
+    "Units.Rule.OwnLook": {
+      "english": "a look of its own for its weapons ({key})",
+      "text": "собственный внешний вид оружия ({key})",
+      "machine": true
+    },
+    "Units.Rule.UsesOwnLook": {
+      "english": "uses its own look {key}",
+      "text": "использует собственный внешний вид {key}",
+      "machine": true
+    },
+    "Units.Rule.LookKept": {
+      "english": "{weapon} has no model, so the {old} model stays.",
+      "text": "У {weapon} нет модели, поэтому остаётся модель {old}.",
+      "machine": true
+    },
+    "Units.Rule.LookMissing": {
+      "english": "{weapon} has no model, so none is shown.",
+      "text": "У {weapon} нет модели, поэтому ничего не отображается.",
+      "machine": true
+    },
     "Weapons.Rule.Changed": {
       "english": "changed in the Armory",
       "text": "изменено в Арсенале",
@@ -16804,6 +17099,26 @@
     "Units.Pane.Linked.NoDivision": {
       "english": "In no division.",
       "text": "Не входит ни в одну дивизию.",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport": {
+      "english": "A transport in {count} division: {divisions}.|A transport in {count} divisions: {divisions}.",
+      "text": "Транспорт в {count} дивизии: {divisions}.|Транспорт в {count} дивизиях: {divisions}.|Транспорт в {count} дивизиях: {divisions}.",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport.Tip": {
+      "english": "{division}: carries {units}",
+      "text": "{division}: перевозит {units}",
+      "machine": true
+    },
+    "Units.Pane.GeneratedDecks": {
+      "english": "+ {count} generated deck|+ {count} generated decks",
+      "text": "+ {count} созданная колода|+ {count} созданные колоды|+ {count} созданных колод",
+      "machine": true
+    },
+    "Units.Pane.Division.ByMod.Tip": {
+      "english": "A mod that is on puts the unit in this division",
+      "text": "Включённый мод добавляет юнит в эту дивизию",
       "machine": true
     },
     "Units.Pane.Linked.SharedLoadout": {
@@ -18737,6 +19052,26 @@
     "Main.BundledMod.DontShow": {
       "english": "Please don't show again",
       "text": "Больше не показывать",
+      "machine": true
+    },
+    "Main.BundledMod.Update.Tip": {
+      "english": "Replace your {mod}'s rule sets and Armory changes with the new ones. Your deck numbers stay.",
+      "text": "Заменяет наборы правил и изменения Арсенала в вашем {mod} новыми. Номера в колодах сохраняются.",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth": {
+      "english": "Keep Both",
+      "text": "Сохранить оба",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth.Tip": {
+      "english": "Add the new {mod} beside yours, switched off. Yours stays as it is.",
+      "text": "Добавляет новый {mod} рядом с вашим, выключенным. Ваш остаётся как есть.",
+      "machine": true
+    },
+    "Main.BundledMod.NotNow.Tip": {
+      "english": "Change nothing now and ask again at the next start",
+      "text": "Ничего не менять сейчас и спросить снова при следующем запуске",
       "machine": true
     },
     "Settings.AskBundledMod": {

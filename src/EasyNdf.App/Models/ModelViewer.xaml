@@ -61,19 +61,19 @@
                     <TextBlock x:Name="CopiedText" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource accent}" VerticalAlignment="Center" Margin="8,0,0,0" />
                     <Button x:Name="ResetButton" DockPanel.Dock="Left" Content="{t:Text Units.Model.ResetView}" Click="ResetClicked" />
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="8,0,0,0">
-                        <Button Content="{t:Text Units.Model.Front}" Tag="front" Padding="8,0" Click="LookClicked" />
-                        <Button Content="{t:Text Units.Model.Side}" Tag="side" Padding="8,0" Margin="-1,0,0,0" Click="LookClicked" />
-                        <Button Content="{t:Text Units.Model.Top}" Tag="top" Padding="8,0" Margin="-1,0,0,0" Click="LookClicked" />
-                        <Button Content="{t:Text Units.Model.Rear}" Tag="rear" Padding="8,0" Margin="-1,0,0,0" Click="LookClicked" />
+                        <Button Content="{t:Text Units.Model.Front}" Tag="front"  Click="LookClicked" />
+                        <Button Content="{t:Text Units.Model.Side}" Tag="side"  Margin="-1,0,0,0" Click="LookClicked" />
+                        <Button Content="{t:Text Units.Model.Top}" Tag="top"  Margin="-1,0,0,0" Click="LookClicked" />
+                        <Button Content="{t:Text Units.Model.Rear}" Tag="rear"  Margin="-1,0,0,0" Click="LookClicked" />
                     </StackPanel>
                     <TextBlock x:Name="SizeText" DockPanel.Dock="Left" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="14,0,0,0"
                                ToolTip="{t:Text Units.Model.Size.Tip}" />
                     <TextBlock x:Name="TriangleText" DockPanel.Dock="Left" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
                     <StackPanel x:Name="SoldierChoice" DockPanel.Dock="Left" Orientation="Horizontal" Margin="18,0,0,0" Visibility="Collapsed">
-                        <Button x:Name="PreviousSoldierButton" Content="&#x2039;" Padding="8,0" ToolTip="{t:Text Units.Model.PreviousSoldier}"
+                        <Button x:Name="PreviousSoldierButton" Content="&#x2039;"  ToolTip="{t:Text Units.Model.PreviousSoldier}"
                                 AutomationProperties.Name="{t:Text Units.Model.PreviousSoldier}" Click="PreviousSoldierClicked" />
                         <TextBlock x:Name="SoldierText" VerticalAlignment="Center" Margin="8,0" />
-                        <Button x:Name="NextSoldierButton" Content="&#x203A;" Padding="8,0" ToolTip="{t:Text Units.Model.NextSoldier}"
+                        <Button x:Name="NextSoldierButton" Content="&#x203A;"  ToolTip="{t:Text Units.Model.NextSoldier}"
                                 AutomationProperties.Name="{t:Text Units.Model.NextSoldier}" Click="NextSoldierClicked" />
                     </StackPanel>
                     <Border />

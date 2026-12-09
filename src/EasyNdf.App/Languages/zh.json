@@ -5789,6 +5789,16 @@
       "text": "没有规则与“{text}”匹配。",
       "machine": true
     },
+    "Files.Details.NoRulesMatchHere": {
+      "english": "No rules match \"{text}\" here.",
+      "text": "此处没有规则与“{text}”匹配。",
+      "machine": true
+    },
+    "Files.Details.WithoutFilters": {
+      "english": "{count} without filters",
+      "text": "不筛选时 {count} 条",
+      "machine": true
+    },
     "Files.Details.Meta.File": {
       "english": "file",
       "text": "文件",
@@ -6231,6 +6241,16 @@
     "Files.Run.ValueErrors.ShowIt": {
       "english": "Show It",
       "text": "显示它",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings": {
+      "english": "{mod} may not work in the game as it is: {warnings}",
+      "text": "{mod} 按现状可能无法在游戏中正常运行：{warnings}",
+      "machine": true
+    },
+    "Files.Run.DivisionWarnings.More": {
+      "english": "and {count} more.",
+      "text": "另有 {count} 条。",
       "machine": true
     },
     "Files.Run.Preview": {
@@ -7184,6 +7204,116 @@
       "text": "仅适用于 WARNO。",
       "machine": true
     },
+    "Files.Export.Maps": {
+      "english": "Maps...",
+      "text": "地图...",
+      "machine": true
+    },
+    "Files.Export.Maps.Tip": {
+      "english": "Map mods to start with the mod",
+      "text": "与该模组一同启动的地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.Off": {
+      "english": "Tick Launch first.",
+      "text": "请先勾选“启动”。",
+      "machine": true
+    },
+    "Files.Export.Maps.NotDev": {
+      "english": "Not with Dev mode: the game starts only one mod in it.",
+      "text": "开发模式下不可用：该模式下游戏只启动一个模组。",
+      "machine": true
+    },
+    "Files.Export.Maps.With": {
+      "english": "with {count} map mod|with {count} map mods",
+      "text": "含 {count} 个地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.Title": {
+      "english": "Map Mods",
+      "text": "地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Hint": {
+      "english": "Find a map mod",
+      "text": "查找地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.Search.Tip": {
+      "english": "Shows only the map mods whose name holds this",
+      "text": "仅显示名称中包含此内容的地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll": {
+      "english": "Select All",
+      "text": "全选",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectAll.Tip": {
+      "english": "Ticks every map mod shown",
+      "text": "勾选所有显示的地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone": {
+      "english": "Select None",
+      "text": "全不选",
+      "machine": true
+    },
+    "Files.Export.Maps.SelectNone.Tip": {
+      "english": "Unticks every map mod shown",
+      "text": "取消勾选所有显示的地图模组",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop": {
+      "english": "Workshop",
+      "text": "创意工坊",
+      "machine": true
+    },
+    "Files.Export.Maps.Workshop.Tip": {
+      "english": "From the Steam Workshop downloads: {folder}",
+      "text": "来自 Steam 创意工坊下载：{folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.Local": {
+      "english": "Local",
+      "text": "本地",
+      "machine": true
+    },
+    "Files.Export.Maps.Local.Tip": {
+      "english": "From the local mod folder: {folder}",
+      "text": "来自本地模组文件夹：{folder}",
+      "machine": true
+    },
+    "Files.Export.Maps.MapCount": {
+      "english": "{count} map|{count} maps",
+      "text": "{count} 张地图",
+      "machine": true
+    },
+    "Files.Export.Maps.Summary": {
+      "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
+      "text": "{count} 个地图模组 · 已勾选 {ticked} 个",
+      "machine": true
+    },
+    "Files.Export.Maps.None": {
+      "english": "No map mod can start with {mod}: none is up to date and changes nothing it changes.",
+      "text": "没有可与 {mod} 一同启动的地图模组：没有既为最新又不与其修改内容冲突的地图模组。",
+      "machine": true
+    },
+    "Files.Export.Maps.NoneFound": {
+      "english": "No map mod by that name.",
+      "text": "没有该名称的地图模组。",
+      "machine": true
+    },
+    "Files.Export.Maps.Done": {
+      "english": "Done",
+      "text": "完成",
+      "machine": true
+    },
+    "Files.Export.Maps.Done.Tip": {
+      "english": "Keep the ticked map mods (Enter)",
+      "text": "保留勾选的地图模组（Enter）",
+      "machine": true
+    },
     "Files.Export.Launch.OtherGame": {
       "english": "The files go into a {game} mod.",
       "text": "文件将进入 {game} 模组。",
@@ -7269,6 +7399,16 @@
       "text": "› {game} 的生成器结束时会弹出消息框：点击其中的“确定”完成。",
       "machine": true
     },
+    "Generate.GameBox": {
+      "english": "› {game} shows a message box \"{title}\":",
+      "text": "› {game} 显示了消息框“{title}”：",
+      "machine": true
+    },
+    "Generate.GameBox.Answer": {
+      "english": "› {game} waits for an answer in that box.",
+      "text": "› {game} 正在等待该消息框中的回答。",
+      "machine": true
+    },
     "Generate.NoStart": {
       "english": "› {script} could not be started: {reason}",
       "text": "› 无法启动 {script}：{reason}",
@@ -7337,6 +7477,11 @@
     "Generate.Starting": {
       "english": "› Starting {game} with {mod}...",
       "text": "› 正在使用 {mod} 启动 {game}...",
+      "machine": true
+    },
+    "Generate.MapLeftOut": {
+      "english": "› {map} is left out: it can no longer start with {mod}.",
+      "text": "› 已略过 {map}：它已无法与 {mod} 一同启动。",
       "machine": true
     },
     "Generate.StartingPlain": {
@@ -9311,18 +9456,18 @@
       "machine": true
     },
     "Rules.Editor.Variable.Note": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target.",
-      "text": "在任何值、条件、表格单元格或公式中输入`{variable}`。公式也可直接使用名称。该规则适用于整个规则集（无论位于何处），除非其所属组已被禁用。“编辑规则”的操作可以为之后的规则更改它：将其选为操作的目标。",
+      "english": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target. A condition can test it: choose it as the condition's Operand.",
+      "text": "在任何值、条件、表格单元格或公式中输入`{variable}`。公式也可直接使用名称。该规则适用于整个规则集（无论位于何处），除非其所属组已被禁用。“编辑规则”的操作可以为之后的规则更改它：将其选为操作的目标。 条件也可以检测它：将其选为条件的操作数。",
       "machine": true
     },
     "Rules.Editor.Variable.Note.Mod": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it.",
-      "text": "在**此模组的任何规则集**的任何值、条件、表格单元格或公式中输入`{variable}`。“编辑规则”的操作可以更改它：将其选为操作的目标。规则集按列表顺序运行，因此更改会影响其下方的规则集。",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it. A condition can test it: choose it as the condition's Operand.",
+      "text": "在**此模组的任何规则集**的任何值、条件、表格单元格或公式中输入`{variable}`。“编辑规则”的操作可以更改它：将其选为操作的目标。规则集按列表顺序运行，因此更改会影响其下方的规则集。 条件也可以检测它：将其选为条件的操作数。",
       "machine": true
     },
     "Rules.Editor.Variable.Note.AllMods": {
-      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it.",
-      "text": "在**此游戏任何已启用模组**的任何值、条件、表格单元格或公式中输入`{variable}`。“编辑规则”的操作可以更改它：将其选为操作的目标。模组按模组列表的顺序运行，每个模组的规则集按其列表顺序运行，因此更改会影响之后运行的所有内容。",
+      "english": "Write `{variable}` in any value, condition, table cell or formula of **any mod of this game that is on**. An Edit rule's action can change it: choose it as the action's Target. Mods run in the Mods list's order, and each mod's rule sets in its list's order, so a change reaches what runs after it. A condition can test it: choose it as the condition's Operand.",
+      "text": "在**此游戏任何已启用模组**的任何值、条件、表格单元格或公式中输入`{variable}`。“编辑规则”的操作可以更改它：将其选为操作的目标。模组按模组列表的顺序运行，每个模组的规则集按其列表顺序运行，因此更改会影响之后运行的所有内容。 条件也可以检测它：将其选为条件的操作数。",
       "machine": true
     },
     "Rules.Editor.Variable.Scope": {
@@ -10023,6 +10168,126 @@
     "Rules.Row.Value.Tip": {
       "english": "Enter closes this popup. Shift+Enter adds a line break.",
       "text": "按 Enter 键可关闭此弹窗。按 Shift+Enter 键可插入换行符。",
+      "machine": true
+    },
+    "Rules.Operator.StartsWith": {
+      "english": "Starts With",
+      "text": "开头是",
+      "machine": true
+    },
+    "Rules.Operator.EndsWith": {
+      "english": "Ends With",
+      "text": "结尾是",
+      "machine": true
+    },
+    "Rules.Operator.Contains": {
+      "english": "Contains",
+      "text": "包含",
+      "machine": true
+    },
+    "Rules.Operator.DoesNotContain": {
+      "english": "Does Not Contain",
+      "text": "不包含",
+      "machine": true
+    },
+    "Rules.Operator.IsEqualTo": {
+      "english": "Is Equal To",
+      "text": "等于",
+      "machine": true
+    },
+    "Rules.Operator.IsNotEqualTo": {
+      "english": "Is Not Equal To",
+      "text": "不等于",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThan": {
+      "english": "Is Less Than",
+      "text": "小于",
+      "machine": true
+    },
+    "Rules.Operator.IsLessThanOrEqualTo": {
+      "english": "Is Less Than Or Equal To",
+      "text": "小于或等于",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThan": {
+      "english": "Is Greater Than",
+      "text": "大于",
+      "machine": true
+    },
+    "Rules.Operator.IsGreaterThanOrEqualTo": {
+      "english": "Is Greater Than Or Equal To",
+      "text": "大于或等于",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAnyOf": {
+      "english": "Contains Any Of",
+      "text": "包含任一",
+      "machine": true
+    },
+    "Rules.Operator.ContainsAllOf": {
+      "english": "Contains All Of",
+      "text": "包含全部",
+      "machine": true
+    },
+    "Rules.Operator.Add": {
+      "english": "Add",
+      "text": "加",
+      "machine": true
+    },
+    "Rules.Operator.Subtract": {
+      "english": "Subtract",
+      "text": "减",
+      "machine": true
+    },
+    "Rules.Operator.Multiply": {
+      "english": "Multiply",
+      "text": "乘",
+      "machine": true
+    },
+    "Rules.Operator.Divide": {
+      "english": "Divide",
+      "text": "除",
+      "machine": true
+    },
+    "Rules.Operator.SetTo": {
+      "english": "Set To",
+      "text": "设为",
+      "machine": true
+    },
+    "Rules.Operator.Append": {
+      "english": "Append",
+      "text": "追加",
+      "machine": true
+    },
+    "Rules.Operator.Prepend": {
+      "english": "Prepend",
+      "text": "前置",
+      "machine": true
+    },
+    "Rules.Operator.Insert": {
+      "english": "Insert",
+      "text": "插入",
+      "machine": true
+    },
+    "Rules.Operator.Replace": {
+      "english": "Replace",
+      "text": "替换",
+      "machine": true
+    },
+    "Rules.Operator.Remove": {
+      "english": "Remove",
+      "text": "移除",
+      "machine": true
+    },
+    "Rules.Operator.AddProperty": {
+      "english": "Add Property",
+      "text": "添加属性",
+      "machine": true
+    },
+    "Rules.Operator.RemoveProperty": {
+      "english": "Remove Property",
+      "text": "移除属性",
       "machine": true
     },
     "Rules.Row.Choose": {
@@ -14388,6 +14653,11 @@
       "text": "它必须部署后才能发射，而此处的武器并不具备这一特性。",
       "machine": true
     },
+    "Weapons.Swap.BombsOnly": {
+      "english": "Only a bomb can go here.",
+      "text": "这里只能装炸弹。",
+      "machine": true
+    },
     "Weapons.Swap.SharedBox": {
       "english": "It shares its ammo box with {weapon}, which fires {shots} a salvo: weapons sharing a box must fire the same.",
       "text": "它与{weapon}共享弹药箱，后者每轮齐射发射{shots}：共享弹药箱的武器必须发射相同数量的子弹。",
@@ -14401,6 +14671,11 @@
     "Weapons.Add.MustDeploy": {
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "它必须展开才能开火，而该炮塔上的任何武器都不具备这一特性。",
+      "machine": true
+    },
+    "Weapons.Add.BombsOnly": {
+      "english": "This turret drops bombs only.",
+      "text": "该炮塔只投放炸弹。",
       "machine": true
     },
     "Weapons.Risky.MustDeploy": {
@@ -16301,6 +16576,26 @@
       "text": "武器已更改（{count}）",
       "machine": true
     },
+    "Units.Rule.OwnLook": {
+      "english": "a look of its own for its weapons ({key})",
+      "text": "武器的专属外观 ({key})",
+      "machine": true
+    },
+    "Units.Rule.UsesOwnLook": {
+      "english": "uses its own look {key}",
+      "text": "使用专属外观 {key}",
+      "machine": true
+    },
+    "Units.Rule.LookKept": {
+      "english": "{weapon} has no model, so the {old} model stays.",
+      "text": "{weapon} 没有模型，因此保留 {old} 的模型。",
+      "machine": true
+    },
+    "Units.Rule.LookMissing": {
+      "english": "{weapon} has no model, so none is shown.",
+      "text": "{weapon} 没有模型，因此不显示任何模型。",
+      "machine": true
+    },
     "Weapons.Rule.Changed": {
       "english": "changed in the Armory",
       "text": "在军械库中更改",
@@ -16804,6 +17099,26 @@
     "Units.Pane.Linked.NoDivision": {
       "english": "In no division.",
       "text": "未编入任何师。",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport": {
+      "english": "A transport in {count} division: {divisions}.|A transport in {count} divisions: {divisions}.",
+      "text": "在 {count} 个师中作为运输载具：{divisions}。|在 {count} 个师中作为运输载具：{divisions}。",
+      "machine": true
+    },
+    "Units.Pane.Linked.Transport.Tip": {
+      "english": "{division}: carries {units}",
+      "text": "{division}：运载 {units}",
+      "machine": true
+    },
+    "Units.Pane.GeneratedDecks": {
+      "english": "+ {count} generated deck|+ {count} generated decks",
+      "text": "+ {count} 个生成的卡组|+ {count} 个生成的卡组",
+      "machine": true
+    },
+    "Units.Pane.Division.ByMod.Tip": {
+      "english": "A mod that is on puts the unit in this division",
+      "text": "已启用的模组将该单位加入此师",
       "machine": true
     },
     "Units.Pane.Linked.SharedLoadout": {
@@ -18737,6 +19052,26 @@
     "Main.BundledMod.DontShow": {
       "english": "Please don't show again",
       "text": "请不要再显示",
+      "machine": true
+    },
+    "Main.BundledMod.Update.Tip": {
+      "english": "Replace your {mod}'s rule sets and Armory changes with the new ones. Your deck numbers stay.",
+      "text": "用新版本替换您的 {mod} 的规则集和军械库更改。您的卡组编号保持不变。",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth": {
+      "english": "Keep Both",
+      "text": "保留两者",
+      "machine": true
+    },
+    "Main.BundledMod.KeepBoth.Tip": {
+      "english": "Add the new {mod} beside yours, switched off. Yours stays as it is.",
+      "text": "在您的模组旁添加新的 {mod}，并保持关闭。您的保持不变。",
+      "machine": true
+    },
+    "Main.BundledMod.NotNow.Tip": {
+      "english": "Change nothing now and ask again at the next start",
+      "text": "现在不做更改，下次启动时再询问",
       "machine": true
     },
     "Settings.AskBundledMod": {

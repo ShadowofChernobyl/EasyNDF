@@ -375,6 +375,35 @@ public class DivisionChangeRulesTests
     }
 
     [Fact]
+    public void A_file_gets_only_the_group_headings_that_have_its_rules_under_them()
+    {
+        static JsonObject Group(string name) => new() { ["Name"] = name, ["Kind"] = "Group", ["Armory"] = new JsonObject { ["Shows"] = "Group" } };
+        static JsonObject Rule(string name, string file, bool outOfGroup = false)
+        {
+            var rule = new JsonObject { ["Name"] = name, ["Kind"] = "Edit", ["Armory"] = new JsonObject { ["File"] = file } };
+            if (outOfGroup) rule["OutOfGroup"] = true;
+            return rule;
+        }
+        // as two parts' presets hold them: each division's heading in both, its rules for other files
+        JsonNode?[] rules =
+        [
+            Group("Division A"), Rule("A unit list", "DivisionRules.ndf"),
+            Group("Division B"), Rule("B unit list", "DivisionRules.ndf"),
+            Rule("made editable", "WeaponDescriptor.ndf", outOfGroup: true),
+            Group("Division A"), Rule("A deck", "Decks.ndf"),
+            Group("New unit"), Rule("its weapons", "WeaponDescriptor.ndf"),
+            Group("Division B"), Rule("B deck", "Decks.ndf"),
+        ];
+
+        JsonArray forWeapons = DivisionChangeRules.ForFile(rules, "WeaponDescriptor.ndf");
+
+        // the heading put first for the rule outside every group, then the one group with a rule for the file
+        Assert.Equal(["Divisions", "made editable", "New unit", "its weapons"], forWeapons.Select(rule => (string?)rule!["Name"]));
+        Assert.Equal(["Division A", "A unit list", "Division B", "B unit list"],
+            DivisionChangeRules.ForFile(rules, "DivisionRules.ndf").Select(rule => (string?)rule!["Name"]));
+    }
+
+    [Fact]
     public void Names_go_into_a_new_UNITS_csv_beside_its_other_lines_as_the_game_writes_them()
     {
         var game = new List<Division>

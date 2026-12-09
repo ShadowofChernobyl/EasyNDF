@@ -314,6 +314,30 @@ public class LoadoutRulesTests
     }
 
     [Fact]
+    public void A_bomb_turret_takes_only_bombs()
+    {
+        Weapon Of(string name, string type) => new()
+        {
+            Descriptor = name, File = "Ammunition.ndf", Name = name, Kind = WeaponKind.HighExplosive, ShotsPerSalvo = 1,
+            FileValues = new Dictionary<string, string> { ["ProjectileType"] = type },
+        };
+        var weapons = new Dictionary<string, Weapon>
+        {
+            ["Ammo_Bomb_Mk82"] = Of("Ammo_Bomb_Mk82", "EProjectileType/Bombe"),
+            ["Ammo_Bomb_Mk84"] = Of("Ammo_Bomb_Mk84", "EProjectileType/Bombe"),
+            ["Ammo_RocketAir_Hydra"] = Of("Ammo_RocketAir_Hydra", "EProjectileType/Obus"),
+        };
+        LoadoutMount bombs = new(0, 0, "Ammo_Bomb_Mk82", 0, 1, "", 1);
+        var bay = new LoadoutTurret(0, "tourelle1", "TTurretBombardierDescriptor", [bombs]);
+        var loadout = new Loadout(Loadout, [1], [bay]);
+
+        Assert.Equal(LoadoutRules.Fit.Fits, LoadoutRules.FitOf(loadout, bombs, weapons["Ammo_Bomb_Mk84"], weapons).Fit);
+        Assert.Equal("Weapons.Swap.BombsOnly", LoadoutRules.FitOf(loadout, bombs, weapons["Ammo_RocketAir_Hydra"], weapons).Reason);
+        Assert.Equal("Weapons.Add.BombsOnly", LoadoutRules.WhyNotAdd(bay, weapons["Ammo_RocketAir_Hydra"], weapons));
+        Assert.Null(LoadoutRules.WhyNotAdd(bay, weapons["Ammo_Bomb_Mk84"], weapons));
+    }
+
+    [Fact]
     public void A_units_weapon_changes_are_kept_in_the_mod_file()
     {
         var mod = new Mod { Name = "My mod" };

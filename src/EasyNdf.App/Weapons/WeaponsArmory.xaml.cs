@@ -205,7 +205,7 @@ public partial class WeaponsArmory : UserControl
             var button = new ToggleButton
             {
                 Content = side == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(side), IsChecked = filter.Side == side,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = side == "" ? Texts.Get("Weapons.BothSides.Tip") : Texts.Get("Weapons.Side.Tip", ("side", UnitNames.Side(side))),
             };
             button.Click += (_, _) =>

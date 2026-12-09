@@ -43,9 +43,9 @@
                           IsChecked="True" VerticalAlignment="Center" Margin="12,0,0,0" Click="MarksSwitchClicked" />
                 <!-- which marks, as in the unit's 3D view: the firing points or the turrets' centres -->
                 <ToggleButton x:Name="FiringPointsChoice" DockPanel.Dock="Left" Style="{StaticResource PressedToggle}" Content="{t:Text Units.Model.FiringPoints}"
-                              IsChecked="True" Padding="6,3" Margin="12,0,0,0" Click="MarkKindClicked" />
+                              IsChecked="True"  Margin="12,0,0,0" Click="MarkKindClicked" />
                 <ToggleButton x:Name="TurretCentresChoice" DockPanel.Dock="Left" Style="{StaticResource PressedToggle}" Content="{t:Text Units.Model.TurretCentres}"
-                              Padding="6,3" Margin="-1,0,0,0" Click="MarkKindClicked" />
+                               Margin="-1,0,0,0" Click="MarkKindClicked" />
                 <TextBlock x:Name="TriangleText" DockPanel.Dock="Right" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
                 <TextBlock x:Name="SizeText" DockPanel.Dock="Right" Foreground="{DynamicResource muted}" VerticalAlignment="Center" ToolTip="{t:Text Units.Model.Size.Tip}" />
                 <Border />
@@ -81,7 +81,7 @@
                 <StackPanel x:Name="FileBox" Visibility="Collapsed">
                     <DockPanel Margin="0,6,0,0">
                         <Button DockPanel.Dock="Right" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,0" Click="BrowseClicked" />
-                        <controls:Bevel Style="{StaticResource SunkenBox}" Padding="6,3">
+                        <controls:Bevel Style="{StaticResource SunkenBox}" >
                             <controls:PathText x:Name="FilePath" />
                         </controls:Bevel>
                     </DockPanel>
@@ -103,12 +103,12 @@
                             <RowDefinition />
                         </Grid.RowDefinitions>
                         <TextBlock Text="{t:Text Units.OwnModel.Mid}" VerticalAlignment="Center" Margin="0,0,6,4" />
-                        <controls:Bevel Grid.Column="1" Style="{StaticResource SunkenBox}" Padding="6,3" Margin="0,0,0,4"><controls:PathText x:Name="MidPath" /></controls:Bevel>
+                        <controls:Bevel Grid.Column="1" Style="{StaticResource SunkenBox}"  Margin="0,0,0,4"><controls:PathText x:Name="MidPath" /></controls:Bevel>
                         <Button Grid.Column="2" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,4" Tag="Mid" Click="BrowseLevelClicked" />
                         <Button Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,4" Tag="Mid" Click="ClearLevelClicked"
                                 ToolTip="{t:Text Units.OwnModel.ClearLevel.Tip}" />
                         <TextBlock Grid.Row="1" Text="{t:Text Units.OwnModel.Low}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <controls:Bevel Grid.Row="1" Grid.Column="1" Style="{StaticResource SunkenBox}" Padding="6,3"><controls:PathText x:Name="LowPath" /></controls:Bevel>
+                        <controls:Bevel Grid.Row="1" Grid.Column="1" Style="{StaticResource SunkenBox}" ><controls:PathText x:Name="LowPath" /></controls:Bevel>
                         <Button Grid.Row="1" Grid.Column="2" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,0" Tag="Low" Click="BrowseLevelClicked" />
                         <Button Grid.Row="1" Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,0" Tag="Low" Click="ClearLevelClicked"
                                 ToolTip="{t:Text Units.OwnModel.ClearLevel.Tip}" />
@@ -120,7 +120,7 @@
             <StackPanel x:Name="TexturesArea" DockPanel.Dock="Top" Margin="0,12,0,0" Visibility="Collapsed">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Text="{t:Text Units.OwnModel.Textures}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <Button x:Name="TexturesButton" DockPanel.Dock="Right" Padding="7,0" Click="TexturesClicked" />
+                    <Button x:Name="TexturesButton" DockPanel.Dock="Right"  Click="TexturesClicked" />
                     <TextBlock x:Name="TexturesText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <controls:Bevel x:Name="TexturesBox" Style="{StaticResource SunkenBox}" Margin="0,4,0,0" Height="130" Visibility="Collapsed">

@@ -623,8 +623,8 @@ public partial class ModelViewer : UserControl
     /// <summary>Firing Points or Turret Centres: which marks show.</summary>
     private FrameworkElement MarkKindChoice()
     {
-        var firing = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.FiringPoints"), IsChecked = showFiringPoints, Padding = new Thickness(4, 3, 4, 3) };
-        var centres = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.TurretCentres"), IsChecked = !showFiringPoints, Padding = new Thickness(4, 3, 4, 3), Margin = new Thickness(-1, 0, 0, 0) };
+        var firing = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.FiringPoints"), IsChecked = showFiringPoints };
+        var centres = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.TurretCentres"), IsChecked = !showFiringPoints, Margin = new Thickness(-1, 0, 0, 0) };
         void Choose(bool firingPoints)
         {
             showFiringPoints = firingPoints;

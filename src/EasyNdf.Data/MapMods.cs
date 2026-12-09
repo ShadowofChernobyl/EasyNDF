@@ -1,0 +1,159 @@
+namespace EasyNdf.Data;
+
+/// <summary>A map mod that can start with the exported mod: its name (what -activatemods takes) and where it was found.</summary>
+/// <param name="Name">The Name in its Config.ini.</param>
+/// <param name="Folder">Its folder.</param>
+/// <param name="Workshop">True when it came from the Steam Workshop downloads; false for the local mod folder.</param>
+/// <param name="MapCount">How many maps it holds (its Maps folder's *_Definition.dat files).</param>
+public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCount);
+
+/// <summary>
+/// The map mods WARNO's Mod Center would let the user tick beside a mod, from the local mod folder (Saved Games) and the
+/// Workshop downloads of the game's Steam library. A mod's Config.ini says what it is:
+/// <list type="bullet">
+/// <item>a map mod: TagList has Maps or Scenarios; with no tags at all, a Maps folder with map files (the Mod Center
+/// shows map icons for those too);</item>
+/// <item>up to date: every hash in its [Config] equals the game's own in ModRevisionList.ini; a mod with no hashes (most
+/// map mods) is greyed out by the Mod Center when built with an older ModGen (see <see cref="OldestModGen"/>);</item>
+/// <item>compatible with the exported mod: no [Config] part in common with it (the game stops with "Mods ... are
+/// incompatible" otherwise).</item>
+/// </list>
+/// </summary>
+public static class MapMods
+{
+    /// <summary>
+    /// The oldest ModGenVersion the Mod Center takes for a mod without hashes, on game build 212400: 193438 can be ticked,
+    /// 178863 and older are greyed out.
+    /// </summary>
+    public const int OldestModGen = 193438;
+
+    /// <summary>WARNO's Steam app id, the name of its Workshop downloads folder.</summary>
+    public const string WarnoAppId = "1611600";
+
+    /// <summary>The local mod folder the Mod Center reads (and generated mods are delivered to).</summary>
+    public static string LocalFolder(string gameName) =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "EugenSystems", gameName, "mod");
+
+    /// <summary>
+    /// The game's Workshop downloads: the game sits in ...\steamapps\common\&lt;game&gt;, its downloads in
+    /// ...\steamapps\workshop\content\&lt;app id&gt; (the app id from steam_appid.txt beside the exe, WARNO's when absent).
+    /// </summary>
+    public static string? WorkshopFolder(string gameExe)
+    {
+        string? gameFolder = Path.GetDirectoryName(gameExe);
+        string? steamapps = Path.GetDirectoryName(Path.GetDirectoryName(gameFolder));
+        if (gameFolder is null || steamapps is null) return null;
+        string id = WarnoAppId;
+        try
+        {
+            string file = Path.Combine(gameFolder, "steam_appid.txt");
+            if (File.Exists(file) && File.ReadAllText(file).Trim() is { Length: > 0 } read && read.All(char.IsAsciiDigit)) id = read;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        return Path.Combine(steamapps, "workshop", "content", id);
+    }
+
+    /// <summary>
+    /// The map mods that can start with a mod, by name (local ones first; a name found twice is listed once).
+    /// </summary>
+    /// <param name="mod">The mod exported and launched.</param>
+    public static List<MapMod> For(GameModFolder mod) =>
+        Find(GameHashes(mod.GameExe), [(LocalFolder(mod.GameName), false), (WorkshopFolder(mod.GameExe), true)], mod.Name,
+            ModConfig.Read(Path.Combine(LocalFolder(mod.GameName), mod.Name, "Config.ini")));
+
+    /// <summary>The game's own hashes: ModRevisionList.ini beside its exe; empty when it is missing.</summary>
+    public static IReadOnlyDictionary<string, string> GameHashes(string gameExe) =>
+        ModConfig.Read(Path.Combine(Path.GetDirectoryName(gameExe) ?? "", "ModRevisionList.ini"))?.Hashes ?? new Dictionary<string, string>();
+
+    /// <summary>The map mods in the folders given that can start beside the mod named.</summary>
+    /// <param name="gameHashes">The game's hashes (ModRevisionList.ini).</param>
+    /// <param name="folders">The folders to look in, each with whether it is the Workshop's.</param>
+    /// <param name="modName">The mod launched: not offered beside itself.</param>
+    /// <param name="modConfig">Its Config.ini, for the parts it changes; null when not generated yet.</param>
+    public static List<MapMod> Find(IReadOnlyDictionary<string, string> gameHashes, IEnumerable<(string? Folder, bool Workshop)> folders,
+        string modName, ModConfig? modConfig)
+    {
+        var found = new List<MapMod>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { modName };
+        foreach ((string? root, bool workshop) in folders)
+        {
+            if (root is null) continue;
+            IEnumerable<string> subfolders;
+            try { subfolders = Directory.Exists(root) ? Directory.EnumerateDirectories(root).Order(StringComparer.OrdinalIgnoreCase).ToList() : []; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { continue; }
+            foreach (string folder in subfolders)
+            {
+                if (ModConfig.Read(Path.Combine(folder, "Config.ini")) is not ModConfig config || config.Name is not { Length: > 0 } name) continue;
+                int maps = MapCount(folder);
+                if (!IsMapMod(config, maps) || !IsUpToDate(config, gameHashes) || Clashes(config, modConfig) || !names.Add(name)) continue;
+                found.Add(new MapMod(name, folder, workshop, maps));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Tagged Maps or Scenarios; with no tags, holding map files.</summary>
+    public static bool IsMapMod(ModConfig config, int mapCount) =>
+        config.Tags.Count == 0 ? mapCount > 0
+            : config.Tags.Any(tag => tag.Equals("Maps", StringComparison.OrdinalIgnoreCase) || tag.Equals("Scenarios", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Every hash the game's; with none, built with a ModGen the Mod Center still takes.</summary>
+    public static bool IsUpToDate(ModConfig config, IReadOnlyDictionary<string, string> gameHashes) =>
+        config.Hashes.Count == 0 ? config.ModGenVersion >= OldestModGen
+            : config.Hashes.All(hash => gameHashes.TryGetValue(hash.Key, out string? game) && string.Equals(game, hash.Value, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether two mods change a part in common, which the game refuses.</summary>
+    public static bool Clashes(ModConfig config, ModConfig? other) =>
+        other is not null && config.Hashes.Keys.Any(key => other.Hashes.ContainsKey(key));
+
+    /// <summary>The maps in a mod's Maps folder: one *_Definition.dat each.</summary>
+    public static int MapCount(string folder)
+    {
+        try
+        {
+            string maps = Path.Combine(folder, "Maps");
+            return Directory.Exists(maps) ? Directory.EnumerateFiles(maps, "*_Definition.dat", SearchOption.AllDirectories).Count() : 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return 0; }
+    }
+}
+
+/// <summary>What a mod's Config.ini (or the game's ModRevisionList.ini) says: its name, Steam tags, ModGen and the hashes of the parts it changes.</summary>
+public sealed record ModConfig(string Name, IReadOnlyList<string> Tags, int ModGenVersion, IReadOnlyDictionary<string, string> Hashes)
+{
+    /// <summary>Reads one; null when it is missing or can't be read.</summary>
+    public static ModConfig? Read(string path)
+    {
+        try { return File.Exists(path) ? Parse(File.ReadLines(path)) : null; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>
+    /// Reads the lines: "key = value" under [Properties] and [Config], with anything after ";" a comment.
+    /// </summary>
+    public static ModConfig Parse(IEnumerable<string> lines)
+    {
+        string section = "", name = "";
+        var tags = new List<string>();
+        int modGen = 0;
+        var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string raw in lines)
+        {
+            int comment = raw.IndexOf(';');
+            string line = (comment < 0 ? raw : raw[..comment]).Trim();
+            if (line.StartsWith('[') && line.EndsWith(']')) { section = line[1..^1].Trim(); continue; }
+            int equals = line.IndexOf('=');
+            if (equals <= 0) continue;
+            string key = line[..equals].Trim(), value = line[(equals + 1)..].Trim();
+            if (section.Equals("Config", StringComparison.OrdinalIgnoreCase)) hashes[key] = value;
+            else if (section.Equals("Properties", StringComparison.OrdinalIgnoreCase))
+            {
+                if (key.Equals("Name", StringComparison.OrdinalIgnoreCase)) name = value;
+                else if (key.Equals("TagList", StringComparison.OrdinalIgnoreCase))
+                    tags = [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+                else if (key.Equals("ModGenVersion", StringComparison.OrdinalIgnoreCase)) _ = int.TryParse(value, out modGen);
+            }
+        }
+        return new ModConfig(name, tags, modGen, hashes);
+    }
+}

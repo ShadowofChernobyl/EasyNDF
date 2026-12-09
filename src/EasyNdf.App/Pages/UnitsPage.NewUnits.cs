@@ -126,7 +126,7 @@ public partial class UnitsPage
     {
         await ShowModValues();
         if (loaded?.Catalog.Units.FirstOrDefault(unit => unit.Descriptor == descriptor) is not Unit made) return;
-        if (filter.OnlyInDivision && made.Divisions.Count == 0)
+        if (filter.OnlyInDivision && !UnitsInADivision().Contains(made.Descriptor))
         {
             OnlyInDivision.IsChecked = false;
             filter.OnlyInDivision = false;

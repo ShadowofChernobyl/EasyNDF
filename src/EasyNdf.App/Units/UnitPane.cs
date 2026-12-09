@@ -110,6 +110,13 @@ public static class UnitPane
         void Line(string text) => lines.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0) });
         int inDivisions = actions.DivisionsOf(unit).Count;
         Line(inDivisions == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", inDivisions));
+        IReadOnlyList<(string Division, IReadOnlyList<string> Carries)> transportIn = actions.TransportDivisionsOf(unit);
+        if (transportIn.Count > 0)
+        {
+            Line(Texts.Count("Units.Pane.Linked.Transport", transportIn.Count, ("divisions", string.Join(", ", transportIn.Select(each => each.Division)))));
+            ((TextBlock)lines.Children[^1]).ToolTip = string.Join("\n", transportIn.Select(each =>
+                Texts.Get("Units.Pane.Linked.Transport.Tip", ("division", each.Division), ("units", string.Join(", ", each.Carries)))));
+        }
         IReadOnlyList<Unit> sharing = actions.UnitsSharingLoadout(unit);
         if (sharing.Count > 0) Line(Texts.Get("Units.Pane.Linked.SharedLoadout", ("units", string.Join(", ", sharing.Select(other => other.Name)))));
         var sharedWeapons = new List<string>();
@@ -141,7 +148,7 @@ public static class UnitPane
         if (!actions.CanChangePicture(unit)) return holder;
         var pencil = new Button
         {
-            Content = "✎", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18, MinHeight = 18, Height = 18,
+            Content = "✎", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18, MinWidth = 18, MinHeight = 18, Height = 18,
             FontSize = 11, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 4, 4),
             ToolTip = Texts.Get("Units.Pane.Picture.Tip"),
         };
@@ -197,9 +204,22 @@ public static class UnitPane
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
         IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
-        column.Children.Add(new FoldSection("divisions", Texts.Get("Units.Pane.Divisions"), Texts.Number(divisions.Count),
-            Tags(divisions, Texts.Get("Units.Pane.InNoDivision"), AddedTags(unit, UnitField.Divisions, each => each.Divisions),
-                actions.CanShowDivisions ? actions.ShowDivisionCalled : null), FoldsKey));
+        var added = new Dictionary<string, string>(AddedTags(unit, UnitField.Divisions, each => each.Divisions), StringComparer.Ordinal);
+        foreach ((string name, string tip) in actions.DivisionsByMod(unit)) added.TryAdd(name, tip);
+        FrameworkElement tags = Tags(divisions, Texts.Get("Units.Pane.InNoDivision"), added, actions.CanShowDivisions ? actions.ShowDivisionCalled : null);
+        IReadOnlyList<string> generated = actions.GeneratedDecksOf(unit);
+        if (generated.Count > 0)
+        {
+            // decks of every unit of a side would list on every unit: one tag, its tooltip naming them
+            var decks = new TextBlock { Text = Texts.Count("Units.Pane.GeneratedDecks", generated.Count), ToolTip = string.Join("\n", generated) };
+            decks.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            var tag = new Bevel { Child = decks, Padding = new Thickness(6, 0, 6, 0), Background = Brushes.Transparent };
+            tag.SetResourceReference(Bevel.TopLeftProperty, "line");
+            tag.SetResourceReference(Bevel.BottomRightProperty, "line");
+            if (tags is WrapRow row) row.Children.Add(tag);
+            else tags = new StackPanel { Children = { tags, new WrapRow { Margin = new Thickness(0, 4, 0, 0), Children = { tag } } } };
+        }
+        column.Children.Add(new FoldSection("divisions", Texts.Get("Units.Pane.Divisions"), Texts.Number(divisions.Count), tags, FoldsKey));
     }
 
     /// <summary>

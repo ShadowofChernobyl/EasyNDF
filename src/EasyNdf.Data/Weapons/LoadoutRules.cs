@@ -178,6 +178,8 @@ public static class LoadoutRules
         Weapon? now = weapons.GetValueOrDefault(mount.Ammunition);
         if (candidate.Missile is not null && now?.Missile is null) return (Fit.CannotGoThere, "Weapons.Swap.NeedsLauncher", "", null);
         if (candidate.MustDeploy && now?.MustDeploy != true) return (Fit.CannotGoThere, "Weapons.Swap.MustDeploy", "", null);
+        if (DropsBombsOnly(loadout.Turrets.FirstOrDefault(turret => turret.Index == mount.Turret)) && !IsBomb(candidate))
+            return (Fit.CannotGoThere, "Weapons.Swap.BombsOnly", "", null);
         foreach (LoadoutMount sharing in loadout.Mounts.Where(other => other != mount && other.AmmoBox == mount.AmmoBox))
         {
             if (weapons.GetValueOrDefault(sharing.Ammunition) is Weapon shared && shared.ShotsPerSalvo != candidate.ShotsPerSalvo)
@@ -196,8 +198,18 @@ public static class LoadoutRules
         IEnumerable<Weapon> mounted = turret.Mounts.Select(mount => weapons.GetValueOrDefault(mount.Ammunition)).OfType<Weapon>();
         if (candidate.Missile is not null && !mounted.Any(weapon => weapon.Missile is not null)) return "Weapons.Add.NeedsLauncher";
         if (candidate.MustDeploy && !mounted.Any(weapon => weapon.MustDeploy)) return "Weapons.Add.MustDeploy";
+        if (DropsBombsOnly(turret) && !IsBomb(candidate)) return "Weapons.Add.BombsOnly";
         return null;
     }
+
+    /// <summary>
+    /// Whether a turret drops bombs (TTurretBombardierDescriptor): WARNO refuses to generate a mod with any other weapon
+    /// on one.
+    /// </summary>
+    private static bool DropsBombsOnly(LoadoutTurret? turret) => turret?.Type == "TTurretBombardierDescriptor";
+
+    /// <summary>Whether a weapon is a bomb (ProjectileType EProjectileType/Bombe).</summary>
+    private static bool IsBomb(Weapon weapon) => weapon.FileValue("ProjectileType") is string type && type.EndsWith("/Bombe", StringComparison.Ordinal);
 
     /// <summary>
     /// A weapon added to a loadout, as NDF: a mounted weapon of its own ammo box and the loadout's next weapon number
@@ -359,8 +371,9 @@ public static class LoadoutRules
         foreach (LoadoutChange swap in LastOfEachPlace(changes, LoadoutChange.Swap))
         {
             actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + "Ammunition", SetTo, AmmunitionReference(swap.Ammunition, game)));
+            // traits are a list, which plain Set To leaves as it was
             foreach ((string property, string value) in mountValues?.Invoke(swap.Ammunition) ?? [])
-                actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + property, SetTo, value));
+                actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + property, property == Weapon.TraitsProperty ? SetWhole : SetTo, value));
         }
         // a game with no number of a weapon at one place gets none written
         IEnumerable<LoadoutChange> counts = Writes(game ?? GameTitle.Warno, LoadoutChange.Count) ? LastOfEachPlace(changes, LoadoutChange.Count) : [];
@@ -393,6 +406,7 @@ public static class LoadoutRules
     }
 
     private const string SetTo = "Set To [int, float, string, boolean]";
+    private const string SetWhole = "Set To [list, object]";
 
     /// <summary>
     /// A mounted weapon's text given the values <paramref name="values"/> it does not have yet, each on a line of its
