@@ -378,9 +378,9 @@ public partial class ExportWindow : UserControl
         IReadOnlySet<FileEntry> leftOut = ScopeSelected.IsChecked == true ? entries.Except(selected).ToHashSet() : new HashSet<FileEntry>();
         string? zip = Zips && folder is not null ? FreeName(Path.Combine(folder, ZipNameNow())) : null;
         bool generate = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && generateMod is not null;
-        bool launch = generate && LaunchTick.IsEnabled && LaunchTick.IsChecked == true, options = launch && DevTick.IsEnabled;
-        Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip,
-            generate ? generateMod : null, launch, options && DevTick.IsChecked == true, options && SkipIntroTick.IsChecked == true, MapsToLaunch(launch)));
+        bool launch = generate && LaunchTick.IsEnabled && LaunchTick.IsChecked == true;
+        Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip, generate ? generateMod : null, launch,
+            launch && DevTick.IsEnabled && DevTick.IsChecked == true, launch && SkipIntroTick.IsEnabled && SkipIntroTick.IsChecked == true, MapsToLaunch(launch)));
     }
 
     private void BrowseClicked(object sender, RoutedEventArgs e)
@@ -450,11 +450,12 @@ public partial class ExportWindow : UserControl
         LaunchTick.Content = games.Count > 1 ? Texts.Get("Files.Export.LaunchGame") : Texts.Get("Files.Export.Launch", ("game", game));
         LaunchTick.IsEnabled = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && whyNoLaunch is null;
         Controls.OffReason.SetText(LaunchTick, whyNoLaunch);
-        // Steel Division 2 is started plainly: it takes no dev mode or intro option
-        bool plainStart = generateMod?.IsSteelDivision2 == true;
-        DevTick.IsEnabled = SkipIntroTick.IsEnabled = LaunchTick.IsEnabled && LaunchTick.IsChecked == true && !plainStart;
-        Controls.OffReason.SetText(DevTick, plainStart ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
-        Controls.OffReason.SetText(SkipIntroTick, plainStart ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
+        // Steel Division 2 takes the intro option, but no dev mode
+        bool noDevMode = generateMod?.IsSteelDivision2 == true;
+        SkipIntroTick.IsEnabled = LaunchTick.IsEnabled && LaunchTick.IsChecked == true;
+        DevTick.IsEnabled = SkipIntroTick.IsEnabled && !noDevMode;
+        Controls.OffReason.SetText(DevTick, noDevMode ? Texts.Get("Files.Export.Launch.WarnoOnly") : null);
+        Controls.OffReason.SetText(SkipIntroTick, null);
         PipelineHint.Text = why ?? Texts.Get("Files.Export.Generate.Mod", ("mod", generateMod!.Name));
         PipelineHint.SetResourceReference(TextBlock.ForegroundProperty, why is null ? "muted" : "caution");
         ShowMaps();

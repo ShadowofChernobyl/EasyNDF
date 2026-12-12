@@ -784,10 +784,17 @@ public partial class RulesPage : UserControl
 
     private async void DeleteModClicked(object sender, RoutedEventArgs e)
     {
-        int presets = Model.OpenMod.Presets.Count;
-        string question = presets > 0
-            ? Texts.Get("Rules.Mod.DeleteAskWithPresets", ("mod", Model.OpenMod.Name), ("presets", RulesModel.Count(presets)))
-            : Texts.Get("Rules.Mod.DeleteAsk", ("mod", Model.OpenMod.Name));
+        // the rule sets counted are those the Rule Sets list shows; the Armory's own sets are named as its changes
+        int presets = Model.Presets.Count;
+        bool armory = Model.OpenMod.Presets.Any(preset => preset.IsArmoryPreset);
+        string mod = Model.OpenMod.Name;
+        string question = (presets > 0, armory) switch
+        {
+            (true, true) => Texts.Get("Rules.Mod.DeleteAskWithBoth", ("mod", mod), ("presets", RulesModel.Count(presets))),
+            (true, false) => Texts.Get("Rules.Mod.DeleteAskWithPresets", ("mod", mod), ("presets", RulesModel.Count(presets))),
+            (false, true) => Texts.Get("Rules.Mod.DeleteAskWithArmory", ("mod", mod)),
+            _ => Texts.Get("Rules.Mod.DeleteAsk", ("mod", mod)),
+        };
         // the button names what it does, so a quick Enter is not taken for "OK, read that"
         if (await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) Model.DeleteMod();
     }

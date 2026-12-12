@@ -19,6 +19,15 @@ namespace EasyNdf.App.Models;
 internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictures, string? Path, string? Key,
     (string Depiction, string Alternatives)? Look, string? Problem = null)
 {
+    /// <summary>
+    /// The model as it is drawn: with the models its look hangs alone on its nodes (ObjectSubDepiction, such as the
+    /// MB-1 Pioneiro's turret MG), which a unit given this unit's model hangs too; <see cref="Mesh"/> when it hangs none.
+    /// </summary>
+    public ModelMesh? Drawn { get; init; }
+
+    /// <summary>The pictures of <see cref="Drawn"/>'s parts.</summary>
+    public List<MaterialPictures>? DrawnPictures { get; init; }
+
     private const string VehiclesFile = "Generated/Gameplay/Gfx/Depictions/DepictionVehicles.ndf";
     private const string AlternativesFile = "Generated/Gameplay/Gfx/Depictions/DepictionAlternatives.ndf";
 
@@ -29,8 +38,9 @@ internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictu
         try
         {
             static bool Wanted(ArchiveFile file) => MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name);
-            GameArchives archives = GameArchives.Open(source.GameFolder, Wanted);
-            if (source.Mod?.Folder is string modFolder) archives.AddLooseFiles(System.IO.Path.Combine(modFolder, "Gen"), Wanted);
+            bool steelDivision = source.Game == GameTitle.SteelDivision2;
+            GameArchives archives = steelDivision ? GameUnitModels.SteelDivisionArchives(source, file => ModelTextures.IsModelTextureFile(file.Name)) : GameArchives.Open(source.GameFolder, Wanted);
+            if (!steelDivision && source.Mod?.Folder is string modFolder) archives.AddLooseFiles(System.IO.Path.Combine(modFolder, "Gen"), Wanted);
             using var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder);
             (string, string)? look = null;
             if (key is not null && files.Read(VehiclesFile) is string vehicles && files.Read(AlternativesFile) is string alternatives)
@@ -38,27 +48,42 @@ internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictu
             if (unit.Look is not UnitLook unitLook) return new CopiedModel(null, [], null, key, look);
             ModelFile? file = new ModelLinks(files).ModelsOf(unitLook).FirstOrDefault();
             if (file is null) return new CopiedModel(null, [], null, key, look);
-            MeshPack? pack = MeshPack.Open(archives);
-            List<MeshPack> packs = [.. MeshPack.OpenModPacks(archives), .. pack is null ? Array.Empty<MeshPack>() : [pack]];
+            List<IModelPack> packs;
+            if (steelDivision) packs = GameUnitModels.SteelDivisionPacks(source, archives);
+            else
+            {
+                MeshPack? pack = MeshPack.Open(archives);
+                packs = [.. MeshPack.OpenModPacks(archives), .. pack is null ? Array.Empty<MeshPack>() : [pack]];
+            }
             try
             {
-                ModelMesh? mesh = packs.FirstOrDefault(each => each.Has(file.Path))?.Read(file.Path) is ModelMesh read ? read with { Textures = file.Textures } : null;
-                List<MaterialPictures> pictures = [];
-                if (mesh is not null)
+                List<MaterialPictures> PicturesOf(ModelMesh model)
                 {
-                    var textures = ModelTextures.For(archives, mesh);
+                    // Steel Division 2's models name their pictures as its pack has them, as the viewer reads them
+                    Func<ModelMaterial, MaterialPictures> picturesOf = model.Parts.Any(part => part.Material.IsPacked)
+                        ? new SteelDivisionPictures(archives).PicturesOf : ModelTextures.For(archives, model).PicturesOf;
                     var byMaterial = new Dictionary<ModelMaterial, MaterialPictures>();
-                    foreach (ModelPart part in mesh.Parts)
+                    List<MaterialPictures> each = [];
+                    foreach (ModelPart part in model.Parts)
                     {
-                        if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = textures.PicturesOf(part.Material);
-                        pictures.Add(maps);
+                        if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = picturesOf(part.Material);
+                        each.Add(maps);
                     }
+                    return each;
                 }
-                return new CopiedModel(mesh, pictures, file.Path, key, look);
+                ModelMesh? ReadFile(ModelFile model) =>
+                    packs.FirstOrDefault(each => each.Has(model.Path))?.Read(model.Path) is ModelMesh read ? read with { Textures = model.Textures } : null;
+                ModelMesh? mesh = ReadFile(file);
+                List<MaterialPictures> pictures = mesh is null ? [] : PicturesOf(mesh);
+                var hung = look is (string depiction, _) ? OwnModel.HungModels(depiction).Select(HungOne).OfType<SubModel>().ToList() : [];
+                if (mesh is null || hung.Count == 0) return new CopiedModel(mesh, pictures, file.Path, key, look);
+                var links = new ModelLinks(files);
+                ModelAssembly.Assembled drawn = ModelAssembly.Assemble(mesh, pictures, new UnitDepiction([], null, null) { SubModels = hung }, links.MeshPath, ReadFile, PicturesOf);
+                return new CopiedModel(mesh, pictures, file.Path, key, look) { Drawn = drawn.Mesh, DrawnPictures = drawn.Pictures };
             }
             finally
             {
-                foreach (MeshPack each in packs) each.Dispose();
+                foreach (IModelPack each in packs) each.Dispose();
             }
         }
         catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -66,4 +91,10 @@ internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictu
             return new CopiedModel(null, [], null, key, null, problem.Message);
         }
     }
+
+    /// <summary>One model hung alone on a node, from its ObjectSubDepiction text; null when it names no node or model.</summary>
+    private static SubModel? HungOne(string text) =>
+        System.Text.RegularExpressions.Regex.Match(text, @"\bAnchor\s*=\s*""(\w+)""") is { Success: true } anchor
+        && System.Text.RegularExpressions.Regex.Match(text, @"\bMeshDescriptor\s*=\s*[$~]?/?(?:\w+/)*(\w+)") is { Success: true } mesh
+            ? new SubModel(anchor.Groups[1].Value, mesh.Groups[1].Value) : null;
 }

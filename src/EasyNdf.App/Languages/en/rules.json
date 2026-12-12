@@ -178,6 +178,7 @@
   "Rules.Editor.Choice.None.EachDescriptor": "Each descriptor",
   "Rules.Editor.Choice.Type.EachObjectOf": "Each object of one type",
   "Rules.Editor.Choice.Constants.TopLevelConstants": "Top-level constants",
+  "Rules.Editor.Choice.Constant.EachConstant": "Each constant",
   "Rules.Editor.ScopeTypeHint.ObjectTypeFor": "Object type, for example TGameplayTerrain",
   "Rules.Editor.CommentOnEachEdit": "Comment on each edit",
   "Rules.Editor.CommentTextHint.EmptyForNone": "Empty for none",
@@ -221,6 +222,7 @@
   "Rules.Editor.DataFile.NotRead": "This file can't be read. Use a .csv, .tsv or .txt file, by its full path or its path inside the Mods folder.",
   "Rules.Editor.Scope.RemoveTypeNote": "Takes every object of this type that passes the conditions out of the list it is in. Objects not in a list are left alone.",
   "Rules.Editor.Scope.TypeNote": "Runs on every object of this type, at any depth. Conditions and targets see only that object. Descriptor Title is the title of its descriptor; Descriptor Type is its own type. Start a condition's property with Parent: to test the descriptor holding the object.",
+  "Rules.Editor.Scope.ConstantNote": "Runs on each top-level value written as `Name is 5` or `Name is MAP [...]`, one at a time. Descriptor Title is the constant's name. Targets and conditions look inside its value; Insert or Replace aimed at Descriptor Title changes a list or MAP itself.",
   "Rules.Editor.Scope.ConstantsNote": "Runs on top-level values written as `Name is 5`. Together they act as one descriptor: use a constant's name as a target or in a condition.",
   "Rules.Editor.Variable.Note": "Write `{variable}` in any value, condition, table cell or formula. Formulas also take the bare name. Applies to the whole rule set, wherever it sits, unless its group is switched off. An Edit rule's action can change it for the rules after: choose it as the action's Target. A condition can test it: choose it as the condition's Operand.",
   "Rules.Editor.Variable.Note.Mod": "Write `{variable}` in any value, condition, table cell or formula of **any rule set of this mod**. An Edit rule's action can change it: choose it as the action's Target. Rule sets run in the list's order, so a change reaches the rule sets below it. A condition can test it: choose it as the condition's Operand.",
@@ -565,5 +567,7 @@
   "Rules.NewRule.Name.File": "New file",
   "Rules.NewRule.Name.Check": "New check",
   "Rules.NewRule.Name.Group": "New group",
-  "Rules.NewRule.Name.Variable": "New variable"
+  "Rules.NewRule.Name.Variable": "New variable",
+  "Rules.Mod.DeleteAskWithArmory": "Delete the mod \"{mod}\" and its Armory changes? Export it first if you want to keep a copy.",
+  "Rules.Mod.DeleteAskWithBoth": "Delete the mod \"{mod}\", its {presets} and its Armory changes? Export it first if you want to keep a copy."
 }

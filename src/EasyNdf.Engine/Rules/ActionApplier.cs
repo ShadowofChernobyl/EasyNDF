@@ -240,6 +240,13 @@ public sealed partial class ActionApplier
             context.Why(target + ": " + (descriptor.IsConstantsStandIn ? "the constants have none" : "an object has no title of its own"));
             return;
         }
+        // a constant on its own (Applies to: Each constant), such as a MAP: Insert and Replace aimed at its title change
+        // its list, as no property names it
+        if (target == Conditions.DescriptorTitle && IsListOperation && !descriptor.IsStandIn && descriptor.Value is ListValue)
+        {
+            descriptor.Value = Visit(target, descriptor.Value);
+            return;
+        }
         if (target == Conditions.DescriptorTitle || target == Conditions.DescriptorType)
         {
             EditNameOrType();
@@ -397,6 +404,12 @@ public sealed partial class ActionApplier
             // a list an earlier action wrote in full (Set To [list, object]) is read back, so it can be added to
             if ((IsListOperation || op == "Remove") && node is ScalarValue { Start: null, Kind: ScalarKind.Raw } written && ListWrittenAs(written.Text) is ListValue writtenList)
                 return EditWrittenList(writtenList, written);
+            // a sum starting with a list, as a depiction's Actions (MAP[...] + DepictionAction_X): the list is edited
+            if ((IsListOperation || op == "Remove") && FirstListOfSum(node) is ListValue summed)
+            {
+                EditList(summed);
+                return node;
+            }
             if (node is ListValue list)
             {
                 if (IsListOperation || op == "Remove")
@@ -515,6 +528,14 @@ public sealed partial class ActionApplier
         return removed;
     }
 
+    /// <summary>The list a sum starts with (MAP[...] + A + B); null for a value that is not such a sum.</summary>
+    private static ListValue? FirstListOfSum(NdfValue node)
+    {
+        if (node is not BinaryValue { Operator: "+" }) return null;
+        while (node is BinaryValue { Operator: "+" } sum) node = sum.Left;
+        return node as ListValue;
+    }
+
     // ---- a list an action wrote in full ----
 
     /// <summary>The list a rule wrote as text, read back; null when the text is not one list.</summary>
@@ -600,7 +621,7 @@ public sealed partial class ActionApplier
     /// The object Add Property adds to: the descriptor itself, or, for a path such as "ComponentFrame &gt; Width", the
     /// object each part leads to in turn, one level at a time from the descriptor's own properties. Null when a part
     /// is missing or does not hold an object. A part in square brackets steps into the entry of a list it names
-    /// (<see cref="EntryKeyOf"/>), a MAP entry's value or the object holding the key.
+    /// (<see cref="EntryKeyOf"/>), a MAP entry's value or the object holding the key; "Index2" into a list's third item.
     /// </summary>
     private ObjectValue? ObjectAtPath()
     {
@@ -613,6 +634,9 @@ public sealed partial class ActionApplier
                 NdfValue? entry = (current as ListValue)?.Items.FirstOrDefault(item => IsEntryOf(item, key));
                 next = entry is PairValue pair ? pair.Second : entry;
             }
+            else if (current is ListValue list && part.StartsWith("Index", StringComparison.Ordinal)
+                     && int.TryParse(part.AsSpan(5), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index))
+                next = index < list.Items.Count ? list.Items[index] : null;
             else next = (current as ObjectValue)?.Properties.LastOrDefault(property => property.Name == part)?.Value;
             if (next is null) return null;
             current = next;

@@ -63,8 +63,9 @@ public static class LoadoutRules
 
     /// <summary>
     /// A loadout with the changes made, under another name: the weapons taken off gone, the swapped ones and the
-    /// numbers changed, the boxes' salvos changed, and the weapons added after their turret's own, each with an ammo box
-    /// of its own and the next weapon number.
+    /// numbers changed, the boxes' salvos changed, the turrets added after the unit's own, and the weapons added after
+    /// their turret's own, each with an ammo box of its own and the next weapon number, in the order they were added, as
+    /// the rules number them (<see cref="ActionsFor"/>).
     /// </summary>
     public static Loadout Changed(Loadout loadout, IReadOnlyList<LoadoutChange> changes, string name)
     {
@@ -73,8 +74,17 @@ public static class LoadoutRules
             boxes[salvos.Mount] = salvos.Number;
         int number = loadout.HighestWeaponNumber;
         using IEnumerator<int> freeBoxes = FreeBoxes(loadout).GetEnumerator();
+        var added = new List<(LoadoutChange Add, int Box, int Number)>();
+        foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add))
+        {
+            freeBoxes.MoveNext();
+            int box = freeBoxes.Current;
+            if (box < boxes.Count) boxes[box] = add.Number;
+            else boxes.Add(add.Number);
+            added.Add((add, box, ++number));
+        }
         var turrets = new List<LoadoutTurret>();
-        foreach (LoadoutTurret turret in loadout.Turrets)
+        foreach (LoadoutTurret turret in loadout.Turrets.Concat(AddedTurrets(changes)))
         {
             var mounts = new List<LoadoutMount>();
             foreach (LoadoutMount mount in turret.Mounts)
@@ -84,18 +94,122 @@ public static class LoadoutRules
                 LoadoutChange? count = LastAt(changes, LoadoutChange.Count, mount);
                 mounts.Add(mount with { Index = mounts.Count, Ammunition = swap?.Ammunition ?? mount.Ammunition, Count = count?.Number ?? mount.Count });
             }
-            foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index))
-            {
-                number++;
-                freeBoxes.MoveNext();
-                int box = freeBoxes.Current;
-                if (box < boxes.Count) boxes[box] = add.Number;
-                else boxes.Add(add.Number);
-                mounts.Add(new LoadoutMount(turret.Index, mounts.Count, add.Ammunition, box, AddedCount(add), "", number));
-            }
-            turrets.Add(turret with { Mounts = mounts });
+            foreach ((LoadoutChange add, int box, int weapon) in added.Where(each => each.Add.Turret == turret.Index))
+                mounts.Add(new LoadoutMount(turret.Index, mounts.Count, add.Ammunition, box, AddedCount(add), "", weapon));
+            turrets.Add(turret with { Mounts = mounts, Motion = AimedMotion(turret, changes) });
         }
         return loadout with { Descriptor = name, AmmoBoxes = boxes, Turrets = turrets };
+    }
+
+    // ---- turrets added ----
+
+    /// <summary>The kinds of turret one can add: one that does not turn, one that turns and raises its gun, and a squad's.</summary>
+    public const string FixedTurret = "TTurretUnitDescriptor", TurningTurret = "TTurretTwoAxisDescriptor", SquadTurret = "TTurretInfanterieDescriptor",
+        BombTurret = "TTurretBombardierDescriptor";
+
+    /// <summary>The turrets the changes add (<see cref="LoadoutChange.NewTurret"/>), in their order, with no weapons yet.</summary>
+    public static IEnumerable<LoadoutTurret> AddedTurrets(IReadOnlyList<LoadoutChange> changes) =>
+        changes.Where(change => change.Kind == LoadoutChange.NewTurret).Select(TurretOf);
+
+    /// <summary>A turret added, as its text says: its kind, tag and how far it turns and aims.</summary>
+    public static LoadoutTurret TurretOf(LoadoutChange added)
+    {
+        string text = added.MountText;
+        string type = Regex.Match(text, @"^\s*(\w+)").Groups[1].Value;
+        string tag = Regex.Match(text, @"(?m)^\s*Tag\s*=\s*[""']([^""']*)[""']") is { Success: true } found ? found.Groups[1].Value : "";
+        double? Value(string property) => Regex.Match(text, @"(?m)^\s*" + property + @"\s*=\s*(-?[0-9.eE+-]+)") is { Success: true } match
+            && double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
+        TurretMotion? motion = type == SquadTurret ? null
+            : new TurretMotion(Value("AngleRotationMax"), Value("AngleRotationMinPitch"), Value("AngleRotationMaxPitch"), Value("VitesseRotation"), Value("AngleRotationBase"));
+        return new LoadoutTurret(added.Turret, tag, type, []) { Motion = motion };
+    }
+
+    /// <summary>
+    /// The number a turret added to a loadout takes, for its tag ("tourelle3") and its part of the model
+    /// (YulBoneOrdinal): the one after the highest of the loadout's turrets and those added before it.
+    /// </summary>
+    public static int NextTurretNumber(Loadout loadout, IReadOnlyList<LoadoutChange> changes)
+    {
+        int highest = loadout.Turrets.Count + changes.Count(change => change.Kind == LoadoutChange.NewTurret);
+        foreach (LoadoutTurret turret in loadout.Turrets.Concat(AddedTurrets(changes)))
+            if (TurretNumber(turret.Tag) is int tagged && tagged > highest) highest = tagged;
+        return highest + 1;
+    }
+
+    /// <summary>The N of a turret's tag "tourelleN"; null for another tag.</summary>
+    public static int? TurretNumber(string tag) =>
+        tag.StartsWith("tourelle", StringComparison.Ordinal) && int.TryParse(tag["tourelle".Length..], NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : null;
+
+    /// <summary>
+    /// A turret added to a loadout, as NDF, with no weapon yet: a fixed one fires within its arc each way of straight
+    /// ahead (<see cref="FixedTurret"/>); a turning one turns that far at its speed (<see cref="TurningTurret"/>); a
+    /// squad's has neither (<see cref="SquadTurret"/>). Its tag and part of the model are its number.
+    /// </summary>
+    /// <param name="type">Its kind: <see cref="FixedTurret"/>, <see cref="TurningTurret"/> or <see cref="SquadTurret"/>.</param>
+    /// <param name="number">Its number (<see cref="NextTurretNumber"/>).</param>
+    /// <param name="arc">How far it fires or turns each way, in radians (π for all the way round).</param>
+    /// <param name="up">How far its weapons aim up, in radians.</param>
+    /// <param name="down">How far they aim down, in radians, as a positive number.</param>
+    /// <param name="speed">How fast a turning one turns, in radians a second.</param>
+    /// <param name="game">The game it is for: Steel Division 2 writes its turrets its own way (<see cref="SteelDivisionTurretText"/>).</param>
+    public static string NewTurretText(string type, int number, double arc = 0, double up = 0, double down = 0, double speed = 0, GameTitle? game = null)
+    {
+        if (game == GameTitle.SteelDivision2) return SteelDivisionTurretText(type, number, arc, up, down, speed);
+        static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        string ordinal = number.ToString(CultureInfo.InvariantCulture);
+        if (type == SquadTurret)
+            return type + "\n(\n    MountedWeaponDescriptorList = []\n    YulBoneOrdinal = " + ordinal + "\n)";
+        // a plane's bomb bay has no arc or aim: it drops its bombs
+        if (type == BombTurret)
+            return type + "\n(\n    MountedWeaponDescriptorList = []\n    Tag = \"tourelle" + ordinal + "\"\n    YulBoneOrdinal = " + ordinal + "\n)";
+        var text = new System.Text.StringBuilder(type).Append("\n(\n");
+        if (type == TurningTurret) text.Append("    AngleRotationBase = 0\n    AngleRotationBasePitch = 0\n");
+        text.Append("    AngleRotationMax = ").Append(Number(arc)).Append('\n')
+            .Append("    AngleRotationMaxPitch = ").Append(Number(up)).Append('\n')
+            .Append("    AngleRotationMinPitch = ").Append(Number(-down)).Append('\n')
+            .Append("    MountedWeaponDescriptorList = []\n");
+        if (type == TurningTurret) text.Append("    OutOfRangeTrackingDuration = 3.5\n");
+        text.Append("    Tag = \"tourelle").Append(ordinal).Append("\"\n");
+        if (type == TurningTurret) text.Append("    VitesseRotation = ").Append(Number(speed)).Append('\n');
+        return text.Append("    YulBoneOrdinal = ").Append(ordinal).Append("\n)").ToString();
+    }
+
+    /// <summary>
+    /// A turret added to a Steel Division 2 loadout, as the game writes its own: its tag, its index for the model's
+    /// points and the names its aim is kept under all take its number; a fixed one turns the whole unit to fire.
+    /// </summary>
+    private static string SteelDivisionTurretText(string type, int number, double arc, double up, double down, double speed)
+    {
+        static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+        string n = number.ToString(CultureInfo.InvariantCulture);
+        if (type == SquadTurret) return type + "\n(\n    MountedWeaponDescriptorList = []\n    NbFX = 1\n)";
+        var text = new System.Text.StringBuilder(type).Append("\n(\n");
+        if (type == TurningTurret) text.Append("    AngleRotationBase = 0.0\n    AngleRotationBasePitch = 0.0\n");
+        text.Append("    AngleRotationMax = ").Append(Number(arc)).Append('\n')
+            .Append("    AngleRotationMaxPitch = ").Append(Number(up)).Append('\n')
+            .Append("    AngleRotationMinPitch = ").Append(Number(-down)).Append('\n')
+            .Append("    FlyingTimeAndHitPhysicalPropertyName = 'FlyingTimeAndHit").Append(n).Append("'\n")
+            .Append("    MountedWeaponDescriptorList = []\n")
+            .Append("    NbFX = 1\n");
+        if (type == FixedTurret) text.Append("    OwnerTurnHisChassisVerticallyToAttack = True\n");
+        text.Append("    Tag = 'tourelle").Append(n).Append("'\n")
+            .Append("    TagIndex = ").Append(n).Append('\n')
+            .Append("    TagIndexForMissileStart = ").Append(n).Append('\n')
+            .Append("    TargetPositionPhysicalPropertyName = 'TargetPositionTurret").Append(n).Append("'\n");
+        if (type == TurningTurret) text.Append("    VitesseRotation = ").Append(Number(speed)).Append('\n');
+        return text.Append(')').ToString();
+    }
+
+    /// <summary>
+    /// Takes a turret added out of a unit's changes, with the weapons added to it; the turrets added after it, and the
+    /// weapons added to them, move up one place.
+    /// </summary>
+    public static void RemoveAddedTurret(List<LoadoutChange> changes, int turret)
+    {
+        changes.RemoveAll(change => change.Kind is LoadoutChange.NewTurret or LoadoutChange.Add && change.Turret == turret);
+        for (int i = 0; i < changes.Count; i++)
+            if (changes[i].Kind is LoadoutChange.NewTurret or LoadoutChange.Add && changes[i].Turret > turret)
+                changes[i] = changes[i] with { Turret = changes[i].Turret - 1 };
     }
 
     /// <summary>
@@ -166,14 +280,16 @@ public static class LoadoutRules
     /// Whether a weapon can take the place of the one mounted somewhere, and why not: a missile needs a missile launcher
     /// (a place a missile is mounted); a weapon that must deploy to fire needs a place one is mounted; and weapons sharing
     /// an ammo box must fire the same number of shots a salvo. A weapon of another kind fires with the flash and sound
-    /// of the one it replaces.
+    /// of the one it replaces, unless the unit's look shows it as itself (<paramref name="showsOwn"/>).
     /// </summary>
     /// <param name="loadout">The unit's loadout, as its changes make it.</param>
     /// <param name="mount">The place, in that loadout.</param>
     /// <param name="candidate">The weapon to put there.</param>
     /// <param name="weapons">Every weapon by descriptor, for those mounted now.</param>
+    /// <param name="showsOwn">Whether the unit shows a weapon as itself (<see cref="Units.WeaponLooks.ShowsOwn"/>); none for a vehicle.</param>
     /// <returns>How it fits, and for one that cannot go there, the text key of the reason, with what the reason names.</returns>
-    public static (Fit Fit, string Reason, string Other, double? Shots) FitOf(Loadout loadout, LoadoutMount mount, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons)
+    public static (Fit Fit, string Reason, string Other, double? Shots) FitOf(Loadout loadout, LoadoutMount mount, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons,
+        Func<Weapon, bool?>? showsOwn = null)
     {
         Weapon? now = weapons.GetValueOrDefault(mount.Ammunition);
         if (candidate.Missile is not null && now?.Missile is null) return (Fit.CannotGoThere, "Weapons.Swap.NeedsLauncher", "", null);
@@ -185,18 +301,35 @@ public static class LoadoutRules
             if (weapons.GetValueOrDefault(sharing.Ammunition) is Weapon shared && shared.ShotsPerSalvo != candidate.ShotsPerSalvo)
                 return (Fit.CannotGoThere, "Weapons.Swap.SharedBox", shared.Name, shared.ShotsPerSalvo);
         }
-        return (now is null || now.Kind == candidate.Kind ? Fit.Fits : Fit.OtherKind, "", "", null);
+        return (ShowsAsOther(now, candidate, showsOwn?.Invoke(candidate)) ? Fit.OtherKind : Fit.Fits, "", "", null);
     }
+
+    /// <summary>
+    /// Whether a weapon put in another's place is shown and fired as that one: a squad's that no squad carries, any
+    /// other unit's of another kind, unless its look shows it as itself (an aircraft's that another aircraft carries).
+    /// </summary>
+    /// <param name="was">The weapon there before; null for none.</param>
+    /// <param name="now">The weapon put there.</param>
+    /// <param name="showsOwn">Whether the unit shows it as itself (<see cref="Units.WeaponLooks.ShowsOwn"/>).</param>
+    public static bool ShowsAsOther(Weapon? was, Weapon now, bool? showsOwn) =>
+        was is not null && showsOwn != true && (showsOwn == false || !SameKind(was, now));
+
+    /// <summary>
+    /// Whether two weapons are of one kind: the same kind where the game names both (Steel Division 2's
+    /// WeaponDescriptionToken, so an SMG is not an LMG's kind), else the same sort.
+    /// </summary>
+    public static bool SameKind(Weapon a, Weapon b) => a.ClassFromGame && b.ClassFromGame ? a.Class == b.Class : a.Kind == b.Kind;
 
     /// <summary>
     /// Whether a weapon can be added to a turret, and why not: a missile only where a missile is mounted, and a weapon
     /// that must deploy only where one that must is.
     /// </summary>
+    /// <param name="addedTurret">Whether the turret is one added to the unit: it takes a missile, firing from the point it was given.</param>
     /// <returns>The text key of the reason; null when it can.</returns>
-    public static string? WhyNotAdd(LoadoutTurret turret, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons)
+    public static string? WhyNotAdd(LoadoutTurret turret, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons, bool addedTurret = false)
     {
         IEnumerable<Weapon> mounted = turret.Mounts.Select(mount => weapons.GetValueOrDefault(mount.Ammunition)).OfType<Weapon>();
-        if (candidate.Missile is not null && !mounted.Any(weapon => weapon.Missile is not null)) return "Weapons.Add.NeedsLauncher";
+        if (!addedTurret && candidate.Missile is not null && !mounted.Any(weapon => weapon.Missile is not null)) return "Weapons.Add.NeedsLauncher";
         if (candidate.MustDeploy && !mounted.Any(weapon => weapon.MustDeploy)) return "Weapons.Add.MustDeploy";
         if (DropsBombsOnly(turret) && !IsBomb(candidate)) return "Weapons.Add.BombsOnly";
         return null;
@@ -206,10 +339,35 @@ public static class LoadoutRules
     /// Whether a turret drops bombs (TTurretBombardierDescriptor): WARNO refuses to generate a mod with any other weapon
     /// on one.
     /// </summary>
-    private static bool DropsBombsOnly(LoadoutTurret? turret) => turret?.Type == "TTurretBombardierDescriptor";
+    private static bool DropsBombsOnly(LoadoutTurret? turret) => turret?.Type == BombTurret;
 
     /// <summary>Whether a weapon is a bomb (ProjectileType EProjectileType/Bombe).</summary>
-    private static bool IsBomb(Weapon weapon) => weapon.FileValue("ProjectileType") is string type && type.EndsWith("/Bombe", StringComparison.Ordinal);
+    public static bool IsBomb(Weapon weapon) => weapon.FileValue("ProjectileType") is string type && type.EndsWith("/Bombe", StringComparison.Ordinal);
+
+    /// <summary>A plane's way to attack (<see cref="AttackStrategyFor"/>): its name, the other that does as well (null for none), and where it goes in the plane's list.</summary>
+    public sealed record AttackStrategy(string Name, string? Or, string Place);
+
+    /// <summary>The list of a plane's ways to attack, by priority.</summary>
+    public const string AttackStrategiesProperty = "AttackStrategiesDescriptorsSortedByPriority";
+
+    /// <summary>
+    /// The way a plane attacks with a weapon, as the game's planes that carry such weapons have it: a bomb by bombing
+    /// (or dive bombing), a guided missile that reaches the ground by firing at the ground (or in a dive), one that
+    /// reaches only aircraft by dogfighting, anything else that reaches the ground by diving. Each goes where the game's
+    /// planes mostly have it: dogfighting first, bombing before diving, diving before ground missiles, ground missiles
+    /// last. Null for a weapon that needs none.
+    /// </summary>
+    public static AttackStrategy? AttackStrategyFor(Weapon weapon)
+    {
+        const string Dive = "DiveAttackStrategyDescriptor", GroundMissile = "AirGroundMissileAttackStrategyDescriptor";
+        string type = weapon.FileValue("ProjectileType") ?? "";
+        bool reachesGround = weapon.Range > 0;
+        if (type.EndsWith("/Bombe", StringComparison.Ordinal)) return new("BombAttackStrategyDescriptor", "DiveBombAttackStrategyDescriptor", "Before " + Dive);
+        if (type.EndsWith("/GuidedMissile", StringComparison.Ordinal))
+            return reachesGround ? new(GroundMissile, "DiveMissileAttackStrategyDescriptor", "LastIndex")
+                : weapon.PlaneRange > 0 ? new("DogfightAttackStrategyDescriptor", null, "FirstIndex") : null;
+        return reachesGround ? new(Dive, null, "Before " + GroundMissile) : null;
+    }
 
     /// <summary>
     /// A weapon added to a loadout, as NDF: a mounted weapon of its own ammo box and the loadout's next weapon number
@@ -362,8 +520,9 @@ public static class LoadoutRules
     /// on, its name, text keys, picture and traits (<see cref="Weapon.MountValues"/>). A weapon put in a place, or added,
     /// is given them, so it shows as itself. None when not given.
     /// </param>
+    /// <param name="isBomb">Whether a weapon, by its descriptor, is a bomb; none known when not given.</param>
     public static List<LoadoutAction> ActionsFor(Loadout loadout, IReadOnlyList<LoadoutChange> changes, GameTitle? game = null,
-        Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues = null)
+        Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues = null, Func<string, bool>? isBomb = null)
     {
         var actions = new List<LoadoutAction>();
         foreach (LoadoutChange remove in changes.Where(change => change.Kind == LoadoutChange.Remove && change.MountText != ""))
@@ -379,9 +538,19 @@ public static class LoadoutRules
         IEnumerable<LoadoutChange> counts = Writes(game ?? GameTitle.Warno, LoadoutChange.Count) ? LastOfEachPlace(changes, LoadoutChange.Count) : [];
         foreach (LoadoutChange count in counts)
             actions.Add(new LoadoutAction(MountPath(changes, count) + Separator + "NbWeapons", SetTo, count.Number.ToString(CultureInfo.InvariantCulture)));
+        // a turret's arc and aim, each value changed: one the game's turret does not say is added to it
+        foreach (LoadoutChange aim in changes.Where(change => change.Kind == LoadoutChange.Aim && change.Turret < loadout.Turrets.Count)
+                     .GroupBy(change => change.Turret).Select(group => group.Last()))
+            foreach ((string property, double value, bool had) in AimValues(loadout.Turrets[aim.Turret], aim))
+                actions.Add(new LoadoutAction(TurretPath(aim.Turret) + Separator + property, had ? SetTo : "Add Property", Decimal(value)));
         foreach (LoadoutChange salvos in changes.Where(change => change.Kind == LoadoutChange.Salvos && change.Mount < loadout.AmmoBoxes.Count)
                      .GroupBy(change => change.Mount).Select(group => group.Last()))
             actions.Add(new LoadoutAction("Salves" + Separator + "Index" + salvos.Mount.ToString(CultureInfo.InvariantCulture), SetTo, salvos.Number.ToString(CultureInfo.InvariantCulture)));
+        // a turret added is written with the weapons added to it, as an object inserted whole is not walked into
+        IReadOnlyList<LoadoutChange> turrets = Writes(game ?? GameTitle.Warno, LoadoutChange.NewTurret)
+            ? [.. changes.Where(change => change.Kind == LoadoutChange.NewTurret)] : [];
+        var turretMounts = turrets.ToDictionary(turret => turret.Turret, _ => new List<string>());
+        var mountActions = new List<LoadoutAction>();
         int number = loadout.HighestWeaponNumber;
         int mainSalvos = loadout.MainSalvoCount ?? 0;
         using IEnumerator<int> freeBoxes = FreeBoxes(loadout).GetEnumerator();
@@ -400,9 +569,28 @@ public static class LoadoutRules
             string mount = WithMountValues(add.MountText, mountValues?.Invoke(add.Ammunition) ?? [])
                 .Replace(AmmoBoxBlank, box.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
                 .Replace(NumberBlank, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
-            actions.Add(new LoadoutAction(MountListPath(add.Turret), "Insert [array]", "LastIndex: " + mount));
+            if (turretMounts.TryGetValue(add.Turret, out List<string>? onAdded)) onAdded.Add(mount);
+            else mountActions.Add(new LoadoutAction(MountListPath(add.Turret), "Insert [array]", "LastIndex: " + mount));
         }
+        foreach (LoadoutChange turret in turrets)
+            actions.Add(new LoadoutAction("TurretDescriptorList", "Insert [array]", "LastIndex: " + WithMounts(turret.MountText, turretMounts[turret.Turret])));
+        actions.AddRange(mountActions);
+        // WARNO refuses a loadout holding bombs that does not say how they fall: one given its first gets the game's own
+        if ((game ?? GameTitle.Warno) == GameTitle.Warno && !loadout.HasBombTrajectory && isBomb is not null
+            && changes.Any(change => change.Kind is LoadoutChange.Add or LoadoutChange.Swap && isBomb(change.Ammunition)))
+            actions.Add(new LoadoutAction(BombTrajectoryProperty, "Add Property", DefaultBombTrajectory));
         return actions;
+    }
+
+    /// <summary>The loadout's setting for how its bombs fall, and the game's own value of it, which 191 of its loadouts use.</summary>
+    public const string BombTrajectoryProperty = "BombTrajectoryConfig", DefaultBombTrajectory = "$/GFX/Weapon/DefaultBombTrajectory";
+
+    /// <summary>A turret added's text with its weapons in its list of mounted weapons, each indented under it.</summary>
+    private static string WithMounts(string turretText, IReadOnlyList<string> mounts)
+    {
+        if (mounts.Count == 0) return turretText;
+        string list = "[\n" + string.Concat(mounts.Select(mount => "        " + mount.Replace("\n", "\n        ", StringComparison.Ordinal) + ",\n")) + "    ]";
+        return turretText.Replace("MountedWeaponDescriptorList = []", "MountedWeaponDescriptorList = " + list, StringComparison.Ordinal);
     }
 
     private const string SetTo = "Set To [int, float, string, boolean]";
@@ -444,8 +632,54 @@ public static class LoadoutRules
     }
 
     /// <summary>The path to a turret's list of mounted weapons: "TurretDescriptorList > Index1 > MountedWeaponDescriptorList".</summary>
-    private static string MountListPath(int turret) =>
-        "TurretDescriptorList" + Separator + "Index" + turret.ToString(CultureInfo.InvariantCulture) + Separator + "MountedWeaponDescriptorList";
+    private static string MountListPath(int turret) => TurretPath(turret) + Separator + "MountedWeaponDescriptorList";
+
+    /// <summary>The path to a turret of a loadout: "TurretDescriptorList > Index0".</summary>
+    private static string TurretPath(int turret) => "TurretDescriptorList" + Separator + "Index" + turret.ToString(CultureInfo.InvariantCulture);
+
+    private static string Decimal(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+
+    // ---- a turret's arc and aim changed ----
+
+    /// <summary>The properties of a turret's arc and aim: how far it fires or turns each way, how far up, how far down (below zero).</summary>
+    public const string ArcProperty = "AngleRotationMax", UpProperty = "AngleRotationMaxPitch", DownProperty = "AngleRotationMinPitch";
+
+    /// <summary>
+    /// A turret's values changed (<see cref="LoadoutChange.Aim"/>), as NDF lines: only those given, in radians; how far
+    /// down below zero, as the game writes it.
+    /// </summary>
+    public static string AimText(double? arc, double? up, double? down)
+    {
+        var lines = new List<string>();
+        if (arc is double turns) lines.Add(ArcProperty + " = " + Decimal(turns));
+        if (up is double raised) lines.Add(UpProperty + " = " + Decimal(raised));
+        if (down is double lowered) lines.Add(DownProperty + " = " + Decimal(-lowered));
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>The values an aim change gives its turret, each with whether the game's turret says it already.</summary>
+    private static IEnumerable<(string Property, double Value, bool Had)> AimValues(LoadoutTurret turret, LoadoutChange aim)
+    {
+        foreach ((string property, double? had) in new[] { (ArcProperty, turret.Motion?.TurnLimit), (UpProperty, turret.Motion?.HighestPitch), (DownProperty, turret.Motion?.LowestPitch) })
+            if (AimValue(aim.MountText, property) is double value) yield return (property, value, had is not null);
+    }
+
+    private static double? AimValue(string text, string property) =>
+        Regex.Match(text, @"(?m)^\s*" + property + @"\s*=\s*(-?[0-9.eE+-]+)") is { Success: true } match
+            && double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
+
+    /// <summary>How a turret turns and aims once its last aim change is made; as it was when none is.</summary>
+    public static TurretMotion? AimedMotion(LoadoutTurret turret, IReadOnlyList<LoadoutChange> changes)
+    {
+        if (changes.LastOrDefault(change => change.Kind == LoadoutChange.Aim && change.Turret == turret.Index) is not { } aim) return turret.Motion;
+        TurretMotion motion = turret.Motion ?? new TurretMotion(null, null, null, null);
+        return motion with
+        {
+            TurnLimit = AimValue(aim.MountText, ArcProperty) ?? motion.TurnLimit,
+            HighestPitch = AimValue(aim.MountText, UpProperty) ?? motion.HighestPitch,
+            LowestPitch = AimValue(aim.MountText, DownProperty) ?? motion.LowestPitch,
+        };
+    }
 
     /// <summary>The path to a property of a mounted weapon of a loadout, as the game has it: "TurretDescriptorList > Index0 > MountedWeaponDescriptorList > Index1 > Name".</summary>
     public static string MountPropertyPath(LoadoutMount mount, string property) =>

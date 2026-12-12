@@ -111,7 +111,7 @@ public class DivisionChangeRulesTests
 
         Division brigade = exported.First(division => division.Descriptor == added);
         Assert.Equal(Describe(shown.First(division => division.Descriptor == added)), Describe(brigade));
-        Assert.Equal(13, brigade.DeckNumber);
+        Assert.Equal(NewDivisionStart.FirstDeckNumber, brigade.DeckNumber);
         Assert.Equal((NewDivisionStart.WarnoPlaceholderType, ""), (brigade.TypeToken, brigade.EmblemTexture));
         Assert.Equal(DivisionChangeRules.NameToken(added), brigade.NameToken);
         // the game's division keeps its own unit list

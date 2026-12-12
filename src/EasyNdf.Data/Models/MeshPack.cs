@@ -27,8 +27,12 @@ public sealed class MeshPack : IModelPack
     private readonly List<string> vertexKinds;
     private readonly PackedMaterials materials;
 
+    /// <summary>When the file the pack is in was last written: for a mod's pack, when the game's mod tools last built it.</summary>
+    public DateTime BuiltUtc { get; }
+
     private MeshPack(ArchiveFile pack)
     {
+        BuiltUtc = File.GetLastWriteTimeUtc(pack.Archive);
         stream = File.OpenRead(pack.Archive);
         packStart = pack.Offset;
         byte[] head = Read(0, 512);
@@ -94,6 +98,13 @@ public sealed class MeshPack : IModelPack
         MarkTrackStrips(parts, nodes);
         return new ModelMesh(entry.Path, parts, nodes, low, high);
     }
+
+    /// <summary>
+    /// The names of a model's parts (its nodes) without its meshes, which is quick: what tells whether a model has the
+    /// parts a unit moves and fires from. Null when the pack has none of that path.
+    /// </summary>
+    public List<string>? ReadNodeNames(string path) =>
+        entries.TryGetValue(Normalised(path), out Entry? entry) ? [.. ReadNodes(entry.Nodes).Select(node => node.Name)] : null;
 
     /// <summary>A path as the pack lists it: "Assets/3D/...", with forward slashes.</summary>
     internal static string Normalised(string path)

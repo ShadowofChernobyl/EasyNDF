@@ -367,7 +367,7 @@ public sealed partial class DivisionChangeRules
             if (change.Name != "" && Writes(this.game, DivisionDetail.Name))
                 NameRule(game.Descriptor, shown.Name, Line(shown, "Divisions.Rule.Rename", ("from", game.Name), ("to", shown.Name)));
             DetailRules(change, game, shown);
-            SteelDivisionUnitRules(game, shown);
+            SteelDivisionUnitRules(game, shown, change.AsGame.Contains("Units"));
             // Steel Division 2 offers the divisions its DivisionList.ndf lists: one taken out is taken out of the list
             changeBeingWritten = "TakenOut";
             if (change.IsRemoved && Writes(this.game, DivisionDetail.TakenOut))

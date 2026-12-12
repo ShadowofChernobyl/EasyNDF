@@ -117,6 +117,10 @@ public partial class FilesPage : UserControl
         if (Model.Entries.Count == 0) return;
         AppData.Current.Session = FileSession.Keep(Model.Entries);
         AppData.Current.SaveSession();
+        // the Source goes with the list, for Reopen Last List
+        AppData.Current.State["lastSource"] = SourceBar.Selection?.Chosen?.Key;
+        AppData.Current.State["lastSourceName"] = SourceBar.Selection?.Chosen?.Name;
+        AppData.Current.SaveState();
     }
 
     /// <summary>
@@ -137,7 +141,35 @@ public partial class FilesPage : UserControl
         IReadOnlyList<FileEntry> rows = await Model.AddFiles([.. found.Select(f => f.File)], fromFolder: false, (_, _) => Task.FromResult(new DuplicateAnswer(DuplicateChoice.KeepBoth, false)));
         for (int i = 0; i < rows.Count && i < found.Count; i++) Model.Restore(rows[i], found[i].Row);
         if (found.Count < kept.Count) Model.Say(Texts.Get("Files.Restore.Missing", ("files", FileListModel.Files(kept.Count - found.Count))), NoticeKind.Caution);
+        // the Source comes back at once, as listed already: the list holds its files
+        Data.Units.UnitSource? chosen = await ChooseLastSource();
         await ReadAll(rows);
+        // then any of its files the list lacks (one added to it since) are added, the rows back kept as they are
+        if (chosen is not null && SourceBar.Selection?.Chosen?.Key == chosen.Key && sourceListed == chosen.Key)
+        {
+            (sourceListed, sourceListedStart) = (null, null);
+            await FollowSource();
+        }
+    }
+
+    /// <summary>
+    /// Reopen Last List, and "Reopen the last files" at start-up, bring back the Source the list was used with, as the
+    /// list's files come back, taken as listed already so its own files are not listed twice; its name shows while the
+    /// sources are looked for. Nothing changes when that source is gone or another is chosen. The source chosen; null
+    /// when none is.
+    /// </summary>
+    private async Task<Data.Units.UnitSource?> ChooseLastSource()
+    {
+        if (SourceBar.Selection is not Units.SourceSelection sources || sources.Chosen is not null) return null;
+        if (AppData.Current.State["lastSource"] is not System.Text.Json.Nodes.JsonValue value || !value.TryGetValue(out string? key)) return null;
+        string? name = AppData.Current.State["lastSourceName"] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out string? keptName) ? keptName : null;
+        if (name is not null) SourceBar.ShowComing(name);
+        try { await sources.LookOnceAsync(); }
+        finally { if (name is not null) SourceBar.ShowComing(null); }
+        if (sources.Chosen is not null || sources.Sources.FirstOrDefault(source => source.Key == key) is not Data.Units.UnitSource last) return null;
+        if (AddsSourceFiles) (sourceListed, sourceListedStart) = (last.Key, StartOf(last));
+        sources.Choose(last);
+        return last;
     }
 
     /// <summary>
@@ -820,6 +852,8 @@ public partial class FilesPage : UserControl
         Model.ShowOnly = ShowOnly.ErrorsOrWarnings;
         // a search that hides them is put aside
         if (!Model.Shown.Any(row => ReferenceEquals(row.Entry, first)) && Model.SearchText != "") Model.Search = "";
+        // grouped by folder, their folders open: a closed folder's files are not rows to choose
+        if (Model.GroupByFolder) Model.OpenFoldersOf(entry => ReferenceEquals(entry, first) || entry.LastRun?.ValueErrors.Count > 0);
         // the first in the list's order, which is not always the order the files ran in
         FileRow? chosen = Model.Shown.FirstOrDefault(row => row.Entry.LastRun?.ValueErrors.Count > 0) ?? Model.Shown.FirstOrDefault(row => ReferenceEquals(row.Entry, first));
         if (chosen is null) return;

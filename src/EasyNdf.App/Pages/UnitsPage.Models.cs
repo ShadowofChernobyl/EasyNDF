@@ -53,13 +53,16 @@ public partial class UnitsPage
 
     /// <summary>
     /// "Change 3D Model…" for a unit: a model of the user's own, or back to its own (see <see cref="OwnModel"/>);
-    /// for WARNO's ground vehicles, dim with the reason on hover for the others.
+    /// dim with the reason on hover for a unit a mod's own rules make (the Armory does not change it) and for one with no
+    /// model.
     /// </summary>
     private MenuChoice? ChangeModelChoice(Unit unit)
     {
         if (!Models.ModelViewer.CanShow(Game) || loaded is null) return null;
         // a unit the mod adds has the look of the unit it is made from
-        string? why = CopiedOf(unit)?.Look?.Depiction is null ? Texts.Get("Units.OwnModel.Menu.NotVehicle.Tip") : null;
+        Unit? copied = CopiedOf(unit);
+        string? why = copied is null ? Texts.Get("Units.OwnModel.Menu.ModRules.Tip")
+            : (copied.Look?.Depiction ?? copied.Look?.SteelDivisionDepiction) is null ? Texts.Get("Units.OwnModel.Menu.NoModel.Tip") : null;
         return new MenuChoice(Texts.Get("Units.OwnModel.Menu"), () => ChangeModel(unit), IsEnabled: why is null, Tip: why ?? Texts.Get("Units.OwnModel.Menu.Tip"));
     }
 
@@ -77,7 +80,7 @@ public partial class UnitsPage
         OwnModel? current = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.OwnModel
             ?? OpenMod.UnitEdits.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.OwnModel;
         MainView.Of(this).ChangeModel.Open(unit, copied, loaded.Source, current, KeepModelFile,
-            chosen => ChangeUnitValues(unit, values => values.OwnModel = chosen));
+            chosen => ChangeUnitValues(unit, values => values.OwnModel = chosen), GameUnits);
     }
 
     /// <inheritdoc/>

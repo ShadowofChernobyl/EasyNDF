@@ -22,7 +22,12 @@ public sealed record ConsoleLine(string Text, string Colour);
 /// The console for "Generate the mod after export": the mod's own GenerateMod.bat, run as a double-click runs it, its
 /// output shown line by line as it comes (errors in the warning colour), then the game started with the mod when
 /// "Launch" was ticked. The steps above the output say where it is. It stays open when done: any key, a click on the
-/// output, or Close closes it. There is one at most; it belongs to the main window but never blocks it.
+/// output, or Close closes it. There is one at most; it never blocks the main window.
+/// <para>
+/// It is a window of its own, with its own taskbar button, not one owned by the main window: window managers such as
+/// PowerToys FancyZones leave owned windows alone, so it could not be snapped into a zone. It still closes with the app
+/// (ShutdownMode OnMainWindowClose).
+/// </para>
 /// </summary>
 public partial class GenerateWindow : Window
 {
@@ -55,7 +60,6 @@ public partial class GenerateWindow : Window
     private GenerateWindow(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, IReadOnlyList<string> maps)
     {
         InitializeComponent();
-        Owner = owner;
         this.mod = mod;
         this.launch = launch;
         this.devMode = devMode;
@@ -302,8 +306,10 @@ public partial class GenerateWindow : Window
             await CloseGame(running);
             if (stopped) return false;
         }
-        // Steel Division 2 is started plainly: the mod is switched on in the game, as it takes no mod option
-        Say(Texts.Get(mod.IsSteelDivision2 ? "Generate.StartingPlain" : devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
+        // Steel Division 2 takes no mod option: the mod is switched on in its mod list's Config.ini first
+        string? notSwitchedOn = mod.IsSteelDivision2 ? mod.SwitchOnInGame() : null;
+        if (notSwitchedOn is not null) Say(Texts.Get("Generate.SwitchOnFailed", ("mod", mod.Name), ("reason", notSwitchedOn)), "warn");
+        Say(Texts.Get(notSwitchedOn is not null ? "Generate.StartingPlain" : devMode ? "Generate.StartingDev" : "Generate.Starting", ("game", mod.GameName), ("mod", mod.Name)), "accent");
         List<string> with = await MapsThatCanStart();
         string arguments = mod.LaunchArguments(devMode, skipIntro, with);
         Say("  " + Path.GetFileName(mod.GameExe) + " " + arguments, "muted");

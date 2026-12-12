@@ -21,6 +21,10 @@ public partial class OwnModelWindow : UserControl
     public OwnModelWindow()
     {
         InitializeComponent();
+        // Done and Cancel under the game units, and what went wrong under the checks
+        FootHolder.Children.Clear();
+        Panel.FootLeft = HintText;
+        Panel.FootRight = FootButtons;
         Panel.PreviewMouseDown += (_, _) => touched = true;
         Panel.PreviewKeyDown += (_, _) => touched = true;
         Panel.PreviewDrop += (_, _) => touched = true;
@@ -33,25 +37,26 @@ public partial class OwnModelWindow : UserControl
     /// <param name="current">The model of the user's own it has; null for its own.</param>
     /// <param name="keepFile">Keeps a model's file with the app's pictures, under a name; returns where.</param>
     /// <param name="onDone">Gives the unit the model chosen (null for the copied unit's own); false when it could not be kept, which keeps the window open.</param>
-    public void Open(Unit unit, Unit copied, UnitSource source, OwnModel? current, Func<byte[], string, string> keepFile, Func<OwnModel?, bool> onDone)
+    /// <param name="gameUnits">The game's units, whose models the unit can take.</param>
+    public void Open(Unit unit, Unit copied, UnitSource source, OwnModel? current, Func<byte[], string, string> keepFile, Func<OwnModel?, bool> onDone, IReadOnlyList<Unit> gameUnits)
     {
         descriptor = unit.Descriptor;
         keep = keepFile;
         done = onDone;
-        UnitText.Text = unit.Name;
+        HintText.Text = "";
         Visibility = Visibility.Visible;
         FitSize();
         Panel.Descriptor = unit.Descriptor;
         Panel.AwaitsName = false;
         touched = false;
-        Panel.Open(copied, source, current);
+        Panel.Open(copied, source, current, gameUnits, unit.Name);
         Dispatcher.BeginInvoke(() => Box.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    /// <summary>Done waits for a choice that can be used; the checks say why one cannot, so the foot says only what went wrong keeping one.</summary>
     private void PanelChanged()
     {
-        HintText.Text = Panel.Hint;
-        HintText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        HintText.Text = "";
         DoneButton.IsEnabled = !Panel.Blocks;
     }
 
@@ -84,7 +89,7 @@ public partial class OwnModelWindow : UserControl
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             HintText.Text = Texts.Get("Units.OwnModel.NotKept", ("problem", problem.Message));
-            HintText.SetResourceReference(TextBlock.ForegroundProperty, "warn");
+            HintText.ToolTip = HintText.Text;
             DeleteKept(keptNow);
             return;
         }
@@ -136,7 +141,7 @@ public partial class OwnModelWindow : UserControl
         FitSize();
     }
 
-    /// <summary>1600 wide and the panel 560 high, or as much as a smaller window has.</summary>
+    /// <summary>2080 wide and the panel 880 high, or as much as a smaller window has.</summary>
     private void FitSize()
     {
         if (Backdrop.ActualWidth <= 0) return;
@@ -148,11 +153,11 @@ public partial class OwnModelWindow : UserControl
             // as large as the app's window: the panel takes all the height the title and foot leave
             Box.Width = Backdrop.ActualWidth;
             Box.MaxHeight = Backdrop.ActualHeight;
-            Panel.Height = Math.Max(200, Backdrop.ActualHeight - 110);
+            Panel.Height = Math.Max(200, Backdrop.ActualHeight - 70);
             return;
         }
-        Box.Width = Math.Min(1600, Backdrop.ActualWidth * 0.96);
+        Box.Width = Math.Min(2080, Backdrop.ActualWidth * 0.96);
         Box.MaxHeight = Backdrop.ActualHeight * 0.96;
-        Panel.Height = Math.Max(200, Math.Min(640, Backdrop.ActualHeight * 0.96 - 110));
+        Panel.Height = Math.Max(200, Math.Min(880, Backdrop.ActualHeight * 0.96 - 70));
     }
 }

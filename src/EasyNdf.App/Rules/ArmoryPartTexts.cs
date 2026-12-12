@@ -15,6 +15,9 @@ public static class ArmoryPartTexts
         _ => Texts.Get("Armory.Units"),
     };
 
+    /// <summary>A rule set's name as shown: an Armory preset's is its part's name in the chosen language, as it is stored in English.</summary>
+    public static string NameOf(ModPreset preset) => preset.ArmoryPart is ArmoryPart part ? Name(part) : preset.Name;
+
     /// <summary>What the part's Armory preset holds, and when it runs, for its line's tooltip on the Rules tab.</summary>
     public static string PresetTip(ArmoryPart part) => part switch
     {

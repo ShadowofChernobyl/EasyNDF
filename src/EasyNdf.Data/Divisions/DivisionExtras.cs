@@ -336,6 +336,31 @@ public static class DivisionExtras
     }
 
     /// <summary>
+    /// The texts a dictionary file gives, each token with its text: "TOKEN";"Text" lines, or with more columns the one
+    /// under REFTEXT (Steel Division 2's MODDING.csv). The heading line and lines with no text are left out.
+    /// </summary>
+    /// <param name="csvText">A dictionary file such as a mod's UNITS.csv.</param>
+    public static IEnumerable<(string Token, string Text)> TextsIn(string csvText)
+    {
+        int textColumn = 1;
+        foreach (string raw in csvText.Split('\n'))
+        {
+            string[] columns = raw.TrimEnd('\r').Split(';');
+            string token = columns[0].Trim().Trim('"');
+            if (token == "TOKEN")
+            {
+                int found = Array.FindIndex(columns, heading => heading.Trim().Trim('"') == "REFTEXT");
+                if (found > 0) textColumn = found;
+                continue;
+            }
+            if (token == "" || columns.Length <= textColumn) continue;
+            string text = columns[textColumn].Trim();
+            if (text.Length >= 2 && text[0] == '"' && text[^1] == '"') text = text[1..^1];
+            if (text.Trim() != "") yield return (token, text);
+        }
+    }
+
+    /// <summary>
     /// A text as a dictionary line holds it: its own ";", quotes and line breaks would break the file's columns, so
     /// ";" becomes ",", a double quote two single ones, and a line break a space.
     /// </summary>
@@ -400,6 +425,20 @@ public static class DivisionExtras
         (rule?[DivisionChangeRules.ArmoryKey]?[Units.UnitChangeRules.CarriedFilesKey] as JsonArray ?? [])
             .Select(file => ((string?)file?["File"], (string?)file?["Path"])).Where(file => file.Item1 is not null && file.Item2 is not null).Select(file => (file.Item1!, file.Item2!));
 
+
+    /// <summary>
+    /// The 3D model files of the user's own the rules that are on copy without a File rule of their own (see
+    /// <see cref="CarriedFiles"/>): each its place under GameData, and the file on this computer; those missing are left out.
+    /// </summary>
+    public static IEnumerable<(string Path, string OnDisk)> CarriedFilesOnDisk(IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders)
+    {
+        foreach (JsonNode rule in RulesThatAreOn(rules))
+        {
+            if (ArmoryFileAndTextRules.FilesInRule(rule)) continue;
+            foreach ((string file, string place) in CarriedFiles(rule))
+                if (Located(file, pictureFolders) is string onDisk) yield return (place, onDisk);
+        }
+    }
 
     /// <summary>
     /// Copies the pictures of the user's own that the rules that are on give, where they say. Returns how many, and

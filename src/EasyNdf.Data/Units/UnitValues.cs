@@ -183,6 +183,11 @@ public abstract class UnitValues
         WeaponSet = unit.WeaponSet,
         Divisions = divisions,
         PictureSource = PictureFile ?? unit.PictureSource,
+        // its model: a model of the user's own is filed under a key of its own (MimeticName, BlackHoleKey, ReferenceMesh, see
+        // UnitChangeRules.OwnModelActions); else the unit's, as a copy keeps it
+        Look = OwnModel is OwnModel own
+            ? (unit.Look ?? new UnitLook(null, null, null)) with { Mesh = own.Resource("High"), Mimetic = own.Key, Depiction = own.Key }
+            : unit.Look,
     };
 
     /// <summary>

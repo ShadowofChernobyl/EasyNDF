@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using EasyNdf.App.Files;
 using EasyNdf.App.Mods;
+using EasyNdf.Data;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.FileList;
 using EasyNdf.Data.Game;
@@ -18,7 +19,7 @@ namespace EasyNdf.App.Models;
 /// that run make it, the way an export would: the files it reads its models from (depictions, model resources,
 /// weapons, missiles, sounds) are run through the mods' rules, the .ndf files their File rules bring are read as new
 /// files, and the models and textures the game's mod tools built into each export folder's Gen folder are found there.
-/// A new unit's model shows once its mod has been exported and generated.
+/// A model of the user's own shows from the file the app keeps until the game's mod tools build it (see <see cref="OwnModelPack"/>).
 /// </summary>
 /// <remarks>
 /// Tuned for memory, after the work that brought the app's memory down: nothing is kept in memory between openings.
@@ -95,6 +96,34 @@ internal static class ModdedModelFiles
         if (runs.Count == 0 && carried.Count == 0 && genFolders.Count == 0) return null;
         string fingerprint = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(print.ToString())))[..24];
         return cacheFolder is null ? null : new Work(runs, carried, genFolders, fingerprint);
+    }
+
+    /// <summary>The kinds of file a model of the user's own is made of: the model, and its pictures.</summary>
+    private static readonly string[] ModelFileKinds = [".fbx", ".png", ".dds", ".tga", ".jpg", ".jpeg"];
+
+    /// <summary>
+    /// The 3D model files of the user's own that the mods that run copy into their folders, whether the Armory's rules
+    /// keep them or File rules bring them: each its place under GameData and the file on this computer (see
+    /// <see cref="OwnModelPack"/>). Read on the screen's thread.
+    /// </summary>
+    public static List<(string Path, string OnDisk)> OwnModelFiles(GameTitle game)
+    {
+        var files = new List<(string, string)>();
+        var store = AppData.Current.ModFileStore;
+        IReadOnlyList<string> pictureFolders = AppFolders.PictureFoldersOf(AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        foreach (var mod in ModStack.RunningFor(game))
+            foreach (var ruleSet in mod.Presets)
+            {
+                foreach (FileAndTextRules.CarriedFile file in FileAndTextRules.FilesOf(ruleSet.Rules))
+                {
+                    string place = OwnModelPack.PlaceOf(file.Destination);
+                    if (place.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) && ModelFileKinds.Contains(Path.GetExtension(place), StringComparer.OrdinalIgnoreCase)
+                        && store.PathOf(file.StoredName) is string onDisk)
+                        files.Add((place, onDisk));
+                }
+                files.AddRange(DivisionExtras.CarriedFilesOnDisk(ruleSet.Rules, pictureFolders));
+            }
+        return files;
     }
 
     /// <summary>

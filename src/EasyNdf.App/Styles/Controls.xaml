@@ -1727,6 +1727,11 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Edge" Property="Stroke" Value="{DynamicResource accent}" />
                         </Trigger>
+                        <!-- off, as other buttons are: dimmer, with no hand; its tooltip says why -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Game;
 using EasyNdf.Data.Languages;
@@ -149,6 +150,75 @@ public class LoadoutRulesTests
     private static Dictionary<string, Weapon> WeaponsByDescriptor(UnitCatalog catalog) => catalog.Weapons!.ToDictionary(weapon => weapon.Descriptor);
 
     private static string? MountText(int turret, int mount) => LoadoutRules.MountText(new StringReader(Loadouts), Loadout, turret, mount);
+
+    [Fact]
+    public void A_loadout_given_its_first_bombs_says_how_they_fall_and_one_that_says_it_already_is_left_alone()
+    {
+        var turret = new LoadoutTurret(0, "tourelle1", "TTurretTwoAxisDescriptor", [new LoadoutMount(0, 0, "Ammo_Gun", 0, 1, "", 1)]);
+        LoadoutChange[] changes = [new(LoadoutChange.Add, 0, 1, "Ammo_Bomb_Mk82", LoadoutRules.NewMountText("Ammo_Bomb_Mk82", "FireEffect_Bomb"), Number: 1)];
+        static bool IsBomb(string descriptor) => descriptor.StartsWith("Ammo_Bomb", StringComparison.Ordinal);
+
+        List<LoadoutRules.LoadoutAction> without = LoadoutRules.ActionsFor(new Loadout("L", [10], [turret]), changes, isBomb: IsBomb);
+        List<LoadoutRules.LoadoutAction> with = LoadoutRules.ActionsFor(new Loadout("L", [10], [turret]) { HasBombTrajectory = true }, changes, isBomb: IsBomb);
+        List<LoadoutRules.LoadoutAction> gun = LoadoutRules.ActionsFor(new Loadout("L", [10], [turret]), [changes[0] with { Ammunition = "Ammo_Gun" }], isBomb: IsBomb);
+
+        Assert.Contains(new LoadoutRules.LoadoutAction(LoadoutRules.BombTrajectoryProperty, "Add Property", LoadoutRules.DefaultBombTrajectory), without);
+        Assert.DoesNotContain(with, action => action.Target == LoadoutRules.BombTrajectoryProperty);
+        Assert.DoesNotContain(gun, action => action.Target == LoadoutRules.BombTrajectoryProperty);
+    }
+
+    [Fact]
+    public void A_plane_given_weapons_it_has_no_way_to_attack_with_gets_those_ways_where_the_games_planes_have_them()
+    {
+        const string Plane = "Descriptor_Unit_Plane_US", Weapons = "WeaponDescriptor_Plane_US";
+        const string PlaneFile = """
+            export Descriptor_Unit_Plane_US is TEntityDescriptor
+            (
+                ModulesDescriptors =
+                [
+                    AirplaneMovementDescriptor
+                    (
+                        AttackStrategiesDescriptorsSortedByPriority =
+                        [
+                            DogfightAttackStrategyDescriptor,
+                            DiveAttackStrategyDescriptor,
+                        ]
+                    ),
+                ]
+            )
+            """;
+        static Weapon Made(string descriptor, string type, double range, double planeRange = 0) => new()
+        {
+            Descriptor = descriptor, File = "Ammunition.ndf", Name = descriptor, Range = range, PlaneRange = planeRange,
+            FileValues = new Dictionary<string, string> { ["ProjectileType"] = "EProjectileType/" + type },
+        };
+        Weapon[] weapons = [Made("Ammo_Gun", "Obus", 1000), Made("Ammo_Bomb_Mk82", "Bombe", 150), Made("Ammo_AGM_Maverick", "GuidedMissile", 3000),
+            Made("Ammo_AA_Sidewinder", "GuidedMissile", 0, 3800)];
+        var turret = new LoadoutTurret(0, "tourelle1", "TTurretUnitDescriptor", [new LoadoutMount(0, 0, "Ammo_Gun", 0, 1, "", 1)]);
+        var loadouts = new Dictionary<string, Loadout> { [Weapons] = new Loadout(Weapons, [10], [turret]) };
+        Unit plane = new() { Descriptor = Plane, File = UnitReader.TacticalUnitsFile, Name = "PLANE", WeaponSet = Weapons,
+            AttackStrategies = ["DogfightAttackStrategyDescriptor", "DiveAttackStrategyDescriptor"] };
+        LoadoutChange Add(string ammunition) => new(LoadoutChange.Add, 0, 1, ammunition, LoadoutRules.NewMountText(ammunition, "FireEffect_X"), Number: 1);
+        string[] StrategiesAfter(Unit unit, params string[] added)
+        {
+            var mod = new Mod { Game = GameTitle.Warno };
+            mod.UnitEdits.Add(new UnitEdit { Descriptor = Plane, LoadoutChanges = [.. added.Select(Add)] });
+            JsonArray rules = DivisionChangeRules.ForFile(UnitChangeRules.For(mod, [unit], new TextCatalog(), loadouts, null, weapons), UnitReader.TacticalUnitsFile);
+            var engine = new Engine.NdfEngine();
+            engine.Load(PlaneFile);
+            Engine.Rules.RunResult result = engine.Run(Engine.Mods.RuleLoading.LoadForEngine(rules), new Engine.Rules.RunOptions());
+            Assert.All(result.Stats, rule => Assert.Equal(0, rule.Skipped));
+            string list = Regex.Match(result.Text ?? PlaneFile, @"SortedByPriority\s*=\s*\[([^\]]*)\]").Groups[1].Value;
+            return [.. Regex.Matches(list, @"\w+AttackStrategyDescriptor").Select(match => match.Value.Replace("AttackStrategyDescriptor", "", StringComparison.Ordinal))];
+        }
+
+        // bombs are dropped by bombing, before diving; ground missiles fired last; what it can do already, and a second bomb, add nothing
+        Assert.Equal(["Dogfight", "Bomb", "Dive", "AirGroundMissile"], StrategiesAfter(plane, "Ammo_Bomb_Mk82", "Ammo_AGM_Maverick", "Ammo_Bomb_Mk82", "Ammo_AA_Sidewinder", "Ammo_Gun"));
+        // a plane that dive bombs drops them that way
+        Unit diveBomber = new() { Descriptor = Plane, File = UnitReader.TacticalUnitsFile, Name = "PLANE", WeaponSet = Weapons,
+            AttackStrategies = ["DogfightAttackStrategyDescriptor", "DiveBombAttackStrategyDescriptor", "DiveAttackStrategyDescriptor"] };
+        Assert.Equal(["Dogfight", "Dive"], StrategiesAfter(diveBomber, "Ammo_Bomb_Mk82"));
+    }
 
     [Fact]
     public void The_loadout_is_read_turret_by_turret_with_its_ammo_boxes()
@@ -338,6 +408,71 @@ public class LoadoutRulesTests
     }
 
     [Fact]
+    public void A_turret_added_goes_after_the_units_own_with_the_weapons_added_to_it_as_the_Armory_shows_them()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        UnitCatalog game = Read(zip);
+        var mod = new Mod { Name = "My mod" };
+        var edit = new UnitEdit { Descriptor = Tank };
+        Loadout start = game.Loadouts![Loadout];
+        int number = LoadoutRules.NextTurretNumber(start, edit.LoadoutChanges);
+        string turret = LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, number, Math.PI / 6, Math.PI / 9, Math.PI / 18);
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.NewTurret, 2, 0, MountText: turret, FiresFrom: "fx_tourelle1_tir_01"));
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Add, 2, 0, "Ammo_HMG_M2HB", LoadoutRules.NewMountText("Ammo_HMG_M2HB", "FireEffect_HMG_M2HB"), Number: 20));
+        mod.UnitEdits.Add(edit);
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts);
+        UnitCatalog exported = Read(zip, RunOnEachFile(rules, Files()));
+
+        Assert.Equal(3, number);
+        Loadout own = exported.Loadouts!["WeaponDescriptor_EZ_Tank_US"];
+        Assert.Equal(["tourelle1", "tourelle2", "tourelle3"], own.Turrets.Select(each => each.Tag));
+        Assert.Equal(LoadoutRules.FixedTurret, own.Turrets[2].Type);
+        Assert.Equal(("Ammo_HMG_M2HB", 2, 4), (own.Turrets[2].Mounts.Single().Ammunition, own.Turrets[2].Mounts[0].AmmoBox, own.Turrets[2].Mounts[0].WeaponNumber));
+        Assert.Equal([40, 65, 20], own.AmmoBoxes);
+        Assert.Equal(Math.PI / 6, own.Turrets[2].Motion!.TurnLimit!.Value, 9);
+        // the Armory shows the same as the export makes
+        Loadout shown = LoadoutRules.Changed(start, edit.LoadoutChanges, own.Descriptor);
+        Assert.Equal(own.Turrets.Select(each => (each.Tag, each.Type)), shown.Turrets.Select(each => (each.Tag, each.Type)));
+        Assert.Equal(own.Mounts.Select(mount => (mount.Turret, mount.Ammunition, mount.AmmoBox, mount.WeaponNumber)), shown.Mounts.Select(mount => (mount.Turret, mount.Ammunition, mount.AmmoBox, mount.WeaponNumber)));
+        Assert.Equal(WeaponsOf(game, OtherTank), WeaponsOf(exported, OtherTank));
+    }
+
+    [Fact]
+    public void A_turret_added_is_written_for_each_kind()
+    {
+        string turning = LoadoutRules.NewTurretText(LoadoutRules.TurningTurret, 2, Math.PI, 0.5, 0.25, 1);
+        string squad = LoadoutRules.NewTurretText(LoadoutRules.SquadTurret, 4);
+
+        Assert.StartsWith("TTurretTwoAxisDescriptor\n(\n    AngleRotationBase = 0\n", turning, StringComparison.Ordinal);
+        Assert.Contains("AngleRotationMinPitch = -0.25\n", turning, StringComparison.Ordinal);
+        Assert.Contains("Tag = \"tourelle2\"\n    VitesseRotation = 1\n    YulBoneOrdinal = 2\n)", turning, StringComparison.Ordinal);
+        Assert.Equal("TTurretInfanterieDescriptor\n(\n    MountedWeaponDescriptorList = []\n    YulBoneOrdinal = 4\n)", squad);
+        LoadoutTurret read = LoadoutRules.TurretOf(new LoadoutChange(LoadoutChange.NewTurret, 1, 0, MountText: turning));
+        Assert.Equal(("tourelle2", LoadoutRules.TurningTurret, 1.0), (read.Tag, read.Type, read.Motion!.Speed!.Value));
+    }
+
+    [Fact]
+    public void Taking_out_a_turret_added_takes_its_weapons_and_moves_the_later_ones_up()
+    {
+        var changes = new List<LoadoutChange>
+        {
+            new(LoadoutChange.NewTurret, 2, 0, MountText: "T2"),
+            new(LoadoutChange.NewTurret, 3, 0, MountText: "T3"),
+            new(LoadoutChange.Add, 2, 0, "Ammo_A"),
+            new(LoadoutChange.Add, 3, 0, "Ammo_B"),
+            new(LoadoutChange.Add, 1, 1, "Ammo_C"),
+        };
+
+        LoadoutRules.RemoveAddedTurret(changes, 2);
+
+        Assert.Equal([(LoadoutChange.NewTurret, 2, "T3"), (LoadoutChange.Add, 2, "Ammo_B"), (LoadoutChange.Add, 1, "Ammo_C")],
+            changes.Select(change => (change.Kind, change.Turret, change.Kind == LoadoutChange.NewTurret ? change.MountText : change.Ammunition)));
+    }
+
+    [Fact]
     public void A_units_weapon_changes_are_kept_in_the_mod_file()
     {
         var mod = new Mod { Name = "My mod" };
@@ -346,6 +481,7 @@ public class LoadoutRulesTests
         edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Add, 1, 1, "Ammo_X", "TMountedWeaponDescriptor()", Number: 12));
         edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Salvos, 0, 1, Number: 90));
         edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Count, 0, 0, Number: 2));
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.NewTurret, 2, 0, MountText: "TTurretUnitDescriptor()", FiresFrom: "fx_tourelle1_tir_01"));
         mod.UnitEdits.Add(edit);
 
         Mod read = ModFiles.Read(ModFiles.ExportText(mod), "My mod.json").Single();

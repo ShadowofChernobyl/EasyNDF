@@ -30,6 +30,15 @@ public sealed record DialogOptions
     /// <inheritdoc cref="OkTip"/>
     public string? CancelTip { get; init; }
 
+    /// <summary>
+    /// A heading above the message's words, in the headings' colour, beside the icon, such as "WARNO Tactical
+    /// Overhaul: Update Available"; none when null.
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>Something at the left of the buttons, on their row, such as a "Please don't show again" tick; none when null.</summary>
+    public UIElement? BesideButtons { get; init; }
+
     /// <summary>The last button: "Cancel" unless named.</summary>
     public string Cancel { get; init; } = Texts.Get("Common.Cancel");
 

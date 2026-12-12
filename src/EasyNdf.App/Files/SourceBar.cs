@@ -120,6 +120,9 @@ public sealed class SourceBar : Bevel
         OffReason.SetText(addButton, runGoing ? Texts.Get("Files.Off.Busy") : Texts.Get("Files.Source.Off.NoSource"));
     }
 
+    /// <summary>Shows a source's name with a reading mark until it is chosen again (Reopen Last List); null to stop.</summary>
+    public void ShowComing(string? name) => list.Coming = name;
+
     /// <summary>"✓ 17 of its files listed": how many files of the source the list holds; nothing for none.</summary>
     public void ShowListedCount(int count) => listedCount.Text = count > 0 ? Texts.CountWide("Files.Source.Listed", count) : "";
 }

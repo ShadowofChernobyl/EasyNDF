@@ -23,6 +23,12 @@ public sealed record Loadout(string Descriptor, IReadOnlyList<int> AmmoBoxes, IR
 
     /// <summary>The highest weapon number the loadout gives (WeaponAlternative_N), so a weapon added takes the next.</summary>
     public int HighestWeaponNumber => Mounts.Select(mount => mount.WeaponNumber).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// Whether it says how its bombs fall (BombTrajectoryConfig): WARNO refuses a loadout holding bombs without it, so
+    /// one given its first bombs gets the game's own.
+    /// </summary>
+    public bool HasBombTrajectory { get; init; }
 }
 
 /// <summary>A turret of a loadout: one moving part of the unit's 3D model and the weapons it carries.</summary>

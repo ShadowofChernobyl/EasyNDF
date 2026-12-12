@@ -29,6 +29,10 @@ public sealed partial class ModelLinks(GameDataFiles files)
     private readonly Dictionary<string, string> pathConstants = new(StringComparer.Ordinal);
 
     private readonly HashSet<string> filesRead = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>DepictionInfantry.ndf's text, once read (null when there is none).</summary>
+    private string? infantryText;
+    private bool infantryRead;
     private List<string>? resourceFiles;
 
     /// <summary>
@@ -433,7 +437,13 @@ public sealed partial class ModelLinks(GameDataFiles files)
     /// </summary>
     private List<string> SoldierDescriptors(string squad)
     {
-        string? text = files.Read("Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf");
+        // Tuned for speed: the file is read once, not for each squad (the Change 3D Model window looks at every squad's soldiers)
+        if (!infantryRead)
+        {
+            infantryText = files.Read("Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf");
+            infantryRead = true;
+        }
+        string? text = infantryText;
         if (text is null) return [];
         int start = text.IndexOf("TacticDepiction_" + squad + "_Alternatives is", StringComparison.Ordinal);
         if (start < 0) return [];

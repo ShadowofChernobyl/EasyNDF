@@ -21,6 +21,12 @@ public interface ILoadoutActions
     /// <summary>The ammunition of a weapon to mark, in the selection colour; null for none.</summary>
     string? MarkedWeapon => null;
 
+    /// <summary>
+    /// Whether the weapons can be changed. When not (a unit the open mod's own rules make, which the Armory does not
+    /// change), the turrets show as they are: no menus, no numbers to type, nothing to add.
+    /// </summary>
+    bool CanChange => true;
+
     /// <summary>Opens the Swap window for the weapon mounted somewhere (a place in the loadout as the game has it).</summary>
     void Swap(LoadoutMount mount);
 
@@ -35,6 +41,18 @@ public interface ILoadoutActions
 
     /// <summary>Opens the window to pick a weapon to add to a turret.</summary>
     void Add(LoadoutTurret turret);
+
+    /// <summary>Whether the unit can be given a turret of its own (WARNO's squads and ground vehicles): "+ Add Turret…" shows under its turrets.</summary>
+    bool CanAddTurret => false;
+
+    /// <summary>Whether a turret's arc and aim can be changed (and a turret added's point and kind); none by default.</summary>
+    bool CanEditTurret(LoadoutTurret turret) => false;
+
+    /// <summary>Opens the turret in the Add Turret window to change it.</summary>
+    void EditTurret(LoadoutTurret turret) { }
+
+    /// <summary>Gives the unit a turret of its own: a ground vehicle's is chosen in the Add Turret window, a squad's added at once.</summary>
+    void AddTurret() { }
 
     /// <summary>A right-click on a weapon: its menu (show it in the File Editor, a new rule for it...), where there is one.</summary>
     void OpenWeaponMenu(string ammunition, FrameworkElement at) { }
@@ -57,6 +75,12 @@ public interface ILoadoutActions
     /// back. The list's order is kept, as the weapons added are numbered in it.
     /// </summary>
     void Replace(LoadoutChange? old, LoadoutChange? updated);
+
+    /// <summary>
+    /// Whether the unit shows a weapon put in its loadout as itself (<see cref="Data.Units.WeaponLooks.ShowsOwn"/>);
+    /// null for a unit whose look does not say (a vehicle).
+    /// </summary>
+    bool? ShowsOwn(Weapon weapon) => null;
 }
 
 /// <summary>What the editor's Checks say about the unit and where its changes are written.</summary>
@@ -65,8 +89,12 @@ public interface ILoadoutActions
 /// <param name="GameLoadout">The loadout the changes are made on, as the game names it.</param>
 /// <param name="OwnLoadout">The loadout of its own the unit gets once changed.</param>
 /// <param name="Files">The files the changes are written into.</param>
-/// <param name="MissingFiles">Those of <paramref name="Files"/> not on the Files tab.</param>
-public sealed record LoadoutFacts(string ModelName, bool IsNewUnit, string GameLoadout, string OwnLoadout, IReadOnlyList<string> Files, IReadOnlyList<string> MissingFiles);
+/// <param name="MissingFiles">Those of <paramref name="Files"/> and <paramref name="LookFiles"/> not on the Files tab.</param>
+/// <param name="LookFiles">The files the unit's look is copied into when a weapon is swapped or added (DepictionInfantry.ndf for a squad).</param>
+/// <param name="LookOnAddOnly">Whether the look is copied only for a weapon or turret added, not one swapped (a ground vehicle's).</param>
+/// <param name="ShowsOwn">Whether the unit shows a weapon as itself (<see cref="ILoadoutActions.ShowsOwn"/>).</param>
+public sealed record LoadoutFacts(string ModelName, bool IsNewUnit, string GameLoadout, string OwnLoadout, IReadOnlyList<string> Files, IReadOnlyList<string> MissingFiles,
+    IReadOnlyList<string>? LookFiles = null, Func<Weapon, bool?>? ShowsOwn = null, bool LookOnAddOnly = false);
 
 /// <summary>
 /// The weapons editor: a unit's loadout turret by turret, as the game's files lay it out, in a raised box each. A
@@ -98,31 +126,70 @@ public static class LoadoutEditor
     public static FrameworkElement Build(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, ILoadoutActions actions)
     {
         var editor = new StackPanel();
-        foreach (LoadoutTurret turret in original.Turrets)
+        // the unit's turrets, then those the user added, each in an outline in the accent colour
+        List<LoadoutChange> addedTurrets = [.. changes.Where(change => change.Kind == LoadoutChange.NewTurret)];
+        foreach (LoadoutTurret turret in original.Turrets.Concat(addedTurrets.Select(LoadoutRules.TurretOf)))
         {
-            var rows = new StackPanel { Children = { TurretHeading(turret) } };
+            LoadoutChange? added = addedTurrets.FirstOrDefault(change => change.Turret == turret.Index);
+            var rows = new StackPanel { Children = { TurretHeading(turret, added, changes, actions) } };
             foreach (LoadoutMount mount in turret.Mounts) rows.Children.Add(MountRow(original, mount, changes, weapons, actions));
-            foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index))
-                rows.Children.Add(AddedRow(original, add, changes, weapons, actions));
-            rows.Children.Add(AddRow(turret, actions));
+            List<LoadoutChange> adds = [.. changes.Where(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index)];
+            foreach (LoadoutChange add in adds) rows.Children.Add(AddedRow(original, add, changes, weapons, actions));
+            if (added is not null && adds.Count == 0) rows.Children.Add(UnitPane.Muted(Texts.Get("Weapons.Loadout.NoWeaponYet"), new Thickness(8, 6, 8, 6)));
+            if (actions.CanChange) rows.Children.Add(AddRow(turret, actions));
+            // an added turret is framed as the others: its heading already says it is new
             var box = new Bevel { Child = rows, Margin = new Thickness(0, 0, 0, 7) };
             box.SetResourceReference(Bevel.TopLeftProperty, "hi");
             box.SetResourceReference(Bevel.BottomRightProperty, "lo");
             box.SetResourceReference(Bevel.BackgroundProperty, "panel");
             editor.Children.Add(box);
         }
-        if (original.Turrets.Count == 0) editor.Children.Add(UnitPane.Muted(Texts.Get("Weapons.Loadout.NoTurrets"), new Thickness(0)));
+        if (original.Turrets.Count == 0 && addedTurrets.Count == 0) editor.Children.Add(UnitPane.Muted(Texts.Get("Weapons.Loadout.NoTurrets"), new Thickness(0)));
+        if (actions.CanChange && actions.CanAddTurret)
+        {
+            FrameworkElement addTurret = AddTurretSlot(Texts.Get("Weapons.Loadout.AddTurret"), Texts.Get("Weapons.Loadout.AddTurret.Tip"), actions.AddTurret);
+            addTurret.Margin = new Thickness(0, 0, 0, 7);
+            editor.Children.Add(addTurret);
+        }
         return editor;
     }
 
-    /// <summary>A turret's heading: "Turret 1" in the accent colour, then the model's name for it, dim, with a line under it.</summary>
-    private static Bevel TurretHeading(LoadoutTurret turret)
+    /// <summary>
+    /// A turret's heading: "Turret 1" in the accent colour, then the model's name for it and whether it is fixed or
+    /// turns, dim, with a line under it. A turret the user added says "new", one whose arc or aim was changed "changed";
+    /// ⋯ edits it, undoes its changes, or takes a turret added away.
+    /// </summary>
+    private static Bevel TurretHeading(LoadoutTurret turret, LoadoutChange? added, IReadOnlyList<LoadoutChange> changes, ILoadoutActions actions)
     {
+        LoadoutChange? aimed = changes.LastOrDefault(change => change.Kind == LoadoutChange.Aim && change.Turret == turret.Index);
         var name = new TextBlock { FontWeight = FontWeights.Bold, Text = Texts.Get("Weapons.Loadout.Turret", ("number", turret.Index + 1)) };
         name.SetResourceReference(TextBlock.ForegroundProperty, "accent");
-        var heading = new StackPanel { Orientation = Orientation.Horizontal, Children = { name } };
-        if (turret.Tag != "") heading.Children.Add(Small(turret.Tag, "muted", new Thickness(8, 0, 0, 0)));
-        var bar = new Bevel { Child = heading, Padding = new Thickness(8, 3, 8, 3), Edges = new Thickness(0, 0, 0, 1), ToolTip = Texts.Get("Weapons.Loadout.Turret.Tip") };
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Children = { name }, VerticalAlignment = VerticalAlignment.Center };
+        string? kind = turret.Type switch
+        {
+            LoadoutRules.FixedTurret => Texts.Get("Weapons.Loadout.KindFixed"),
+            LoadoutRules.TurningTurret => Texts.Get("Weapons.Loadout.KindTurns"),
+            LoadoutRules.BombTurret => Texts.Get("Weapons.Loadout.KindBombs"),
+            _ => null,
+        };
+        string about = string.Join(" · ", new[] { turret.Tag, kind, added is not null ? Texts.Get("Weapons.Loadout.NewTurret") : aimed is not null ? Texts.Get("Weapons.Loadout.ChangedTurret") : null }
+            .Where(part => !string.IsNullOrEmpty(part)));
+        if (about != "") heading.Children.Add(Small(about, "muted", new Thickness(8, 0, 0, 0)));
+        var line = new DockPanel { Children = { heading } };
+        var choices = new List<MenuChoice>();
+        if (actions.CanChange && actions.CanEditTurret(turret))
+            choices.Add(new MenuChoice(Texts.Get("Weapons.Loadout.EditTurret"), () => actions.EditTurret(turret), Tip: Texts.Get("Weapons.Loadout.EditTurret.Tip")));
+        if (actions.CanChange && aimed is not null)
+            choices.Add(new MenuChoice(Texts.Get("Weapons.Loadout.UndoTurret"), () => actions.TakeBack(aimed), Tip: Texts.Get("Weapons.Loadout.UndoTurret.Tip")));
+        if (added is not null)
+            choices.Add(new MenuChoice(Texts.Get("Weapons.Loadout.TakeAwayTurret"), () => actions.TakeBack(added), Tip: Texts.Get("Weapons.Loadout.TakeAwayTurret.Tip"), Symbol: "✕", SymbolColour: "warn"));
+        if (choices.Count > 0)
+        {
+            Panel buttons = Buttons(MoreButton(choices));
+            DockPanel.SetDock(buttons, Dock.Right);
+            line.Children.Insert(0, buttons);
+        }
+        var bar = new Bevel { Child = line, Padding = new Thickness(8, 3, 8, 3), Edges = new Thickness(0, 0, 0, 1), ToolTip = Texts.Get("Weapons.Loadout.Turret.Tip") };
         bar.SetResourceReference(Bevel.BottomRightProperty, "line");
         return bar;
     }
@@ -150,7 +217,7 @@ public static class LoadoutEditor
         if (removed is not null)
         {
             name.TextDecorations = TextDecorations.Strikethrough;
-            sub.Text = What(weapon);
+            ShowWhat(sub, weapon);
             sub.Inlines.Add(CautionRun(" · " + Texts.Get("Weapons.Loadout.Removed")));
             return Row(Picture(weapon), name, sub, null, null, Buttons(SmallButton(Texts.Get("Weapons.Loadout.PutBack"), Texts.Get("Weapons.Loadout.PutBack.Tip"), () => actions.TakeBack(removed))), changed: false, gone: true);
         }
@@ -158,18 +225,18 @@ public static class LoadoutEditor
         if (swap is not null)
         {
             MarkChanged(name, beforeName);
-            sub.Text = KindOf(weapon) + " · " + Texts.Get("Weapons.Loadout.Was", ("weapon", beforeName));
-            if (before is not null && weapon is not null && before.Kind != weapon.Kind)
+            WeaponClassIcon.Fill(sub, weapon, Texts.Get("Weapons.Loadout.Was", ("weapon", beforeName)));
+            if (weapon is not null && LoadoutRules.ShowsAsOther(before, weapon, actions.ShowsOwn(weapon)))
                 sub.Inlines.Add(CautionRun(" · " + Texts.Get("Weapons.Loadout.OtherKind", ("weapon", beforeName))));
         }
-        else sub.Text = What(weapon);
+        else ShowWhat(sub, weapon);
 
         FrameworkElement box = BoxField(original, mount, salvos, actions);
-        FrameworkElement? number = !actions.HasCount ? null : CountField(mount.Count, count?.Number, updated =>
+        FrameworkElement? number = !actions.HasCount ? null : CountField(mount.Count, count?.Number, !actions.CanChange ? null : updated =>
             actions.Replace(count, updated == mount.Count ? null : new LoadoutChange(LoadoutChange.Count, mount.Turret, mount.Index, Number: updated)));
 
         // the row's actions in one ⋯ menu (option B of the mock), rather than a row of buttons on every weapon
-        Panel buttons = Buttons(MoreButton(
+        Panel buttons = !actions.CanChange ? Buttons() : Buttons(MoreButton(
         [
             new MenuChoice(Texts.Get("Weapons.Loadout.SwapItem"), () => actions.Swap(mount), Tip: Texts.Get("Weapons.Loadout.Swap.Tip")),
             swap is null ? null : new MenuChoice(Texts.Get("Weapons.Loadout.Unswap"), () => actions.TakeBack(swap), Tip: Texts.Get("Weapons.Loadout.Unswap.Tip", ("weapon", beforeName))),
@@ -190,8 +257,9 @@ public static class LoadoutEditor
         var name = new TextBlock { Text = weapon?.Name ?? Weapon.NameOf(add.Ammunition), FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
         if (ModMarks.AreShown) name.Inlines.Add(ModMarks.Star());
         name.ToolTip = Texts.Get("Units.Changed.By.Tip", ("mod", ModMarks.Changes.ModName));
-        var sub = new TextBlock { Text = What(weapon), TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+        var sub = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
         sub.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        ShowWhat(sub, weapon);
         sub.Inlines.Add(CautionRun(" · " + Texts.Get("Weapons.Loadout.Added")));
 
         // the added weapons' boxes are the places the game's list leaves free, in the order they were added
@@ -212,21 +280,56 @@ public static class LoadoutEditor
     /// <summary>The dashed "+ Add to This Turret…" at a turret's end, with what it means beside it.</summary>
     private static FrameworkElement AddRow(LoadoutTurret turret, ILoadoutActions actions)
     {
-        var label = new TextBlock { Text = Texts.Get("Weapons.Loadout.Add") };
+        FrameworkElement dashed = Dashed(Texts.Get("Weapons.Loadout.Add"), Texts.Get("Weapons.Loadout.Add.Tip"), () => actions.Add(turret));
+        var line = new WrapRow { Children = { dashed, Small(Texts.Get("Weapons.Loadout.Add.Note"), "muted", new Thickness(0, 2, 0, 0)) } };
+        var row = new Border { Child = line, Padding = new Thickness(8, 4, 8, 4) };
+        row.SetResourceReference(Border.BackgroundProperty, "bg");
+        return row;
+    }
+
+    /// <summary>
+    /// "+ Add Turret…": a dashed slot as wide as the Weapons section and 61 pixels high, dim as the + that adds a card to
+    /// a division (a dark dashed outline, dim words), both in the accent colour under the mouse or with the keyboard on it.
+    /// A click, Enter or Space does what it says.
+    /// </summary>
+    private static FrameworkElement AddTurretSlot(string text, string tip, Action run)
+    {
+        var label = new TextBlock { Text = text, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        var outline = new System.Windows.Shapes.Rectangle { StrokeThickness = 1, StrokeDashArray = [4, 3], SnapsToDevicePixels = true };
+        outline.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "hi");
+        var slot = new Grid { Children = { outline, label }, Height = 61, Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = tip };
+        void Lit(bool on)
+        {
+            label.SetResourceReference(TextBlock.ForegroundProperty, on ? "accent" : "muted");
+            outline.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, on ? "accent" : "hi");
+        }
+        slot.MouseEnter += (_, _) => Lit(true);
+        slot.MouseLeave += (_, _) => Lit(slot.IsKeyboardFocused);
+        slot.GotKeyboardFocus += (_, _) => Lit(true);
+        slot.LostKeyboardFocus += (_, _) => Lit(slot.IsMouseOver);
+        slot.MouseLeftButtonUp += (_, _) => run();
+        // Tab reaches it, Enter or Space does as a click does
+        KeyPick.Make(slot, run);
+        System.Windows.Automation.AutomationProperties.SetName(slot, text);
+        return slot;
+    }
+
+    /// <summary>A dashed button in the caution colour ("+ Add to This Turret…"): a click, Enter or Space does what it says.</summary>
+    private static FrameworkElement Dashed(string text, string tip, Action run)
+    {
+        var label = new TextBlock { Text = text };
         label.SetResourceReference(TextBlock.ForegroundProperty, "caution");
         label.Margin = new Thickness(8, 1, 8, 1);
         // a dashed outline in the caution colour, as the mock's, drawn round the words
         var outline = new System.Windows.Shapes.Rectangle { StrokeThickness = 1, StrokeDashArray = [3, 2], SnapsToDevicePixels = true };
         outline.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "caution");
-        var dashed = new Grid { Children = { outline, label }, Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = Texts.Get("Weapons.Loadout.Add.Tip") };
-        dashed.MouseLeftButtonUp += (_, _) => actions.Add(turret);
-        // Tab reaches it, Enter or Space opens the weapons to add as a click does
-        KeyPick.Make(dashed, () => actions.Add(turret));
-        System.Windows.Automation.AutomationProperties.SetName(dashed, label.Text);
-        var line = new WrapRow { Children = { dashed, Small(Texts.Get("Weapons.Loadout.Add.Note"), "muted", new Thickness(0, 2, 0, 0)) } };
-        var row = new Border { Child = line, Padding = new Thickness(8, 4, 8, 4) };
-        row.SetResourceReference(Border.BackgroundProperty, "bg");
-        return row;
+        var dashed = new Grid { Children = { outline, label }, Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = tip };
+        dashed.MouseLeftButtonUp += (_, _) => run();
+        // Tab reaches it, Enter or Space does as a click does
+        KeyPick.Make(dashed, run);
+        System.Windows.Automation.AutomationProperties.SetName(dashed, text);
+        return dashed;
     }
 
     /// <summary>
@@ -384,16 +487,16 @@ public static class LoadoutEditor
         if (!FirstInBox(original, mount))
             return Well(new TextBlock { Text = Texts.Get("Weapons.Loadout.SharedBox", ("box", mount.AmmoBox + 1)) }, Texts.Get("Weapons.Loadout.SharedBox.Tip"));
         int game = mount.AmmoBox < original.AmmoBoxes.Count ? original.AmmoBoxes[mount.AmmoBox] : 0;
-        return Field(label, salvos?.Number ?? game, salvos is null ? null : game, 1, HighestSalvos, Texts.Get("Weapons.Loadout.Salvos"), Texts.Get("Weapons.Loadout.Salvos.Tip"),
-            typed => actions.Replace(salvos, typed == game ? null : new LoadoutChange(LoadoutChange.Salvos, 0, mount.AmmoBox, Number: typed)));
+        return Field(label, salvos?.Number ?? game, salvos is null ? null : game, 1, HighestSalvos, Texts.Get("Weapons.Loadout.Salvos"),
+            Texts.Get(actions.CanChange ? "Weapons.Loadout.Salvos.Tip" : "Weapons.Loadout.Salvos.ShownTip"), !actions.CanChange ? null : typed => actions.Replace(salvos, typed == game ? null : new LoadoutChange(LoadoutChange.Salvos, 0, mount.AmmoBox, Number: typed)));
     }
 
     /// <summary>"Count · ×1": how many of the weapon are mounted, typed in.</summary>
     /// <param name="game">The game's number.</param>
     /// <param name="changed">The number the mod gives, or null for the game's.</param>
-    /// <param name="keep">Keeps a number typed.</param>
-    private static FrameworkElement CountField(int game, int? changed, Action<int> keep) =>
-        Field(Texts.Get("Weapons.Loadout.CountLabel"), changed ?? game, changed is null ? null : game, 1, HighestCount, "", Texts.Get("Weapons.Loadout.Count.Tip"), keep);
+    /// <param name="keep">Keeps a number typed; null when it can't be changed.</param>
+    private static FrameworkElement CountField(int game, int? changed, Action<int>? keep) =>
+        Field(Texts.Get("Weapons.Loadout.CountLabel"), changed ?? game, changed is null ? null : game, 1, HighestCount, "", Texts.Get(keep is null ? "Weapons.Loadout.Count.ShownTip" : "Weapons.Loadout.Count.Tip"), keep);
 
     /// <summary>
     /// A field as the mock's: a well holding a label, a number and a unit after it. The number is text until the field
@@ -407,8 +510,8 @@ public static class LoadoutEditor
     /// <param name="highest">The highest number taken.</param>
     /// <param name="unit">What comes after the number, or nothing.</param>
     /// <param name="tip">The field's tooltip.</param>
-    /// <param name="keep">Keeps another number typed.</param>
-    private static FrameworkElement Field(string label, int value, int? gameValue, int lowest, int highest, string unit, string tip, Action<int> keep)
+    /// <param name="keep">Keeps another number typed; null when it can't be changed (the number is only shown).</param>
+    private static FrameworkElement Field(string label, int value, int? gameValue, int lowest, int highest, string unit, string tip, Action<int>? keep)
     {
         string shown = value.ToString(CultureInfo.InvariantCulture);
         var number = new TextBlock { Text = shown, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 1, 0) };
@@ -423,6 +526,7 @@ public static class LoadoutEditor
         }
         if (unit != "") parts.Children.Add(new TextBlock { Text = " " + unit, VerticalAlignment = VerticalAlignment.Center });
         Border well = Well(parts, tip, new Thickness(8, 0, 0, 0));
+        if (keep is null) return well;
         well.Cursor = Cursors.IBeam;
         void StartTyping()
         {
@@ -536,8 +640,15 @@ public static class LoadoutEditor
         {
             if (original.Mounts.FirstOrDefault(mount => mount.Turret == swap.Turret && mount.Index == swap.Mount) is not LoadoutMount place) continue;
             Weapon? was = weapons.GetValueOrDefault(place.Ammunition), now = weapons.GetValueOrDefault(swap.Ammunition);
-            if (was is not null && now is not null && was.Kind != now.Kind)
+            if (was is not null && now is not null && LoadoutRules.ShowsAsOther(was, now, facts.ShowsOwn?.Invoke(now)))
                 panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.OtherKind", ("weapon", now.Name), ("was", was.Name))));
+        }
+        // a turret added fires from another turret's point when the model has none of its own (an aircraft's hung on its mounts fires from them)
+        foreach (LoadoutChange turret in changes.Where(change => change.Kind == LoadoutChange.NewTurret && change.FiresFrom is not ("" or "as" or "aa")))
+        {
+            int number = LoadoutRules.TurretNumber(LoadoutRules.TurretOf(turret).Tag) ?? turret.Turret + 1;
+            if (!turret.FiresFrom.StartsWith("fx_tourelle" + number.ToString(CultureInfo.InvariantCulture) + "_", StringComparison.Ordinal))
+                panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.TurretNoPart", ("unit", facts.ModelName), ("number", turret.Turret + 1), ("point", turret.FiresFrom))));
         }
         foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add))
             panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Added", ("weapon", NameOf(add.Ammunition)), ("turret", add.Turret + 1), ("box", LoadoutRules.BoxOf(original, changes, add) + 1))));
@@ -546,10 +657,19 @@ public static class LoadoutEditor
             string ammunition = original.Mounts.FirstOrDefault(mount => mount.Turret == remove.Turret && mount.Index == remove.Mount)?.Ammunition ?? "";
             panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Removed", ("weapon", NameOf(ammunition)), ("turret", remove.Turret + 1))));
         }
-        string files = string.Join(", ", facts.Files);
-        panel.Children.Add(facts.MissingFiles.Count == 0
-            ? Check("✓", "ok", Texts.Get("Weapons.Checks.Files", ("files", files)))
-            : Check("✕", "warn", Texts.Get("Weapons.Checks.FilesMissing", ("files", string.Join(", ", facts.MissingFiles)))));
+        // a turret of the unit's own given another arc or aim
+        static string Degrees(double? radians) => radians is double value ? Math.Min(180, Math.Round(Math.Abs(value) * 180 / Math.PI)).ToString(CultureInfo.CurrentCulture) + "°" : "–";
+        foreach (int turret in changes.Where(change => change.Kind == LoadoutChange.Aim && change.Turret < changed.Turrets.Count).Select(change => change.Turret).Distinct())
+            if (changed.Turrets[turret].Motion is { } motion)
+                panel.Children.Add(Check("✓", "ok", Texts.Get("Weapons.Checks.TurretAim", ("turret", turret + 1),
+                    ("arc", Degrees(motion.TurnLimit)), ("up", Degrees(motion.HighestPitch)), ("down", Degrees(motion.LowestPitch)))));
+        // a weapon swapped or added copies the unit's look too, in the look's own files; a vehicle's only for one added
+        bool looks = changes.Any(change => change.Kind is LoadoutChange.Add or LoadoutChange.NewTurret || (change.Kind == LoadoutChange.Swap && !facts.LookOnAddOnly));
+        List<string> written = [.. facts.Files, .. looks ? facts.LookFiles ?? [] : []];
+        List<string> missing = [.. facts.MissingFiles.Where(written.Contains)];
+        panel.Children.Add(missing.Count == 0
+            ? Check("✓", "ok", Texts.Get("Weapons.Checks.Files", ("files", string.Join(", ", written))))
+            : Check("✕", "warn", Texts.Get("Weapons.Checks.FilesMissing", ("files", string.Join(", ", missing)))));
 
         TextBlock heading = Heading(Texts.Get("Weapons.Checks.WrittenAs"));
         heading.Margin = new Thickness(0, 12, 0, 6);
@@ -626,14 +746,36 @@ public static class LoadoutEditor
         Texts.Get("Units.Changed.By.Tip", ("mod", ModMarks.Changes.ModName)) + "\n" + Texts.Get("Units.Changed.Game.Tip", ("value", gameValue));
 
     /// <summary>A weapon's kind, damage and range: "Gun · AP 32 · range 2,275".</summary>
-    private static string What(Weapon? weapon)
+    /// <summary>A weapon's line under its name: its kind (icon and name), damage and range.</summary>
+    private static void ShowWhat(TextBlock line, Weapon? weapon)
     {
-        if (weapon is null) return UnitNumbers.None;
+        if (weapon is null)
+        {
+            WeaponClassIcon.Fill(line, null, "");
+            return;
+        }
         string range = WeaponNames.Range(weapon.LongestRange);
-        return WeaponNames.KindAndDamage(weapon) + (range == UnitNumbers.None ? "" : " · " + Texts.Get("Weapons.Loadout.Range", ("range", range)));
+        List<string> rest = [];
+        if (WeaponNames.Damage(weapon) is { Length: > 0 } damage) rest.Add(KeptWhole(damage));
+        if (range != UnitNumbers.None) rest.Add(KeptWhole(Texts.Get("Weapons.Loadout.Range", ("range", range))));
+        WeaponClassIcon.Fill(line, weapon, string.Join(" · ", rest));
     }
 
-    private static string KindOf(Weapon? weapon) => weapon is null ? UnitNumbers.None : WeaponNames.Kind(weapon);
+    /// <summary>
+    /// One item of the line kept on one line: a narrow line breaks between items only. Japanese and Chinese
+    /// text may otherwise break between any two characters ("射" / "程1,700").
+    /// </summary>
+    private static string KeptWhole(string item)
+    {
+        const char WordJoiner = (char)0x2060, NoBreakSpace = (char)0x00A0;
+        var kept = new System.Text.StringBuilder(item.Length * 2);
+        foreach (char c in item)
+        {
+            if (kept.Length > 0 && !char.IsLowSurrogate(c)) kept.Append(WordJoiner); // no break here
+            kept.Append(c == ' ' ? NoBreakSpace : c);
+        }
+        return kept.ToString();
+    }
 
     /// <summary>Text in the caution colour, inside a line.</summary>
     private static Run CautionRun(string text)

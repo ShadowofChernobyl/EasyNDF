@@ -61,7 +61,7 @@ public partial class UnitsPage
         {
             DivisionChanges.SetBattlegroupGeneration(mod, descriptor, settings);
             if (makeFixed) DivisionChanges.MakeBattlegroupFixed(mod, GameDivisions, descriptor, Rosters);
-        });
+        }, division: descriptor);
     }
 
     /// <summary>The window closed: the battlegroup is drawn again as the mod has it.</summary>

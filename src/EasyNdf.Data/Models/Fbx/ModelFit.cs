@@ -4,7 +4,12 @@ using System.Text.RegularExpressions;
 namespace EasyNdf.Data.Models.Fbx;
 
 /// <summary>What a part of a copied unit's model does, for its row in the Parts list.</summary>
-public enum PartRole { Hull, Turret, GunMount, Gun, FiringPoint, Wheels, Tracks, Skirts, Effects }
+/// <summary>
+/// What a model's part does: a vehicle's or aircraft's hull, turrets, gun mounts, guns and firing points; a
+/// helicopter's rotors (hub and blades); a soldier's weapon points (where a weapon is held); and the groups: wheels,
+/// tracks, armor skirts, effect points, and an aircraft's pylons.
+/// </summary>
+public enum PartRole { Hull, Turret, GunMount, Gun, FiringPoint, Wheels, Tracks, Skirts, Effects, Rotor, WeaponPoint, Pylons }
 
 /// <summary>
 /// A part the copied unit's depiction moves or fires from, as its model names it ("tourelle_01"), and the file's part
@@ -17,7 +22,7 @@ public enum PartRole { Hull, Turret, GunMount, Gun, FiringPoint, Wheels, Tracks,
 public sealed record ExpectedPart(PartRole Role, int Number, IReadOnlyList<string> Names)
 {
     /// <summary>Whether it stands for a group of parts.</summary>
-    public bool IsGroup => Role is PartRole.Wheels or PartRole.Tracks or PartRole.Skirts or PartRole.Effects;
+    public bool IsGroup => Role is PartRole.Wheels or PartRole.Tracks or PartRole.Skirts or PartRole.Effects or PartRole.Pylons;
 }
 
 /// <summary>How a check came out: good, worth knowing, or a problem.</summary>
@@ -80,6 +85,16 @@ public sealed partial class ModelFit
             foreach (string point in names.Where(each => FiringPoint().Match(each) is { Success: true } m && int.Parse(m.Groups[1].Value) == number))
                 Expected.Add(new ExpectedPart(PartRole.FiringPoint, number, [point]));
         }
+        // a helicopter's rotors: the hub that turns, and its blades
+        foreach (string hub in names.Where(name => Rotor().IsMatch(name)).OrderBy(Number))
+        {
+            int number = Number(hub);
+            string blades = "helice_ls_" + number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Expected.Add(new ExpectedPart(PartRole.Rotor, number, names.Contains(blades) ? [hub, blades] : [hub]));
+        }
+        // a soldier's hands' weapon points
+        foreach (string point in names.Where(name => WeaponPoint().IsMatch(name)).OrderBy(Number))
+            Expected.Add(new ExpectedPart(PartRole.WeaponPoint, Number(point), [point]));
         void Group(PartRole role, Func<string, bool> picked)
         {
             List<string> group = [.. names.Where(picked)];
@@ -89,7 +104,32 @@ public sealed partial class ModelFit
         Group(PartRole.Tracks, name => name.StartsWith("chenille", StringComparison.Ordinal));
         Group(PartRole.Skirts, name => name.StartsWith("blindage", StringComparison.Ordinal));
         Group(PartRole.Effects, name => name.StartsWith("fx_", StringComparison.Ordinal) && !FiringPoint().IsMatch(name));
+        Group(PartRole.Pylons, name => Pylon().IsMatch(name));
         return Expected;
+    }
+
+    /// <summary>
+    /// The single parts (hull, turrets, gun mounts, guns, firing points, rotors, weapon points) another model has none
+    /// of, by name: a game unit's model a unit cannot use, as it would not turn, aim, fire or fly from them. A rotor
+    /// needs its hub and its blades. The wheels, tracks and pylons count too when the model has none of them: the unit
+    /// would not drive, or hang its weapons; some of them missing is only worth knowing (effect points and skirts never stop it).
+    /// </summary>
+    /// <param name="expected">The unit's parts (<see cref="ExpectedOf"/>).</param>
+    /// <param name="names">The other model's parts' names.</param>
+    public static List<ExpectedPart> MissingIn(IEnumerable<ExpectedPart> expected, IEnumerable<string> names)
+    {
+        var has = new HashSet<string>(names.Select(name => name.ToLowerInvariant()), StringComparer.Ordinal);
+        return [.. expected.Where(part => part.IsGroup ? NeedsSome(part) && !part.Names.Any(has.Contains) : !part.Names.All(has.Contains))];
+    }
+
+    /// <summary>Whether a group must have at least one of its parts in another model: wheels, tracks and pylons.</summary>
+    public static bool NeedsSome(ExpectedPart part) => part.Role is PartRole.Wheels or PartRole.Tracks or PartRole.Pylons;
+
+    /// <summary>How many of a group's parts (wheels, tracks, skirts, effect points) another model has, by name.</summary>
+    public static int FoundIn(ExpectedPart part, IEnumerable<string> names)
+    {
+        var has = new HashSet<string>(names.Select(name => name.ToLowerInvariant()), StringComparer.Ordinal);
+        return part.Names.Count(has.Contains);
     }
 
     private static int Number(string name) => int.TryParse(Digits().Match(name).Value, out int n) ? n : 0;
@@ -194,7 +234,7 @@ public sealed partial class ModelFit
             string key = group.Role switch
             {
                 PartRole.Wheels => "Units.OwnModel.Check.Wheels", PartRole.Tracks => "Units.OwnModel.Check.Tracks",
-                PartRole.Skirts => "Units.OwnModel.Check.Skirts", _ => "Units.OwnModel.Check.Effects",
+                PartRole.Skirts => "Units.OwnModel.Check.Skirts", PartRole.Pylons => "Units.OwnModel.Check.Pylons", _ => "Units.OwnModel.Check.Effects",
             };
             checks.Add(new FitCheck(CheckLevel.Caution, key, [("found", found), ("count", group.Names.Count)]));
         }
@@ -253,6 +293,15 @@ public sealed partial class ModelFit
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Digits();
+
+    [GeneratedRegex(@"^bloc_moteur_0*(\d+)$")]
+    private static partial Regex Rotor();
+
+    [GeneratedRegex(@"^arme_0*(\d+)$")]
+    private static partial Regex WeaponPoint();
+
+    [GeneratedRegex(@"^a[as]_\d+_\d+$")]
+    private static partial Regex Pylon();
 
     [GeneratedRegex(@"^(hull|body|base|chassis)([_.\- ]?0*1)?$", RegexOptions.IgnoreCase)]
     private static partial Regex SimilarHull();

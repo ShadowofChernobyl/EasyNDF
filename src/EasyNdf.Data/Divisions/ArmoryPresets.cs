@@ -54,9 +54,9 @@ public static class ArmoryPresets
     public static void Update(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName,
         Func<ArmoryPart, string> presetName, IReadOnlySet<string>? gameCards = null, IReadOnlyList<Units.Unit>? gameUnits = null,
         IReadOnlyList<Weapons.Weapon>? gameWeapons = null, IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null,
-        IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null)
+        IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null)
     {
-        Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks));
+        Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks, steelDivisionLooks));
         foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part));
     }
 
@@ -66,11 +66,11 @@ public static class ArmoryPresets
     /// </summary>
     public static JsonArray RulesFor(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName,
         IReadOnlySet<string>? gameCards, IReadOnlyList<Units.Unit> gameUnits, IReadOnlyList<Weapons.Weapon> gameWeapons,
-        IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null, IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null)
+        IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null, IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null)
     {
         JsonArray rules = DivisionChangeRules.For(mod, game, texts, unitName, gameCards);
         foreach (JsonNode? rule in TabRulesFor(mod, game, texts, gameUnits, shownTabs)) rules.Add(rule!.DeepClone());
-        foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons, looks)) rules.Add(rule!.DeepClone());
+        foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons, looks, steelDivisionLooks)) rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Weapons.WeaponChangeRules.For(mod, gameWeapons, texts, loadout => UnitsWithLoadout(gameUnits, loadout), gameLoadouts)) rules.Add(rule!.DeepClone());
         // what the changes write besides NDF, each as a Text or File rule of its own
         return ArmoryFileAndTextRules.With(rules, mod.Game);
@@ -207,15 +207,6 @@ public static class ArmoryPresets
         return split;
     }
 
-    /// <summary>
-    /// Adds, at the end of the mod's Units preset, the rules of the numbers for deck codes it gives
-    /// (<see cref="Mod.UnitDeckNumbers"/>) that have none yet, leaving the other presets as they are: the export gives
-    /// numbers without the Armory, which writes them in their place the next time it makes the presets again.
-    /// </summary>
-    /// <param name="mod">The mod.</param>
-    /// <param name="texts">The language the rules are named in.</param>
-    /// <param name="unitName">A unit's name, by its descriptor.</param>
-    /// <param name="presetName">The name the Units preset gets when the mod has none.</param>
     /// <summary>Takes out the rules that give a unit its number for deck codes, so <see cref="AddDeckNumberRules"/> writes them again with a new number.</summary>
     public static void RemoveDeckNumberRules(Mod mod, string unit)
     {
@@ -235,6 +226,42 @@ public static class ArmoryPresets
         }
     }
 
+    /// <summary>
+    /// A unit the mod adds gets another number for deck codes: the unit keeps it, and the rule that writes it to
+    /// DeckSerializer.ndf writes it from now on. The Armory writes the same rule the next time it saves.
+    /// </summary>
+    public static void MoveNewUnitDeckNumber(Mod mod, Units.ModUnit unit, int number, TextCatalog texts)
+    {
+        int? was = unit.DeckNumber;
+        unit.DeckNumber = number;
+        foreach (ModPreset preset in mod.Presets.Where(preset => preset.ArmoryPart is not null)) Renumber(preset.Rules);
+
+        void Renumber(JsonArray rules)
+        {
+            foreach (JsonNode? rule in rules)
+            {
+                if (rule?["Rules"] is JsonArray inside) Renumber(inside);
+                if ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey] != Units.UnitChangeRules.NewChange
+                    || (string?)rule?[DivisionChangeRules.ArmoryKey]?[Units.UnitChangeRules.UnitKey] != unit.Descriptor
+                    || rule?["Actions"] is not JsonArray actions || actions.Count != 1 || (string?)actions[0]?["Target"] != "UnitIds"
+                    || (string?)actions[0]?["Value"] is not string value || was is null) continue;
+                string old = ", " + was.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+                if (!value.EndsWith(old, StringComparison.Ordinal)) continue;
+                actions[0]!["Value"] = value[..^old.Length] + ", " + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+                rule!["Name"] = unit.Name + ": " + texts.Get("Units.Rule.DeckNumber", ("number", number));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds, at the end of the mod's Units preset, the rules of the numbers for deck codes it gives
+    /// (<see cref="Mod.UnitDeckNumbers"/>) that have none yet, leaving the other presets as they are: the export gives
+    /// numbers without the Armory, which writes them in their place the next time it makes the presets again.
+    /// </summary>
+    /// <param name="mod">The mod.</param>
+    /// <param name="texts">The language the rules are named in.</param>
+    /// <param name="unitName">A unit's name, by its descriptor.</param>
+    /// <param name="presetName">The name the Units preset gets when the mod has none.</param>
     public static void AddDeckNumberRules(Mod mod, TextCatalog texts, Func<string, string> unitName, string presetName)
     {
         HashSet<string> written = [.. RulesOf(mod)

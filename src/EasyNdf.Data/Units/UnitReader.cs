@@ -216,6 +216,7 @@ public static class UnitReader
             HasDeckNumber = deckNumbers.ContainsKey(descriptor),
             DeckNumber = deckNumbers.TryGetValue(descriptor, out int number) ? number : null,
             Look = LookOf(unit, fields),
+            AttackStrategies = fields.Find("AttackStrategiesDescriptorsSortedByPriority") is ListValue strategies ? TextsOf(strategies) : null,
         };
     }
 
@@ -585,7 +586,7 @@ public static class UnitReader
         if (mountsInTurrets != AllObjects(manager).Count(each => Own(each, "Ammunition") is not null)) return null;
         List<int> boxes = [.. ItemsOf(Own(manager, "Salves")).Select(box => (int)(Number(box) ?? 0))];
         int? mainSalvos = Own(manager, "SalvoIsMainSalvo") is NdfValue main ? ItemsOf(main).Count : null;
-        return new Loadout(descriptor, boxes, turrets, mainSalvos);
+        return new Loadout(descriptor, boxes, turrets, mainSalvos) { HasBombTrajectory = Own(manager, "BombTrajectoryConfig") is not null };
     }
 
     /// <summary>How far and how fast a turret turns, in radians, as its descriptor says; null when it says none of it.</summary>
@@ -655,6 +656,12 @@ public static class UnitReader
         NdfValue? hitChances = Find(ammunition, "BaseHitValueModifiers");
         string? texture = Text(Shown("InterfaceWeaponTexture"));
         WeaponKind kind = WeaponKinds.Of(name, family, file, missile);
+        WeaponCategory category = WeaponCategories.Of(descriptor, kind);
+        string? token = Text(Own(ammunition, "WeaponDescriptionToken"));
+        WeaponClass? told = WeaponClasses.Told(token, Text(Own(ammunition, "TypeArme")));
+        WeaponClass? weaponClass = WeaponClasses.Of(descriptor, category, token, Text(Own(ammunition, "TypeArme")));
+        // the game's own word for its kind (Steel Division 2's) sets its tab and sort, as WARNO's weapons of that kind have
+        bool fromGame = told is not null && weaponClass == told;
         return new Weapon
         {
             Descriptor = descriptor,
@@ -662,8 +669,10 @@ public static class UnitReader
             // WARNO v210942 on: its name, picture and traits are its mounted weapons', not its ammunition's
             ShownOnMount = mount is not null && Own(ammunition, "Name") is null && Own(mount, "Name") is not null,
             Name = name,
-            Kind = kind,
-            Category = WeaponCategories.Of(descriptor, kind),
+            Kind = fromGame ? WeaponClasses.SortOf(told!.Value, kind) : kind,
+            Category = fromGame ? WeaponClasses.CategoryOf(told!.Value, token) : category,
+            Class = weaponClass,
+            ClassFromGame = fromGame,
             DamageFamily = family,
             DamageLevel = level,
             Damage = Number(Own(ammunition, "PhysicalDamages")),

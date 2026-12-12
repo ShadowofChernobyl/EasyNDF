@@ -163,7 +163,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="{t:Text Units.New.Name}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" />
-                            <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="2" ToolTip="{t:Text Units.New.Name.Tip}" Margin="0,0,0,8" TextChanged="NameChanged" />
+                            <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="2" Tag="{t:Text Units.New.Unnamed}" ToolTip="{t:Text Units.New.Name.Tip}" Margin="0,0,0,8" TextChanged="NameChanged" />
                             <TextBlock Grid.Row="1" Text="{t:Text Units.New.Nation}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" />
                             <ComboBox x:Name="NationChoice" Grid.Row="1" Grid.Column="2" ToolTip="{t:Text Units.New.Nation.Tip}" Margin="0,0,0,8" SelectionChanged="DetailChosen" />
                             <TextBlock Grid.Row="2" Text="{t:Text Units.New.Role}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" />

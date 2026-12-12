@@ -52,7 +52,9 @@ public class GameModFolderTests
 
         Assert.Equal("Steel Division 2", found.GameName);
         Assert.True(found.IsSteelDivision2);
-        Assert.Equal("", found.LaunchArguments(devMode: true, skipIntro: true));
+        // no mod or dev mode option: the mod is switched on in the game's mod list instead
+        Assert.Equal("-skipintro", found.LaunchArguments(devMode: true, skipIntro: true));
+        Assert.Equal("", found.LaunchArguments(devMode: false));
         Assert.True(GameModFolder.Succeeded(["Mod Generation Success"]));
     }
 
@@ -94,5 +96,19 @@ public class GameModFolderTests
         Assert.Equal("-activatemods \"MyMod\"", mod.LaunchArguments(devMode: false, with: []));
         // dev mode's hot reload takes one mod only
         Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true, with: ["Helbe"]));
+    }
+
+    [Fact]
+    public void Steel_Division_2s_mod_list_names_the_mod_and_its_companions_and_keeps_its_note()
+    {
+        const string ModNote = ";Set every mod you want activated for the next game startup separated by a '|'.";
+
+        Assert.Equal("[Config]\r\nActivatedMods = MyMod|Maps " + ModNote,
+            GameModFolder.WithActivatedMods("[Config]\r\nActivatedMods = " + ModNote, ["MyMod", "Maps"]));
+        // the game's own "Old|" is replaced, not added to
+        Assert.Equal("[Config]\nActivatedMods = MyMod " + ModNote + "\n",
+            GameModFolder.WithActivatedMods("[Config]\nActivatedMods = Old|" + ModNote + "\n", ["MyMod"]));
+        Assert.Equal("[Config]\nActivatedMods = MyMod ;\nOther = 1\n", GameModFolder.WithActivatedMods("[Config]\nOther = 1\n", ["MyMod"]));
+        Assert.Equal("[Config]\nActivatedMods = MyMod ;\n", GameModFolder.WithActivatedMods(null, ["MyMod", "mymod"]));
     }
 }

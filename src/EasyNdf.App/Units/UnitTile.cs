@@ -324,6 +324,38 @@ public sealed class UnitTile : Grid
         ShowState();
     }
 
+    /// <summary>The Change 3D Model window's tag on a unit whose model cannot be used, such as "No turret 1"; null elsewhere.</summary>
+    private Border? unfitTag;
+
+    /// <summary>
+    /// The Change 3D Model window's game units: a unit whose model lacks a part the changed unit uses shows dim, with
+    /// what it lacks on the picture's top-left corner, and cannot be picked; null shows the tile as usual.
+    /// </summary>
+    /// <param name="why">What the model lacks, such as "No turret 1"; null when it can be used.</param>
+    public void ShowUnfit(string? why)
+    {
+        if (why is not null && unfitTag is null)
+        {
+            var words = new TextBlock { FontSize = 11 };
+            words.SetResourceReference(TextBlock.ForegroundProperty, "warn");
+            // on the tile, not the picture, so it stays in full while the tile dims; the tile's padding and 5 pixels in
+            unfitTag = new Border { Child = words, Padding = new Thickness(4, 0, 4, 1), Margin = new Thickness(9), BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+            unfitTag.SetResourceReference(Border.BackgroundProperty, "panel");
+            unfitTag.SetResourceReference(Border.BorderBrushProperty, "line");
+            Children.Add(unfitTag);
+        }
+        if (unfitTag is not null)
+        {
+            ((TextBlock)unfitTag.Child).Text = why ?? "";
+            unfitTag.Visibility = why is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+        // the picture and words dim, the tag on them in full
+        tile.Opacity = why is null ? 1 : 0.45;
+        ToolTip = why;
+        Cursor = why is null ? Cursors.Hand : Cursors.Arrow;
+    }
+
     /// <summary>The truck drawn on the transport button: a box body, a cab, and two wheels.</summary>
     private static readonly System.Windows.Media.Geometry TruckIcon = System.Windows.Media.Geometry.Parse(
         "M 1.5,9.5 V 4.5 H 8.5 V 9.5 M 8.5,6.5 H 11 L 12.5,8.5 V 9.5 H 1.5 "

@@ -35,14 +35,16 @@ public sealed class ModUnit : UnitValues
     /// </summary>
     /// <param name="madeFrom">The unit it is made from, as the game has it.</param>
     public Unit Apply(Unit madeFrom) =>
-        Over(madeFrom, Descriptor, Name, UnitReader.IsUnitsFile(madeFrom.File) ? madeFrom.File : UnitChangeRules.UnitsFile, DeckNumber, divisions: []);
+        Over(madeFrom, Descriptor, Name, UnitReader.IsUnitsFile(madeFrom.File) || UnitChangeRules.IsSteelDivisionDefence(madeFrom.Descriptor) ? madeFrom.File : UnitChangeRules.UnitsFile,
+            DeckNumber, divisions: []);
 
     /// <summary>
     /// A descriptor for a unit named <paramref name="name"/>: its letters and digits, with "_" between words, then its
     /// nation, as the game names its own: "Abrams Hunter" of the US is "Descriptor_Unit_EZ_Abrams_Hunter_US".
     /// When <paramref name="taken"/> has it already, the number goes on the EZ: "Descriptor_Unit_EZ2_Abrams_Hunter_US".
     /// </summary>
-    public static string NewDescriptor(string name, string nation, IReadOnlyCollection<string> taken)
+    /// <param name="kind">How the game names this kind of unit: "Descriptor_Unit_", or a Steel Division 2 defence's "Descriptor_Production_".</param>
+    public static string NewDescriptor(string name, string nation, IReadOnlyCollection<string> taken, string prefix = DefaultNamePrefix, string kind = "Descriptor_Unit_")
     {
         var letters = new System.Text.StringBuilder();
         foreach (char letter in name.Trim())
@@ -50,9 +52,9 @@ public sealed class ModUnit : UnitValues
         string words = string.Join("_", letters.ToString().Split('_', StringSplitOptions.RemoveEmptyEntries));
         if (words == "") words = "Unit";
         string rest = words + (nation == "" ? "" : "_" + nation);
-        string descriptor = DescriptorPrefix + rest;
+        string descriptor = kind + prefix + "_" + rest;
         for (int number = 2; taken.Contains(descriptor); number++)
-            descriptor = "Descriptor_Unit_EZ" + number + "_" + rest;
+            descriptor = kind + prefix + number + "_" + rest;
         return descriptor;
     }
 
@@ -60,24 +62,57 @@ public sealed class ModUnit : UnitValues
     /// A new unit's descriptor without "Descriptor_Unit_EZ_": "Abrams_Hunter_US"; a numbered one keeps its number,
     /// "EZ2_Abrams_Hunter_US", so two units' names never meet.
     /// </summary>
-    public static string ShortName(string descriptor) =>
-        descriptor.StartsWith(DescriptorPrefix, StringComparison.Ordinal) ? descriptor[DescriptorPrefix.Length..]
+    public static string ShortName(string descriptor, string prefix = DefaultNamePrefix) =>
+        descriptor.StartsWith("Descriptor_Unit_" + prefix + "_", StringComparison.Ordinal) ? descriptor[("Descriptor_Unit_" + prefix + "_").Length..]
         : descriptor.StartsWith("Descriptor_Unit_", StringComparison.Ordinal) ? descriptor["Descriptor_Unit_".Length..]
+        : descriptor.StartsWith(UnitChangeRules.SteelDivisionDefencePrefix + prefix + "_", StringComparison.Ordinal) ? descriptor[(UnitChangeRules.SteelDivisionDefencePrefix + prefix + "_").Length..]
+        : descriptor.StartsWith(UnitChangeRules.SteelDivisionDefencePrefix, StringComparison.Ordinal) ? descriptor[UnitChangeRules.SteelDivisionDefencePrefix.Length..]
         : descriptor;
 
+    /// <summary>The kind of name a unit made from <paramref name="model"/> gets: a Steel Division 2 defence's copy is a defence too.</summary>
+    public static string KindOf(string model) => UnitChangeRules.IsSteelDivisionDefence(model) ? UnitChangeRules.SteelDivisionDefencePrefix : "Descriptor_Unit_";
+
     /// <summary>
-    /// The next deck number free for a unit: one more than the highest the game's units and the mod's new ones have,
-    /// or, with a first number set (Settings › Armory), the first free one from it on.
+    /// The setting (Settings › Armory) for the prefix new units, weapons and 3D models get in their names, such as "EZ"
+    /// in "Descriptor_Unit_EZ_Hunter_US". Names already made keep theirs.
     /// </summary>
-    /// <param name="firstNumber">The first number new units get; 0 for none.</param>
+    public const string NamePrefixSetting = "namePrefix";
+
+    /// <summary>The prefix when none is set.</summary>
+    public const string DefaultNamePrefix = "EZ";
+
+    /// <summary>Whether a prefix can be used in names: 1 to 10 letters and digits (A-Z, 0-9, no spaces), starting with a letter.</summary>
+    public static bool IsNamePrefix(string prefix) =>
+        prefix.Length is >= 1 and <= 10 && char.IsAsciiLetter(prefix[0]) && prefix.All(char.IsAsciiLetterOrDigit);
+
+    /// <summary>
+    /// The next deck number free for a unit: the first free one from the first number (Settings › Armory, or
+    /// <see cref="DefaultFirstDeckNumber"/> when none is set), below the 16-bit limit of deck codes.
+    /// </summary>
+    /// <param name="firstNumber">The first number new units get; 0 for the default.</param>
     public static int NextDeckNumber(IEnumerable<Unit> game, Mod mod, int firstNumber = 0)
     {
         IEnumerable<int> inUse = game.Select(unit => unit.DeckNumber ?? 0).Concat(mod.Units.Select(unit => unit.DeckNumber ?? 0));
-        return firstNumber > 0 ? CountFrom(inUse, firstNumber, int.MaxValue) + 1 : inUse.DefaultIfEmpty(0).Max() + 1;
+        return CountFrom(inUse, FirstDeckNumber(firstNumber), MostDeckNumber) + 1;
     }
 
-    /// <summary>The setting for the first deck number new units get (Settings › Armory); 0 or missing for none.</summary>
+    /// <summary>The setting for the first deck number new units get (Settings › Armory); 0 or missing for the default.</summary>
     public const string FirstDeckNumberSetting = "firstDeckNumber";
+
+    /// <summary>
+    /// The first deck number new units get when the setting is empty: well above the game's own (12 to 5021 in
+    /// December 2026), so a game update's new units never take a number a mod's unit has.
+    /// </summary>
+    public const int DefaultFirstDeckNumber = 10000;
+
+    /// <summary>The highest number deck codes hold (16 bits).</summary>
+    public const int MostDeckNumber = 65535;
+
+    /// <summary>The first deck number new units get: the setting's, or <see cref="DefaultFirstDeckNumber"/> when it is 0 or missing.</summary>
+    public static int FirstDeckNumber(int setting) => setting > 0 ? setting : DefaultFirstDeckNumber;
+
+    /// <summary>The setting that lets Export give a unit the mod adds a free number when another unit has its number. On unless switched off.</summary>
+    public const string MoveClashingSetting = "moveClashingDeckNumbers";
 
     /// <summary>
     /// The number to count up from for the next deck number: the highest in use below <paramref name="below"/>, or,

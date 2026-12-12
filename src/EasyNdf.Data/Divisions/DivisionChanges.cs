@@ -345,8 +345,7 @@ public static class DivisionChanges
 
     /// <summary>
     /// "Reset to Default": the mod's own changes to a game division go, and what the other rules that run make of it is
-    /// set back to the game's, as the mod's change to it. Steel Division 2's units are written in several files, and
-    /// are left as other rules make them.
+    /// set back to the game's, as the mod's change to it.
     /// </summary>
     /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
     public static void Reset(Mod mod, IReadOnlyList<Division> game, string descriptor, Division? madeBefore)
@@ -361,7 +360,7 @@ public static class DivisionChanges
     /// <summary>Whether a detail other rules change can be set back to the game's in a game.</summary>
     private static bool CanReset(string change, Division start, GameTitle game) => change.Split(':')[0] switch
     {
-        "Units" => game != GameTitle.SteelDivision2 && DivisionChangeRules.Writes(game, DivisionDetail.Units),
+        "Units" => DivisionChangeRules.Writes(game, DivisionDetail.Units),
         "Battlegroup" or "BattlegroupName" => start.Battlegroup is not null && DivisionChangeRules.Writes(game, DivisionDetail.Battlegroup),
         "Name" => DivisionChangeRules.Writes(game, DivisionDetail.Name),
         "Nation" => DivisionChangeRules.Writes(game, DivisionDetail.Nation),

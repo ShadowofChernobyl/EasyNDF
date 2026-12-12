@@ -23,7 +23,10 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
     /// <summary>The games whose scripts name none, by their exe beside the Mods folder, and the name each is shown by.</summary>
     private static readonly (string Exe, string Game)[] UnnamedGames = [("WARNO.exe", "WARNO"), ("SteelDivision2.exe", "Steel Division 2")];
 
-    /// <summary>Whether it is a Steel Division 2 mod: the game is started plainly, as it takes no mod or intro options.</summary>
+    /// <summary>
+    /// Whether it is a Steel Division 2 mod: the game takes no mod option, so the mod is switched on in its mod list's
+    /// Config.ini before it starts (<see cref="SwitchOnInGame"/>).
+    /// </summary>
     public bool IsSteelDivision2 => string.Equals(Path.GetFileName(GameExe), "SteelDivision2.exe", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
@@ -99,6 +102,48 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
     /// each after a "|", as the game's own mod list writes them ("WTOArma|Helbe"); not in dev mode, whose hot reload
     /// the game allows with one mod only ("Can't activate more than one mod when hot reload feature is enabled").
     /// </summary>
-    public string LaunchArguments(bool devMode, bool skipIntro = false, IEnumerable<string>? with = null) => IsSteelDivision2 ? "" :
+    public string LaunchArguments(bool devMode, bool skipIntro = false, IEnumerable<string>? with = null) => IsSteelDivision2 ? (skipIntro ? "-skipintro" : "") :
         "-activatemods \"" + string.Join("|", [Name, .. devMode ? [] : with ?? []]) + "\"" + (devMode ? " -devmode -rootdata \"Mods/" + Name + "\"" : "") + (skipIntro ? " -skipintro" : "");
+
+    /// <summary>The line of Steel Division 2's mod list (Saved Games\EugenSystems\SteelDivision2\mod\Config.ini) that says which mods start with it.</summary>
+    private const string ActivatedModsKey = "ActivatedMods";
+
+    /// <summary>
+    /// Switches the mod on for Steel Division 2's next start, as the game's own mod list does: its Config.ini's
+    /// "ActivatedMods = A|B ;..." line names it (and the other mods given, after a "|"), keeping the line's note. The
+    /// game takes no -activatemods option. Null when done; else why not.
+    /// </summary>
+    /// <param name="with">Other mods to start with it.</param>
+    public string? SwitchOnInGame(IEnumerable<string>? with = null)
+    {
+        string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "EugenSystems",
+            Path.GetFileNameWithoutExtension(GameExe), "mod", "Config.ini");
+        try
+        {
+            string? text = File.Exists(file) ? File.ReadAllText(file) : null;
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, WithActivatedMods(text, [Name, .. with ?? []]));
+            return null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return error.Message; }
+    }
+
+    /// <summary>
+    /// A mod list's Config.ini with its ActivatedMods line naming the mods given, its note after ";" kept; the line is
+    /// added under [Config] when there is none, and the file made when there is no text.
+    /// </summary>
+    public static string WithActivatedMods(string? text, IReadOnlyList<string> mods)
+    {
+        string names = string.Join("|", mods.Distinct(StringComparer.OrdinalIgnoreCase));
+        string newLine = text?.Contains("\r\n") == true ? "\r\n" : "\n";
+        string added = ActivatedModsKey + " = " + names + " ;" + newLine;
+        if (string.IsNullOrEmpty(text)) return "[Config]" + newLine + added;
+        var line = new Regex(@"(?m)^([ \t]*" + ActivatedModsKey + @"[ \t]*=)[^;\r\n]*(;[^\r\n]*)?");
+        if (line.IsMatch(text))
+            return line.Replace(text, found => found.Groups[1].Value + " " + names + " " + (found.Groups[2].Success ? found.Groups[2].Value : ";"), 1);
+        Match header = Regex.Match(text, @"(?m)^[ \t]*\[Config\][ \t]*\r?$");
+        if (!header.Success) return "[Config]" + newLine + added + text;
+        int end = text.IndexOf('\n', header.Index);
+        return end < 0 ? text + newLine + added : text[..(end + 1)] + added + text[(end + 1)..];
+    }
 }

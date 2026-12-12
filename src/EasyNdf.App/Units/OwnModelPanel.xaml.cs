@@ -9,6 +9,7 @@ using System.Windows.Shapes;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Models;
 using EasyNdf.App.Text;
+using EasyNdf.Data.Game;
 using EasyNdf.Data.Models;
 using EasyNdf.Data.Models.Fbx;
 using EasyNdf.Data.Units;
@@ -16,8 +17,8 @@ using EasyNdf.Data.Units;
 namespace EasyNdf.App.Units;
 
 /// <summary>
-/// The 3D Model panel: the copied unit's own model, or an .fbx file of the user's own for it (see
-/// <see cref="OwnModel"/>). A file picked is read with its pictures and shown in 3D as the copy the mod will carry
+/// The 3D Model panel: the copied unit's own model, another game unit's model (picked from the game units' cards at
+/// the right), or an .fbx file of the user's own for it (see <see cref="OwnModel"/>). A file picked is read with its pictures and shown in 3D as the copy the mod will carry
 /// (parts renamed, points added, scaled), with the fine print that it is the file as picked. The copied unit's parts
 /// that turn, fire or move are listed with the file's part for each, found by name; the checks say what is missing or
 /// wrong, each with its fix where there is one. Only a model that cannot fit (a soldier's for a vehicle), or a unit
@@ -34,6 +35,32 @@ public partial class OwnModelPanel : UserControl
     private bool own, texturesOpen, problemsOpenTextures;
     private int reading;
 
+    /// <summary>The game units whose cards show at the right.</summary>
+    private IReadOnlyList<Unit> gameUnits = [];
+
+    /// <summary>Those that are ground vehicles with a model, each with the first part its model lacks; null while they are read.</summary>
+    private List<GameUnitModel>? gameModels;
+
+    /// <summary>Stops the reading of the game units' models when the panel closes or opens for another unit.</summary>
+    private CancellationTokenSource? gameModelsStop;
+
+    /// <summary>The game unit whose model is chosen; null for the copied unit's own or a file.</summary>
+    private Unit? gameUnit;
+
+    /// <summary>The chosen game unit's model, once read.</summary>
+    private CopiedModel? gameModel;
+
+    /// <summary>Counts the game units chosen: a slow model's read, finishing after another was chosen, is dropped.</summary>
+    private int gameReading;
+
+    /// <summary>The card shown chosen: the copied unit's for its own model, the game unit's for its model, none for a file.</summary>
+    private readonly UnitSelection chosenCard = new();
+
+    private int cardColumns;
+
+    /// <summary>The copied unit's kind (<see cref="GameUnitModels.Vehicle"/> or an <see cref="OwnModel.Kind"/>), once the game units are read; null before, or for none of these.</summary>
+    private string? kind;
+
     private ModelRenderer? renderer;
     private readonly ModelCamera camera = new();
     private ModelMesh? shownMesh;
@@ -43,14 +70,15 @@ public partial class OwnModelPanel : UserControl
         InitializeComponent();
         wantedTexturesHeight = AppData.Current.State[TexturesHeightKey]?.GetValue<double>() is double kept and >= LeastListHeight ? kept : TexturesHeight;
         TexturesBox.Height = wantedTexturesHeight;
-        ChecksGrip.Target = ChecksScroller;
-        ChecksGrip.HeightChosen += ChooseChecksHeight;
-        ChecksGrip.HeightSettled += () =>
+        PartsGrip.Target = PartsBox;
+        PartsGrip.HeightChosen += ChoosePartsHeight;
+        PartsGrip.HeightSettled += () =>
         {
-            AppData.Current.State[ChecksHeightKey] = double.IsNaN(ChecksScroller.Height) ? null : ChecksScroller.Height;
+            AppData.Current.State[PartsHeightKey] = PartsBox.Height;
             AppData.Current.SaveState();
         };
-        if (AppData.Current.State[ChecksHeightKey]?.GetValue<double>() is double keptChecks) ChooseChecksHeight(keptChecks);
+        if (AppData.Current.State[PartsHeightKey]?.GetValue<double>() is double keptParts && keptParts >= LeastListHeight) PartsBox.Height = keptParts;
+        UnitCards.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(CardPressed), handledEventsToo: true);
         TexturesGrip.Target = TexturesBox;
         TexturesGrip.HeightChosen += ChooseTexturesHeight;
         TexturesGrip.HeightSettled += () =>
@@ -60,25 +88,39 @@ public partial class OwnModelPanel : UserControl
         };
     }
 
-    /// <summary>Where the checks list's height is kept, as its grip leaves it.</summary>
-    private const string ChecksHeightKey = "ownModelChecksHeight";
+    /// <summary>Where the parts list's height is kept, as the grip under it leaves it.</summary>
+    private const string PartsHeightKey = "ownModelPartsHeight";
+
+    /// <summary>The parts list's own height, which a double-click on the grip gives back.</summary>
+    private const double PartsHeight = 230;
 
     /// <summary>
-    /// The checks list's height from its grip: from two rows up to what leaves the view its least height; a
-    /// double-click gives the list its own height back, up to a few rows.
+    /// The grip between the parts and the checks: the parts list takes the height asked for, from the checks under
+    /// it, each keeping a few rows; a double-click gives it its own height back.
     /// </summary>
-    private void ChooseChecksHeight(double? height)
+    private void ChoosePartsHeight(double? height)
     {
-        if (height is not double wanted)
-        {
-            ChecksScroller.Height = double.NaN;
-            ChecksScroller.MaxHeight = 150;
-            return;
-        }
-        ChecksScroller.MaxHeight = double.PositiveInfinity;
-        double most = ActualHeight > 0 ? Math.Max(44, ActualHeight - 300) : 400;
-        ChecksScroller.Height = Math.Clamp(wanted, 44, most);
+        double most = Math.Max(LeastListHeight, PartsBox.ActualHeight + ChecksScroller.ActualHeight - LeastListHeight);
+        PartsBox.Height = height is double asked ? Math.Clamp(asked, LeastListHeight, most) : PartsHeight;
     }
+
+    /// <summary>What the window puts in the foot's left cell, under the parts and checks.</summary>
+    public object? FootLeft
+    {
+        get => GetValue(FootLeftProperty);
+        set => SetValue(FootLeftProperty, value);
+    }
+
+    public static readonly DependencyProperty FootLeftProperty = DependencyProperty.Register(nameof(FootLeft), typeof(object), typeof(OwnModelPanel));
+
+    /// <summary>What the window puts in the foot's right cell, under the game units: its Done and Cancel.</summary>
+    public object? FootRight
+    {
+        get => GetValue(FootRightProperty);
+        set => SetValue(FootRightProperty, value);
+    }
+
+    public static readonly DependencyProperty FootRightProperty = DependencyProperty.Register(nameof(FootRight), typeof(object), typeof(OwnModelPanel));
 
     /// <summary>Where the textures list's height is kept, as its grip leaves it.</summary>
     private const string TexturesHeightKey = "ownModelTexturesHeight";
@@ -124,17 +166,33 @@ public partial class OwnModelPanel : UserControl
     /// <summary>Raised when the choice or its checks change, for the window's buttons and hint.</summary>
     public event Action? Changed;
 
-    /// <summary>Whether a file of the user's own is chosen (else the copied unit's model is kept).</summary>
-    public bool UsesOwn => own;
+    /// <summary>Whether a model other than the copied unit's is chosen: a game unit's, or a file of the user's own (see <see cref="Keep"/>).</summary>
+    public bool UsesOwn => own || gameUnit is not null;
 
-    /// <summary>Whether the choice cannot be used: a file of the user's own not picked, not read, or that cannot fit the unit.</summary>
-    public bool Blocks => own && (picked is null || fit is null || fit.Blocks || copiedModel?.Look is null || copiedModel?.Mesh is null);
+    /// <summary>
+    /// Whether the choice cannot be used: a file of the user's own not picked, not read, or that cannot fit the unit;
+    /// a game unit's model not read yet, or lacking a part the unit uses.
+    /// </summary>
+    public bool Blocks => own ? picked is null || fit is null || fit.Blocks || copiedModel?.Look is null || copiedModel?.Mesh is null
+        : gameUnit is not null && (gameModel?.Mesh is null || copiedModel?.Mesh is null || GameMissing().Count > 0
+            // a ground vehicle's look is copied as the game has it; a squad's or aircraft's when the rules are made
+            // (Steel Division 2's depiction is copied when the rules are made, SteelDivisionLooks.ModelFor)
+            || (kind == GameUnitModels.Vehicle ? !SteelDivision && (gameModel.Look is null || copiedModel.Look is null || copiedModel.Key is null)
+                : kind is null || gameUnit.Look?.Depiction is null || copied?.Look?.Depiction is null));
+
+    private bool SteelDivision => source?.Game == GameTitle.SteelDivision2;
+
+    /// <summary>The copied unit's single parts the chosen game unit's model lacks.</summary>
+    private List<ExpectedPart> GameMissing() =>
+        copiedModel?.Mesh is ModelMesh copiedMesh && gameModel?.Mesh is ModelMesh theirs
+            ? ModelFit.MissingIn(ModelFit.ExpectedOf(copiedMesh), theirs.Nodes.Select(node => node.Name)) : [];
 
     /// <summary>What the window's foot says of the choice.</summary>
     public string Hint
     {
         get
         {
+            if (gameUnit is not null) return Texts.Get(Blocks ? "Units.OwnModel.Hint.Blocked" : "Units.OwnModel.Hint.GameUnit", ("unit", gameUnit.Name));
             if (!own) return Texts.Get("Units.OwnModel.Hint.Copied");
             if (picked is null) return Texts.Get("Units.OwnModel.Hint.Pick");
             if (Blocks) return Texts.Get("Units.OwnModel.Hint.Blocked");
@@ -147,21 +205,39 @@ public partial class OwnModelPanel : UserControl
     /// <param name="unit">The unit copied (for a new unit) or changed: its model's parts are the ones a file must have.</param>
     /// <param name="from">Where its model is read from.</param>
     /// <param name="current">The model of the user's own it has; null for its own.</param>
-    public void Open(Unit unit, UnitSource from, OwnModel? current)
+    /// <param name="units">The game's units, whose models the unit can take; their cards show at the right.</param>
+    /// <param name="caption">The unit's name over the model; null for none (a new unit, with no name yet).</param>
+    public void Open(Unit unit, UnitSource from, OwnModel? current, IReadOnlyList<Unit> units, string? caption)
     {
         copied = unit;
         source = from;
+        // Steel Division 2's vehicles take another game unit's model; a model of the user's own is not written for it yet
+        bool steelDivision = from.Game == GameTitle.SteelDivision2;
+        ImportButton.IsEnabled = !steelDivision;
+        ImportButton.ToolTip = Texts.Get(steelDivision ? "Units.OwnModel.Own.SteelDivision.Tip" : "Units.OwnModel.Own.Tip");
+        ToolTipService.SetShowOnDisabled(ImportButton, true);
         copiedModel = null;
         picked = null;
         fit = null;
+        gameUnits = units;
+        gameModels = null;
+        gameModelsStop?.Cancel();
+        gameModel = null;
+        gameReading++;
+        kind = null;
+        // the game unit whose model the unit has, found by its descriptor; its card shows chosen
+        gameUnit = current?.ModelOf is string modelOf ? units.FirstOrDefault(each => each.Descriptor == modelOf) : null;
+        CaptionText.Text = caption ?? "";
+        CaptionText.Visibility = caption is null ? Visibility.Collapsed : Visibility.Visible;
+        FindBox.Text = "";
+        // "Reading the game units' models…" until they are read
+        ShowCards();
         keptName = current?.Model("High")?.Name;
         midFile = Found(current?.Model("Mid")?.Kept);
         lowFile = Found(current?.Model("Low")?.Kept);
-        own = current is not null;
+        own = current is not null && current.ModelOf is null;
         texturesOpen = false;
         problemsOpenTextures = false;
-        BaseButton.ToolTip = Texts.Get("Units.OwnModel.Copied.Tip", ("unit", unit.Name));
-        UsingText.Text = Texts.Get("Units.OwnModel.Using", ("unit", unit.Name));
         camera.Yaw = 310;
         camera.Pitch = 18;
         camera.Zoom = 1;
@@ -174,6 +250,7 @@ public partial class OwnModelPanel : UserControl
         keptPictures = current is null ? null : current.Files.Where(file => file.Level is null)
             .GroupBy(file => file.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => Found(group.First().Kept)!, StringComparer.OrdinalIgnoreCase);
         if (Found(current?.Model("High")?.Kept) is string kept) _ = ReadPicked(kept, attempt);
+        if (gameUnit is not null) _ = ReadGameModel(gameUnit, from);
     }
 
     /// <summary>The name the model the unit has goes into the mod under; null once another file is picked.</summary>
@@ -203,12 +280,17 @@ public partial class OwnModelPanel : UserControl
 
     /// <summary>Shows the folder the model's files go into again, after <see cref="Descriptor"/> changed.</summary>
     public void ShowDestination() =>
-        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor)) ?? "—";
+        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor, AppData.Current.NamePrefix)) ?? "—";
 
     /// <summary>Lets go of the 3D view and the files read, when the window closes.</summary>
     public void Close()
     {
         reading++;
+        gameReading++;
+        gameModelsStop?.Cancel();
+        gameModels = null;
+        gameModel = null;
+        UnitCards.ItemsSource = null;
         renderer?.Dispose();
         renderer = null;
         Picture.Source = null;
@@ -235,6 +317,71 @@ public partial class OwnModelPanel : UserControl
         if (attempt != reading) return;
         copiedModel = read;
         if (picked is not null && read.Mesh is not null) fit = new ModelFit(picked.Scene, read.Mesh);
+        ShowAll();
+        if (read.Mesh is not null) _ = ReadGameModels(ModelFit.ExpectedOf(read.Mesh), unit, from, attempt);
+        else ShowCards();
+    }
+
+    /// <summary>Reads which game units' models the unit could take, for their cards (see <see cref="GameUnitModels"/>).</summary>
+    private async Task ReadGameModels(List<ExpectedPart> expected, Unit unit, UnitSource from, int attempt)
+    {
+        gameModelsStop?.Cancel();
+        var stop = gameModelsStop = new CancellationTokenSource();
+        IReadOnlyList<Unit> units = gameUnits;
+        List<GameUnitModel> read;
+        string? readKind = null;
+        try
+        {
+            GameUnitModelList list = await Task.Run(() => GameUnitModels.Read(unit, units, from, expected, stop.Token));
+            (readKind, read) = (list.Kind, list.Units);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception problem)
+        {
+            SessionLog.Write("Error", problem.ToString());
+            read = [];
+        }
+        if (attempt != reading || stop.IsCancellationRequested) return;
+        kind = readKind;
+        // the copied unit's own card first: its own model
+        int at = read.FindIndex(each => each.Unit.Descriptor == unit.Descriptor);
+        GameUnitModel ownCard = at >= 0 ? read[at] with { Missing = null } : new GameUnitModel(unit, null);
+        if (at >= 0) read.RemoveAt(at);
+        read.Insert(0, ownCard);
+        // the game unit whose model the unit has comes next, so it shows chosen without scrolling
+        if (gameUnit is not null && read.FindIndex(each => ReferenceEquals(each.Unit, gameUnit)) is int chosenAt and > 1)
+        {
+            GameUnitModel chosen = read[chosenAt];
+            read.RemoveAt(chosenAt);
+            read.Insert(1, chosen);
+        }
+        gameModels = read;
+        if (!own && gameUnit is null) chosenCard.Selected = ownCard.Unit;
+        ShowCards();
+        // the kind is known now: a game unit's model chosen before can be kept
+        if (gameUnit is not null) ShowAll();
+    }
+
+    /// <summary>Reads a game unit's model when its card is chosen.</summary>
+    private async Task ReadGameModel(Unit unit, UnitSource from)
+    {
+        int attempt = ++gameReading;
+        gameModel = null;
+        CopiedModel read;
+        try
+        {
+            read = await Task.Run(() => CopiedModel.Read(unit, from));
+        }
+        catch (Exception problem)
+        {
+            SessionLog.Write("Error", problem.ToString());
+            read = new CopiedModel(null, [], null, null, null, problem.Message);
+        }
+        if (attempt != gameReading) return;
+        gameModel = read;
         ShowAll();
     }
 
@@ -272,15 +419,13 @@ public partial class OwnModelPanel : UserControl
 
     private void ShowAll()
     {
-        ImportButton.Visibility = own ? Visibility.Collapsed : Visibility.Visible;
-        BaseButton.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
-        UsingText.Visibility = own ? Visibility.Collapsed : Visibility.Visible;
         FileBox.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+        chosenCard.Selected = own ? null : gameUnit ?? (gameModels is { Count: > 0 } ? gameModels[0].Unit : copied);
         RealityText.Visibility = own && picked is not null ? Visibility.Visible : Visibility.Collapsed;
         FilePath.Text = picked?.File ?? Texts.Get("Units.OwnModel.NoFile");
         MidPath.Text = midFile is null ? Texts.Get("Units.OwnModel.None") : midFile;
         LowPath.Text = lowFile is null ? Texts.Get("Units.OwnModel.None") : lowFile;
-        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor)) ?? "—";
+        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor, AppData.Current.NamePrefix)) ?? "—";
         ShowTextures();
         ShowParts();
         ShowChecks();
@@ -294,7 +439,7 @@ public partial class OwnModelPanel : UserControl
         if (copiedModel?.Path is not string path) return null;
         string[] parts = path.Split('/');
         string folder = parts.Length >= 3 ? string.Join('/', parts[..^2]) : "Assets/3D/Units";
-        key ??= AwaitsName ? "EZ_" + Texts.Get("Units.OwnModel.NameToCome") : OwnModel.KeyFor("Descriptor_Unit_" + (copied?.Descriptor.Split("Descriptor_Unit_")[^1] ?? "Unit"));
+        key ??= AwaitsName ? AppData.Current.NamePrefix + "_" + Texts.Get("Units.OwnModel.NameToCome") : OwnModel.KeyFor("Descriptor_Unit_" + (copied?.Descriptor.Split("Descriptor_Unit_")[^1] ?? "Unit"), AppData.Current.NamePrefix);
         return folder + "/" + key + "/";
     }
 
@@ -347,8 +492,7 @@ public partial class OwnModelPanel : UserControl
     private void ShowParts()
     {
         PartsList.Children.Clear();
-        List<ExpectedPart> expected = fit?.Expected ?? (copiedModel?.Mesh is ModelMesh mesh ? ModelFit.ExpectedOf(mesh) : []);
-        PartsNote.Text = expected.Count == 0 ? "" : Texts.Get(own ? "Units.OwnModel.Parts.Note" : "Units.OwnModel.Parts.Note.Base", ("unit", copied?.Name ?? ""));
+        List<ExpectedPart> expected = (own ? fit?.Expected : null) ?? (copiedModel?.Mesh is ModelMesh mesh ? ModelFit.ExpectedOf(mesh) : []);
         PartsHeader.Child = expected.Count == 0 ? null : PartsHeaderRow();
         for (int i = 0; i < expected.Count; i++) PartsList.Children.Add(PartRow(expected[i], i));
     }
@@ -402,8 +546,12 @@ public partial class OwnModelPanel : UserControl
         var code = new TextBlock { Text = part.IsGroup ? Texts.Count("Units.OwnModel.Part.Count", part.Names.Count, ("count", part.Names.Count)) : part.Names[0],
             FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         code.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        // the base unit's model: its own part beside each of the unit's, with nothing to pick or to find
+        // the base unit's model: its own part beside each of the unit's, with nothing to pick or to find; a game unit's
+        // model: the same, each found in it or not
         bool baseModel = !own;
+        List<string>? theirs = gameUnit is not null ? gameModel?.Mesh?.Nodes.Select(node => node.Name).ToList() : null;
+        if (theirs is not null && part.IsGroup) code.Text = Texts.Get("Units.OwnModel.Part.Found", ("found", ModelFit.FoundIn(part, theirs)), ("count", part.Names.Count));
+        else if (theirs is not null && ModelFit.MissingIn([part], theirs).Count > 0) code.Text = "—";
         if (baseModel)
         {
             if (part.IsGroup) code.ToolTip = string.Join(", ", part.Names);
@@ -415,7 +563,10 @@ public partial class OwnModelPanel : UserControl
 
         string mark;
         string colour;
-        if (!own || fit is null || picked is null) (mark, colour) = ("", "muted");
+        if (theirs is not null)
+            (mark, colour) = ModelFit.MissingIn([part], theirs).Count > 0 ? ("✕", "warn")
+                : !part.IsGroup || ModelFit.FoundIn(part, theirs) == part.Names.Count ? ("✓", "ok") : ("!", "caution");
+        else if (!own || fit is null || picked is null) (mark, colour) = ("", "muted");
         else if (part.IsGroup)
         {
             int found = fit.FoundOf(part);
@@ -477,6 +628,9 @@ public partial class OwnModelPanel : UserControl
         PartRole.Wheels => Texts.Get("Units.OwnModel.Part.Wheels"),
         PartRole.Tracks => Texts.Get("Units.OwnModel.Part.Tracks"),
         PartRole.Skirts => Texts.Get("Units.OwnModel.Part.Skirts"),
+        PartRole.Rotor => Texts.Get("Units.OwnModel.Part.Rotor", ("number", part.Number)),
+        PartRole.WeaponPoint => Texts.Get("Units.OwnModel.Part.WeaponPoint", ("number", part.Number)),
+        PartRole.Pylons => Texts.Get("Units.OwnModel.Part.Pylons"),
         _ => Texts.Get("Units.OwnModel.Part.Effects"),
     };
 
@@ -485,7 +639,8 @@ public partial class OwnModelPanel : UserControl
     {
         ChecksPanel.Children.Clear();
         var checks = new List<FitCheck>();
-        if (!own) checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Copied", [("unit", copied?.Name ?? "")]));
+        if (gameUnit is not null) checks.AddRange(GameChecks(gameUnit));
+        else if (!own) checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Copied", [("unit", copied?.Name ?? "")]));
         else if (copiedModel is not null && copiedModel.Look is null) checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NotVehicle", []));
         else if (copiedModel is not null && copiedModel.Mesh is null) checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NoCopiedModel", [("unit", copied?.Name ?? "")]));
         else if (picked is not null && fit is not null)
@@ -508,6 +663,54 @@ public partial class OwnModelPanel : UserControl
             said.SetResourceReference(TextBlock.ForegroundProperty, ColourOf(level));
             CheckCounts.Children.Add(said);
         }
+    }
+
+    /// <summary>
+    /// The checks of a game unit's model: each of the unit's parts it lacks (the unit would not turn, aim or fire from
+    /// it), the groups it has fewer of, and its length against the unit's own model's.
+    /// </summary>
+    private List<FitCheck> GameChecks(Unit unit)
+    {
+        var checks = new List<FitCheck>();
+        if (gameModel is null || copiedModel?.Mesh is not ModelMesh copiedMesh) return checks;
+        if (gameModel.Mesh is not ModelMesh theirs || (kind == GameUnitModels.Vehicle && gameModel.Look is null && !SteelDivision))
+        {
+            checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NoCopiedModel", [("unit", unit.Name)]));
+            return checks;
+        }
+        List<ExpectedPart> expected = ModelFit.ExpectedOf(copiedMesh);
+        List<string> names = [.. theirs.Nodes.Select(node => node.Name)];
+        List<ExpectedPart> missing = ModelFit.MissingIn(expected, names);
+        foreach (ExpectedPart part in missing)
+            checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.GameMissing", [("unit", unit.Name), ("part", PartName(part))]));
+        if (missing.Count == 0)
+        {
+            int singles = expected.Count(part => !part.IsGroup);
+            if (singles > 0) checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.AllParts", [("count", singles)]));
+        }
+        foreach (ExpectedPart group in expected.Where(part => part.IsGroup && part.Role != PartRole.Effects && !missing.Contains(part)))
+        {
+            int found = ModelFit.FoundIn(group, names);
+            if (found == group.Names.Count) continue;
+            string key = group.Role switch
+            {
+                PartRole.Wheels => "Units.OwnModel.Check.Wheels", PartRole.Tracks => "Units.OwnModel.Check.Tracks", PartRole.Pylons => "Units.OwnModel.Check.Pylons",
+                _ => "Units.OwnModel.Check.Skirts",
+            };
+            checks.Add(new FitCheck(CheckLevel.Caution, key, [("found", found), ("count", group.Names.Count)]));
+        }
+        double length = (theirs.High.X - theirs.Low.X) / FbxScene.GameUnitsAMetre, ownLength = (copiedMesh.High.X - copiedMesh.Low.X) / FbxScene.GameUnitsAMetre;
+        // a soldier's length says nothing: soldiers stand
+        if (ownLength > 0 && kind != OwnModel.SquadKind)
+        {
+            // "close to" only within a fifth either way; past that it says shorter or longer
+            double ratio = length / ownLength;
+            bool close = ratio is >= 0.8 and <= 1.2;
+            checks.Add(new FitCheck(close ? CheckLevel.Good : CheckLevel.Caution,
+                close ? "Units.OwnModel.Check.SizeOk" : ratio < 1 ? "Units.OwnModel.Check.SizeShorter" : "Units.OwnModel.Check.SizeLonger",
+                [("length", Math.Round(length, 1)), ("theirs", Math.Round(ownLength, 1))]));
+        }
+        return checks;
     }
 
     private static string SignOf(CheckLevel level) => level switch { CheckLevel.Good => "✓", CheckLevel.Caution => "!", _ => "✕" };
@@ -560,10 +763,17 @@ public partial class OwnModelPanel : UserControl
     {
         ModelMesh? mesh;
         List<MaterialPictures> pictures;
-        if (!own)
+        if (!own && gameUnit is not null)
         {
-            mesh = copiedModel?.Mesh;
-            pictures = copiedModel?.Pictures ?? [];
+            mesh = gameModel?.Drawn ?? gameModel?.Mesh;
+            pictures = gameModel?.DrawnPictures ?? gameModel?.Pictures ?? [];
+            StatusText.Text = gameModel is null ? Texts.Get("Units.OwnModel.Reading")
+                : mesh is null ? (gameModel.Problem is string problem ? Texts.Get("Units.OwnModel.CannotRead", ("problem", problem)) : Texts.Get("Units.Model.NoModel")) : "";
+        }
+        else if (!own)
+        {
+            mesh = copiedModel?.Drawn ?? copiedModel?.Mesh;
+            pictures = copiedModel?.DrawnPictures ?? copiedModel?.Pictures ?? [];
             if (copiedModel is not null && mesh is null) StatusText.Text = copiedModel.Problem is string problem
                 ? Texts.Get("Units.OwnModel.CannotRead", ("problem", problem)) : Texts.Get("Units.Model.NoModel");
         }
@@ -803,22 +1013,93 @@ public partial class OwnModelPanel : UserControl
 
     // ---- choosing ----
 
-    private void CopiedClicked(object sender, RoutedEventArgs e)
-    {
-        own = false;
-        ShowAll();
-    }
-
     private void OwnClicked(object sender, RoutedEventArgs e)
     {
-        // a file picked before (and the base unit's model chosen since) comes back as it was; only with none is one asked
-        // for, and closing that without a file changes nothing: the base unit's model stays up
-        if (picked is null)
+        // a file picked before (and another model chosen since) comes back as it was; with none, or with it up already,
+        // one is asked for, and closing that without a file changes nothing: the model up stays up
+        if (picked is null || own)
         {
             PickFile();
             return;
         }
         own = true;
+        gameUnit = null;
+        ShowAll();
+    }
+
+    // ---- the game units' cards ----
+
+    /// <summary>
+    /// The game units' cards, as many across as fit: the copied unit's first (its own model), then each ground vehicle
+    /// with a model, those lacking a part the unit uses dim with what they lack, or hidden by the switch; those matching
+    /// the words in Find only.
+    /// </summary>
+    private void ShowCards()
+    {
+        if (gameModels is null)
+        {
+            UnitCards.ItemsSource = new object[] { new EmptyLine(Texts.Get(copiedModel is null || copiedModel.Mesh is not null ? "Units.OwnModel.ReadingUnits" : "Units.OwnModel.NoUnits")) };
+            return;
+        }
+        string find = FindBox.Text.Trim();
+        bool showMissing = MissingSwitch.IsChecked == true;
+        List<GameUnitModel> shown = [.. gameModels.Where(each => (showMissing || each.Missing is null)
+            && (find.Length == 0 || each.Unit.Name.Contains(find, StringComparison.CurrentCultureIgnoreCase) || each.Unit.Descriptor.Contains(find, StringComparison.OrdinalIgnoreCase)))];
+        missingOf = gameModels.Where(each => each.Missing is not null).ToDictionary(each => each.Unit, each => Texts.Get("Units.OwnModel.Missing", ("part", PartName(each.Missing!))), ReferenceEqualityComparer.Instance);
+        if (shown.Count == 0)
+        {
+            UnitCards.ItemsSource = new object[] { new EmptyLine(Texts.Get("Units.NoneMatch")) };
+            return;
+        }
+        // the room beside the scrollbar, which takes 14 pixels when it shows
+        cardColumns = CardRowView.ColumnsFor(Math.Max(0, UnitCards.ActualWidth - 14));
+        GameTitle game = source?.Game ?? GameTitle.Warno;
+        string firstSide = UnitNames.SidesOf(game)[0];
+        var rows = new List<object>();
+        for (int start = 0; start < shown.Count; start += cardColumns)
+        {
+            List<Unit> row = [.. shown.Skip(start).Take(cardColumns).Select(each => each.Unit)];
+            rows.Add(new CardRowLine(row, cardColumns, IsLast: start + cardColumns >= shown.Count, chosenCard, each => each.Side == firstSide,
+                tile => tile.ShowUnfit(missingOf.GetValueOrDefault(tile.Unit))));
+        }
+        UnitCards.ItemsSource = rows;
+    }
+
+    /// <summary>What each game unit's model lacks, as its card says: "No turret 1".</summary>
+    private Dictionary<object, string> missingOf = new(ReferenceEqualityComparer.Instance);
+
+    private void UnitCardsResized(object sender, SizeChangedEventArgs e)
+    {
+        if (gameModels is not null && CardRowView.ColumnsFor(Math.Max(0, UnitCards.ActualWidth - 14)) != cardColumns) ShowCards();
+    }
+
+    private void FindChanged(object sender, TextChangedEventArgs e) => ShowCards();
+
+    private void MissingSwitchClicked(object sender, RoutedEventArgs e) => ShowCards();
+
+    /// <summary>
+    /// A card chosen: the copied unit's gives its own model back, another's shows its model with its checks; a card
+    /// whose model lacks a part the unit uses cannot be chosen.
+    /// </summary>
+    private void CardPressed(object sender, MouseButtonEventArgs e)
+    {
+        Unit? unit = null;
+        for (DependencyObject? at = e.OriginalSource as DependencyObject; at is not null && unit is null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            if (at is UnitTile tile) unit = tile.Unit;
+        if (unit is null || missingOf.ContainsKey(unit) || source is null) return;
+        e.Handled = true;
+        own = false;
+        if (copied is not null && unit.Descriptor == copied.Descriptor)
+        {
+            gameUnit = null;
+            gameModel = null;
+            gameReading++;
+        }
+        else if (!ReferenceEquals(unit, gameUnit))
+        {
+            gameUnit = unit;
+            _ = ReadGameModel(unit, source);
+        }
         ShowAll();
     }
 
@@ -831,6 +1112,7 @@ public partial class OwnModelPanel : UserControl
         if (picked is not null) dialog.InitialDirectory = System.IO.Path.GetDirectoryName(picked.File);
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return false;
         own = true;
+        gameUnit = null;
         keptPictures = null;
         keptName = null;
         string file = dialog.FileName;
@@ -892,8 +1174,33 @@ public partial class OwnModelPanel : UserControl
     /// <exception cref="IOException">A file could not be read or kept.</exception>
     public OwnModel? Keep(string descriptor, Func<byte[], string, string> keep)
     {
+        // a game unit's model: its detail levels, and the copied unit's own depiction; no files
+        if (!own && gameUnit is not null && kind is not null && kind != GameUnitModels.Vehicle)
+        {
+            // a squad's or aircraft's: the rules copy its look with the other's soldiers or model when made
+            if (Blocks || copied?.Look?.Depiction is not string ownLookKey || gameUnit.Look?.Depiction is not string theirKey) return null;
+            return new OwnModel
+            {
+                Key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix), CopiedKey = ownLookKey, Kind = kind,
+                ModelOf = gameUnit.Descriptor, ModelOfName = gameUnit.Name, ModelOfKey = theirKey,
+                ModelOfMesh = kind != OwnModel.SquadKind && gameUnit.Look.Mesh is string mesh ? "$/GFX/DepictionResources/" + mesh : null,
+            };
+        }
+        // Steel Division 2's: the rules copy the model's depiction when made (SteelDivisionLooks.ModelFor)
+        if (!own && gameUnit is not null && source?.Game == GameTitle.SteelDivision2)
+            return Blocks || kind != GameUnitModels.Vehicle ? null
+                : new OwnModel { Key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix), ModelOf = gameUnit.Descriptor, ModelOfName = gameUnit.Name };
+        if (!own && gameUnit is not null)
+        {
+            if (Blocks || gameModel?.Look is not (string theirDepiction, string theirs) || copiedModel?.Look is not (string ownDepiction, _) || copiedModel.Key is not string ownKey) return null;
+            return new OwnModel
+            {
+                Key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix), CopiedKey = ownKey, Depiction = ownDepiction, Alternatives = theirs,
+                ModelOf = gameUnit.Descriptor, ModelOfName = gameUnit.Name, ModelOfParts = OwnModel.HungModels(theirDepiction),
+            };
+        }
         if (!own || Blocks || picked is null || fit is null || copiedModel?.Look is not (string depiction, string alternatives) || copiedModel.Key is not string copiedKey) return null;
-        string key = OwnModel.KeyFor(descriptor);
+        string key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix);
         var model = new OwnModel
         {
             Key = key, Folder = (Destination(key) ?? "Assets/3D/Units/" + key + "/").TrimEnd('/'), CopiedKey = copiedKey, Depiction = depiction, Alternatives = alternatives,

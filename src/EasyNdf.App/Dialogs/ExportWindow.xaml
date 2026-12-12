@@ -91,13 +91,14 @@
                                 <CheckBox x:Name="RememberTick" Style="{StaticResource Tick}" Content="{t:Text Settings.RememberExportFolder}" ToolTip="{t:Text Settings.RememberExportFolder.Note}" Margin="0,2" />
                                 <!-- after the files are written: generate the mod with its own script, then start the game (a mod in the game's Mods folder only) -->
                                 <CheckBox x:Name="GenerateTick" Style="{StaticResource Tick}" Content="{t:Text Settings.GenerateAfterExport}" ToolTip="{t:Text Settings.GenerateAfterExport.Note}" Margin="0,2" Click="PipelineClicked" />
-                                <StackPanel Orientation="Horizontal" Margin="20,0,0,0">
-                                    <CheckBox x:Name="LaunchTick" Style="{StaticResource Tick}" ToolTip="{t:Text Settings.LaunchAfterGenerate.Note}" Margin="0,2" Click="PipelineClicked" />
-                                    <CheckBox x:Name="DevTick" Style="{StaticResource Tick}" Content="{t:Text Settings.LaunchDevMode}" ToolTip="{t:Text Settings.LaunchDevMode.Note}" Margin="18,2,0,2" Click="PipelineClicked" />
-                                    <CheckBox x:Name="SkipIntroTick" Style="{StaticResource Tick}" Content="{t:Text Settings.LaunchSkipIntro}" ToolTip="{t:Text Settings.LaunchSkipIntro.Note}" Margin="18,2,0,2" Click="PipelineClicked" />
+                                <!-- wraps, so a language with longer words (German "Intro überspringen", "Karten...") keeps Maps... in the window; the gaps are on the right, so a wrapped line starts at the left -->
+                                <WrapPanel Margin="20,0,0,0">
+                                    <CheckBox x:Name="LaunchTick" Style="{StaticResource Tick}" ToolTip="{t:Text Settings.LaunchAfterGenerate.Note}" Margin="0,2,18,2" Click="PipelineClicked" />
+                                    <CheckBox x:Name="DevTick" Style="{StaticResource Tick}" Content="{t:Text Settings.LaunchDevMode}" ToolTip="{t:Text Settings.LaunchDevMode.Note}" Margin="0,2,18,2" Click="PipelineClicked" />
+                                    <CheckBox x:Name="SkipIntroTick" Style="{StaticResource Tick}" Content="{t:Text Settings.LaunchSkipIntro}" ToolTip="{t:Text Settings.LaunchSkipIntro.Note}" Margin="0,2,14,2" Click="PipelineClicked" />
                                     <!-- map mods to start with the mod: the Map Mods window beside this one -->
-                                    <Button x:Name="MapsButton" Content="{t:Text Files.Export.Maps}" ToolTip="{t:Text Files.Export.Maps.Tip}" Margin="14,0,0,0"  VerticalAlignment="Center" Click="MapsClicked" />
-                                </StackPanel>
+                                    <Button x:Name="MapsButton" Content="{t:Text Files.Export.Maps}" ToolTip="{t:Text Files.Export.Maps.Tip}" VerticalAlignment="Center" Click="MapsClicked" />
+                                </WrapPanel>
                                 <TextBlock x:Name="PipelineHint" Style="{StaticResource Note}" Margin="20,1,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>

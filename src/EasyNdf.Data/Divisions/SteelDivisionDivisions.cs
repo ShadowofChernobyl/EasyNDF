@@ -61,54 +61,7 @@ public static class SteelDivisionDivisions
     /// ("Le DLC_ID de la division ... n'est pas le même que DLC_ID de son pack ..."). So no unit is added to one; its own
     /// units can still be changed or taken out, and a new division (of the base game) can have any unit.
     /// </summary>
-    public static bool IsInDlc(string descriptor) => InDlc.Contains(descriptor);
-
-    /// <summary>The game's DLC divisions, by descriptor, from the DLCs' store pages.</summary>
-    private static readonly HashSet<string> InDlc = new(StringComparer.Ordinal)
-    {
-        // Back to War
-        "Descriptor_Deck_Division_US_3rd_Armored_Dv2", "Descriptor_Deck_Division_CAN_3CID_Dv2", "Descriptor_Deck_Division_UK_15Scot_multi", "Descriptor_Deck_Division_FR_2e_DB_multi", "Descriptor_Deck_Division_GR_21_Panzer_multi", "Descriptor_Deck_Division_GR_Panzer_Lehr_multi", "Descriptor_Deck_Division_GR_116_Panzer_multi", "Descriptor_Deck_Division_GR_352_Infanterie_multi",
-        // Pre-order Pack
-        "Descriptor_Deck_Division_GR_1_Skijager_multi", "Descriptor_Deck_Division_SOV_3CCharGd_multi",
-        // Death on the Vistula
-        "Descriptor_Deck_Division_GR_5SS_Panzer_multi", "Descriptor_Deck_Division_GR_Panzer_HG_multi", "Descriptor_Deck_Division_POL_ArmiaKrajowa_multi", "Descriptor_Deck_Division_POL_1DI_AWP_multi",
-        // The Fate of Finland
-        "Descriptor_Deck_Division_FIN_Panssaridivisioona_multi", "Descriptor_Deck_Division_FIN_Gr_Raappana_multi", "Descriptor_Deck_Division_GR_122_Infanterie_multi", "Descriptor_Deck_Division_SOV_126CFusMont_multi", "Descriptor_Deck_Division_SOV_VyborgReserve_multi", "Descriptor_Deck_Division_SOV_358DFusGd_multi",
-        // Tribute to D-Day
-        "Descriptor_Deck_Division_US_2nd_Infantry_multi", "Descriptor_Deck_Division_UK_6_Airborne_multi", "Descriptor_Deck_Division_POL_1_Pancera_multi", "Descriptor_Deck_Division_GR_17SS_Panzergrenadier_multi", "Descriptor_Deck_Division_GR_3_Fallschirmjager_multi", "Descriptor_Deck_Division_GR_12SS_Panzer_multi",
-        // Black Sunday
-        "Descriptor_Deck_Division_ROU_1_Blindata_multi", "Descriptor_Deck_Division_ROU_4_Munte_multi", "Descriptor_Deck_Division_ROU_5_CavMot_multi", "Descriptor_Deck_Division_SOV_7CMech_multi", "Descriptor_Deck_Division_SOV_NavalGroup_Bakthin", "Descriptor_Deck_Division_SOV_3VDV_multi",
-        // Nemesis #2
-        "Descriptor_Deck_Division_GR_20_PzGren_multi", "Descriptor_Deck_Division_SOV_10CCharGd_multi",
-        // Burning Baltics
-        "Descriptor_Deck_Division_GR_Grossdeutschland_multi", "Descriptor_Deck_Division_GR_11SS_Panzergrenadier_multi", "Descriptor_Deck_Division_GR_Pzverbande_Strachwitz_multi", "Descriptor_Deck_Division_GR_52_Sicherungs_multi", "Descriptor_Deck_Division_SOV_19CChar_multi", "Descriptor_Deck_Division_SOV_GM_Fedyunkin_multi", "Descriptor_Deck_Division_SOV_7DFus_Esto_multi", "Descriptor_Deck_Division_SOV_43A_Reserve_multi",
-        // Nemesis #3
-        "Descriptor_Deck_Division_GR_1_Fallschirmjager_multi", "Descriptor_Deck_Division_NZ_2nd_NZ_multi",
-        // Nemesis #4
-        "Descriptor_Deck_Division_FR_1e_DFL_multi", "Descriptor_Deck_Division_GR_Verteidigungsbereich_Toulon_multi",
-        // Tribute to the Liberation of Italy
-        "Descriptor_Deck_Division_GR_5_Gebirgs_multi", "Descriptor_Deck_Division_GR_4_Fallschirmjager_multi", "Descriptor_Deck_Division_GR_26_Panzer_multi", "Descriptor_Deck_Division_RSI_Monterosa_multi", "Descriptor_Deck_Division_SA_6SAAD_multi", "Descriptor_Deck_Division_ITA_CIL_multi", "Descriptor_Deck_Division_UK_8Indian_multi", "Descriptor_Deck_Division_US_TF_45_multi",
-        // Nemesis #5
-        "Descriptor_Deck_Division_GR_Rosselsprung_multi", "Descriptor_Deck_Division_YUG_NOV_multi",
-        // Nemesis #6
-        "Descriptor_Deck_Division_GR_Festung_Dunkirk_multi", "Descriptor_Deck_Division_CSSR_1_CIABG_multi",
-        // Blood Feud in Transylvania
-        "Descriptor_Deck_Division_HO_2_Panzer_multi", "Descriptor_Deck_Division_HO_25_Infanterie_multi", "Descriptor_Deck_Division_GR_Sperr_Kessel_multi", "Descriptor_Deck_Division_ROU2_9_Infanterie_multi", "Descriptor_Deck_Division_ROU2_8_CavMot_multi", "Descriptor_Deck_Division_ROU2_Corp6T_multi",
-        // Men of Steel
-        "Descriptor_Deck_Division_UK_1st_SSB_multi", "Descriptor_Deck_Division_BUL_Sofia_Brigade_multi", "Descriptor_Deck_Division_FR_Groupement_Dody_multi", "Descriptor_Deck_Division_US_1st_ATF_multi", "Descriptor_Deck_Division_GR_715_Infanteri_multi", "Descriptor_Deck_Division_GR_KG_Tettau_multi", "Descriptor_Deck_Division_FIN_17_Division_multi", "Descriptor_Deck_Division_HO_1_Panzer_multi",
-        // Tribute to Normandy '44
-        "Descriptor_Deck_Division_GR_2_Panzer_multi", "Descriptor_Deck_Division_GR_9_Panzer_multi", "Descriptor_Deck_Division_GR_1SS_Panzer_multi", "Descriptor_Deck_Division_GR_16_Luftwaffe_multi", "Descriptor_Deck_Division_GR_Festung_GrossParis_multi", "Descriptor_Deck_Division_GR_91_Luftlande_multi", "Descriptor_Deck_Division_GR_716_Infanterie_multi", "Descriptor_Deck_Division_US_1st_Infantry_multi", "Descriptor_Deck_Division_US_101st_Airborne_multi", "Descriptor_Deck_Division_US_4th_Armored_multi", "Descriptor_Deck_Division_UK_Guards_Armoured_multi", "Descriptor_Deck_Division_UK_7th_Armoured_multi", "Descriptor_Deck_Division_CAN_4th_Armoured_multi", "Descriptor_Deck_Division_FR_DBSAS_multi",
-        // Nemesis #7
-        "Descriptor_Deck_Division_UK_43Wessex_multi", "Descriptor_Deck_Division_GR_KG_Walther_multi",
-        // Battle of Dukla Pass
-        "Descriptor_Deck_Division_GR_208_Inf_multi", "Descriptor_Deck_Division_HO_13_Infanterie_multi", "Descriptor_Deck_Division_GR_18SS_Panzergrenadier_multi", "Descriptor_Deck_Division_CSSR_1CSAK_multi", "Descriptor_Deck_Division_SOV_242Gorno_multi", "Descriptor_Deck_Division_CSSR_SNP_multi",
-        // Reinforcement Pack #1 (free)
-        "Descriptor_Deck_Division_GR_25_PzGren_multi", "Descriptor_Deck_Division_SOV_84DFusGd_multi",
-        // Nemesis #1 (free)
-        "Descriptor_Deck_Division_GR_16_Panzer_multi", "Descriptor_Deck_Division_SOV_97DFusGd_multi",
-        // Reinforcement Pack #13 (free)
-        "Descriptor_Deck_Division_GR_Panzerdivision_Tatra_multi", "Descriptor_Deck_Division_US_TF_Butler_multi",
-    };
+    public static bool IsInDlc(string descriptor) => DlcDivisions.IsSteelDivisionDlc(descriptor);
 
     /// <summary>The details only Steel Division 2's divisions have: WARNO's have no phases or income choices.</summary>
     public static IReadOnlyList<string> Only { get; } = [DivisionDetail.Phases, DivisionDetail.Economy];

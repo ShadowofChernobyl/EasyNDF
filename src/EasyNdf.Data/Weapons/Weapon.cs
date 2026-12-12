@@ -26,6 +26,16 @@ public sealed record Weapon
     /// <summary>Its category, as the Weapons sub-tab's type tabs group them (<see cref="WeaponCategories"/>).</summary>
     public WeaponCategory Category { get; init; }
 
+    /// <summary>What it is, more exactly (<see cref="WeaponClasses"/>): "Rifle", "Rocket launcher"; null for none. A copy keeps its original's.</summary>
+    public WeaponClass? Class { get; init; }
+
+    /// <summary>
+    /// Whether <see cref="Class"/> is the game's own word for its kind (Steel Division 2's WeaponDescriptionToken or
+    /// TypeArme), not worked out from its name or category. Its tab, its sort and what fits in its place then follow
+    /// from that kind (<see cref="WeaponClasses.CategoryOf"/>, <see cref="WeaponClasses.SortOf"/>).
+    /// </summary>
+    public bool ClassFromGame { get; init; }
+
     /// <summary>Its kind of damage, as the game names it: "ap", "he", "fmballe"...</summary>
     public string DamageFamily { get; init; } = "";
 
@@ -184,7 +194,11 @@ public sealed record Weapon
 
     /// <summary>The weapon as a unit's list of weapons shows it, carried <paramref name="count"/> times.</summary>
     public UnitWeapon ForUnit(int count) =>
-        new(Name, count, DamageFamily, DamageLevel, LongestRange, Damage, Suppression, Reload, Descriptor, File, Missile);
+        new(Name, count, DamageFamily, DamageLevel, LongestRange, Damage, Suppression, Reload, Descriptor, File, Missile)
+        {
+            Sort = ClassFromGame ? Kind : null,
+            Category = ClassFromGame ? Category : null,
+        };
 
     /// <summary>Its longest range: at the ground, helicopters or planes.</summary>
     public double? LongestRange => new[] { Range, HelicopterRange, PlaneRange }.Where(range => range > 0).DefaultIfEmpty().Max();

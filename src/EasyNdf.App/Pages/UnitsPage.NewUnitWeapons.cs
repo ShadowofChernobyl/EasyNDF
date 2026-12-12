@@ -21,7 +21,7 @@ public partial class UnitsPage : INewUnitWeapons
     public FrameworkElement? WeaponsEditorFor(Unit model, PendingLoadout pending, Action changed)
     {
         if (LoadoutOfModel(model) is not Loadout original) return null;
-        return LoadoutEditor.Build(original, pending.Changes, WeaponsWithPending(pending), new NewUnitLoadoutActions(this, original, pending, changed));
+        return LoadoutEditor.Build(original, pending.Changes, WeaponsWithPending(pending), new NewUnitLoadoutActions(this, model, original, pending, changed));
     }
 
     /// <inheritdoc/>
@@ -29,7 +29,7 @@ public partial class UnitsPage : INewUnitWeapons
     {
         if (LoadoutOfModel(model) is not Loadout original) return null;
         string ownLoadout = LoadoutRules.OwnLoadoutName(pending.UnitDescriptor);
-        return LoadoutEditor.Checks(original, pending.Changes, WeaponsWithPending(pending), LoadoutFactsFor(model, original, isNewUnit: true, model.File, ownLoadout));
+        return LoadoutEditor.Checks(original, pending.Changes, WeaponsWithPending(pending), LoadoutFactsFor(model, original, isNewUnit: true, model.File, ownLoadout, pending));
     }
 
     /// <summary>The weapons as the Armory shows them, with the copies pending, each as its original under its own name.</summary>
@@ -47,7 +47,7 @@ public partial class UnitsPage : INewUnitWeapons
         string unitName = pending.UnitName.Trim() == "" ? Texts.Get("Units.New.Title") : pending.UnitName.Trim();
         string name = Texts.Get("Weapons.Loadout.CopyName", ("weapon", weapon.Name), ("unit", unitName));
         IEnumerable<string> taken = ShownWeapons().Keys.Concat(OpenMod.Weapons.Select(copy => copy.Descriptor)).Concat(pending.Copies.Select(copy => copy.Descriptor));
-        string descriptor = ModWeapon.NewDescriptor(name, [.. taken]);
+        string descriptor = ModWeapon.NewDescriptor(name, [.. taken], AppData.Current.NamePrefix);
         string madeFrom = pending.Copies.FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
         pending.Copies.Add(new ModWeapon { Descriptor = descriptor, MadeFrom = madeFrom, File = weapon.File, Name = name });
         return descriptor;
@@ -62,10 +62,12 @@ public partial class UnitsPage : INewUnitWeapons
     }
 
     /// <summary>The Weapons step's buttons: each changes the pending changes, then the step is drawn again.</summary>
-    private sealed class NewUnitLoadoutActions(UnitsPage page, Loadout original, PendingLoadout pending, Action changed) : ILoadoutActions
+    private sealed class NewUnitLoadoutActions(UnitsPage page, Unit model, Loadout original, PendingLoadout pending, Action changed) : ILoadoutActions
     {
+        public bool? ShowsOwn(Weapon weapon) => page.ShowsOwnFor(model, pending)(weapon);
+
         public void Swap(LoadoutMount mount) =>
-            page.OpenSwapWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, mount, (weapon, asCopy) =>
+            page.OpenSwapWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), mount, (weapon, asCopy) =>
             {
                 PendingSwap(pending, mount, asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor);
                 changed();
@@ -97,7 +99,7 @@ public partial class UnitsPage : INewUnitWeapons
         }
 
         public void Add(LoadoutTurret turret) =>
-            page.OpenAddWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, turret, (weapon, asCopy) =>
+            page.OpenAddWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), turret, (weapon, asCopy) =>
             {
                 string ammunition = asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor;
                 pending.Changes.Add(page.AddChange(turret, pending.Changes, weapon, ammunition, pending));

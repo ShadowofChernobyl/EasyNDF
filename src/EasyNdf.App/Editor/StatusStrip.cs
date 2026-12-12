@@ -49,6 +49,20 @@ public sealed class StatusStrip : Border
         editor.TextArea.Caret.PositionChanged += (_, _) => ShowCaretPlace();
         ShowSize(editor.FontSize);
         ShowCaretPlace();
+        // "Ln 6, Col 14" and the size's tooltip are words too: while shown, they follow a change of language
+        Loaded += (_, _) =>
+        {
+            Texts.LanguageChanged -= ShowTexts;
+            Texts.LanguageChanged += ShowTexts;
+            ShowTexts();
+        };
+        Unloaded += (_, _) => Texts.LanguageChanged -= ShowTexts;
+    }
+
+    private void ShowTexts()
+    {
+        sizeChoice.ToolTip = Texts.Get("Editor.TextSize.Tip");
+        ShowCaretPlace();
     }
 
     /// <summary>Puts buttons at the strip's left, before the caret's line and column, which move right to make room.</summary>

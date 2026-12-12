@@ -43,14 +43,15 @@ public static class NewDivisionStart
     };
 
     /// <summary>
-    /// The next deck number free: one more than the highest the game's divisions and the mod's new ones have. The
-    /// game's numbers are under a thousand, so this keeps to the range it uses itself.
+    /// The first deck number new divisions get: well above the game's own (4 to 452 in December 2026), so a game
+    /// update's new divisions never take a number a mod's division has.
     /// </summary>
-    public static int NextDeckNumber(IReadOnlyList<Division> game, Mod mod)
-    {
-        int highest = game.Select(division => division.DeckNumber ?? 0).Concat(mod.Divisions.Select(division => division.DeckNumber ?? 0)).DefaultIfEmpty(0).Max();
-        return highest + 1;
-    }
+    public const int FirstDeckNumber = 1000;
+
+    /// <summary>The next deck number free: the first free one from <see cref="FirstDeckNumber"/> on.</summary>
+    public static int NextDeckNumber(IReadOnlyList<Division> game, Mod mod) =>
+        Units.ModUnit.CountFrom(game.Select(division => division.DeckNumber ?? 0).Concat(mod.Divisions.Select(division => division.DeckNumber ?? 0)),
+            FirstDeckNumber, Units.ModUnit.MostDeckNumber) + 1;
 
     /// <summary>
     /// Gives a new division its starting state. Steel Division 2's divisions are laid out differently and are not

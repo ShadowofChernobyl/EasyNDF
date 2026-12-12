@@ -518,6 +518,13 @@
                                          PreviewKeyDown="PropertiesKeyDown" />
                             </DockPanel>
                         </controls:Bevel>
+
+                        <!-- the app's loading card over the pane while All Files reads every file for the filter; smaller to fit a narrow pane -->
+                        <Grid x:Name="TreeLoading" Grid.ColumnSpan="3" Background="#80000000" Visibility="Collapsed">
+                            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="8" VerticalAlignment="Center">
+                                <controls:LoadingCard x:Name="TreeLoadingCard" />
+                            </Viewbox>
+                        </Grid>
                     </Grid>
                 </DockPanel>
             </controls:PanePair.Second>

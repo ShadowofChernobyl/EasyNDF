@@ -65,7 +65,15 @@ public sealed class ResizeGrip : FrameworkElement
         HeightChosen?.Invoke(Math.Round(dragStartHeight + e.GetPosition(null).Y - dragStartY, MidpointRounding.AwayFromZero));
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => ReleaseMouseCapture();
+    /// <summary>
+    /// Let go: the place the button came up at counts as the drag's last step, since a remote desktop's mouse can send
+    /// its last move with the button and no move of its own.
+    /// </summary>
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        OnMouseMove(e);
+        ReleaseMouseCapture();
+    }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {

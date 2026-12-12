@@ -161,6 +161,36 @@ public sealed class WeaponChangeRules
     }
 
     /// <summary>
+    /// Whether a weapon, by its descriptor, is a bomb: a game weapon's own, or the weapon a mod's copy is made from,
+    /// down to the game's.
+    /// </summary>
+    public static Func<string, bool> BombsFor(Mod mod, IReadOnlyList<Weapon> game)
+    {
+        Func<string, Weapon?> gameWeapon = GameWeaponFor(mod, game);
+        return descriptor => gameWeapon(descriptor) is Weapon root && LoadoutRules.IsBomb(root);
+    }
+
+    /// <summary>
+    /// The game's weapon a weapon is, by its descriptor: itself, or for the mod's copy the game's weapon it was copied
+    /// from (through copies of copies); null when neither.
+    /// </summary>
+    public static Func<string, Weapon?> GameWeaponFor(Mod mod, IReadOnlyList<Weapon> game)
+    {
+        var byDescriptor = new Dictionary<string, Weapon>(StringComparer.Ordinal);
+        foreach (Weapon weapon in game) byDescriptor.TryAdd(weapon.Descriptor, weapon);
+        return descriptor =>
+        {
+            string from = descriptor;
+            for (int step = 0; step <= mod.Weapons.Count && !byDescriptor.ContainsKey(from); step++)
+            {
+                if (mod.Weapons.FirstOrDefault(each => each.Descriptor == from) is not ModWeapon added) return null;
+                from = added.MadeFrom;
+            }
+            return byDescriptor.TryGetValue(from, out Weapon? root) ? root : null;
+        };
+    }
+
+    /// <summary>
     /// What a mounted weapon of each weapon is given besides its ammunition, by the weapon's descriptor, for the rules of
     /// units' loadouts (<see cref="LoadoutRules.ActionsFor"/>): from WARNO v210942 on, the game's weapon's name, text keys,
     /// picture and traits, with the mod's own picture and traits where it changes them; for a weapon the mod adds, those

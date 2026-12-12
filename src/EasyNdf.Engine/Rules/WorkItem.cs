@@ -55,6 +55,10 @@ public sealed class WorkItem
     public bool IsLiveDescriptor =>
         !IsRemoved && !IsAdded && Declaration is { IsUnnamed: false, Value: ObjectValue };
 
+    /// <summary>A live top-level constant ("Name is 5", "Name is MAP [...]"): from the file, not removed, named, and not an object.</summary>
+    public bool IsLiveConstant =>
+        !IsRemoved && !IsAdded && Declaration is { IsUnnamed: false } d && d.Value is not ObjectValue;
+
     /// <summary>
     /// The declaration, ready for a rule to change: the first time, the file's declaration is replaced by a copy.
     /// The cached condition text is cleared either way, since the rule is about to change it.

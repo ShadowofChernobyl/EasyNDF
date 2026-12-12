@@ -44,7 +44,6 @@ internal sealed class AimPad : FrameworkElement
         if (!turns) { Width = 64; Height = 150; HorizontalAlignment = HorizontalAlignment.Center; }
         else Height = raises ? 128 : 36;
         System.Windows.Automation.AutomationProperties.SetName(this, Texts.Get("Units.Model.Pad"));
-        ToolTip = Texts.Get("Units.Model.Pad.Tip");
     }
 
     /// <summary>Draws it again with where the turret aims now, while it moves.</summary>

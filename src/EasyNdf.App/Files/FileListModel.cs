@@ -1134,10 +1134,12 @@ public sealed class FileListModel : INotifyPropertyChanged
     }
 
     /// <summary>"Expand all": opens every folder.</summary>
-    public void OpenAllFolders()
+    public void OpenAllFolders() => OpenFoldersOf(_ => true);
+
+    /// <summary>Opens the folders of the files chosen, and for a tree the folders each is in, so their rows show.</summary>
+    public void OpenFoldersOf(Func<FileEntry, bool> chosen)
     {
-        // every folder, and for a tree the folders each is in
-        foreach (FileEntry entry in entries)
+        foreach (FileEntry entry in entries.Where(chosen))
         {
             openFolders.Add(entry.Folder);
             for (int slash = entry.Folder.IndexOf('/'); slash > 0; slash = entry.Folder.IndexOf('/', slash + 1)) openFolders.Add(entry.Folder[..slash]);

@@ -34,26 +34,17 @@
         <!-- the left column: where the weapons come from, the filters, then the nations of the units that carry them -->
         <DockPanel Grid.Column="0">
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.Source}" /></controls:Bevel>
+                <!-- the heading, with "Show Mods' Changes" at its right (put there by the switch below), as on the Units sub-tab -->
+                <controls:Bevel Style="{StaticResource Heading}">
+                    <controls:HeadingRow x:Name="SourceHeading"><TextBlock Text="{t:Text Units.Source}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></controls:HeadingRow>
+                </controls:Bevel>
                 <!-- the same Source list as the Units sub-tab's: choosing in one chooses in both -->
                 <DockPanel>
                     <units:SourceRefreshButton x:Name="SourceRefresh" DockPanel.Dock="Right" />
                     <units:SourceChoice x:Name="SourceChoice" />
                 </DockPanel>
-                <!-- "Show mods' changes", the same as the Units sub-tab's -->
-                <units:ModChangesSwitch />
-                <!-- the source's folder; it takes no room until a source is chosen -->
-                <TextBlock x:Name="WhereText" FontSize="11.5" Foreground="{DynamicResource muted}" TextWrapping="Wrap" Margin="0,3,0,0">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Style.Triggers>
-                                <Trigger Property="Text" Value="">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <!-- "Show mods' changes" (moved into the heading above) and the mod being edited, the same as the Units sub-tab's -->
+                <units:ModChangesSwitch x:Name="ModSwitch" />
             </StackPanel>
             <!-- as the mock's: the find box, the side, the nations ticked, the damage, then what to show -->
             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">

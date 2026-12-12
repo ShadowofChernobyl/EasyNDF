@@ -222,7 +222,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     /// <summary>"Rules in WTO (Ammunition.ndf)", "Rules in Units" for a part of the Armory with no changes, or "Rules" with nothing open.</summary>
     public string RulesTitle =>
-        OpenPreset is not null ? Texts.Get("Rules.RulesIn", ("preset", OpenPreset.Name))
+        OpenPreset is not null ? Texts.Get("Rules.RulesIn", ("preset", ArmoryPartTexts.NameOf(OpenPreset)))
         : OpenEmptyArmoryPart is ArmoryPart part ? Texts.Get("Rules.RulesIn", ("preset", ArmoryPartTexts.Name(part)))
         : Texts.Get("Rules.Rules");
 

@@ -615,6 +615,7 @@ public partial class EditorPage
     internal async Task RebuildTree()
     {
         int mine = ++treeBuild;
+        HideTreeLoading();
         foreach (string key in rowsRead.Keys.Where(k => k.StartsWith('L')).ToList()) rowsRead.Remove(key);
         List<FileEntry> entries = [.. Files?.Entries ?? []];
         tree = new DescriptorTree(shown?.Entry, shown is not null, outline, outlineText, ReferenceIndex.Of(entries));
@@ -656,8 +657,14 @@ public partial class EditorPage
                 }
             }
         }
-        else if (await AllFilesRoots(tree, filter, mine) is List<TreeNode> all) roots = all;
-        else return;
+        else
+        {
+            List<TreeNode>? all;
+            try { all = await AllFilesRoots(tree, filter, mine); }
+            finally { if (mine == treeBuild) HideTreeLoading(); }
+            if (all is null) return;
+            roots = all;
+        }
 
         if (openKeys.Count > 0)
         {
@@ -708,13 +715,17 @@ public partial class EditorPage
                     roots.Add(row);
                 }
             }
+            var reading = System.Diagnostics.Stopwatch.StartNew();
+            int fileCount = index.Files.Count, fileNumber = 0;
             foreach (FileEntry entry in index.Files)
             {
+                fileNumber++;
                 if (roots.Count >= 3000) break;
                 if (IsLocal(entry)) continue;
                 Dictionary<string, IndexEntry>? fileIndex = null;
                 if (filtering)
                 {
+                    if (reading.ElapsedMilliseconds >= TreeLoadingAfterMs) ShowTreeLoading(build, fileNumber, fileCount, entry.Name);
                     try { fileIndex = await OtherFileFilterIndex(entry, await ReadOtherFile(entry)); }
                     catch (Exception problem) when (problem is NdfParseException or IOException or UnauthorizedAccessException) { continue; }
                     if (build != treeBuild) return null;
@@ -743,6 +754,37 @@ public partial class EditorPage
             });
         }
         return roots;
+    }
+
+    /// <summary>How long All Files may read for the filter before its loading card shows, so quick ones do not flash it.</summary>
+    private const int TreeLoadingAfterMs = 250;
+
+    /// <summary>The tree build the loading card over the tree is for; 0 when it is hidden.</summary>
+    private int treeLoadingBuild;
+
+    /// <summary>
+    /// The app's loading card over the tree while All Files reads every file for the property filter: which file of
+    /// how many, the bar filling as they are read.
+    /// </summary>
+    private void ShowTreeLoading(int build, int number, int count, string file)
+    {
+        if (treeLoadingBuild != build)
+        {
+            treeLoadingBuild = build;
+            TreeLoadingCard.Start(Texts.Get("Editor.TreeLoading.Title"), Texts.Get("Editor.TreeLoading.Where"));
+            TreeLoadingCard.Stop(); // the bar follows the files read, not the clock
+            TreeLoading.Visibility = Visibility.Visible;
+        }
+        TreeLoadingCard.Bar.Fraction = count == 0 ? 0 : (double)(number - 1) / count;
+        TreeLoadingCard.StepCountText.Text = Texts.Get("Editor.TreeLoading.Count", ("number", Texts.Number(number)), ("count", Texts.Number(count)));
+        TreeLoadingCard.ShowLine(file);
+    }
+
+    /// <summary>The loading card over the tree goes: its build is over, or a newer one took over.</summary>
+    private void HideTreeLoading()
+    {
+        treeLoadingBuild = 0;
+        TreeLoading.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>Draws the tree's rows (the HTML app's <c>tvDraw</c>), keeping where it was scrolled to.</summary>

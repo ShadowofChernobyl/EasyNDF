@@ -104,7 +104,7 @@ public partial class UnitsPage
         string descriptor = division.Descriptor;
         MainView.Of(this).GenerateDivisions.OpenToChange(division.Name, current, Rosters, Game, ModNations(), Economies, generation =>
         {
-            if (ChangeDivisions(mod => DivisionChanges.ChangeGeneration(mod, descriptor, generation, NationFor(generation), GameDivisions))) ShowDivisionNamed(descriptor);
+            if (ChangeDivisions(mod => DivisionChanges.ChangeGeneration(mod, descriptor, generation, NationFor(generation), GameDivisions), division: descriptor)) ShowDivisionNamed(descriptor);
         });
     }
 
@@ -116,6 +116,6 @@ public partial class UnitsPage
     {
         if (chosenDivision is not Division division) return;
         string descriptor = division.Descriptor;
-        if (ChangeDivisions(mod => DivisionChanges.MakeFixed(mod, GameDivisions, descriptor, Rosters))) ShowDivisionNamed(descriptor);
+        if (ChangeDivisions(mod => DivisionChanges.MakeFixed(mod, GameDivisions, descriptor, Rosters), division: descriptor)) ShowDivisionNamed(descriptor);
     }
 }

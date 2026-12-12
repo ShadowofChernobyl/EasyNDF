@@ -31,6 +31,7 @@
   "Common.Pane.Fold.Tip": "Collapse or expand",
   "Common.Pane.Beside.Tip": "Put this pane beside. Click again to arrange automatically",
   "Common.Pane.Below.Tip": "Put this pane below. Click again to arrange automatically",
+  "Common.Key.Ctrl": "Ctrl",
   "Common.Key.Shift": "Shift",
   "Common.Key.Enter": "Enter",
   "Common.Key.Delete": "Delete",

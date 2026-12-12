@@ -316,6 +316,23 @@ public partial class UnitsPage
         selection.SelectAll(UnitsInOrder());
     }
 
+    /// <summary>The tab's keys when the keyboard is not in its page (a click on its empty part leaves it on the tab row).</summary>
+    internal void HandleKeysFromOutside(KeyEventArgs e) => FindKey(this, e);
+
+    /// <summary>
+    /// Ctrl+F puts the keyboard in the find box shown (the Weapons sub-tab has its own), with its text selected, as
+    /// browsers and editors do.
+    /// </summary>
+    private void FindKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
+        TextBox box = WeaponsView.IsVisible ? WeaponsView.SearchBox : SearchBox;
+        if (!box.IsVisible) return;
+        e.Handled = true;
+        box.Focus();
+        box.SelectAll();
+    }
+
     /// <summary>
     /// A double-click on a unit shows it in the File Editor, when its file is on the Files tab; not in a box of the
     /// table, where a double-click picks a word.
@@ -351,13 +368,17 @@ public partial class UnitsPage
     /// <summary>The unit the Unit pane shows.</summary>
     private Unit? paneUnit;
 
-    /// <summary>The selected unit in the Unit pane; scrolled to its top when it is another unit than before.</summary>
+    /// <summary>
+    /// The selected unit in the Unit pane; scrolled to its top when it is another unit than before. A change to the unit
+    /// reads the units again, so the same unit comes back as another object: it is the same by its descriptor, and the
+    /// pane stays where it was scrolled (a turret or weapon added further down jumped it to the top).
+    /// </summary>
     private void ShowUnitPane()
     {
         if (loaded is null) return;
         unitPaneDrawnFor = UnitPaneDrawnForNow();
         UnitPaneContent.Content = UnitPane.Build(selection.Selected, this);
-        if (!ReferenceEquals(paneUnit, selection.Selected)) UnitPaneScroller.ScrollToTop();
+        if (paneUnit?.Descriptor != selection.Selected?.Descriptor || paneUnit is null) UnitPaneScroller.ScrollToTop();
         paneUnit = selection.Selected;
     }
 

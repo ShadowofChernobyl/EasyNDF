@@ -91,7 +91,7 @@ public static class CostButtons
     }
 
     /// <summary>The theme colour a cost is drawn in: 1 as fine, 2 as caution, 3 and more as dear.</summary>
-    private static string CostColour(int cost) => cost <= 1 ? "ok" : cost == 2 ? "caution" : "warn";
+    public static string CostColour(int cost) => cost <= 1 ? "ok" : cost == 2 ? "caution" : "warn";
 
     /// <summary>
     /// The pop-up under a card's button: which type and card, the costs to choose from with the current one outlined, and

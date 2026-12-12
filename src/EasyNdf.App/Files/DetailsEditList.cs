@@ -274,7 +274,7 @@ internal sealed class DetailsEditList : Bevel
         if (unlisted.Count > ShownWarnings) notes.Children.Add(NoteLine(Texts.Get("Files.Details.MoreWarnings", ("count", Texts.Number(unlisted.Count - ShownWarnings))), NoticeKind.Problem));
         IReadOnlyList<RunWarning> warnings = details.WarningsOf(rule);
         // the first ones, then how many more: a rule that warns on every descriptor made a wall of text
-        foreach (RunWarning warning in warnings.Take(ShownWarnings)) notes.Children.Add(NoteLine(warning.Message));
+        foreach (RunWarning warning in warnings.Take(ShownWarnings)) notes.Children.Add(NoteLine(EngineNotes.Shown(warning.Message)));
         if (warnings.Count > ShownWarnings) notes.Children.Add(NoteLine(Texts.Get("Files.Details.MoreWarnings", ("count", Texts.Number(warnings.Count - ShownWarnings)))));
         if (stats.Skipped > 0) notes.Children.Add(NoteLine(Texts.Get("Files.Details.SkippedMeans")));
         notesScroller.Visibility = notes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -672,7 +672,7 @@ internal sealed class DetailsEditList : Bevel
     {
         TextBlock note = OneLineUnlessWrapping(DetailsText.Line("muted"));
         note.Padding = new Thickness(8, 3, 8, 3);
-        DetailsText.Add(note.Inlines, edit.Row.Entry.New, "muted", find);
+        DetailsText.Add(note.Inlines, EngineNotes.Shown(edit.Row.Entry.New), "muted", find);
         return EditLine(edit.Group, note);
     }
 
@@ -718,7 +718,7 @@ internal sealed class DetailsEditList : Bevel
     private FrameworkElement MakeNamedNote(EditGroup group)
     {
         TextBlock note = Cell(DetailsText.Line("muted"));
-        DetailsText.Add(note.Inlines, group.Rows[0].Entry.New, "muted", find);
+        DetailsText.Add(note.Inlines, EngineNotes.Shown(group.Rows[0].Entry.New), "muted", find);
         return EditLine(group, new EditRowPanel(columns) { Children = { TargetCell(group.Title), note } });
     }
 
