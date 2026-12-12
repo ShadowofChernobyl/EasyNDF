@@ -90,15 +90,18 @@ public partial class UnitsPage
     };
 
     /// <summary>
-    /// The division's units set by hand: all of them, but in a generated division only those the user changed. A
-    /// generated division's own transports follow the rules it was made by (nations in every division and "Everything"
-    /// divisions take any side's transports, as a large mod's generator does), which the game accepts though they fall
-    /// outside the rules a transport chosen by hand is checked by; a unit the user changed keeps them (a change of its
-    /// cards keeps its transports), so there only whether it can be taken at all is checked.
+    /// The division's units this mod set by hand: all of them in a division it made or whose units it all gives, but in a
+    /// generated division, or one the game or an earlier mod made, only those it adds or changes. A generated division's
+    /// own transports follow the rules it was made by (nations in every division and "Everything" divisions take any
+    /// side's transports, as a large mod's generator does), which the game accepts though they fall outside the rules a
+    /// transport chosen by hand is checked by; a unit the user changed keeps them (a change of its cards keeps its
+    /// transports), so there only whether it can be taken at all is checked. The units of another mod's division are
+    /// that mod's to get right: one unit added to a division of thousands is checked alone, not with all of them.
     /// </summary>
     private static IEnumerable<DivisionUnit> UnitsSetByHand(Mod mod, Division division)
     {
-        if (DivisionChanges.EntryOf(mod, division.Descriptor) is not { IsGenerated: true } entry) return division.Units;
+        ModDivision? entry = DivisionChanges.EntryOf(mod, division.Descriptor);
+        if (entry is null || (!entry.IsGenerated && (entry.IsNew || !entry.KeepsUnits))) return division.Units;
         HashSet<string> changed = [.. entry.Added.Select(rule => rule.Unit)];
         return division.Units.Where(rule => changed.Contains(rule.Unit));
     }

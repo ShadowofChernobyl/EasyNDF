@@ -151,4 +151,35 @@ public class ChangedVariableTests
         Assert.Contains("Speed = 10", result.Text);
         Assert.Contains("Speed = 2", result.Text);
     }
+
+    private static Condition OnVariable(string name, string op, string value) => new() { Operand = "{" + name + "}", Operator = op, Value = value };
+
+    [Fact]
+    public void A_condition_can_test_a_variable()
+    {
+        Rule on = Edit("Unit_A", Act("Speed", Set, "1")), off = Edit("Unit_B", Act("Speed", Set, "2"));
+        on.LogicGate = off.LogicGate = "All";
+        on.Conditions!.Add(OnVariable("Hard", "Is Equal To", "1"));
+        off.Conditions!.Add(OnVariable("Hard", "Is Greater Than", "1"));
+        RunResult result = Run([Variable("Hard", "1"), on, off]);
+
+        Assert.Matches(@"Speed = 1\s", result.Text);
+        Assert.Contains("Speed = 20", result.Text);
+    }
+
+    [Fact]
+    public void A_group_can_be_switched_by_a_shared_variable_from_another_rule_set()
+    {
+        Rule group = new() { Name = "Hard only", Kind = "Group", LogicGate = "All", Conditions = [OnVariable("Mode", "Is Equal To", "Hard")] };
+        List<Rule?> rules = [group, Edit("Unit_A", Act("Speed", Set, "99"))];
+
+        RunResult hard = Run(rules, new RunOptions { Segments = [new RuleSegment(0, new Dictionary<string, string> { ["Mode"] = "Hard" })] });
+        RunResult easy = Run(rules, new RunOptions { Segments = [new RuleSegment(0, new Dictionary<string, string> { ["Mode"] = "Easy" })] });
+        // a variable out of reach is not there to test: the condition fails
+        RunResult none = Run(rules);
+
+        Assert.Contains("Speed = 99", hard.Text);
+        Assert.DoesNotContain("Speed = 99", easy.Text);
+        Assert.DoesNotContain("Speed = 99", none.Text);
+    }
 }

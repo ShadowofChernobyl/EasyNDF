@@ -195,7 +195,7 @@ public partial class UnitsPage
     /// <summary>Renames a division, as its menu does once the name is typed.</summary>
     internal void RenameNow(Data.Divisions.Division division, string name)
     {
-        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)));
+        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)), division: division.Descriptor);
     }
 
     /// <summary>Duplicates a division, as its menu does once the name is typed.</summary>
@@ -204,7 +204,7 @@ public partial class UnitsPage
     /// <summary>Deletes a division, as its menu does once the question is answered.</summary>
     internal void DeleteNow(Data.Divisions.Division division)
     {
-        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Delete(mod, division.Descriptor));
+        ChangeDivisions(mod => Data.Divisions.DivisionChanges.Delete(mod, division.Descriptor), division: division.Descriptor);
     }
 
     /// <summary>"⚙", as its button does: the Division Generator.</summary>
@@ -233,7 +233,7 @@ public partial class UnitsPage
     {
         ModUnit copy = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.Copy() ?? new ModUnit { MadeFrom = unit.Descriptor, IsDuplicate = true };
         copy.Name = name;
-        copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors());
+        copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix, ModUnit.KindOf(copy.MadeFrom));
         MakeUnit(copy, []);
     }
 

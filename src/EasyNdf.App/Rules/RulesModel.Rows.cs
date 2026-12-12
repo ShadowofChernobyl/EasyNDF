@@ -304,6 +304,7 @@ public sealed partial class RulesModel
         string value = JsonValues.AsText(row["Value"]).Replace("\r\n", " ↵ ").Replace("\n", " ↵ ");
         string operatorName = JsonValues.AsText(row["Operator"]);
         if (isAction && ShortOperators.TryGetValue(operatorName, out string? shortName)) operatorName = shortName;
+        operatorName = Dialogs.RowWindow.OperatorLabel(operatorName);
         string text = subject != "" ? subject : isAction ? Texts.Get("Rules.Rows.NoTarget") : Texts.Get("Rules.Rows.NoOperand");
         if (operatorName != "") text += " " + operatorName;
         if (value != "") text += " " + (isAction ? value : "\"" + value + "\"");

@@ -39,7 +39,7 @@ public static class CostButtons
             SwitchOff(button, whyOff);
             row.Children.Add(button);
         }
-        var add = new Button { Style = (Style)Application.Current.FindResource("DashedButton"), Content = "+", Padding = new Thickness(0), Width = 20, Height = 20, Margin = new Thickness(0, 0, 2, 2) };
+        var add = new Button { Style = (Style)Application.Current.FindResource("DashedButton"), Content = "+", Padding = new Thickness(0), Width = 20, Height = 20, MinWidth = 20, MinHeight = 20, FontSize = 12.5, Margin = new Thickness(0, 0, 2, 2) };
         add.ToolTip = Texts.Get("Divisions.Pane.AddSlot.Tip");
         System.Windows.Automation.AutomationProperties.SetName(add, (string)add.ToolTip);
         add.Click += (_, _) => editing.AddCost(factory);
@@ -91,7 +91,7 @@ public static class CostButtons
     }
 
     /// <summary>The theme colour a cost is drawn in: 1 as fine, 2 as caution, 3 and more as dear.</summary>
-    private static string CostColour(int cost) => cost <= 1 ? "ok" : cost == 2 ? "caution" : "warn";
+    public static string CostColour(int cost) => cost <= 1 ? "ok" : cost == 2 ? "caution" : "warn";
 
     /// <summary>
     /// The pop-up under a card's button: which type and card, the costs to choose from with the current one outlined, and

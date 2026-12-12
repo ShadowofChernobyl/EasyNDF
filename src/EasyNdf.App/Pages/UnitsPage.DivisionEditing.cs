@@ -112,7 +112,7 @@ public partial class UnitsPage : IDivisionEditing
         return MenuChoice.Submenu(Texts.Get("Divisions.Menu.Battlegroup"),
         [
             off
-                ? new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Enable"), () => ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, false)),
+                ? new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Enable"), () => ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, false), division: division.Descriptor),
                     IsEnabled: why is null, Tip: why ?? "")
                 : new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Disable"), () => _ = DisableBattlegroup(division), IsEnabled: why is null, Tip: why ?? ""),
             new MenuChoice(Texts.Get("Divisions.Menu.Battlegroup.Delete"), () => _ = DeleteBattlegroup(division), IsEnabled: why is null, Tip: why ?? ""),
@@ -124,7 +124,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Divisions.Battlegroup.DisableAsk", ("division", division.Name)),
             Texts.Get("Divisions.Battlegroup.Disable"), DialogIcon.Warning)) return;
-        ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, true));
+        ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, division.Descriptor, true), division: division.Descriptor);
     }
 
     /// <summary>Delete, once the user says so: see <see cref="DivisionChanges.DeleteBattlegroup"/>.</summary>
@@ -134,7 +134,7 @@ public partial class UnitsPage : IDivisionEditing
             ? Texts.Get("Divisions.Battlegroup.DeleteAsk", ("division", division.Name))
             : Texts.Get("Divisions.Battlegroup.DeleteGameAsk", ("division", division.Name), ("mod", OpenMod.Name));
         if (!await MainView.Of(this).Messages.Confirm(question, Texts.Get("Common.Menu.Delete"), DialogIcon.Warning)) return;
-        ChangeDivisions(mod => DivisionChanges.DeleteBattlegroup(mod, division.Descriptor));
+        ChangeDivisions(mod => DivisionChanges.DeleteBattlegroup(mod, division.Descriptor), division: division.Descriptor);
     }
 
     // ---- the changes ----
@@ -145,7 +145,7 @@ public partial class UnitsPage : IDivisionEditing
     /// </summary>
     private void AddToDivision(Division division, IReadOnlyList<Unit> units)
     {
-        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters));
+        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters), division: division.Descriptor);
     }
 
     /// <summary>
@@ -183,7 +183,7 @@ public partial class UnitsPage : IDivisionEditing
             Texts.Get(NewDivisionQuestion, ("nation", UnitNames.Nation(nation.Value.Country))), Texts.Get("Divisions.New.Name"));
         if (name == "") return;
         string descriptor = "";
-        if (!ChangeDivisions(mod => descriptor = DivisionChanges.AddNew(mod, GameDivisions, name, start, [], Game, nation))) return;
+        if (!ChangeDivisions(mod => descriptor = DivisionChanges.AddNew(mod, GameDivisions, name, start, [], Game, nation), division: start.Descriptor)) return;
         ShowDivisionNamed(descriptor);
     }
 
@@ -207,7 +207,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         string descriptor = "";
         (string Country, string Side) nation = (units[0].Nation, units[0].Side);
-        if (!ChangeDivisions(mod => descriptor = DivisionChanges.AddNew(mod, GameDivisions, name, start, [.. units.Select(unit => unit.Descriptor)], Game, nation))) return;
+        if (!ChangeDivisions(mod => descriptor = DivisionChanges.AddNew(mod, GameDivisions, name, start, [.. units.Select(unit => unit.Descriptor)], Game, nation), division: start.Descriptor)) return;
         ShowUnitIn(descriptor, units[^1]);
     }
 
@@ -229,7 +229,7 @@ public partial class UnitsPage : IDivisionEditing
     /// <summary>Adds units to a division, saved in the mod.</summary>
     private void AddUnits(Division division, IReadOnlyList<Unit> units)
     {
-        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters));
+        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters), division: division.Descriptor);
     }
 
     /// <summary>A unit's cards, units per card or veterancy as changed in the table, saved in the mod.</summary>
@@ -237,7 +237,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (chosenDivision is null) return false;
         string division = chosenDivision.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.SetRule(mod, GameDivisions, division, rule, Rosters));
+        return ChangeDivisions(mod => DivisionChanges.SetRule(mod, GameDivisions, division, rule, Rosters), division: division);
     }
 
     /// <inheritdoc/>
@@ -279,7 +279,7 @@ public partial class UnitsPage : IDivisionEditing
         ChangeDivisions(mod =>
         {
             foreach (DivisionUnit rule in changed) DivisionChanges.SetRule(mod, GameDivisions, division.Descriptor, rule, Rosters);
-        });
+        }, division: division.Descriptor);
     }
 
     /// <inheritdoc/>
@@ -331,7 +331,7 @@ public partial class UnitsPage : IDivisionEditing
         bool removed = ChangeDivisions(mod =>
         {
             foreach (Unit unit in units) DivisionChanges.RemoveUnit(mod, GameDivisions, division.Descriptor, unit.Descriptor, Rosters);
-        });
+        }, division: division.Descriptor);
         if (removed) selection.Selected = null;
     }
 
@@ -340,7 +340,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         string name = await MainView.Of(this).Messages.AskName(Texts.Get("Divisions.Rename.Ask", ("division", division.Name)), division.Name);
         if (name == "" || name == division.Name) return;
-        ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)));
+        ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division.Descriptor, name, MadeBefore(division.Descriptor)), division: division.Descriptor);
     }
 
     /// <summary>A copy of a division, as a new division in the mod named as the user types, shown once made.</summary>
@@ -354,7 +354,7 @@ public partial class UnitsPage : IDivisionEditing
     private void DuplicateAs(Division division, string name)
     {
         string descriptor = "";
-        if (!ChangeDivisions(mod => descriptor = DivisionChanges.Duplicate(mod, GameDivisions, division.Descriptor, name))) return;
+        if (!ChangeDivisions(mod => descriptor = DivisionChanges.Duplicate(mod, GameDivisions, division.Descriptor, name), division: division.Descriptor)) return;
         ShowDivisionNamed(descriptor);
     }
 
@@ -377,13 +377,13 @@ public partial class UnitsPage : IDivisionEditing
             ? Texts.Get("Divisions.Delete.Ask", ("division", division.Name))
             : Texts.Get("Divisions.DeleteGame.Ask", ("division", division.Name), ("mod", OpenMod.Name));
         if (!await MainView.Of(this).Messages.Confirm(question, Texts.Get("Common.Menu.Delete"), DialogIcon.Warning)) return;
-        ChangeDivisions(mod => DivisionChanges.Delete(mod, division.Descriptor));
+        ChangeDivisions(mod => DivisionChanges.Delete(mod, division.Descriptor), division: division.Descriptor);
     }
 
     /// <summary>Puts a game division the mod took out back in the game's list.</summary>
     private void RestoreDivision(Division division)
     {
-        ChangeDivisions(mod => DivisionChanges.Restore(mod, division.Descriptor));
+        ChangeDivisions(mod => DivisionChanges.Restore(mod, division.Descriptor), division: division.Descriptor);
     }
 
     /// <summary>Lets go of the mod's changes to a game division, once the user says so: the game's division is shown again.</summary>
@@ -414,7 +414,7 @@ public partial class UnitsPage : IDivisionEditing
         if (!OthersChange(descriptor))
         {
             if (await MainView.Of(this).Messages.Confirm(Texts.Get("Divisions.Reset.Ask", ("division", division.Name), ("mod", OpenMod.Name)), Texts.Get("Divisions.Reset.Do"), DialogIcon.Warning))
-                ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, null));
+                ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, null), division: descriptor);
             return;
         }
         List<(string Mod, string What, bool Later)> others = OthersThatChange(descriptor);
@@ -430,7 +430,7 @@ public partial class UnitsPage : IDivisionEditing
         if (answer.Choice == DialogChoice.Ok)
         {
             Division? made = MadeBefore(descriptor);
-            ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, made));
+            ChangeDivisions(mod => DivisionChanges.Reset(mod, GameDivisions, descriptor, made), division: descriptor);
         }
         else if (answer.Choice == DialogChoice.Alternative) ChangeDivisions(mod => mod.Divisions.RemoveAll(each => !each.IsNew && each.Descriptor == descriptor));
     }
@@ -522,12 +522,13 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (chosenDivision is null) return false;
         string division = chosenDivision.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division, name, MadeBefore(division)));
+        return ChangeDivisions(mod => DivisionChanges.Rename(mod, GameDivisions, division, name, MadeBefore(division)), division: division);
     }
 
     /// <inheritdoc/>
     public string? WhyDetailCannotChange(string detail)
     {
+        if (chosenDivision is Division made && WhyNotThisModsDivision(made.Descriptor) is string notHere) return notHere;
         if (detail == IDivisionEditing.AddingUnits)
             return chosenDivision is Division dlc && SteelDivisionDivisions.IsInDlc(dlc.Descriptor) ? Texts.Get("Divisions.Off.Dlc") : WhyDetailCannotChange(DivisionDetail.Units);
         if (!DivisionChangeRules.Has(Game, detail)) return Texts.Get("Divisions.Pane.Off.NotInGame", ("game", Game.Name));
@@ -543,6 +544,20 @@ public partial class UnitsPage : IDivisionEditing
         return shown.CostsSharedWith > 0
             ? Texts.Count("Divisions.Cost.Off.Shared", shown.CostsSharedWith, ("matrix", shown.CostMatrixName))
             : Texts.Get("Divisions.Cost.Off.InPlace", ("game", Game.Name));
+    }
+
+    /// <summary>
+    /// Why the open mod cannot change a division: one another mod makes (shown with Show Mods' Changes), which is not
+    /// in the source the mod's changes start from; null for the source's divisions and the open mod's own.
+    /// </summary>
+    private string? WhyNotThisModsDivision(string descriptor)
+    {
+        if (GameDivisions.Count == 0 || GameDivisions.Any(division => division.Descriptor == descriptor) || OpenMod.Divisions.Any(entry => entry.Descriptor == descriptor)) return null;
+        string name = DivisionsBeforeArmoryChanges.FirstOrDefault(division => division.Descriptor == descriptor)?.Name is { Length: > 0 } shown ? shown : descriptor;
+        // the running mod that makes it, before a copy of it that is switched off
+        return AppData.Current.Mods.Where(mod => mod != OpenMod && mod.Divisions.Any(entry => entry.IsNew && entry.Descriptor == descriptor)).OrderBy(mod => ModStack.Runs(mod) ? 0 : 1).FirstOrDefault() is Mod maker
+            ? Texts.Get("Divisions.Off.OtherMod", ("division", name), ("mod", maker.Name))
+            : Texts.Get("Divisions.Off.NotInSource", ("division", name));
     }
 
     /// <summary>
@@ -563,7 +578,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         if (chosenDivision is null) return false;
         string division = chosenDivision.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, division, change, MadeBefore(division)));
+        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, division, change, MadeBefore(division)), division: division);
     }
 
     /// <summary>

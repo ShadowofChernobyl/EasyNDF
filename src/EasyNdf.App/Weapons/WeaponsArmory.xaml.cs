@@ -40,9 +40,12 @@ public partial class WeaponsArmory : UserControl
     public WeaponsArmory()
     {
         InitializeComponent();
+        ModSwitch.ShowIn(SourceHeading);
         Panes.FoldedPlace = PaneSlot;
         Panes.SecondTitle = Texts.Get("Weapons.Pane.Title");
         Texts.LanguageChanged += () => Panes.SecondTitle = Texts.Get("Weapons.Pane.Title");
+        // "All Damage Types" is put in the list in code: before a source is read nothing else would change it
+        Texts.LanguageChanged += FillDamageChoice;
         Table.WeaponClicked += Select;
         Table.WeaponRightClicked += OpenWeaponMenu;
         // the cards or the table, as last used. Compare is not come back to: the weapons compared are not kept, and it
@@ -143,8 +146,6 @@ public partial class WeaponsArmory : UserControl
         SourceRefresh.MatchHeightOf(SourceChoice);
     }
 
-    /// <summary>The chosen source's folder, under the Source list.</summary>
-    public void ShowWhere(string folder) => WhereText.Text = folder;
 
     /// <summary>The chosen source's game, named in the tooltip of the switch that shows only modded weapons.</summary>
     public void ShowGame(string gameName) => OnlyModded.ToolTip = Texts.Get("Weapons.OnlyModded.Tip", ("game", gameName));
@@ -205,7 +206,7 @@ public partial class WeaponsArmory : UserControl
             var button = new ToggleButton
             {
                 Content = side == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(side), IsChecked = filter.Side == side,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = side == "" ? Texts.Get("Weapons.BothSides.Tip") : Texts.Get("Weapons.Side.Tip", ("side", UnitNames.Side(side))),
             };
             button.Click += (_, _) =>

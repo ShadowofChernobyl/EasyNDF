@@ -23,6 +23,16 @@ public sealed record OwnModelFile(string Kept, string Name, string? Level = null
 /// </list>
 /// This is how mods with models of their own add them (World in Flames' and YSM's units). Ground vehicles only: their
 /// depictions are TacticVehicleDepictionRegistration.
+/// <para>
+/// A game unit's model (<see cref="ModelOf"/>) needs no files: the detail levels are that unit's, as the game has
+/// them, so they name its models, and the depiction is still the copied unit's own, so the unit keeps its turrets'
+/// turning, its weapons' fire effects and its sounds. The model must have the parts the depiction moves and fires from.
+/// </para>
+/// <para>
+/// A squad's or an aircraft's (<see cref="Kind"/>) can take another game unit's model of its kind too: its look is
+/// copied under its key as a weapon change copies it (<see cref="WeaponLooks"/>), with the other's soldiers, or the
+/// other's detail levels and model. These have no files and no copied texts here: the rules read the looks when made.
+/// </para>
 /// </summary>
 public sealed partial class OwnModel
 {
@@ -44,11 +54,45 @@ public sealed partial class OwnModel
     /// <summary>The copied unit's detail levels, as DepictionAlternatives.ndf had them (its whole Alternatives_ list).</summary>
     public string Alternatives { get; set; } = "";
 
+    /// <summary>
+    /// The descriptor of the game unit whose model this is, such as "Descriptor_Unit_LuAZ_967M_SPG9_SOV"; null for
+    /// a model of the user's own (its files). Its detail levels are then that unit's (<see cref="Alternatives"/>).
+    /// </summary>
+    public string? ModelOf { get; set; }
+
+    /// <summary>
+    /// The models that game unit's depiction hangs on its model's nodes, each an ObjectSubDepiction as the game has it,
+    /// such as the MB-1 Pioneiro's M2HB on "base_tourelle_02": part of its look, so they come with its model, in place of
+    /// the copied unit's own. Empty for a model of the user's own, and for a unit that hangs none.
+    /// </summary>
+    public List<string> ModelOfParts { get; set; } = [];
+
+    /// <summary>That game unit's name, for the rules' titles, such as "LuAZ-967M SPG-9"; null for a model of the user's own.</summary>
+    public string? ModelOfName { get; set; }
+
+    /// <summary>What kind of unit takes the model: null for a ground vehicle, else <see cref="SquadKind"/>, <see cref="HelicopterKind"/> or <see cref="PlaneKind"/>.</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>The kinds of unit other than ground vehicles that can take another game unit's model.</summary>
+    public const string SquadKind = "Squad", HelicopterKind = "Helicopter", PlaneKind = "Plane";
+
+    /// <summary>The look key (BlackHoleKey) of the game unit whose model this is, such as "Gunners_US"; for a squad's or aircraft's.</summary>
+    public string? ModelOfKey { get; set; }
+
+    /// <summary>That game unit's model up close, such as "$/GFX/DepictionResources/Modele_A10_Thunderbolt_II_US"; for an aircraft's.</summary>
+    public string? ModelOfMesh { get; set; }
+
+    /// <summary>The model up close the unit names as its ReferenceMesh: the game unit's (<see cref="HighMesh"/>), or the one of its own files.</summary>
+    public string ReferenceMesh() => ModelOfMesh ?? (ModelOf is not null && HighMesh() is string theirs ? theirs : "$/GFX/DepictionResources/" + Resource("High"));
+
     /// <summary>The model file of a detail level; null when none is given for it.</summary>
     public OwnModelFile? Model(string level) => Files.FirstOrDefault(file => file.Level == level);
 
-    /// <summary>The key a unit's own look gets: "EZ_" and its descriptor without "Descriptor_Unit_" (and without its own "EZ_").</summary>
-    public static string KeyFor(string descriptor) => "EZ_" + ModUnit.ShortName(descriptor);
+    /// <summary>
+    /// The key a unit's own look gets: the prefix (<see cref="ModUnit.NamePrefixSetting"/>), "_" and its descriptor
+    /// without "Descriptor_Unit_" (and without its own prefix): "EZ_Abrams_Hunter_US".
+    /// </summary>
+    public static string KeyFor(string descriptor, string prefix = ModUnit.DefaultNamePrefix) => prefix + "_" + ModUnit.ShortName(descriptor, prefix);
 
     /// <summary>The model resource's name for a detail level: Modele_&lt;key&gt;, Modele_&lt;key&gt;_MID, Modele_&lt;key&gt;_LOW.</summary>
     public string Resource(string level) => "Modele_" + Key + level switch { "Mid" => "_MID", "Low" => "_LOW", _ => "" };
@@ -71,6 +115,12 @@ public sealed partial class OwnModel
         ["CopiedKey"] = CopiedKey,
         ["Depiction"] = Depiction,
         ["Alternatives"] = Alternatives,
+        ["ModelOf"] = ModelOf,
+        ["ModelOfName"] = ModelOfName,
+        ["Kind"] = Kind,
+        ["ModelOfKey"] = ModelOfKey,
+        ["ModelOfMesh"] = ModelOfMesh,
+        ["ModelOfParts"] = ModelOfParts.Count == 0 ? null : new JsonArray([.. ModelOfParts.Select(part => (JsonNode)JsonValue.Create(part))]),
     };
 
     public static OwnModel? FromJson(JsonNode? node)
@@ -85,6 +135,12 @@ public sealed partial class OwnModel
             CopiedKey = JsonValues.AsText(json["CopiedKey"]),
             Depiction = JsonValues.AsText(json["Depiction"]),
             Alternatives = JsonValues.AsText(json["Alternatives"]),
+            ModelOf = json["ModelOf"] is null ? null : JsonValues.AsText(json["ModelOf"]),
+            ModelOfName = json["ModelOfName"] is null ? null : JsonValues.AsText(json["ModelOfName"]),
+            Kind = json["Kind"] is null ? null : JsonValues.AsText(json["Kind"]),
+            ModelOfKey = json["ModelOfKey"] is null ? null : JsonValues.AsText(json["ModelOfKey"]),
+            ModelOfMesh = json["ModelOfMesh"] is null ? null : JsonValues.AsText(json["ModelOfMesh"]),
+            ModelOfParts = [.. (json["ModelOfParts"] as JsonArray ?? []).Select(JsonValues.AsText)],
         };
     }
 
@@ -111,6 +167,8 @@ public sealed partial class OwnModel
     public string AlternativesText()
     {
         string text = AlternativesHead().Replace(Alternatives, "Alternatives_" + Key + " is", 1);
+        // a game unit's model: its own levels, each naming its own model as the game has it
+        if (ModelOf is not null) return text;
         return MeshDescriptor().Replace(text, match =>
         {
             string level = match.Groups[1].Value;
@@ -126,9 +184,73 @@ public sealed partial class OwnModel
         text = BlackHoleKey().Replace(text, match => match.Groups[1].Value + match.Groups[2].Value + Key + match.Groups[2].Value, 1);
         text = AlternativesValue().Replace(text, match => match.Groups[1].Value + "Alternatives_" + Key, 1);
         // a carried squad sits in the vehicle's own model
-        text = text.Replace("$/GFX/DepictionResources/Modele_" + CopiedKey + ")", "$/GFX/DepictionResources/" + Resource("High") + ")", StringComparison.Ordinal);
+        text = text.Replace("$/GFX/DepictionResources/Modele_" + CopiedKey + ")", ReferenceMesh() + ")", StringComparison.Ordinal);
+        // a game unit's model: the models its unit hangs on it, in place of those the copied unit hung on its own
+        if (ModelOf is not null) text = WithHungModels(text, ModelOfParts);
         return text;
     }
+
+    /// <summary>
+    /// The models a depiction hangs alone on its model's nodes: its SubDepictions' ObjectSubDepiction items, each as
+    /// written, such as ObjectSubDepiction( Anchor = "base_tourelle_02" MeshDescriptor = $/GFX/DepictionResources/... ).
+    /// </summary>
+    /// <param name="depiction">A depiction's whole registration.</param>
+    public static List<string> HungModels(string depiction)
+    {
+        var found = new List<string>();
+        if (SubDepictionsList().Match(depiction) is not { Success: true } list) return found;
+        int end = Closing(depiction, list.Index + list.Length - 1, '[', ']');
+        if (end < 0) return found;
+        foreach (Match item in HungModel().Matches(depiction[..end], list.Index + list.Length))
+        {
+            int open = depiction.IndexOf('(', item.Index);
+            int close = open < 0 ? -1 : Closing(depiction, open, '(', ')');
+            if (close < 0 || close > end) break;
+            found.Add(depiction[item.Index..(close + 1)]);
+        }
+        return found;
+    }
+
+    /// <summary>A depiction with its hung models (<see cref="HungModels"/>) replaced by the given ones; its other sub-depictions stay.</summary>
+    /// <param name="depiction">A depiction's whole registration.</param>
+    /// <param name="hung">The models to hang instead, each an ObjectSubDepiction as written.</param>
+    public static string WithHungModels(string depiction, IReadOnlyList<string> hung)
+    {
+        string text = depiction;
+        foreach (string own in HungModels(depiction))
+        {
+            int at = text.IndexOf(own, StringComparison.Ordinal);
+            int after = at + own.Length;
+            // the item's comma and the line it stood on go with it
+            while (after < text.Length && text[after] is ' ' or '\t') after++;
+            if (after < text.Length && text[after] == ',') after++;
+            int start = at;
+            while (start > 0 && text[start - 1] is ' ' or '\t') start--;
+            if (start > 0 && text[start - 1] == '\n' && after < text.Length && text[after] is '\r' or '\n')
+            {
+                if (text[after] == '\r') after++;
+                if (after < text.Length && text[after] == '\n') after++;
+            }
+            text = text[..start] + text[after..];
+        }
+        if (hung.Count == 0) return text;
+        string items = string.Concat(hung.Select(part => "        " + part.Trim() + ",\n"));
+        if (SubDepictionsList().Match(text) is { Success: true } list)
+        {
+            int end = Closing(text, list.Index + list.Length - 1, '[', ']');
+            if (end < 0) return text;
+            int line = text.LastIndexOf('\n', end) + 1;
+            // before the line the list closes on, or before its bracket when it closes on a line of items
+            int at = string.IsNullOrWhiteSpace(text[line..end]) ? line : end;
+            return text[..at] + (at == end ? "\n" : "") + items + text[at..];
+        }
+        int last = text.LastIndexOf(')');
+        return last < 0 ? text : text[..last].TrimEnd() + "\n\n    SubDepictions = [\n" + items + "    ]\n" + text[last..];
+    }
+
+    /// <summary>The model up close that <see cref="Alternatives"/> names, such as "$/GFX/DepictionResources/Modele_LuAZ_967M_SPG9_SOV"; null when it names none.</summary>
+    public string? HighMesh() =>
+        MeshDescriptor().Matches(Alternatives).FirstOrDefault(match => match.Groups[1].Value == "High")?.Groups[2].Value;
 
     /// <summary>The unit's placement ghost, for DepictionGhosts.ndf.</summary>
     public string GhostText() =>
@@ -136,7 +258,9 @@ public sealed partial class OwnModel
 
     /// <summary>The unit's look in the showroom, for DepictionVehiclesShowroom.ndf.</summary>
     public string ShowroomText() =>
-        "unnamed ShowroomVehicleDepictionRegistration\n(\n    BlackHoleKey = \"showroom_" + Key + "\"\n    Alternatives = Alternatives_" + Key + "\n)";
+        "unnamed ShowroomVehicleDepictionRegistration\n(\n    BlackHoleKey = \"showroom_" + Key + "\"\n    Alternatives = Alternatives_" + Key
+        + (ModelOf is not null && ModelOfParts.Count > 0 ? "\n    SubDepictions = [\n" + string.Concat(ModelOfParts.Select(part => "        " + part.Trim() + ",\n")) + "    ]" : "")
+        + "\n)";
 
     // ---- reading the copied unit's look ----
 
@@ -171,6 +295,20 @@ public sealed partial class OwnModel
         return (depiction, alternatives[list.Index..(end + 1)].Trim());
     }
 
+    /// <summary>The look keys (BlackHoleKey) of every ground vehicle's depiction in DepictionVehicles.ndf's text.</summary>
+    public static HashSet<string> VehicleKeys(string vehicles)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match start in Registration().Matches(vehicles))
+        {
+            int open = vehicles.IndexOf('(', start.Index);
+            int close = open < 0 ? -1 : Closing(vehicles, open, '(', ')');
+            if (close < 0) continue;
+            if (BlackHoleKey().Match(vehicles, start.Index, close + 1 - start.Index) is { Success: true } found) keys.Add(found.Groups[3].Value);
+        }
+        return keys;
+    }
+
     /// <summary>Where a bracket opened at <paramref name="open"/> closes, past strings and comments; -1 when it does not.</summary>
     private static int Closing(string text, int open, char opening, char closing)
     {
@@ -200,6 +338,12 @@ public sealed partial class OwnModel
     private static partial Regex Registration();
 
     /// <summary>BlackHoleKey = 'key' or "key": what comes before the key (group 1), the quote (group 2), the key (group 3).</summary>
+    [GeneratedRegex(@"\bSubDepictions\s*=\s*\[")]
+    private static partial Regex SubDepictionsList();
+
+    [GeneratedRegex(@"\bObjectSubDepiction\s*\(")]
+    private static partial Regex HungModel();
+
     [GeneratedRegex(@"(BlackHoleKey\s*=\s*)(['""])([^'""]*)\2")]
     private static partial Regex BlackHoleKey();
 

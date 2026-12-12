@@ -576,6 +576,94 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal((120.0, model.Speed, model.Armor), (read.Cost, read.Speed, read.Armor));
     }
 
+    private const string AllDefences = """
+        AllDefenses is TAllDefenses
+         (
+            AllPlayableDefenses =
+            [
+                ~/Descriptor_Production_Test_Bunker,
+            ]
+        )
+        """;
+
+
+    [Fact]
+    public void A_real_defence_is_copied_and_renamed_through_the_games_own_files()
+    {
+        string[] names = ["Gfx/DefenseProductionsDescriptors.ndf", "Gfx/AllDefenses.ndf", "Gfx/ShowRoomEquivalence.ndf", "Decks/DeckSerializer.ndf"];
+        if (!names.All(name => File.Exists(Path.Combine(InstalledGameData, "Generated", "Gameplay", name)))) return;
+        Dictionary<string, string> texts = names.ToDictionary(name => name, name => File.ReadAllText(Path.Combine(InstalledGameData, "Generated", "Gameplay", name)));
+        UnitCatalog game;
+        using (var files = new GameDataFiles([.. texts.Select(pair => new ChangedFile("C:/Mod/GameData/Generated/Gameplay/" + pair.Key, pair.Value))]))
+            game = UnitReader.Read(files, GameTitle.SteelDivision2, GameTexts.FromPairs([]));
+        const string bunker = "Descriptor_Production_Bunker", copy = "Descriptor_Production_EZ_Big_Bunker_GER";
+        Assert.Contains(game.Units, unit => unit.Descriptor == bunker);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        mod.Units.Add(new ModUnit { Descriptor = copy, MadeFrom = bunker, Name = "Big Bunker", IsDuplicate = true, DeckNumber = 4492 });
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = "Descriptor_Production_Barbed_Wire", Name = "Wire" });
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog());
+        foreach (string name in names)
+        {
+            var engine = new NdfEngine();
+            engine.Load(texts[name]);
+            RunResult result = engine.Run(RuleLoading.LoadForEngine(DivisionChangeRules.ForFile(rules, Path.GetFileName(name))), new RunOptions());
+            Assert.Equal("", result.ParseError);
+            Assert.True(result.Stats.All(rule => rule.Skipped == 0), string.Join(" | ", result.Warnings.Select(warning => warning.Message)));
+            Assert.All(result.Stats.Where(rule => rule.Kind != "Group"), rule => Assert.True(rule.Edits > 0 || rule.Kind == "Clone", rule.Name + " changed nothing in " + name));
+            Assert.Contains(copy, result.Text!, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void A_defence_is_made_from_another_and_renamed_in_its_own_places()
+    {
+        const string Bunker = "Descriptor_Production_Test_Bunker", file = "DefenseProductionsDescriptors.ndf";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> withDefences = Files();
+        withDefences["Generated/Gameplay/Gfx/" + file] = Defences;
+        GameFileWriters.BaseZip(zip, withDefences);
+        UnitCatalog game = Read(zip);
+        Unit model = game.Units.Single(unit => unit.Descriptor == Bunker);
+        string descriptor = ModUnit.NewDescriptor("Big Bunker", "GER", [], "EZ", ModUnit.KindOf(Bunker));
+        Assert.Equal("Descriptor_Production_EZ_Big_Bunker_GER", descriptor);
+        Assert.Equal(file, new ModUnit { Descriptor = descriptor, MadeFrom = Bunker }.Apply(model).File);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        mod.Units.Add(new ModUnit { Descriptor = descriptor, MadeFrom = Bunker, Name = "BIG BUNKER", DeckNumber = 9, Cost = 40, PictureFile = "big.png" });
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = Bunker, Name = "OLD BUNKER", PictureFile = "old.png" });
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog());
+        Assert.Equal(new HashSet<string> { file, "DeckSerializer.ndf", "AllDefenses.ndf", "ShowRoomEquivalence.ndf", UnitChangeRules.PicturesFile },
+            DivisionChangeRules.FilesOf(rules));
+        string Run(string name, string text)
+        {
+            var engine = new NdfEngine();
+            engine.Load(text);
+            RunResult result = engine.Run(RuleLoading.LoadForEngine(DivisionChangeRules.ForFile(rules, name)), new RunOptions());
+            Assert.Equal("", result.ParseError);
+            Assert.All(result.Stats, rule => Assert.Equal(0, rule.Skipped));
+            Assert.All(result.Stats.Where(rule => rule.Kind != "Group"), rule => Assert.True(rule.Edits > 0 || rule.Kind == "Clone", rule.Name + " changed nothing"));
+            Parser.Parse(result.Text!);
+            return result.Text!;
+        }
+        // the copy: its name and picture in its interface module, its cost; the game's defence renamed there too
+        string defences = Regex.Replace(Run(file, Defences), "[ \t]+", " ");
+        string copy = defences[defences.IndexOf(descriptor + " is", StringComparison.Ordinal)..];
+        string game0 = defences[..defences.IndexOf(descriptor + " is", StringComparison.Ordinal)];
+        Assert.Contains("Name = '" + UnitChangeRules.NameToken(descriptor) + "'", copy, StringComparison.Ordinal);
+        Assert.Contains("Vignette = '" + UnitChangeRules.PictureTexture(descriptor) + "'", copy, StringComparison.Ordinal);
+        Assert.Contains("(~/Resource_CommandPoints, 40)", copy, StringComparison.Ordinal);
+        Assert.Contains("ClassNameForDebug = 'Production_EZ_Big_Bunker_GER'", copy, StringComparison.Ordinal);
+        Assert.Contains("Name = '" + UnitChangeRules.NameToken(Bunker) + "'", game0, StringComparison.Ordinal);
+        Assert.Contains("Vignette = '" + UnitChangeRules.EditedPictureTexture(Bunker) + "'", game0, StringComparison.Ordinal);
+        Assert.DoesNotContain("UnitName", defences, StringComparison.Ordinal);
+        // listed with the game's defences, shown as its model, numbered for deck codes
+        Assert.Contains("~/" + descriptor, Run("AllDefenses.ndf", AllDefences), StringComparison.Ordinal);
+        Assert.Contains("( ~/" + descriptor + ", ~/Descriptor_ShowRoomUnit_Test_Bunker )", Run("ShowRoomEquivalence.ndf", ShowRoomEquivalence), StringComparison.Ordinal);
+        Assert.Contains("(" + descriptor + ", 9)", Run("DeckSerializer.ndf", DeckNumbers), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_new_name_is_a_token_of_ten_characters_on_the_card_the_ghost_and_the_label_with_its_text_in_MODDING_csv()
     {

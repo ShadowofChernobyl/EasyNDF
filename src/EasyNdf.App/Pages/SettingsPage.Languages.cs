@@ -41,6 +41,8 @@ public partial class SettingsPage
     private void LanguageChosen(object sender, SelectionChangedEventArgs e)
     {
         if (showing || LanguageChoice.SelectedItem is not Rules.ChoiceOption { Value: string code }) return;
+        // the note of the last import, export or removal goes: it was written in the language left behind
+        LanguageNote.Visibility = Visibility.Collapsed;
         UseLanguage(code);
     }
 

@@ -230,6 +230,13 @@
                             <TextBox x:Name="FirstDeckBox" Style="{StaticResource MonoBox}" Width="172"
                                      LostKeyboardFocus="FirstDeckLeft" KeyDown="BoxKeyDown" />
                         </controls:SettingRow>
+                        <controls:SettingRow x:Name="NamePrefixRow" Label="{t:Text Settings.NamePrefix}">
+                            <TextBox x:Name="NamePrefixBox" Style="{StaticResource MonoBox}" Width="172" MaxLength="10"
+                                     LostKeyboardFocus="NamePrefixLeft" KeyDown="BoxKeyDown" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.MoveClashingDeckNumbers}" Note="{t:Text Settings.MoveClashingDeckNumbers.Note}">
+                            <CheckBox x:Name="MoveClashingSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="moveClashingDeckNumbers" />
+                        </controls:SettingRow>
                     </controls:SettingGrid>
                 </StackPanel>
             </controls:Bevel>

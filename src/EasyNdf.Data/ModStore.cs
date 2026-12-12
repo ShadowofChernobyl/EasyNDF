@@ -209,7 +209,15 @@ public sealed class ModStore
     /// <summary>Deletes a mod's file; its folder, with the files it carries, stays until "Clean Up Mod Files".</summary>
     public void Delete(Mod mod)
     {
-        if (pathOf.Remove(mod, out string? path)) File.Delete(path);
+        if (pathOf.TryGetValue(mod, out string? path))
+        {
+            // a file copied from a read-only place (a share, a CD) keeps that mark, which File.Delete refuses
+            if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
+                File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+            File.Delete(path);
+            // only once it is gone: a delete that fails leaves the mod as it was, not a file the app no longer knows
+            pathOf.Remove(mod);
+        }
         Mods.Remove(mod);
     }
 

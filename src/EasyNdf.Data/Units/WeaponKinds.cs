@@ -25,7 +25,7 @@ public static class WeaponKinds
     /// missiles are in AmmunitionMissiles.ndf) and its damage family ("ap", "missile", "Balle"...). A gun's shell in
     /// WARNO's Ammunition.ndf is no missile, though a HEAT shell's damage family is "ap_missile": it is anti-armour.
     /// </summary>
-    public static WeaponKind Of(UnitWeapon weapon) => Of(weapon.Name, weapon.DamageFamily, weapon.AmmunitionFile, weapon.Missile);
+    public static WeaponKind Of(UnitWeapon weapon) => weapon.Sort ?? Of(weapon.Name, weapon.DamageFamily, weapon.AmmunitionFile, weapon.Missile);
 
     /// <summary>A weapon's sort, from its name, its damage family, its ammunition's file and its missile, as <see cref="Of(UnitWeapon)"/>.</summary>
     public static WeaponKind Of(string weaponName, string damageFamily, string? ammunitionFile, string? missile)

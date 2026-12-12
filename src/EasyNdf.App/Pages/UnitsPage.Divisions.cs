@@ -185,6 +185,7 @@ public partial class UnitsPage
         }
         if (!wasChanged) FillDivisionList();
         ShowModNote(EntryShown(descriptor));
+        if (!ShowsBattlegroup) ShowDivisionSummary(chosenDivision);
         if (DivisionCardsContent.Content is not StackPanel view) return;
         Dictionary<string, Unit> shownUnits = ByDescriptor(shown);
         DivisionGroup? group = DivisionGroups.Of(WithTabRows(chosenDivision), shownUnits, Game, factory, unitsByDescriptor, withEmpty: true, tabOrder: TabsShown()).FirstOrDefault();
@@ -221,8 +222,7 @@ public partial class UnitsPage
         chosenDivision is null ? null : new HashSet<string>(chosenDivision.Units.Select(rule => rule.Unit), StringComparer.Ordinal);
 
     /// <summary>
-    /// The heading: "Units in WARNO" on the Units sub-tab; for a division, its name and size, or its battlegroup's name,
-    /// and at the right where it comes from and which mod its changes are saved in.
+    /// The heading: "Units in WARNO" on the Units sub-tab; for a division, its name and size, or its battlegroup's name.
     /// </summary>
     private void ShowTitle()
     {
@@ -233,15 +233,7 @@ public partial class UnitsPage
         TitleText.ClearValue(ToolTipProperty);
         RevertBattlegroupButton.Visibility = Visibility.Collapsed;
         GenerationSettingsButton.Visibility = Visibility.Collapsed;
-        SavedInText.Text = "";
-        SavedInText.ClearValue(ToolTipProperty);
         if (chosenDivision is null) return;
-        // a mod for another game than the source's saves nothing: the line says so, and its tooltip what to do
-        SavedInText.Text = OtherGameReason is null
-            ? Texts.Get("Divisions.SavedIn", ("source", loaded?.Source.Name), ("mod", OpenMod.Name))
-            : Texts.Get("Divisions.SavedIn.OtherGame", ("source", loaded?.Source.Name), ("mod", OpenMod.Name), ("modGame", OpenMod.Game.Name));
-        // the whole line first, as it is cut short in a narrow window
-        SavedInText.ToolTip = SavedInText.Text + "\n" + (OtherGameReason ?? Texts.Get("Divisions.SavedIn.Tip", ("mod", OpenMod.Name)));
         if (ShowsBattlegroup)
         {
             ShowBattlegroupTitle(chosenDivision);
@@ -249,8 +241,37 @@ public partial class UnitsPage
         }
         TitleText.Inlines.Clear();
         TitleText.Inlines.Add(new System.Windows.Documents.Run(chosenDivision.Name));
-        SummaryText.Text = Texts.Get("Divisions.Summary",
-            ("units", Texts.Count("Divisions.UnitCount", chosenDivision.Units.Count)), ("points", UnitNumbers.Of(chosenDivision.ActivationPoints)));
+        ShowDivisionSummary(chosenDivision);
+    }
+
+    /// <summary>
+    /// "59 units · 50 points · 56 cards · 104 pts", then how many cards cost 1, 2 and 3 points, each in its cost's
+    /// colour, and how many cost 4 or more when any do; each count names its cost on hover.
+    /// </summary>
+    private void ShowDivisionSummary(Division division)
+    {
+        SummaryText.Inlines.Clear();
+        SummaryText.Inlines.Add(new System.Windows.Documents.Run(Texts.Get("Divisions.Summary",
+            ("units", Texts.Count("Divisions.UnitCount", division.Units.Count)), ("points", UnitNumbers.Of(division.ActivationPoints)))));
+        List<int> costs = WithTabRows(division).Costs.Values.SelectMany(row => row).ToList();
+        if (costs.Count == 0) return;
+        SummaryText.Inlines.Add(new System.Windows.Documents.Run(" · " + Texts.Count("Divisions.Heading.Cards", costs.Count)
+            + " · " + Texts.Count("Divisions.Heading.Points", costs.Sum())));
+        for (int cost = 1; cost <= 4; cost++)
+        {
+            int each = cost;
+            int count = cost < 4 ? costs.Count(card => card == each) : costs.Count(card => card >= each);
+            if (cost == 4 && count == 0) continue;
+            string points = Texts.Count("Divisions.Summary.Points", cost);
+            var number = new System.Windows.Documents.Run(Texts.Number(count))
+            {
+                FontWeight = FontWeights.Bold,
+                ToolTip = Texts.Count(cost < 4 ? "Divisions.Summary.CostCount" : "Divisions.Summary.CostCount.More", count, ("points", points)),
+            };
+            number.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, CostButtons.CostColour(cost));
+            SummaryText.Inlines.Add(new System.Windows.Documents.Run("  "));
+            SummaryText.Inlines.Add(number);
+        }
     }
 
     // ---- the list ----
@@ -426,6 +447,13 @@ public partial class UnitsPage
     }
 
     // ---- a division's Cards view ----
+
+    /// <summary>Show Cost Slots: every type's line of card slots shown or hidden, kept for the next time.</summary>
+    private void CostSlotsClicked(object sender, RoutedEventArgs e)
+    {
+        DivisionCards.SlotsShown = CostSlotsSwitch.IsChecked == true;
+        if (DivisionCardsContent.Content is StackPanel cards) DivisionCards.ShowSlots(cards);
+    }
 
     /// <summary>
     /// A division's Cards view: its units the filters leave, by type, each type's heading with its counts and cost
@@ -607,8 +635,10 @@ public partial class UnitsPage
         PanesSplit.Moved += x =>
         {
             if (PanesBox.ActualWidth - 9 < UnitPaneLeast + DivisionPaneLeast) return;
-            // the Division pane is at the left, so the Unit pane has the room right of the mouse
-            unitPaneWidth = Math.Round(PanesBox.ActualWidth - x - 5);
+            // the Division pane is at the left, so the Unit pane has the room right of the mouse; kept at the width it
+            // shows: dragged past a pane's least width, the bar stops, and the mouse's place was kept, so the Unit pane
+            // came back that much wider after a sub-tab change (a quick or remote mouse overshoots easily)
+            unitPaneWidth = Math.Round(Math.Clamp(PanesBox.ActualWidth - x - 5, UnitPaneLeast, Math.Max(UnitPaneLeast, PanesBox.ActualWidth - 9 - DivisionPaneLeast)));
             ShowPanesSplit(ShowsDivisionUnits);
         };
         PanesSplit.Reset += () => { unitPaneWidth = null; ShowPanesSplit(ShowsDivisionUnits); };
@@ -689,6 +719,9 @@ public partial class UnitsPage
     /// <summary>With both panes showing, the Division pane's width is kept, for when it comes back after being hidden.</summary>
     private void KeepDivisionPaneWidth()
     {
+        // the last step of the drag laid out first: a mouse let go at once after its last move (a remote desktop's)
+        // read the width from a step before
+        PanesBox.UpdateLayout();
         if (UnitPaneBox.Visibility != Visibility.Visible || DivisionPaneBox.Visibility != Visibility.Visible || DivisionPaneBox.ActualWidth <= 0) return;
         divisionPaneWidth = Math.Round(DivisionPaneBox.ActualWidth);
         FilesPage.RememberSize("unitsDivisionPaneWidth", divisionPaneWidth);
@@ -711,8 +744,13 @@ public partial class UnitsPage
     {
         KeepDivisionPaneWidth();
         if (UnitPaneBox.Visibility != Visibility.Visible || DivisionPaneBox.Visibility == Visibility.Visible) return;
-        unitPaneWidth = Math.Round(UnitPaneBox.ActualWidth);
+        double unit = Math.Round(UnitPaneBox.ActualWidth);
+        unitPaneWidth = unit;
         FilesPage.RememberSize("unitsUnitPaneWidth", unitPaneWidth);
+        // the panes' whole width is the Unit pane's, the bar's and the Division pane's own: dragged alone, the Unit pane
+        // made the whole grow or shrink in step, and the Division pane came back on the Divisions sub-tab wider or
+        // narrower than it was left (a whole of 3,162 pixels in a window 2,558 wide)
+        Panes.SetWholeSecondWidth(unit + 9 + (divisionPaneWidth ?? unit));
         ShowPanesSplit(ShowsDivisionUnits);
     }
 

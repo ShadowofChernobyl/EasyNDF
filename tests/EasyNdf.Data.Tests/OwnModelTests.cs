@@ -245,6 +245,142 @@ public class OwnModelTests
         }
     }
 
+    private const string JeepAlternatives = """
+        Alternatives_Jeep_SOV is
+        [
+            DepictionVisual_LOD_High( MeshDescriptor=$/GFX/DepictionResources/Modele_Jeep_SOV ),
+            DepictionVisual_LOD_Low( MeshDescriptor=$/GFX/DepictionResources/Modele_Jeep_SOV_LOW ),
+        ]
+        """;
+
+    [Fact]
+    public void A_game_units_model_keeps_its_own_levels_and_the_units_own_depiction_with_no_files()
+    {
+        (string depiction, _) = OwnModel.ReadLook(Vehicles, Alternatives, "Tank_US")!.Value;
+        var own = new OwnModel
+        {
+            Key = "EZ_Tank_US", CopiedKey = "Tank_US", Depiction = depiction, Alternatives = JeepAlternatives.Trim(),
+            ModelOf = "Descriptor_Unit_Jeep_SOV", ModelOfName = "JEEP",
+        };
+
+        // the jeep's levels, each its own model as the game has it, under the unit's key
+        string levels = own.AlternativesText();
+        Assert.StartsWith("Alternatives_EZ_Tank_US is", levels);
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_Jeep_SOV )", levels);
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_Jeep_SOV_LOW )", levels);
+        // the tank's own turning and firing, and its squad seated in the jeep's model
+        Assert.Contains("DepictionOperator_Tank_US_Weapon1", own.DepictionText());
+        Assert.Contains("Mesh = $/GFX/DepictionResources/Modele_Jeep_SOV)", own.DepictionText());
+        Assert.Equal("$/GFX/DepictionResources/Modele_Jeep_SOV", own.ReferenceMesh());
+        Assert.Equal(own.ToJson().ToJsonString(), OwnModel.FromJson(own.ToJson())!.ToJson().ToJsonString());
+
+        var mod = new Mod { Name = "My mod" };
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = "Descriptor_Unit_Tank_US", OwnModel = own });
+        var tank = new Unit { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", File = UnitChangeRules.UnitsFile, Nation = "US", Side = "NATO" };
+        JsonArray rules = UnitChangeRules.For(mod, [tank], new TextCatalog());
+        string[] files = [.. rules.OfType<JsonObject>().Where(rule => (string?)rule["Kind"] == "Add").Select(rule => (string)rule[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey]!)];
+        // no models to declare and no files to carry
+        Assert.Equal([UnitChangeRules.AlternativesFile, UnitChangeRules.VehicleDepictionsFile, UnitChangeRules.GhostsFile, UnitChangeRules.ShowroomFile], files);
+        Assert.Contains(rules.OfType<JsonObject>().SelectMany(rule => rule["Actions"] as JsonArray ?? []).OfType<JsonObject>(),
+            action => (string?)action["Target"] == "ReferenceMesh" && ((string?)action["Value"])?.Contains("Modele_Jeep_SOV") == true);
+    }
+
+    private const string PioneiroDepiction = """
+        unnamed TacticVehicleDepictionRegistration
+        (
+            BlackHoleKey = 'X1_Pioneiro_BRZ'
+            Alternatives = Alternatives_X1_Pioneiro_BRZ
+            Operators = [ DepictionOperator_Turret_2_Aim ]
+
+            SubDepictions = [
+                ObjectSubDepiction
+                (
+                    Anchor = "base_tourelle_02"
+                    MeshDescriptor = $/GFX/DepictionResources/Modele_X1_Pioneiro_BRZ_Tourelle_02
+                ),
+            ]
+        )
+        """;
+
+    [Fact]
+    public void A_game_units_model_brings_the_models_its_unit_hangs_on_it()
+    {
+        // the MB-1 Pioneiro hangs its M2HB on its turret as a model of its own
+        string gun = Assert.Single(OwnModel.HungModels(PioneiroDepiction));
+        Assert.Contains("base_tourelle_02", gun);
+        (string depiction, _) = OwnModel.ReadLook(Vehicles, Alternatives, "Tank_US")!.Value;
+        var own = new OwnModel
+        {
+            Key = "EZ_Tank_US", CopiedKey = "Tank_US", Depiction = depiction, Alternatives = JeepAlternatives.Trim(),
+            ModelOf = "Descriptor_Unit_X1_Pioneiro_BRZ", ModelOfName = "MB-1 PIONEIRO", ModelOfParts = [gun],
+        };
+        // a tank that hangs nothing gets the Pioneiro's gun, in the game and in the showroom
+        string text = own.DepictionText();
+        Assert.Contains("Modele_X1_Pioneiro_BRZ_Tourelle_02", text);
+        Assert.Contains("Modele_X1_Pioneiro_BRZ_Tourelle_02", own.ShowroomText());
+        Assert.Equal(own.ToJson().ToJsonString(), OwnModel.FromJson(own.ToJson())!.ToJson().ToJsonString());
+        foreach (string written in new[] { text, own.ShowroomText() })
+        {
+            var engine = new NdfEngine();
+            engine.Load(written);
+            Assert.Equal("", engine.Run(RuleLoading.LoadForEngine(new JsonArray()), new RunOptions()).ParseError);
+        }
+        // the Pioneiro given another unit's model drops its gun, keeping its list; given its own back, it has one gun
+        string bare = OwnModel.WithHungModels(PioneiroDepiction, []);
+        Assert.Empty(OwnModel.HungModels(bare));
+        Assert.Contains("SubDepictions = [", bare);
+        Assert.Single(OwnModel.HungModels(OwnModel.WithHungModels(PioneiroDepiction, [gun])));
+        // a model of the user's own keeps the copied unit's depiction as it is
+        Assert.Single(OwnModel.HungModels(new OwnModel { Key = "EZ_X", CopiedKey = "X1_Pioneiro_BRZ", Depiction = PioneiroDepiction }.DepictionText()));
+    }
+
+    [Fact]
+    public void A_helicopters_rotors_are_parts_and_a_model_without_one_cannot_be_used()
+    {
+        static ModelNode Node(string name, int parent) => new(name, parent, Matrix4x4.Identity);
+        var helicopter = new ModelMesh("Assets/3D/Units/US/Helico/H/H.fbx", [], [
+            Node("chassis", -1), Node("bloc_moteur_1", 0), Node("helice_ls_1", 1), Node("bloc_moteur_2", 0), Node("helice_ls_2", 3),
+            Node("as_1_1", 0), Node("as_1_2", 0), Node("tourelle_01", 0), Node("axe_canon_01", 7), Node("canon_01", 8), Node("fx_tourelle1_tir_01", 9),
+        ], Vector3.Zero, Vector3.One);
+        List<ExpectedPart> expected = ModelFit.ExpectedOf(helicopter);
+        Assert.Contains(expected, part => part.Role == PartRole.Rotor && part.Number == 2 && part.Names.SequenceEqual(["bloc_moteur_2", "helice_ls_2"]));
+        Assert.Contains(expected, part => part.Role == PartRole.Pylons && part.Names.Count == 2);
+        // a model with one rotor lacks rotor 2; one with its hub but no blades lacks it too
+        ExpectedPart missing = Assert.Single(ModelFit.MissingIn(expected, ["chassis", "bloc_moteur_1", "helice_ls_1", "as_1_1", "tourelle_01", "axe_canon_01", "canon_01", "fx_tourelle1_tir_01"]));
+        Assert.Equal((PartRole.Rotor, 2), (missing.Role, missing.Number));
+        Assert.Single(ModelFit.MissingIn(expected, ["chassis", "bloc_moteur_1", "helice_ls_1", "bloc_moteur_2", "as_1_1", "tourelle_01", "axe_canon_01", "canon_01", "fx_tourelle1_tir_01"]));
+        // pylons are a group: fewer is no reason to refuse it, none is
+        Assert.Empty(ModelFit.MissingIn(expected, ["chassis", "bloc_moteur_1", "helice_ls_1", "bloc_moteur_2", "helice_ls_2", "as_1_1", "tourelle_01", "axe_canon_01", "canon_01", "fx_tourelle1_tir_01"]));
+        Assert.Equal(PartRole.Pylons, Assert.Single(ModelFit.MissingIn(expected, ["chassis", "bloc_moteur_1", "helice_ls_1", "bloc_moteur_2", "helice_ls_2", "tourelle_01", "axe_canon_01", "canon_01", "fx_tourelle1_tir_01"])).Role);
+    }
+
+    [Fact]
+    public void A_model_with_none_of_a_vehicles_wheels_or_tracks_cannot_be_used_but_one_without_its_effect_points_can()
+    {
+        static ModelNode Node(string name) => new(name, name == "chassis" ? -1 : 0, Matrix4x4.Identity);
+        var truck = new ModelMesh("Assets/3D/Units/US/Vehicule/M113/M113.fbx", [], [
+            Node("chassis"), Node("roue_d1"), Node("roue_g1"), Node("chenille_d"), Node("chenille_g"), Node("fx_moteur_01"),
+        ], Vector3.Zero, Vector3.One);
+        List<ExpectedPart> expected = ModelFit.ExpectedOf(truck);
+        // a mortar: a chassis and nothing else
+        Assert.Equal([PartRole.Wheels, PartRole.Tracks], ModelFit.MissingIn(expected, ["chassis"]).Select(part => part.Role));
+        // some of its wheels, one track and no effect points: worth knowing, no reason to refuse it
+        Assert.Empty(ModelFit.MissingIn(expected, ["chassis", "roue_d1", "chenille_d"]));
+    }
+
+    [Fact]
+    public void A_soldiers_weapon_points_are_parts()
+    {
+        var soldier = new ModelMesh("Assets/3D/Units/US/Infanterie/GI/GI.fbx", [], [
+            new ModelNode("bip01", -1, Matrix4x4.Identity), new ModelNode("arme_1", 0, Matrix4x4.Identity), new ModelNode("arme_2", 0, Matrix4x4.Identity),
+        ], Vector3.Zero, Vector3.One);
+        Assert.Equal([(PartRole.WeaponPoint, 1), (PartRole.WeaponPoint, 2)], ModelFit.ExpectedOf(soldier).Select(part => (part.Role, part.Number)));
+    }
+
+    [Fact]
+    public void The_looks_of_ground_vehicles_are_listed_by_key() =>
+        Assert.Equal(["Tank_US"], OwnModel.VehicleKeys(Vehicles));
+
     [Fact]
     public void Exporting_model_files_declares_the_mods_mesh_pack_once()
     {
@@ -263,5 +399,21 @@ public class OwnModelTests
     {
         public bool Equals(Vector3 a, Vector3 b) => Vector3.Distance(a, b) < 0.001f;
         public int GetHashCode(Vector3 value) => 0;
+    }
+
+    [Fact]
+    public void A_new_unit_shown_in_the_Armory_has_a_look_its_own_model_or_its_base_units()
+    {
+        var tank = new Unit { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", File = UnitChangeRules.UnitsFile, Nation = "US", Side = "NATO",
+            Look = new UnitLook("Modele_Tank_US", "Tank_US", "Tank_US") };
+        var copy = new ModUnit { Descriptor = "Descriptor_Unit_EZ_Copy_US", MadeFrom = tank.Descriptor, Name = "COPY" };
+        Assert.Equal(tank.Look, copy.Apply(tank).Look);
+
+        var own = new ModUnit
+        {
+            Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = tank.Descriptor, Name = "HUNTER",
+            OwnModel = new OwnModel { Key = "EZ_Hunter_US", Folder = "Assets/3D/Units/US/Char/EZ_Hunter_US", CopiedKey = "Tank_US" },
+        };
+        Assert.Equal(new UnitLook("Modele_EZ_Hunter_US", "EZ_Hunter_US", "EZ_Hunter_US"), own.Apply(tank).Look);
     }
 }

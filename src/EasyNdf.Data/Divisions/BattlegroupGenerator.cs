@@ -136,8 +136,8 @@ public static class BattlegroupGenerator
     private static bool IsAntiArmour(UnitWeapon weapon) =>
         !IsAntiAir(weapon) && weapon.DamageFamily.Contains("ap", StringComparison.OrdinalIgnoreCase) && weapon.DamageLevel > 0;
 
-    /// <summary>Whether a weapon is made against aircraft (by its ammunition's name, as the Weapons sub-tab sorts them).</summary>
-    private static bool IsAntiAir(UnitWeapon weapon) => WeaponCategories.Of(weapon.Ammunition, WeaponKinds.Of(weapon)) == WeaponCategory.AntiAir;
+    /// <summary>Whether a weapon is made against aircraft: in the Weapons sub-tab's Anti-Air tab.</summary>
+    private static bool IsAntiAir(UnitWeapon weapon) => (weapon.Category ?? WeaponCategories.Of(weapon.Ammunition, WeaponKinds.Of(weapon))) == WeaponCategory.AntiAir;
 
     /// <summary>
     /// How much a weapon deals to infantry and light targets: its damage and a tenth of its suppression, times how

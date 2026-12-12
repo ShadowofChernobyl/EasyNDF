@@ -200,4 +200,17 @@ public class FileAndTextRulesTests
 
         Assert.DoesNotContain("\"Files\"", ModFiles.StoredText(mod));
     }
+
+    [Fact]
+    public void A_mods_dictionary_files_give_their_texts_back_as_written_punctuation_and_all()
+    {
+        string units = "\"TOKEN\";\"REFTEXT\"\r\n" + "\"EZBPGCJKLJ\";\"X-YA MOTO. BRIG. (VDV.)\"\r\n";
+        string modding = "\"TOKEN\";\"COMMENT\";\"DO NOT TRANSLATE\";CONSTRAINT;\"REFTEXT\";\"CLASSEMENT\";\"ExisteDansSlayer\"\n" + "\"EZABCDEFGH\";\"\";\"\";;\"Big Bunker\";\"\";\"\"\n";
+
+        Assert.Equal([("EZBPGCJKLJ", "X-YA MOTO. BRIG. (VDV.)")], DivisionExtras.TextsIn(units));
+        Assert.Equal([("EZABCDEFGH", "Big Bunker")], DivisionExtras.TextsIn(modding));
+        // a text written by the export reads back the same
+        (string written, _) = DivisionExtras.WithTexts("", [new DictionaryText("EZBPGCJKLJ", "X-YA MOTO. BRIG. (VDV.)")]);
+        Assert.Equal("X-YA MOTO. BRIG. (VDV.)", DivisionExtras.TextsIn(written).Single().Text);
+    }
 }

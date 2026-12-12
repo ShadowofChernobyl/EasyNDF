@@ -50,28 +50,36 @@
                 <!-- the left column: where the units come from, the filters, then the nations and the divisions sharing the height -->
                 <DockPanel Grid.Column="0">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                        <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.Source}" /></controls:Bevel>
+                        <!-- the heading, with "Show Mods' Changes" at its right (put there by the switch below), to save a line -->
+                        <controls:Bevel Style="{StaticResource Heading}">
+                            <controls:HeadingRow x:Name="SourceHeading"><TextBlock Text="{t:Text Units.Source}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></controls:HeadingRow>
+                        </controls:Bevel>
                         <!-- the Source list, with ⟳ beside it to read the source again -->
                         <DockPanel>
                             <units:SourceRefreshButton x:Name="SourceRefresh" DockPanel.Dock="Right" />
                             <units:SourceChoice x:Name="SourceChoice" />
                         </DockPanel>
-                        <!-- "Show mods' changes", and the mods that are on under it -->
-                        <units:ModChangesSwitch />
+                        <!-- "Show mods' changes" (moved into the heading above), and the mod being edited under the Source list -->
+                        <units:ModChangesSwitch x:Name="ModSwitch" />
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                        <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.Find}" /></controls:Bevel>
+                        <!-- the heading, with the switches that narrow the list at its right (under it when they do not fit), to save a line for the lists below -->
+                        <controls:Bevel Style="{StaticResource Heading}">
+                            <controls:HeadingRow>
+                                <TextBlock Text="{t:Text Units.Find}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <controls:WrapRow Gap="12" VerticalAlignment="Center" TextElement.FontWeight="Normal">
+                                    <CheckBox x:Name="OnlyInDivision" Style="{StaticResource Toggle}" Content="{t:Text Units.OnlyInDivision}" ToolTip="{t:Text Units.OnlyInDivision.Tip}"
+                                              controls:OffReason.Text="{t:Text Units.OnlyInDivision.Off}" IsChecked="False" Click="OnlyInDivisionClicked" />
+                                    <CheckBox x:Name="OnlyModded" Style="{StaticResource Toggle}" Content="{t:Text Units.OnlyModded}"
+                                              IsChecked="False" Click="OnlyModdedClicked" />
+                                </controls:WrapRow>
+                            </controls:HeadingRow>
+                        </controls:Bevel>
                         <TextBox x:Name="SearchBox" Tag="{t:Text Units.SearchBox.Hint}" ToolTip="{t:Text Units.SearchBox.Tip}" TextChanged="SearchChanged" />
                         <DockPanel Margin="0,6,0,0">
                             <StackPanel x:Name="SideChoices" DockPanel.Dock="Left" Orientation="Horizontal" />
                             <ComboBox x:Name="RoleChoice" ToolTip="{t:Text Units.RoleChoice.Tip}" Margin="6,0,0,0" SelectionChanged="RoleChosen" />
                         </DockPanel>
-                        <controls:WrapRow Gap="12" Margin="0,6,0,0">
-                            <CheckBox x:Name="OnlyInDivision" Style="{StaticResource Toggle}" Content="{t:Text Units.OnlyInDivision}" ToolTip="{t:Text Units.OnlyInDivision.Tip}"
-                                      controls:OffReason.Text="{t:Text Units.OnlyInDivision.Off}" IsChecked="False" Click="OnlyInDivisionClicked" />
-                            <CheckBox x:Name="OnlyModded" Style="{StaticResource Toggle}" Content="{t:Text Units.OnlyModded}"
-                                      IsChecked="False" Click="OnlyModdedClicked" />
-                        </controls:WrapRow>
                     </StackPanel>
                     <!-- the nations above, the divisions below, and a bar between them that shares the height (as in the File Editor's descriptor viewer) -->
                     <Grid x:Name="ListsBox">
@@ -106,15 +114,15 @@
                             <controls:Bevel DockPanel.Dock="Top" Style="{StaticResource Heading}">
                                 <DockPanel>
                                     <!-- + makes a new division in the open mod -->
-                                    <Button x:Name="NewDivisionButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Width="22" Padding="0" Content="+" FontWeight="Bold"
+                                    <Button x:Name="NewDivisionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="+" FontWeight="Bold"
                                             ToolTip="{t:Text Divisions.NewDivision.Tip}" AutomationProperties.Name="{t:Text Divisions.NewDivision}" Click="NewDivisionClicked"
                                             controls:OffReason.Text="{t:Text Divisions.NoDivisionsYet.Off}" />
                                     <!-- ⚙ makes generated divisions in the open mod: one for each nation or side and kind ticked -->
-                                    <Button x:Name="GenerateDivisionsButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Width="22" Padding="0" Margin="0,0,4,0"
+                                    <Button x:Name="GenerateDivisionsButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,4,0"
                                             ToolTip="{t:Text Divisions.Generate.Tip}" AutomationProperties.Name="{t:Text Divisions.Generate}" Click="GenerateDivisionsClicked"
                                             controls:OffReason.Text="{t:Text Divisions.NoDivisionsYet.Off}" />
                                     <!-- ✕, on the Units sub-tab with a division chosen: every unit again -->
-                                    <Button x:Name="ClearDivisionButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Width="22" Padding="0" Margin="0,0,3,0" Content="✕"
+                                    <Button x:Name="ClearDivisionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,3,0" Content="✕"
                                             Visibility="Collapsed" ToolTip="{t:Text Divisions.Chosen.Clear.Tip}" AutomationProperties.Name="{t:Text Divisions.Chosen.Clear.Tip}"
                                             Click="ClearChosenDivisionClicked" />
                                     <TextBlock x:Name="DivisionsTitle" Text="{t:Text Divisions.List}" VerticalAlignment="Center" />
@@ -174,7 +182,7 @@
                                     <Border BorderBrush="{DynamicResource accent}" BorderThickness="3,0,0,0" Padding="6,0,2,0">
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Left" Text="{t:Text Units.UsingWeapon}" Foreground="{DynamicResource muted}" FontWeight="Normal" Margin="0,0,5,0" VerticalAlignment="Center" />
-                                            <Button x:Name="ClearUsedWeaponButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Width="22" Padding="0" Margin="7,0,0,0" Content="✕"
+                                            <Button x:Name="ClearUsedWeaponButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="7,0,0,0" Content="✕"
                                                     ToolTip="{t:Text Divisions.Chosen.Clear.Tip}" AutomationProperties.Name="{t:Text Divisions.Chosen.Clear.Tip}" Click="ClearUsedWeaponClicked" />
                                             <TextBlock x:Name="UsedWeaponName" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Cursor="Hand" MouseLeftButtonUp="UsedWeaponNameClicked">
                                                 <TextBlock.Style>
@@ -193,8 +201,6 @@
                                     </Border>
                                 </Grid>
                             </DockPanel>
-                            <!-- with a division chosen: where it comes from, and which mod its changes are saved in, as the two can differ -->
-                            <TextBlock x:Name="SavedInText" Foreground="{DynamicResource muted}" FontWeight="Normal" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="AddUnitsButton" Style="{StaticResource HeadingButton}" Content="{t:Text Units.AddUnits}" ToolTip="{t:Text Units.AddUnits.Tip}"
                                         Margin="0,0,8,0" Click="AddUnitsClicked" />
@@ -204,15 +210,15 @@
                                 <!-- Cards, Table and Compare, in the heading as the tab's other controls -->
                                 <StackPanel x:Name="ViewButtons" Orientation="Horizontal">
                                     <!-- Cards and Table as icons, as the pane buttons beside Details; their names are for screen readers -->
-                                    <ToggleButton x:Name="CardsButton" Style="{StaticResource PressedToggle}" Padding="5,4" AutomationProperties.Name="{t:Text Units.Cards}"
+                                    <ToggleButton x:Name="CardsButton" Style="{StaticResource PressedToggle}" Padding="0" Width="26" AutomationProperties.Name="{t:Text Units.Cards}"
                                                   ToolTip="{t:Text Units.Cards.Tip}" Click="ViewClicked">
                                         <controls:ViewIcon Shape="Cards" />
                                     </ToggleButton>
-                                    <ToggleButton x:Name="TableButton" Style="{StaticResource PressedToggle}" Padding="5,4" Margin="-1,0,0,0" AutomationProperties.Name="{t:Text Units.Table}"
+                                    <ToggleButton x:Name="TableButton" Style="{StaticResource PressedToggle}" Padding="0" Width="26" Margin="-1,0,0,0" AutomationProperties.Name="{t:Text Units.Table}"
                                                   ToolTip="{t:Text Units.Table.Tip}" Click="ViewClicked">
                                         <controls:ViewIcon Shape="Table" />
                                     </ToggleButton>
-                                    <ToggleButton x:Name="CompareButton" Style="{StaticResource PressedToggle}" Padding="9,1" FontWeight="Normal" Margin="-1,0,0,0" Content="{t:Text Units.Compare}" ToolTip="{t:Text Units.Compare.Tip}" Click="ViewClicked" />
+                                    <ToggleButton x:Name="CompareButton" Style="{StaticResource PressedToggle}"  FontWeight="Normal" Margin="-1,0,0,0" Content="{t:Text Units.Compare}" ToolTip="{t:Text Units.Compare.Tip}" Click="ViewClicked" />
                                 </StackPanel>
                                 <Button Style="{StaticResource HelpButton}" controls:QuickHelp.Page="tab-units" />
                             </StackPanel>
@@ -261,6 +267,9 @@
                                             <!-- on the Battlegroups sub-tab, for a generated division's battlegroup: where New Unit is on the Units sub-tab -->
                                             <Button x:Name="GenerationSettingsButton" DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Content="{t:Text Divisions.Battlegroup.Generation.Open}"
                                                     ToolTip="{t:Text Divisions.Battlegroup.Generation.Open.Tip}" VerticalAlignment="Bottom" Margin="8,0,0,3" Visibility="Collapsed" Click="GenerationSettingsClicked" />
+                                            <!-- on a division's Cards view: shows or hides every type's line of card slots -->
+                                            <CheckBox x:Name="CostSlotsSwitch" DockPanel.Dock="Right" Style="{StaticResource Toggle}" Content="{t:Text Divisions.CostSlots}"
+                                                      ToolTip="{t:Text Divisions.CostSlots.Tip}" VerticalAlignment="Bottom" Margin="8,0,0,6" Visibility="Collapsed" Click="CostSlotsClicked" />
                                             <WrapPanel x:Name="FactoryTabs" VerticalAlignment="Bottom" />
                                         </DockPanel>
                                     </controls:Bevel>

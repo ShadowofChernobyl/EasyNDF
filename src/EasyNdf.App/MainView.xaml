@@ -156,6 +156,8 @@
         <!-- the Armory's New Unit window -->
         <dialogs:NewUnitWindow x:Name="NewUnit" />
         <dialogs:OwnModelWindow x:Name="ChangeModel" />
+        <!-- the Armory's Add Turret window, from "+ Add Turret…" under a ground vehicle's turrets -->
+        <dialogs:AddTurretWindow x:Name="AddTurret" />
         <!-- the Armory's Swap window, over the New Unit window when it is opened from there -->
         <dialogs:SwapWeaponWindow x:Name="SwapWeapon" />
         <!-- the 3D model viewer, over the New Unit window when it is opened from there -->

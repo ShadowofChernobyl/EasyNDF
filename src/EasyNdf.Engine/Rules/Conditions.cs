@@ -178,7 +178,7 @@ public static partial class Conditions
         string op = condition.Operator ?? "";
         string value = condition.Value ?? "";
 
-        List<Candidate> candidates = CandidatesFor(descriptor, operand);
+        List<Candidate> candidates = CandidatesFor(descriptor, operand, condition.VariableValue);
 
         if (NumberTests.TryGetValue(op, out var numberTest))
         {
@@ -193,8 +193,10 @@ public static partial class Conditions
         return negated ? !any : any;
     }
 
-    private static List<Candidate> CandidatesFor(Declaration descriptor, string? operand)
+    private static List<Candidate> CandidatesFor(Declaration descriptor, string? operand, string? variableValue = null)
     {
+        // "{Name}": the variable's value, the same for every descriptor
+        if (variableValue is not null) return [new Candidate([variableValue], NumberText.ParseTyped(variableValue))];
         if (operand == EntireDescriptor)
         {
             // The text is kept on the descriptor until a rule changes it, so several rules testing it write it out once.

@@ -99,13 +99,30 @@ public static class UnitLibrary
         }
         progress?.Report(UnitReadStep.ReadingNames);
         GameTexts texts = archives is null ? GameTexts.FromPairs([]) : GameTexts.Read(archives);
+        // a mod's own texts (its UNITS.csv...) over the game's: the names of the divisions and units it adds or renames
+        if (source.Mod is not null && ModTexts(source.Mod.Folder, problems) is { Count: > 0 } modTexts) texts = texts.With(modTexts);
         if (archives is not null) problems.AddRange(archives.Problems);
         problems.AddRange(texts.Problems);
 
         progress?.Report(UnitReadStep.ReadingUnits);
         UnitCatalog catalog;
         using (var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder))
+        {
             catalog = UnitReader.Read(files, source.Game, texts);
+            // what a unit given another weapon shows it with (WARNO's squads and aircraft)
+            if (source.Game == GameTitle.Warno)
+                try { catalog = catalog with { Looks = WeaponLooks.Read(files, catalog.Units, catalog.Loadouts ?? new Dictionary<string, Weapons.Loadout>()) }; }
+                catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    problems.Add(problem.Message);
+                }
+            else if (source.Game == GameTitle.SteelDivision2)
+                try { catalog = catalog with { SteelDivisionLooks = SteelDivisionLooks.Read(files) }; }
+                catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    problems.Add(problem.Message);
+                }
+        }
         problems.AddRange(catalog.Problems);
         (IReadOnlySet<string> vanilla, IReadOnlySet<string> vanillaWeapons) = VanillaOf(source, catalog);
 
@@ -116,6 +133,24 @@ public static class UnitLibrary
         if (source.Game == GameTitle.Warno)
             foreach (string token in Divisions.TabChangeRules.GameTokens()) texts.Get(token);
         return new LoadedUnits(source, catalog, pictures, problems, texts.OnlyThoseAsked()) { UnitCountFontFile = countFont, VanillaUnits = vanilla, VanillaWeapons = vanillaWeapons };
+    }
+
+    /// <summary>
+    /// The texts a game mod's dictionary files give (GameData\Localisation\...\*.csv: WARNO's UNITS.csv, Steel Division
+    /// 2's MODDING.csv), each token with its text; empty when it has none.
+    /// </summary>
+    private static List<(string Key, string Text)> ModTexts(string modFolder, List<string> problems)
+    {
+        var texts = new List<(string Key, string Text)>();
+        string folder = Path.Combine(modFolder, "GameData", "Localisation");
+        if (!Directory.Exists(folder)) return texts;
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(folder, "*.csv", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase))
+                texts.AddRange(Divisions.DivisionExtras.TextsIn(File.ReadAllText(file)));
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { problems.Add(problem.Message); }
+        return texts;
     }
 
     /// <summary>

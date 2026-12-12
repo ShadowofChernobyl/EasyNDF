@@ -129,7 +129,7 @@ public class UnitChangeRulesTests
         Unit shown = hunter.Apply(tank);
         Unit written = exported.Units.Single(unit => unit.Descriptor == hunter.Descriptor);
         Assert.Equal("Descriptor_Unit_EZ_Hunter_tank_UK", hunter.Descriptor);
-        Assert.Equal(42, hunter.DeckNumber);
+        Assert.Equal(ModUnit.DefaultFirstDeckNumber, hunter.DeckNumber);
         Assert.Equal(Describe(shown), Describe(written));
         // nothing of the copy is taken away: it keeps the weapons and specialties its model expects
         Assert.Equal(tank.Weapons.Select(weapon => weapon.Name), written.Weapons.Select(weapon => weapon.Name));
@@ -157,7 +157,7 @@ public class UnitChangeRulesTests
         Assert.Equal(game.Units[0].Weapons.Count, written.Weapons.Count);
         Assert.Equal(game.Units[0].Specialties, written.Specialties);
         // its deck number was given when the rules were made
-        Assert.Equal(42, copy.DeckNumber);
+        Assert.Equal(ModUnit.DefaultFirstDeckNumber, copy.DeckNumber);
     }
 
     [Fact]

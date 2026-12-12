@@ -9,7 +9,7 @@ namespace EasyNdf.App.Divisions;
 
 /// <summary>
 /// A division in the Divisions tab's list: its emblem, small, its name, and how many units it has at the right, dim;
-/// a pencil when the open mod changes it; a gear before the name when the mod generates it; dim and struck through when
+/// a pencil when the open mod changes it; a small DLC tag, the pack's name on hover, when it comes with a DLC pack; a gear before the name when the mod generates it; dim and struck through when
 /// the mod takes it out of the game's list. Under
 /// the mouse the name turns the accent colour; chosen, the row is on the selection colour.
 /// </summary>
@@ -52,6 +52,20 @@ public sealed class DivisionListRow : Bevel
         var emblem = new DivisionEmblem(division.EmblemSource, EmblemSize, keepsRoom: true, division.EmblemFile) { Margin = new Thickness(0, 0, 5, 0) };
         DockPanel.SetDock(emblem, Dock.Left);
         var panel = new DockPanel { Children = { count } };
+        // left to right: pencil, DLC, unit count; docked from the right, so the count first
+        if (DlcDivisions.PackOf(division.Descriptor) is string pack)
+        {
+            var dlcText = new TextBlock { Text = Texts.Get("Divisions.Dlc"), FontSize = 10, LineHeight = 13 };
+            dlcText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            var dlc = new Border
+            {
+                Child = dlcText, BorderThickness = new Thickness(1), Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(6, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center, ToolTip = pack, Background = System.Windows.Media.Brushes.Transparent,
+            };
+            dlc.SetResourceReference(Border.BorderBrushProperty, "hi");
+            DockPanel.SetDock(dlc, Dock.Right);
+            panel.Children.Add(dlc);
+        }
         if (isChanged)
         {
             var pencil = new TextBlock { Text = "✎", Margin = new Thickness(6, 0, 0, 0), ToolTip = Texts.Get("Divisions.Changed.Tip") };

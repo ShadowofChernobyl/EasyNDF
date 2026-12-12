@@ -97,8 +97,12 @@ public partial class NewUnitWindow : UserControl
     /// <summary>The unit copied the 3D Model step was made for; what it chose is kept while the same unit stays chosen.</summary>
     private Unit? ownModelFor;
 
-    /// <summary>Whether the new unit can take a model of the user's own: WARNO's units, with their source known.</summary>
-    private bool TakesOwnModels => game == GameTitle.Warno && unitSource is not null;
+    /// <summary>
+    /// Whether the new unit can take a model of the user's own, with its source known: WARNO's units; Steel Division 2's,
+    /// another game unit's model (the 3D Model step offers no model files for it), but its defences'.
+    /// </summary>
+    private bool TakesOwnModels => (game == GameTitle.Warno || (game == GameTitle.SteelDivision2 && !UnitChangeRules.IsSteelDivisionDefence(modelUnit?.Descriptor ?? "")))
+        && unitSource is not null;
 
     /// <summary>The step after one, past the 3D Model step where it is not taken.</summary>
     private Step After(Step each) => each + 1 == Step.OwnModel && !TakesOwnModels ? Step.NameAndNation : each + 1;
@@ -297,8 +301,8 @@ public partial class NewUnitWindow : UserControl
         Step.Model => true,
         Step.OwnModel => modelUnit is not null && TakesOwnModels,
         Step.NameAndNation => modelUnit is not null && !OwnModelStep.Blocks,
-        Step.Stats => modelUnit is not null && NameBox.Text.Trim() != "",
-        _ => modelUnit is not null && NameBox.Text.Trim() != "" && StatsAreValid(),
+        Step.Stats => modelUnit is not null,
+        _ => modelUnit is not null && StatsAreValid(),
     };
 
     /// <summary>Next, usable once the step shown is done; Create, once every stat is given; the hint says what is left.</summary>
@@ -308,7 +312,7 @@ public partial class NewUnitWindow : UserControl
         CreateButton.IsEnabled = step == Step.Weapons && StatsAreValid();
         // why Next or Create is off, as its tooltip while it is
         string? wrongStat = StatsAreValid() ? null : Texts.Get("Units.New.Off.Stats");
-        OffReason.SetText(NextButton, modelUnit is null ? Texts.Get("Units.New.Off.Model") : NameBox.Text.Trim() == "" ? Texts.Get("Units.New.Off.Name") : wrongStat);
+        OffReason.SetText(NextButton, modelUnit is null ? Texts.Get("Units.New.Off.Model") : wrongStat);
         OffReason.SetText(CreateButton, wrongStat);
         HintText.Text = step switch
         {
@@ -360,7 +364,7 @@ public partial class NewUnitWindow : UserControl
             ownModelFor = modelUnit;
             OwnModelStep.AwaitsName = true;
             OwnModelStep.Descriptor = DescriptorSoFar();
-            OwnModelStep.Open(modelUnit, unitSource, null);
+            OwnModelStep.Open(modelUnit, unitSource, null, units, null);
         }
         if (target == Step.Stats) FillStatsStep();
         if (target == Step.Weapons) FillWeaponsStep();
@@ -408,7 +412,7 @@ public partial class NewUnitWindow : UserControl
             var button = new ToggleButton
             {
                 Content = choice == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(choice), IsChecked = filter.Side == choice,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
             };
             button.Click += (_, _) =>
             {
@@ -762,7 +766,10 @@ public partial class NewUnitWindow : UserControl
 
     /// <summary>The new unit's descriptor as the name typed so far makes it; null while there is no name.</summary>
     private string? DescriptorSoFar() =>
-        modelUnit is not null && NameBox.Text.Trim() is { Length: > 0 } name ? ModUnit.NewDescriptor(name, ChosenNation() ?? modelUnit.Nation, takenDescriptors) : null;
+        modelUnit is not null ? ModUnit.NewDescriptor(ChosenName(), ChosenNation() ?? modelUnit.Nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor)) : null;
+
+    /// <summary>The name typed, or the one the box shows greyed while it is empty ("NEW UNIT").</summary>
+    private string ChosenName() => NameBox.Text.Trim() is { Length: > 0 } typed ? typed : Texts.Get("Units.New.Unnamed");
 
     private void DetailChosen(object sender, SelectionChangedEventArgs e)
     {
@@ -795,8 +802,8 @@ public partial class NewUnitWindow : UserControl
         string nation = ChosenNation() ?? modelUnit.Nation;
         var unit = new Unit
         {
-            Descriptor = ModUnit.DescriptorPrefix,
-            Name = NameBox.Text.Trim() == "" ? Texts.Get("Units.New.Unnamed") : NameBox.Text.Trim(),
+            Descriptor = "Descriptor_Unit_" + AppData.Current.NamePrefix + "_",
+            Name = ChosenName(),
             Nation = nation,
             Side = SideOf(nation),
             Factory = modelUnit.Factory,
@@ -970,8 +977,8 @@ public partial class NewUnitWindow : UserControl
             pendingWeapons.Clear();
             weaponsFor = modelUnit;
         }
-        pendingWeapons.UnitName = NameBox.Text;
-        pendingWeapons.UnitDescriptor = ModUnit.NewDescriptor(NameBox.Text.Trim(), ChosenNation() ?? modelUnit.Nation, takenDescriptors);
+        pendingWeapons.UnitName = ChosenName();
+        pendingWeapons.UnitDescriptor = ModUnit.NewDescriptor(ChosenName(), ChosenNation() ?? modelUnit.Nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor));
         WeaponsPanel.Content = weaponsSource.WeaponsEditorFor(modelUnit, pendingWeapons, FillWeaponsStep)
             ?? (object)Units.UnitPane.Muted(Texts.Get("Units.New.Weapons.NotKnown", ("unit", modelUnit.Name)), new Thickness(0));
         WeaponChecksPanel.Content = weaponsSource.WeaponChecksFor(modelUnit, pendingWeapons);
@@ -985,13 +992,13 @@ public partial class NewUnitWindow : UserControl
     private void Create()
     {
         if (!CreateButton.IsEnabled || modelUnit is null) return;
-        string name = NameBox.Text.Trim();
+        string name = ChosenName();
         string nation = ChosenNation() ?? modelUnit.Nation;
         string role = ChosenRole() ?? modelUnit.Role;
         // only what the user changed is kept: the rest stays the model unit's
         var made = new ModUnit
         {
-            Descriptor = ModUnit.NewDescriptor(name, nation, takenDescriptors),
+            Descriptor = ModUnit.NewDescriptor(name, nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor)),
             MadeFrom = modelUnit.Descriptor,
             Name = name,
             Nation = nation == modelUnit.Nation ? null : nation,

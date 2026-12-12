@@ -1,0 +1,115 @@
+<!--
+  The Armory's Add Turret window, from "+ Add Turret…" under a ground vehicle's or an aircraft's turrets: the point of
+  the model the new turret fires from, then two graphs of the unit's outline with that point at the centre: from
+  above, how far it fires left and right of the front (Firing Arc); from the side, how far it aims up and down
+  (Elevation & Depression). A hint, Add and Cancel at the foot.
+-->
+<UserControl x:Class="EasyNdf.App.Dialogs.AddTurretWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="clr-namespace:EasyNdf.App.Text"
+             xmlns:controls="clr-namespace:EasyNdf.App.Controls"
+             Visibility="Collapsed" Foreground="{DynamicResource ink}">
+    <UserControl.Resources>
+        <!-- a group's frame: a line round it, its heading over the line at the top left -->
+        <Style x:Key="GraphFrame" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Setter Property="Padding" Value="8,12,8,8" />
+        </Style>
+        <Style x:Key="GraphHeading" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource accent}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background" Value="{DynamicResource panel}" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <!-- the box a number is typed in, over the number on the graph -->
+        <Style x:Key="NumberBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="BorderBrush" Value="{DynamicResource accent}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource well}" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+    </UserControl.Resources>
+    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
+        <controls:Bevel x:Name="Box" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
+                        Padding="12,8,12,10" Width="740" Height="481" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        MouseLeftButtonDown="BoxPressed" PreviewMouseLeftButtonDown="BoxPreviewPressed" KeyboardNavigation.TabNavigation="Cycle">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Common.TextWindow.CloseEscape.Tip}"
+                            AutomationProperties.Name="{t:Text Common.TextWindow.CloseEscape.Tip}" Click="CancelClicked" />
+                    <TextBlock x:Name="Title" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource accent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                    <!-- puts the arc and aim back as a new turret has them, at the top right of the Elevation & Depression graph -->
+                    <Button x:Name="ResetButton" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{t:Text Weapons.AddTurret.Reset}"
+                            ToolTip="{t:Text Weapons.AddTurret.Reset.Tip}" Click="ResetClicked" />
+                    <TextBlock Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="0,0,8,0" Text="{t:Text Weapons.AddTurret.FiresFrom}" />
+                    <ComboBox x:Name="FiresFromBox" MinWidth="220" SelectionChanged="PointChanged"
+                              ToolTip="{t:Text Weapons.AddTurret.FiresFrom.Tip}" AutomationProperties.Name="{t:Text Weapons.AddTurret.FiresFrom}">
+                        <!-- the point picked shows in the list bold and in the heading colour, at the list's own size -->
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource accent}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                    <!-- what the graphs turn round: the turret's center, or the point it fires from -->
+                    <CheckBox x:Name="CenterSwitch" Style="{StaticResource Toggle}" Margin="14,0,0,0" VerticalAlignment="Center"
+                              Content="{t:Text Weapons.AddTurret.TurretCenter}" ToolTip="{t:Text Weapons.AddTurret.TurretCenter.Tip}"
+                              Checked="CenterSwitched" Unchecked="CenterSwitched" />
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0">
+                    <controls:SnappedRow DockPanel.Dock="Right" Gap="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button x:Name="AddButton" Style="{StaticResource GoButton}" Content="{t:Text Weapons.AddTurret.Add}" ToolTip="{t:Text Weapons.AddTurret.Add.Tip}" Click="AddClicked" />
+                        <Button Content="{t:Text Common.Cancel}" ToolTip="{t:Text Weapons.AddTurret.Cancel.Tip}" Click="CancelClicked" />
+                    </controls:SnappedRow>
+                    <TextBlock x:Name="Note" Foreground="{DynamicResource muted}" FontSize="11.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+                <Grid Margin="0,10,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <Border Style="{StaticResource GraphFrame}">
+                            <Grid x:Name="ArcRoom">
+                                <Canvas x:Name="ArcBoxes" Panel.ZIndex="1">
+                                    <TextBox x:Name="ArcBox" Style="{StaticResource NumberBox}" AutomationProperties.Name="{t:Text Weapons.AddTurret.Arc.Tip}" />
+                                </Canvas>
+                            </Grid>
+                        </Border>
+                        <TextBlock Style="{StaticResource GraphHeading}" Text="{t:Text Weapons.AddTurret.Arc}" />
+                    </Grid>
+                    <Grid Grid.Column="2">
+                        <Border Style="{StaticResource GraphFrame}">
+                            <Grid x:Name="ElevationRoom">
+                                <Canvas x:Name="ElevationBoxes" Panel.ZIndex="1">
+                                    <TextBox x:Name="UpBox" Style="{StaticResource NumberBox}" AutomationProperties.Name="{t:Text Weapons.AddTurret.Up.Tip}" />
+                                    <TextBox x:Name="DownBox" Style="{StaticResource NumberBox}" AutomationProperties.Name="{t:Text Weapons.AddTurret.Down.Tip}" />
+                                </Canvas>
+                            </Grid>
+                        </Border>
+                        <TextBlock Style="{StaticResource GraphHeading}" Text="{t:Text Weapons.AddTurret.Elevation}" />
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </controls:Bevel>
+    </Grid>
+</UserControl>

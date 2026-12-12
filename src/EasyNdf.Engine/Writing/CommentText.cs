@@ -75,7 +75,8 @@ public static class CommentText
     /// <summary>A text with its comments taken out, for the copy of a descriptor that conditions read.</summary>
     public static string StripForConditions(string text)
     {
-        if (!text.Contains('/')) return text;
+        // Tuned for speed: every reference ($/GFX/...) has a '/', and only "//" and "/*" start a comment
+        if (!text.Contains("//", StringComparison.Ordinal) && !text.Contains("/*", StringComparison.Ordinal)) return text;
         var output = new StringBuilder();
         char quote = '\0';
         for (int i = 0; i < text.Length; i++)
@@ -242,7 +243,7 @@ public static class CommentText
     private static bool IsWordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     /// <summary>The text between two list items, split into its parts.</summary>
-    /// <param name="BeforeComma">What comes before the comma (spaces, comments).</param>
+    /// <param name="BeforeComma">What comes before the comma (spaces, comments, and the ")" of brackets around the item).</param>
     /// <param name="HasComma">Whether there is a comma.</param>
     /// <param name="AfterComma">A comment that follows the comma on the same line.</param>
     /// <param name="Rest">The rest, usually a line break and the indentation: it belongs to the next item.</param>
@@ -254,11 +255,13 @@ public static class CommentText
     /// </summary>
     public static ListGap SplitListGap(string gap)
     {
-        int i = 0;
+        int i = 0, afterBrackets = 0;
         while (i < gap.Length)
         {
             char ch = gap[i];
             if (ch is ' ' or '\t' or '\r' or '\n') { i++; continue; }
+            // the closing bracket of brackets around the item, ( TModule ( ... ) ), as the game writes some list items
+            if (ch == ')') { afterBrackets = ++i; continue; }
             if (ch == '/' && JsText.At(gap, i + 1) == '*')
             {
                 int end = JsText.IndexOf(gap, "*/", i + 2);
@@ -283,6 +286,11 @@ public static class CommentText
             hasComma = true;
             afterCommaStart = i + 1;
         }
+        else if (afterBrackets > 0)
+        {
+            before = gap[..afterBrackets];
+            afterCommaStart = afterBrackets;
+        }
 
         int j = afterCommaStart, end2 = afterCommaStart;
         while (JsText.At(gap, j) is ' ' or '\t') j++;
@@ -302,6 +310,22 @@ public static class CommentText
             }
         }
         return new ListGap(before, hasComma, gap[afterCommaStart..end2], gap[end2..]);
+    }
+
+    /// <summary>
+    /// Splits the text before a list item into what comes first and the "(" of brackets around the item, with the spaces
+    /// after it, so the brackets stay with the item: kept with it, and taken out with it.
+    /// </summary>
+    public static (string Before, string Opening) SplitOpeningBrackets(string lead)
+    {
+        int i = lead.Length;
+        int opening = lead.Length;
+        while (i > 0 && lead[i - 1] is ' ' or '\t' or '\r' or '\n' or '(')
+        {
+            i--;
+            if (lead[i] == '(') opening = i;
+        }
+        return (lead[..opening], lead[opening..]);
     }
 
     /// <summary>

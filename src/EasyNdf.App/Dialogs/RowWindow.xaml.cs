@@ -27,6 +27,32 @@ public partial class RowWindow : UserControl
         ["Add [int, float]", "Subtract [int, float]", "Multiply [int, float]", "Divide [int, float]", "Set To [int, float, string, boolean]",
          "Set To [list, object]", "Append [string]", "Prepend [string]", "Insert [array]", "Replace [array]", "Remove [array]", "Add Property", "Remove Property"];
 
+    /// <summary>
+    /// An operator as the app shows it, in its language: its name translated, the types after it as they are
+    /// ("Setzen auf [int, float, string, boolean]"). The mod keeps the English name; one not in the lists (written by
+    /// hand) shows as it is.
+    /// </summary>
+    public static string OperatorLabel(string op)
+    {
+        string name = Engine.Rules.EditComments.OperatorName(op);
+        return OperatorTexts.TryGetValue(name, out string? text) ? Texts.Get(text) + op[name.Length..] : op;
+    }
+
+    /// <summary>Each operator's name, by its text's name.</summary>
+    private static readonly Dictionary<string, string> OperatorTexts = new()
+    {
+        ["Starts With"] = "Rules.Operator.StartsWith", ["Ends With"] = "Rules.Operator.EndsWith", ["Contains"] = "Rules.Operator.Contains",
+        ["Does Not Contain"] = "Rules.Operator.DoesNotContain", ["Is Equal To"] = "Rules.Operator.IsEqualTo",
+        ["Is Not Equal To"] = "Rules.Operator.IsNotEqualTo", ["Is Less Than"] = "Rules.Operator.IsLessThan",
+        ["Is Less Than Or Equal To"] = "Rules.Operator.IsLessThanOrEqualTo", ["Is Greater Than"] = "Rules.Operator.IsGreaterThan",
+        ["Is Greater Than Or Equal To"] = "Rules.Operator.IsGreaterThanOrEqualTo", ["Contains Any Of"] = "Rules.Operator.ContainsAnyOf",
+        ["Contains All Of"] = "Rules.Operator.ContainsAllOf", ["Add"] = "Rules.Operator.Add", ["Subtract"] = "Rules.Operator.Subtract",
+        ["Multiply"] = "Rules.Operator.Multiply", ["Divide"] = "Rules.Operator.Divide", ["Set To"] = "Rules.Operator.SetTo",
+        ["Append"] = "Rules.Operator.Append", ["Prepend"] = "Rules.Operator.Prepend", ["Insert"] = "Rules.Operator.Insert",
+        ["Replace"] = "Rules.Operator.Replace", ["Remove"] = "Rules.Operator.Remove", ["Add Property"] = "Rules.Operator.AddProperty",
+        ["Remove Property"] = "Rules.Operator.RemoveProperty",
+    };
+
     /// <summary>The line height of the code font, for the Value box's lines.</summary>
     private const double CodeLineHeight = 17.390625;
 
@@ -392,8 +418,8 @@ public partial class RowWindow : UserControl
         else
         {
             IEnumerable<string> special = isAction ? RuleEditor.SpecialOperands.Skip(1) : RuleEditor.SpecialOperands;
-            // an Edit rule's action can be aimed at a variable in reach, to change it for the rules after
-            IEnumerable<string> variables = isAction && AimsAtVariables ? Variables().Select(variable => "{" + variable.Text + "}") : [];
+            // an Edit rule's action can be aimed at a variable in reach, to change it for the rules after; a condition can test one
+            IEnumerable<string> variables = !isAction || AimsAtVariables ? Variables().Select(variable => "{" + variable.Text + "}") : [];
             AddChoice(subject, [.. special, .. variables, .. namesFor(list)], mono: true, notInListSuffix: " " + Texts.Get("Rules.Row.NotInScan"));
         }
 
@@ -507,7 +533,7 @@ public partial class RowWindow : UserControl
         else if (Mixed.Is(row[field])) options.Add(new ChoiceOption(Mixed.Mark, Mixed.Mark));
         else if (!choices.Contains(current) && sameOperator is null)
             options.Add(notInListSuffix is null ? new ChoiceOption("", Texts.Get("Rules.Row.Choose")) : new ChoiceOption(current, current + notInListSuffix));
-        options.AddRange(choices.Select(c => new ChoiceOption(c == sameOperator ? current : c, c)));
+        options.AddRange(choices.Select(c => new ChoiceOption(c == sameOperator ? current : c, field == "Operator" ? OperatorLabel(c) : c)));
         // the operator is named by its label; a property shows its own name, so a name too long for the box can be read in full
         var choice = new ComboBox { ItemsSource = options, Name = field, Margin = new Thickness(0, 3, 0, 0), ToolTip = field == "Operator" ? Texts.Get("Rules.Row.Operator") : NameOrNone(current) };
         // typing a name's first letters goes to it, in a list of a file's hundred properties

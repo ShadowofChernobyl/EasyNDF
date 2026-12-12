@@ -14,7 +14,11 @@ namespace EasyNdf.App;
 public partial class MainView : UserControl
 {
     /// <summary>Watches every tooltip in the app, once, for the "Tooltips" setting.</summary>
-    static MainView() => StopTooltipsWhenOff();
+    static MainView()
+    {
+        StopTooltipsWhenOff();
+        ScaleMenusAndTooltips();
+    }
 
     /// <summary>Builds the view with the Files tab showing.</summary>
     public MainView()
@@ -116,9 +120,34 @@ public partial class MainView : UserControl
     /// <summary>"Interface size": everything in the window is drawn larger or smaller, as a browser's zoom does.</summary>
     private void ApplyScale()
     {
-        double percent = double.TryParse(AppData.Current.Settings["uiScale"]?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out double chosen) ? chosen : 100;
-        double scale = Math.Clamp(percent, 50, 200) / 100;
+        double scale = InterfaceScale();
         Page.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+    }
+
+    /// <summary>The "Interface size" setting as a scale: 1 for 100%.</summary>
+    private static double InterfaceScale()
+    {
+        double percent = double.TryParse(AppData.Current.Settings["uiScale"]?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out double chosen) ? chosen : 100;
+        return Math.Clamp(percent, 50, 200) / 100;
+    }
+
+    /// <summary>
+    /// Menus and tooltips open in popups of their own, outside the scaled page: each takes "Interface size" as it opens,
+    /// so its text is the size of the rest of the window.
+    /// </summary>
+    private static void ScaleMenusAndTooltips()
+    {
+        RoutedEventHandler scale = (sender, _) =>
+        {
+            if (sender is not FrameworkElement popup) return;
+            double now = InterfaceScale();
+            Transform wanted = now == 1 ? Transform.Identity : new ScaleTransform(now, now);
+            if (popup.LayoutTransform is ScaleTransform had && had.ScaleX == now) return;
+            if (popup.LayoutTransform == Transform.Identity && now == 1) return;
+            popup.LayoutTransform = wanted;
+        };
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, scale);
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ToolTip), System.Windows.Controls.ToolTip.OpenedEvent, scale);
     }
 
     /// <summary>
@@ -442,6 +471,8 @@ public partial class MainView : UserControl
         // the File Editor's own keys, when the keys are not in its page (a click on its empty part leaves them on the
         // tab row): in the page, it has seen the key already
         if (onEditor && !e.Handled) EditorTab.HandleKeysFromOutside(e);
+        // the Armory's, from its tab row only: not from a window open over the app, which has keys of its own
+        if (onArmory && !e.Handled && (ownWindow is not null || Tabs.IsKeyboardFocusWithin || Keyboard.FocusedElement is null)) UnitsTab.HandleKeysFromOutside(e);
         if (onArmory || onEditor) return;
         // the rule window takes the keys of the window it is over, not those of the Files tab in a window of its own
         if (RuleWindow.IsOpen && on == RulesTabItem) RuleWindow.HandleShortcut(e, RulesTab.Paste);

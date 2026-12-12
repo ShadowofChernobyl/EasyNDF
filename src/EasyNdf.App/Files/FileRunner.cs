@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json.Nodes;
+using EasyNdf.App.Rules;
 using EasyNdf.Data;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.FileList;
@@ -330,7 +331,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
     /// <summary>DeckSerializer.ndf, the files the divisions and units it names are made in, and the impacts' file, which this run makes before the ammunition is checked.</summary>
     private static readonly HashSet<string> DeckNameFiles = new(StringComparer.OrdinalIgnoreCase)
-        { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", FxImpactsFile };
+        { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "Packs.ndf", FxImpactsFile };
 
     /// <summary>The impact names of the MimeticImpactMapping.ndf this run made (run first, see <see cref="Run"/>); null when it made none.</summary>
     private IReadOnlySet<string>? ImpactsMade()
@@ -343,14 +344,15 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     private readonly Dictionary<string, string> madeTexts = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// After a WARNO run: every division and unit DeckSerializer.ndf names (its DivisionIds and UnitIds) must be made in
-    /// Divisions.ndf and the unit files, or mod generation stops ("object not found"), as when a mod's divisions copy
-    /// one an earlier mod removed. The files not in this run are read as the game has them. Said on DeckSerializer's row
-    /// and in a notice; on Export the files are written already.
+    /// After a run: every division and unit DeckSerializer.ndf names (its DivisionIds and UnitIds; Steel Division 2's
+    /// PackIds too) must be made in Divisions.ndf and the unit files (Steel Division 2's defences' too; Packs.ndf), or
+    /// mod generation stops ("object not found"), as when a mod's divisions copy one an earlier mod removed. The files
+    /// not in this run are read as the game has them (Steel Division 2's, as its mod has them). Said on
+    /// DeckSerializer's row and in a notice; on Export the files are written already.
     /// </summary>
     private void CheckDeckNames(List<FileEntry> finished, bool write)
     {
-        FileEntry? deck = finished.FirstOrDefault(entry => entry.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase) && entry.Game == Data.Game.GameTitle.Warno);
+        FileEntry? deck = finished.FirstOrDefault(entry => entry.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase));
         string? deckText;
         lock (madeTexts) madeTexts.TryGetValue("DeckSerializer.ndf", out deckText);
         if (deck is null || deckText is null) return;
@@ -360,13 +362,17 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             lock (madeTexts) if (madeTexts.ContainsKey(file)) return false;
             return model.Entries.Any(entry => entry.On && entry.Name.Equals(file, StringComparison.OrdinalIgnoreCase));
         }
+        bool steelDivision = deck.Game == Data.Game.GameTitle.SteelDivision2;
         string? TextOf(string file)
         {
             lock (madeTexts) if (madeTexts.TryGetValue(file, out string? made)) return made;
-            return GameFileText(file, deck);
+            return steelDivision ? SteelDivisionFileText(file, deck) : GameFileText(file, deck);
         }
         var missing = new List<string>();
-        foreach ((string list, string[] files) in new[] { ("DivisionIds", new[] { "Divisions.ndf" }), ("UnitIds", new[] { "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf" }) })
+        (string, string[])[] lists = steelDivision
+            ? [("DivisionIds", ["Divisions.ndf"]), ("PackIds", ["Packs.ndf"]), ("UnitIds", ["UniteDescriptor.ndf", "DefenseProductionsDescriptors.ndf"])]
+            : [("DivisionIds", ["Divisions.ndf"]), ("UnitIds", ["TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf"])];
+        foreach ((string list, string[] files) in lists)
         {
             List<string> named = DeckNames.Keys(deckText, list);
             // a list whose files can't all be known is not checked, rather than judged on some of them
@@ -394,6 +400,27 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         if (entry.Game != Data.Game.GameTitle.Warno) return null;
         string inGameData = entry.Folder == "" ? entry.Name : entry.Folder + "/" + entry.Name;
         return GameFileText(inGameData, entry);
+    }
+
+    /// <summary>
+    /// A Steel Division 2 file the run did not make, as the mod written to has it (a Steel Division 2 mod's GameData
+    /// holds every file), else as the GameData the run's file came from has it; null when not found.
+    /// </summary>
+    private static string? SteelDivisionFileText(string fileName, FileEntry near)
+    {
+        foreach (string? path in new[] { near.ExportFolder is null ? null : ExportPathOf(near), near.Source })
+        {
+            int at = path?.Replace('\\', '/').LastIndexOf("/GameData/", StringComparison.OrdinalIgnoreCase) ?? -1;
+            if (at < 0) continue;
+            try
+            {
+                string generated = Path.Combine(path![..at], "GameData", "Generated");
+                if (!Directory.Exists(generated)) continue;
+                if (Directory.EnumerateFiles(generated, fileName, SearchOption.AllDirectories).FirstOrDefault() is string found) return File.ReadAllText(found);
+            }
+            catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
+        }
+        return null;
     }
 
     /// <summary>A WARNO file as the game has it (its base.zip), for a file the run did not make; null when not found.</summary>
@@ -493,7 +520,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     }
 
     /// <summary>The highest number for deck codes given, as deck codes keep them in 16 bits.</summary>
-    private const int MostDeckNumber = 65535;
+    private const int MostDeckNumber = Data.Units.ModUnit.MostDeckNumber;
 
     /// <summary>The mods' units this export gave another number, as another unit had theirs: "YN Nuke: 4679 → 5022 (F5E Tiger II CLU has 4679)".</summary>
     private List<string> deckNumbersMoved = [];
@@ -519,19 +546,21 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         deckNumbersMoved = [];
         knownUnits = null;
         cardsLeftOut = [];
-        List<Mod> mods = [.. ModStack.RunningOn(run).Where(mod => mod.Divisions.Count > 0 || mod.UnitDeckNumbers.Count > 0)];
+        bool movesClashing = AppData.Current.Settings[Data.Units.ModUnit.MoveClashingSetting]?.GetValue<bool>() != false;
+        List<Mod> mods = [.. ModStack.RunningOn(run).Where(mod => mod.Divisions.Count > 0 || mod.UnitDeckNumbers.Count > 0 || (movesClashing && mod.Units.Count > 0))];
         if (mods.Count == 0) return;
         // numbers a mod file carries without their rules get them first, so the units are read with those numbers
         foreach (Mod mod in mods.Where(mod => mod.UnitDeckNumbers.Count > 0)) AddDeckNumberRules(mod, Divisions.BattlegroupView.ShortName);
         // each game's units are read from its own files, and numbered among its own mods' units
         foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in mods.GroupBy(mod => mod.Game))
-            await GiveDeckNumbers([.. ofGame], ofGame.Key);
+            await GiveDeckNumbers([.. ofGame], ofGame.Key, movesClashing);
     }
 
     /// <summary>The numbers for deck codes the units of one game's mods need (see <see cref="GiveDeckNumbers(List{FileEntry})"/>).</summary>
     /// <param name="mods">The game's mods that are on, with divisions or numbers of their own.</param>
     /// <param name="game">The game.</param>
-    private async Task GiveDeckNumbers(List<Mod> mods, Data.Game.GameTitle game)
+    /// <param name="movesClashing">Whether a unit the mod adds gets a free number when another unit has its number (Settings).</param>
+    private async Task GiveDeckNumbers(List<Mod> mods, Data.Game.GameTitle game, bool movesClashing)
     {
         List<GeneratedListsMaker.Input>? inputs = GeneratedListsMaker.InputsFrom(model.Entries, game);
         if (inputs is null) return;
@@ -551,7 +580,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         // into deck codes, so they stay within 16 bits; each one given is skipped over by the next
         HashSet<int> inUse = [.. units.Values.Select(unit => unit.DeckNumber ?? 0)
             .Concat(gameMods.SelectMany(mod => mod.Units.Select(unit => unit.DeckNumber ?? 0).Concat(mod.UnitDeckNumbers.Values)))];
-        int firstNumber = AppData.Current.Settings[Data.Units.ModUnit.FirstDeckNumberSetting]?.GetValue<int>() ?? 0;
+        int firstNumber = Data.Units.ModUnit.FirstDeckNumber(AppData.Current.Settings[Data.Units.ModUnit.FirstDeckNumberSetting]?.GetValue<int>() ?? 0);
         int nextFree = Data.Units.ModUnit.CountFrom(inUse, firstNumber, MostDeckNumber);
         int TakeNext()
         {
@@ -563,9 +592,40 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         // A number a mod keeps for its unit that another unit has too stops mod generation ("Unit ID conflict in
         // DeckSerializer"): a game update gives its new units numbers a mod took before (YSM's nukes, 4679 and 4681).
         // The mod's unit gets a free number; decks with the old number lose that unit.
+        // A unit the mod adds can have a number another unit has too: the Armory numbered it without the numbers the
+        // mod's own rules give (WTO's Arma vehicles, 5021 to 5025). With the setting on it gets a free number, as a
+        // kept number does below, and its rule writes that one.
+        Dictionary<string, int> renumbered = new(StringComparer.Ordinal);
+        if (movesClashing)
+        {
+            var holders = new Dictionary<int, List<string>>();
+            foreach ((string unit, GeneratedListsMaker.KnownUnit known) in units)
+                if (known.DeckNumber is int number)
+                {
+                    if (!holders.TryGetValue(number, out List<string>? holding)) holders[number] = holding = [];
+                    holding.Add(unit);
+                }
+            foreach (Mod mod in mods)
+            {
+                bool moved = false;
+                foreach (Data.Units.ModUnit own in mod.Units.OrderBy(unit => unit.Descriptor, StringComparer.Ordinal))
+                {
+                    if (own.DeckNumber is not int was || !holders.TryGetValue(was, out List<string>? holding)
+                        || holding.FirstOrDefault(unit => unit != own.Descriptor) is not string other) continue;
+                    int now = TakeNext();
+                    ArmoryPresets.MoveNewUnitDeckNumber(mod, own, now, Texts.Catalog);
+                    holding.Remove(own.Descriptor);
+                    holders[now] = [own.Descriptor];
+                    renumbered[own.Descriptor] = now;
+                    deckNumbersMoved.Add(Texts.Get("Files.Run.DeckNumberMoved", ("unit", NameOf(own.Descriptor)), ("was", was), ("now", now), ("other", NameOf(other))));
+                    moved = true;
+                }
+                if (moved) AppData.Current.Save(mod);
+            }
+        }
         var takenBy = new Dictionary<int, string>();
         foreach ((string unit, GeneratedListsMaker.KnownUnit known) in units)
-            if (known.DeckNumber is int number && !gameMods.Any(mod => mod.UnitDeckNumbers.ContainsKey(unit))) takenBy.TryAdd(number, unit);
+            if ((renumbered.TryGetValue(unit, out int now) ? now : known.DeckNumber) is int number && !gameMods.Any(mod => mod.UnitDeckNumbers.ContainsKey(unit))) takenBy.TryAdd(number, unit);
         foreach (Mod mod in mods)
         {
             List<string> clashing = [.. mod.UnitDeckNumbers.Where(pair => takenBy.TryGetValue(pair.Value, out string? other) && other != pair.Key)
@@ -1053,7 +1113,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     private static string RuleSetNames(List<ModRules> stack)
     {
         List<string> names = [.. stack.SelectMany(part => part.RuleSets).Select(ruleSet => ruleSet.Name)];
-        if (names.Count == 0) names = [.. stack.SelectMany(part => ArmoryPresets.AllOf(part.Mod)).Select(preset => preset.Name).Distinct()];
+        if (names.Count == 0) names = [.. stack.SelectMany(part => ArmoryPresets.AllOf(part.Mod)).Select(ArmoryPartTexts.NameOf).Distinct()];
         return string.Join(", ", names);
     }
 

@@ -20,13 +20,16 @@
             -->
             <!-- the keys go through the box top to bottom, as it reads, though the buttons are laid out first -->
             <DockPanel>
-                <!-- .bar: the buttons, at the right -->
-                <controls:SnappedRow x:Name="Buttons" DockPanel.Dock="Bottom" Gap="6" HorizontalAlignment="Right">
-                    <Button x:Name="OkButton" TabIndex="3" ToolTip="{t:Text Common.Message.Ok.Tip}" Style="{StaticResource GoButton}" Click="OkClicked" />
-                    <Button x:Name="AlternativeButton" TabIndex="4" ToolTip="{t:Text Common.Message.Alternative.Tip}" Click="AlternativeClicked" />
-                    <Button x:Name="CancelButton" TabIndex="5" ToolTip="{t:Text Common.Message.Cancel.Tip}" Click="CancelClicked" />
-                    <Button x:Name="StopButton" TabIndex="6" ToolTip="{t:Text Common.Message.Cancel.Tip}" Click="StopClicked" />
-                </controls:SnappedRow>
+                <!-- .bar: the buttons, at the right; at their left, on their row, a tick such as "Please don't show again" when the question has one -->
+                <DockPanel x:Name="ButtonBar" DockPanel.Dock="Bottom">
+                    <controls:SnappedRow x:Name="Buttons" DockPanel.Dock="Right" Gap="6" HorizontalAlignment="Right">
+                        <Button x:Name="OkButton" TabIndex="3" Style="{StaticResource GoButton}" Click="OkClicked" />
+                        <Button x:Name="AlternativeButton" TabIndex="4" Click="AlternativeClicked" />
+                        <Button x:Name="CancelButton" TabIndex="5" Click="CancelClicked" />
+                        <Button x:Name="StopButton" TabIndex="6" ToolTip="{t:Text Common.Message.Cancel.Tip}" Click="StopClicked" />
+                    </controls:SnappedRow>
+                    <ContentPresenter x:Name="BesideButtons" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed" />
+                </DockPanel>
                 <!-- a web page sets this checkbox and its text on a line of text, which puts it about a pixel lower -->
                 <CheckBox x:Name="Check" TabIndex="2" DockPanel.Dock="Bottom" ToolTip="{t:Text Common.Message.Check.Tip}" Style="{StaticResource Tick}" Margin="0,0.94,0,10" HorizontalAlignment="Left" />
                 <!-- what explains the question, dim and smaller under the text box, so the question stays short -->
@@ -59,6 +62,8 @@
                                 </Grid>
                             </Grid>
                             <StackPanel Grid.Column="1">
+                                <!-- a heading over the words, in the headings' colour, level with the icon's middle -->
+                                <TextBlock x:Name="TitleText" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource accent}" TextWrapping="Wrap" Margin="0,6,0,4" Visibility="Collapsed" />
                                 <TextBlock x:Name="Message" TextWrapping="Wrap" />
                                 <!-- the words from the message's first code line on: each code line (a file's path) in a sunken box -->
                                 <StackPanel x:Name="MessageMore" Visibility="Collapsed" />

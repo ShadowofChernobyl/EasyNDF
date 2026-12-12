@@ -216,6 +216,7 @@ public static class UnitReader
             HasDeckNumber = deckNumbers.ContainsKey(descriptor),
             DeckNumber = deckNumbers.TryGetValue(descriptor, out int number) ? number : null,
             Look = LookOf(unit, fields),
+            AttackStrategies = fields.Find("AttackStrategiesDescriptorsSortedByPriority") is ListValue strategies ? TextsOf(strategies) : null,
         };
     }
 
@@ -574,7 +575,10 @@ public static class UnitReader
                     AmmoBox: (int)(Number(Own(mount, "AmmoBoxIndex") ?? Own(mount, "SalvoStockIndex")) ?? 0),
                     Count: Math.Max(1, (int)(Number(Own(mount, "NbWeapons")) ?? 1)),
                     EffectTag: effectTag,
-                    WeaponNumber: Text(Own(mount, "HandheldEquipmentKey")) is string key ? WeaponNumberOf(key) : EffectTagNumberOf(effectTag)));
+                    WeaponNumber: Text(Own(mount, "HandheldEquipmentKey")) is string key ? WeaponNumberOf(key) : EffectTagNumberOf(effectTag))
+                {
+                    ShootNumber = ShootNumberOf(Own(mount, "WeaponShootDataPropertyName")),
+                });
             }
             turrets.Add(new LoadoutTurret(turretIndex, Text(Own(turret, "Tag")) ?? "", turret.TypeName ?? "", mounts) { Motion = MotionOf(turret) });
         }
@@ -582,7 +586,7 @@ public static class UnitReader
         if (mountsInTurrets != AllObjects(manager).Count(each => Own(each, "Ammunition") is not null)) return null;
         List<int> boxes = [.. ItemsOf(Own(manager, "Salves")).Select(box => (int)(Number(box) ?? 0))];
         int? mainSalvos = Own(manager, "SalvoIsMainSalvo") is NdfValue main ? ItemsOf(main).Count : null;
-        return new Loadout(descriptor, boxes, turrets, mainSalvos);
+        return new Loadout(descriptor, boxes, turrets, mainSalvos) { HasBombTrajectory = Own(manager, "BombTrajectoryConfig") is not null };
     }
 
     /// <summary>How far and how fast a turret turns, in radians, as its descriptor says; null when it says none of it.</summary>
@@ -593,6 +597,14 @@ public static class UnitReader
         double? highest = Number(Own(turret, "AngleRotationMaxPitch"));
         double? speed = Number(Own(turret, "VitesseRotation"));
         return turn is null && lowest is null && highest is null && speed is null ? null : new TurretMotion(turn, lowest, highest, speed, Number(Own(turret, "AngleRotationBase")));
+    }
+
+    /// <summary>The N of a mount's WeaponShootDataPropertyName, "WeaponShootData_0_N" or a list of one; 0 when it is not one.</summary>
+    private static int ShootNumberOf(NdfValue? names)
+    {
+        string? name = Text(names) ?? ItemsOf(names).Select(Text).FirstOrDefault(each => each is not null);
+        Match number = name is null ? Match.Empty : Regex.Match(name, @"^WeaponShootData_\d+_(\d+)$");
+        return number.Success && int.TryParse(number.Groups[1].Value, out int n) ? n : 0;
     }
 
     /// <summary>The N of Steel Division 2's "weapon_effet_tagN"; 0 when it is not one.</summary>
@@ -644,6 +656,12 @@ public static class UnitReader
         NdfValue? hitChances = Find(ammunition, "BaseHitValueModifiers");
         string? texture = Text(Shown("InterfaceWeaponTexture"));
         WeaponKind kind = WeaponKinds.Of(name, family, file, missile);
+        WeaponCategory category = WeaponCategories.Of(descriptor, kind);
+        string? token = Text(Own(ammunition, "WeaponDescriptionToken"));
+        WeaponClass? told = WeaponClasses.Told(token, Text(Own(ammunition, "TypeArme")));
+        WeaponClass? weaponClass = WeaponClasses.Of(descriptor, category, token, Text(Own(ammunition, "TypeArme")));
+        // the game's own word for its kind (Steel Division 2's) sets its tab and sort, as WARNO's weapons of that kind have
+        bool fromGame = told is not null && weaponClass == told;
         return new Weapon
         {
             Descriptor = descriptor,
@@ -651,8 +669,10 @@ public static class UnitReader
             // WARNO v210942 on: its name, picture and traits are its mounted weapons', not its ammunition's
             ShownOnMount = mount is not null && Own(ammunition, "Name") is null && Own(mount, "Name") is not null,
             Name = name,
-            Kind = kind,
-            Category = WeaponCategories.Of(descriptor, kind),
+            Kind = fromGame ? WeaponClasses.SortOf(told!.Value, kind) : kind,
+            Category = fromGame ? WeaponClasses.CategoryOf(told!.Value, token) : category,
+            Class = weaponClass,
+            ClassFromGame = fromGame,
             DamageFamily = family,
             DamageLevel = level,
             Damage = Number(Own(ammunition, "PhysicalDamages")),
@@ -742,6 +762,26 @@ public static class UnitReader
             }
         foreach (List<string> list in unitsIn.Values) list.Sort(StringComparer.CurrentCultureIgnoreCase);
         return unitsIn;
+    }
+
+    /// <summary>
+    /// The multiplayer divisions each unit is offered in as a transport (by the unit's descriptor), with the units it
+    /// carries there: a unit with no card of its own is still fielded with the units it carries.
+    /// </summary>
+    public static Dictionary<string, List<(string Division, List<string> Carries)>> TransportDivisionsOfEachUnit(IEnumerable<Division> divisions)
+    {
+        var transportIn = new Dictionary<string, List<(string Division, List<string> Carries)>>(StringComparer.Ordinal);
+        foreach (Division division in divisions.Where(d => d.IsForMultiplayer))
+            foreach (DivisionUnit unit in division.Units)
+                foreach (string transport in unit.Transports)
+                {
+                    if (!transportIn.TryGetValue(transport, out List<(string Division, List<string> Carries)>? list)) transportIn[transport] = list = [];
+                    int at = list.FindIndex(each => each.Division == division.Name);
+                    if (at < 0) list.Add((division.Name, [unit.Unit]));
+                    else if (!list[at].Carries.Contains(unit.Unit)) list[at].Carries.Add(unit.Unit);
+                }
+        foreach (List<(string Division, List<string> Carries)> list in transportIn.Values) list.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.Division, b.Division));
+        return transportIn;
     }
 
     /// <summary>A division's name when the game gives none: "Descriptor_Deck_Division_US_3rd_Arm_multi" is "US 3rd Arm".</summary>

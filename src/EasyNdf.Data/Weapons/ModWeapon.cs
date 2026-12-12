@@ -44,16 +44,16 @@ public sealed class ModWeapon : WeaponValues
     /// "M256 (DU)" is "Ammo_EZ_M256_DU". When <paramref name="taken"/> has it already, the number goes on the EZ, as a
     /// new unit's does (the same in every game): "Ammo_EZ2_M256_DU".
     /// </summary>
-    public static string NewDescriptor(string name, IReadOnlyCollection<string> taken)
+    public static string NewDescriptor(string name, IReadOnlyCollection<string> taken, string prefix = Units.ModUnit.DefaultNamePrefix)
     {
         var letters = new System.Text.StringBuilder();
         foreach (char letter in name.Trim())
             letters.Append(char.IsAsciiLetterOrDigit(letter) ? letter : '_');
         string words = string.Join("_", letters.ToString().Split('_', StringSplitOptions.RemoveEmptyEntries));
         if (words == "") words = "Weapon";
-        string descriptor = DescriptorPrefix + words;
+        string descriptor = "Ammo_" + prefix + "_" + words;
         for (int number = 2; taken.Contains(descriptor); number++)
-            descriptor = "Ammo_EZ" + number + "_" + words;
+            descriptor = "Ammo_" + prefix + number + "_" + words;
         return descriptor;
     }
 

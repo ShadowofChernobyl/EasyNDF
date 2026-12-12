@@ -64,7 +64,7 @@ public sealed class PaneHalfButtons
         leftButton = HalfButton(left.Icon, isLeft: true);
         rightButton = HalfButton(right.Icon, isLeft: false);
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         buttons.Children.Add(Cell(leftButton, left.HeadingButton, column: 0));
         buttons.Children.Add(Cell(rightButton, right.HeadingButton, column: 1));
         DockPanel.SetDock(buttons, Dock.Left);
@@ -83,14 +83,15 @@ public sealed class PaneHalfButtons
     private static DockPanel Cell(Button halfButton, FrameworkElement? ownButton, int column)
     {
         var cell = new DockPanel { LastChildFill = false };
-        DockPanel.SetDock(halfButton, Dock.Left);
-        cell.Children.Add(halfButton);
+        // the half's own button first, so a narrow half cuts its name rather than the button
         if (ownButton is not null)
         {
             ownButton.Margin = new Thickness(12, 0, 8, 0);
             DockPanel.SetDock(ownButton, Dock.Right);
             cell.Children.Add(ownButton);
         }
+        DockPanel.SetDock(halfButton, Dock.Left);
+        cell.Children.Add(halfButton);
         Grid.SetColumn(cell, column);
         return cell;
     }
@@ -112,10 +113,14 @@ public sealed class PaneHalfButtons
     {
         var drawing = new System.Windows.Shapes.Path { Data = icon, Width = 14, Height = 14, StrokeThickness = 1.3, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
         drawing.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "accent");
-        var name = new TextBlock { FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        // the name is cut short with "…" where the heading is too narrow for it (a small window, a tab in its own), the
+        // arrow kept; the whole name shows when the mouse is over it (TrimmedTip)
+        var name = new TextBlock { FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         name.SetResourceReference(TextBlock.ForegroundProperty, "accent");
         var arrow = new TextBlock { Margin = new Thickness(5, 0, 0, 0), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-        var button = new Button { HorizontalAlignment = HorizontalAlignment.Left, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { drawing, name, arrow } } };
+        DockPanel.SetDock(drawing, Dock.Left);
+        DockPanel.SetDock(arrow, Dock.Right);
+        var button = new Button { HorizontalAlignment = HorizontalAlignment.Left, Content = new DockPanel { Children = { drawing, arrow, name } }, Tag = (name, arrow) };
         button.Click += (_, _) => Clicked(isLeft);
         return button;
     }
@@ -182,15 +187,15 @@ public sealed class PaneHalfButtons
 
     private void ShowButton(Button button, string name, bool shows)
     {
-        var parts = (StackPanel)button.Content;
-        ((TextBlock)parts.Children[1]).Text = name;
+        (TextBlock nameText, TextBlock arrow) = ((TextBlock, TextBlock))button.Tag;
+        nameText.Text = name;
         bool foldedBeside = panes.IsFolded && panes.Beside;
         bool open = shows && !panes.IsFolded;
         // folded beside, the buttons sit in the main pane's heading as high as its other buttons, with no arrow
-        parts.Children[2].Visibility = foldedBeside ? Visibility.Collapsed : Visibility.Visible;
+        arrow.Visibility = foldedBeside ? Visibility.Collapsed : Visibility.Visible;
         if (foldedBeside) button.Padding = new Thickness(7, 1, 7, 1);
         else button.ClearValue(Control.PaddingProperty);
-        ((TextBlock)parts.Children[2]).Text = open ? "▾" : "▸";
+        arrow.Text = open ? "▾" : "▸";
         button.ToolTip = open ? Texts.Get("Common.Pane.Fold.Tip") : Texts.Get("Common.Pane.Open.Tip", ("name", name));
     }
 
@@ -201,7 +206,11 @@ public sealed class PaneHalfButtons
     public void LineUp()
     {
         bool overItsHalf = !panes.IsFolded && LeftShows && RightShows;
-        buttons.ColumnDefinitions[0].MinWidth = overItsHalf ? leftWidth() : 0;
+        // over its half, the left button has that half's width, and the right one what is left, each cut short to fit;
+        // alone, the left one has the whole heading
+        bool leftAlone = !panes.IsFolded && LeftShows && !RightShows;
+        buttons.ColumnDefinitions[0].Width = overItsHalf ? new GridLength(leftWidth()) : leftAlone ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+        buttons.ColumnDefinitions[1].Width = leftAlone ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
         bool afterLeftButton = left.IsAvailable();
         double gap = panes.IsFolded && panes.Beside ? -1 : 6;
         rightButton.Margin = new Thickness(!overItsHalf && afterLeftButton ? gap : 0, 0, 0, 0);

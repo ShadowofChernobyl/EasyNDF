@@ -265,7 +265,7 @@ public partial class UnitsPage : IWeaponActions
             return;
         }
         IEnumerable<string> taken = (loaded?.Catalog.Weapons ?? []).Select(each => each.Descriptor).Concat(OpenMod.Weapons.Select(copy => copy.Descriptor));
-        string descriptor = ModWeapon.NewDescriptor(name, [.. taken]);
+        string descriptor = ModWeapon.NewDescriptor(name, [.. taken], AppData.Current.NamePrefix);
         bool made = ChangeDivisions(mod =>
         {
             var copy = new ModWeapon { Descriptor = descriptor, MadeFrom = weapon.Descriptor, File = weapon.File, Name = name };

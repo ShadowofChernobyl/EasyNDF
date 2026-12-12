@@ -91,7 +91,7 @@ public static partial class WeaponPane
         if (!actions.CanChangeWeapon(weapon) || weapon.PictureTexture is null) return holder;
         var pencil = new Button
         {
-            Content = "✎", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18, MinHeight = 18, Height = 18,
+            Content = "✎", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18, MinWidth = 18, MinHeight = 18, Height = 18,
             FontSize = 11, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 4, 4),
             ToolTip = Texts.Get("Weapons.Picture.Tip"),
         };

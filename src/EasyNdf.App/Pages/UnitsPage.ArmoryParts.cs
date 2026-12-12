@@ -137,14 +137,80 @@ public partial class UnitsPage
     public bool CanShowDivisions => true;
 
     /// <summary>
-    /// A unit the open mod adds is in no division of the files read (the source has never heard of it): its divisions
-    /// are those the Divisions sub-tab shows it in, with the mod's changes. Any other unit keeps its own.
+    /// The divisions each unit is in, as the Divisions sub-tab shows them: with the open mod's when Show Mods' Changes
+    /// is on, else the source's. Generated decks (every unit of a side) and the divisions offering a unit only as a
+    /// transport are kept apart. Tuned for speed: worked out once for each list of divisions shown, not on every pane
+    /// draw or filter pass (the divisions are a new list whenever the mod or the switch changes them).
     /// </summary>
-    public IReadOnlyList<string> DivisionsOf(Data.Units.Unit unit)
+    private sealed record UnitDivisions(
+        Dictionary<string, List<string>> Cards,
+        Dictionary<string, List<string>> Generated,
+        Dictionary<string, List<(string Division, List<string> Carries)>> Transports,
+        HashSet<string> InADivision,
+        Dictionary<string, List<string>> InTheGame);
+
+    /// <summary>More units than any division of the games has: a deck made of every unit.</summary>
+    private const int EveryUnitDeckSize = 100;
+
+    /// <summary>Fewest units of a nation for a deck holding all of them to count as made of every unit: a real division never holds a whole nation's.</summary>
+    private const int EveryUnitOfANation = 20;
+
+    private (List<Division> From, UnitDivisions Made)? unitDivisions;
+
+    private UnitDivisions DivisionsOfUnits()
     {
-        if (unit.Divisions.Count > 0 || !ShowsOpenMod || !OpenMod.Units.Any(added => added.Descriptor == unit.Descriptor)) return unit.Divisions;
-        // worked out each time the pane is drawn: adding the unit to a division changes it at once
-        return Data.Units.UnitReader.DivisionsOfEachUnit(DivisionsShown()).GetValueOrDefault(unit.Descriptor) ?? [];
+        if (unitDivisions is { } kept && ReferenceEquals(kept.From, divisions)) return kept.Made;
+        var generatedNames = new HashSet<string>(StringComparer.Ordinal);
+        if (ShowsOpenMod)
+            foreach (Data.Divisions.ModDivision deck in OpenMod.Divisions.Where(each => each.Generation is not null && !each.IsRemoved))
+                if (divisions.FirstOrDefault(each => each.Descriptor == deck.Descriptor) is Division division) generatedNames.Add(division.Name);
+        // a mod's deck of every unit made outside the app: more units than any division has, or every unit of a nation
+        var unitsOfNation = new Dictionary<string, int>(StringComparer.Ordinal);
+        var nationOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Data.Units.Unit unit in loaded?.Catalog.Units ?? [])
+        {
+            unitsOfNation[unit.Nation] = unitsOfNation.GetValueOrDefault(unit.Nation) + 1;
+            nationOf[unit.Descriptor] = unit.Nation;
+        }
+        foreach (Division division in divisions.Where(each => each.IsForMultiplayer))
+        {
+            if (division.Units.Count > EveryUnitDeckSize) { generatedNames.Add(division.Name); continue; }
+            var held = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string unit in division.Units.Select(each => each.Unit).Distinct())
+                if (nationOf.GetValueOrDefault(unit) is string nation) held[nation] = held.GetValueOrDefault(nation) + 1;
+            if (held.Any(each => each.Value >= EveryUnitOfANation && each.Value == unitsOfNation[each.Key])) generatedNames.Add(division.Name);
+        }
+        List<Division> real = [.. divisions.Where(each => !generatedNames.Contains(each.Name))];
+        Dictionary<string, List<string>> cards = Data.Units.UnitReader.DivisionsOfEachUnit(real);
+        Dictionary<string, List<string>> generated = Data.Units.UnitReader.DivisionsOfEachUnit(divisions.Where(each => generatedNames.Contains(each.Name)));
+        Dictionary<string, List<(string Division, List<string> Carries)>> transports = Data.Units.UnitReader.TransportDivisionsOfEachUnit(real);
+        var inADivision = new HashSet<string>(cards.Keys, StringComparer.Ordinal);
+        inADivision.UnionWith(transports.Keys);
+        var made = new UnitDivisions(cards, generated, transports, inADivision, Data.Units.UnitReader.DivisionsOfEachUnit(GameDivisions));
+        unitDivisions = (divisions, made);
+        return made;
+    }
+
+    /// <summary>The units counted as in a division by the "In a division" filter: a card in one, or a transport offered in one.</summary>
+    private IReadOnlySet<string> UnitsInADivision() => DivisionsOfUnits().InADivision;
+
+    public IReadOnlyList<string> DivisionsOf(Data.Units.Unit unit) => DivisionsOfUnits().Cards.GetValueOrDefault(unit.Descriptor) ?? [];
+
+    public IReadOnlyList<string> GeneratedDecksOf(Data.Units.Unit unit) => DivisionsOfUnits().Generated.GetValueOrDefault(unit.Descriptor) ?? [];
+
+    public IReadOnlyList<(string Division, IReadOnlyList<string> Carries)> TransportDivisionsOf(Data.Units.Unit unit) =>
+        [.. (DivisionsOfUnits().Transports.GetValueOrDefault(unit.Descriptor) ?? []).Select(each =>
+            (each.Division, (IReadOnlyList<string>)[.. each.Carries.Select(carried => unitsByDescriptor.GetValueOrDefault(carried)?.Name ?? carried)]))];
+
+    public IReadOnlyDictionary<string, string> DivisionsByMod(Data.Units.Unit unit)
+    {
+        var added = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!ArmoryShowsModChanges || gameUnits is null) return added;
+        List<string> game = DivisionsOfUnits().InTheGame.GetValueOrDefault(unit.Descriptor) ?? [];
+        string tip = Text.Texts.Get("Units.Pane.Division.ByMod.Tip");
+        foreach (string name in DivisionsOf(unit))
+            if (!game.Contains(name)) added[name] = tip;
+        return added;
     }
 
     /// <summary>

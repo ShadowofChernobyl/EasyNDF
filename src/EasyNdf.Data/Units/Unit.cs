@@ -23,7 +23,14 @@ public sealed record UnitArmorFamilies(string? Front, string? Sides, string? Rea
 /// <param name="Missile">The missile's descriptor in MissileDescriptors.ndf, for a missile; otherwise null.</param>
 public sealed record UnitWeapon(
     string Name, int Count, string DamageFamily, int DamageLevel, double? Range, double? Damage, double? Suppression,
-    double? SalvoSeconds, string Ammunition, string? AmmunitionFile, string? Missile);
+    double? SalvoSeconds, string Ammunition, string? AmmunitionFile, string? Missile)
+{
+    /// <summary>Its sort and its tab when the game's own word gives its kind (<see cref="Weapons.Weapon.ClassFromGame"/>); null to work them out from its name and damage.</summary>
+    public WeaponKind? Sort { get; init; }
+
+    /// <inheritdoc cref="Sort"/>
+    public Weapons.WeaponCategory? Category { get; init; }
+}
 
 /// <summary>A unit, with what the Units tab shows of it.</summary>
 public sealed class Unit
@@ -226,6 +233,12 @@ public sealed class Unit
     public UnitLook? Look { get; init; }
 
     /// <summary>
+    /// A plane's ways to attack, by priority (AttackStrategiesDescriptorsSortedByPriority), such as
+    /// "DogfightAttackStrategyDescriptor"; null for a unit with none.
+    /// </summary>
+    public IReadOnlyList<string>? AttackStrategies { get; init; }
+
+    /// <summary>
     /// The same unit with the name and picture a mod gives it, where its own files cannot say them: a unit another mod
     /// that is on adds, whose name is in that mod's own texts and whose picture is the user's own file; this one stays
     /// as it is.
@@ -280,7 +293,14 @@ public sealed record UnitCatalog(
     IReadOnlyList<Divisions.Division> Divisions, IReadOnlySet<string>? BattlegroupCards = null, IReadOnlyDictionary<string, int>? ArmorLevels = null,
     IReadOnlyList<Weapons.Weapon>? Weapons = null, IReadOnlyDictionary<string, Weapons.Loadout>? Loadouts = null,
     IReadOnlyDictionary<string, Weapons.WeaponTrait>? Traits = null, IReadOnlyDictionary<string, string>? WeaponPictures = null,
-    IReadOnlyList<string>? TabOrder = null);
+    IReadOnlyList<string>? TabOrder = null)
+{
+    /// <summary>How the game shows the weapons its squads and aircraft carry (WARNO's; null for another game, or when not read).</summary>
+    public WeaponLooks? Looks { get; init; }
+
+    /// <summary>How Steel Division 2 shows the weapons its vehicles and aircraft fire (null for another game, or when not read).</summary>
+    public SteelDivisionLooks? SteelDivisionLooks { get; init; }
+}
 
 /// <summary>
 /// The armour levels the game allows: an armour family's levels run from 1 to the number DamageResistance.ndf gives it

@@ -66,6 +66,7 @@ public sealed class SettingsStore(string settingsFolder)
         ["armoryMarks"] = true,
         // the desktop app's own: under each value's name in the Armory's panes, the property it is in, in the game's files
         ["armoryFileNames"] = true,
+        [Units.ModUnit.MoveClashingSetting] = true,
         // the Armory shows the values as the mods that are on make them; off, as the source has them
         ["armoryModChanges"] = true,
         // the desktop app's own: the app redraws itself for each monitor's scaling, rather than Windows stretching it

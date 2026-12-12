@@ -35,9 +35,19 @@ public sealed partial class DivisionChangeRules
     /// A Steel Division 2 division's units changed: each unit taken out, put in, or changed, in all four places the
     /// game keeps it (see the class's summary). <paramref name="before"/> is the division as the game has it.
     /// </summary>
-    private void SteelDivisionUnitRules(Division before, Division shown)
+    /// <param name="whole">
+    /// Whether the units are set back to the game's over what other rules make of them ("Reset to Default"): then they
+    /// are written whole (<see cref="SteelDivisionWholeUnitRules"/>), as rules made against the game's division would
+    /// find nothing to change.
+    /// </param>
+    private void SteelDivisionUnitRules(Division before, Division shown, bool whole = false)
     {
         if (!Writes(game, DivisionDetail.Units)) return;
+        if (whole)
+        {
+            SteelDivisionWholeUnitRules(before, shown);
+            return;
+        }
         string division = shown.Descriptor;
         var capped = new HashSet<string>(before.TransportCaps.Keys, StringComparer.Ordinal);
         foreach (DivisionUnit gone in before.Units.Where(unit => !shown.Units.Any(each => each.Unit == unit.Unit)))
@@ -59,6 +69,48 @@ public sealed partial class DivisionChangeRules
             TransportCapRules(division, shown, unit, capped);
         }
     }
+
+    /// <summary>
+    /// A division's units written whole, over what other rules make of them: its UnitRuleList and TransportRuleList in
+    /// its entry of DivisionRules.ndf, and its PackList in Divisions.ndf (the game's pack for each unit the game's
+    /// division has, the mod's own for any other, which gets its pack and number as a unit put in does).
+    /// </summary>
+    private void SteelDivisionWholeUnitRules(Division before, Division shown)
+    {
+        string division = shown.Descriptor;
+        changeBeingWritten = "Units";
+        bool InGame(DivisionUnit unit) => before.Units.Any(each => each.Unit == unit.Unit);
+        // a pack added to a DLC division stops the game, as for a unit put in
+        List<DivisionUnit> units = [.. shown.Units.Where(unit => InGame(unit) || !SteelDivisionDivisions.IsInDlc(division))];
+        string title = Line(shown, "Divisions.Rule.NewUnitList");
+        var caps = new List<string>();
+        foreach ((string transport, int cap) in shown.TransportCaps) caps.Add(CapText(transport, cap));
+        foreach (string transport in units.SelectMany(unit => unit.Transports).Distinct(StringComparer.Ordinal).Where(each => !shown.TransportCaps.ContainsKey(each)))
+            caps.Add(CapText(transport, TransportCapFor(transport, shown)));
+        string entry = DivisionEntryPath(division) + ActionApplier.PathSeparator;
+        Edit(RulesFile, SteelDivisionRulesDescriptor, title,
+        [
+            Action(entry + "UnitRuleList", "Set To [list, object]", "[" + string.Join(", ", units.Select(SteelDivisionUnitLine)) + "]"),
+            Action(entry + "TransportRuleList", "Set To [list, object]", "[" + string.Join(", ", caps) + "]"),
+        ], division);
+        string packs = string.Join(", ", units.Select(unit => "(~/" + (InGame(unit) ? GamePackOf(division, unit.Unit) : OwnPackOf(division, unit.Unit)) + ", " + Whole(unit.Cards) + ")"));
+        Edit(DivisionsFile, division, title, [Action("PackList", "Set To [list, object]", "MAP [" + packs + "]")], division);
+        foreach (DivisionUnit unit in units.Where(unit => !InGame(unit)))
+        {
+            string pack = OwnPackOf(division, unit.Unit);
+            string added = Line(shown, unit.Unit, "Divisions.Rule.UnitAdded", ("cards", unit.Cards), ("units", PhasesText(PhasesOf(unit))));
+            Rule(new JsonObject
+            {
+                ["Name"] = added,
+                ["Kind"] = "Add",
+                ["Params"] = new JsonObject { ["Text"] = PackText(pack, unit.Unit), ["Name"] = "" },
+            }, PacksFile, division, "Add");
+            Edit(DeckNumbersFile, DeckSerializerDescriptor, added,
+                [Action("PackIds", "Insert [array]", "LastIndex: (" + pack + ", " + PackNumberFor(pack).ToString(CultureInfo.InvariantCulture) + ")")], division);
+        }
+    }
+
+    private static string CapText(string transport, int cap) => "TDeckTransportRule ( TransportDescriptor = ~/" + transport + " MaxNumber = " + Whole(cap) + " )";
 
     /// <summary>
     /// A unit put in a division: its line at the end of the division's UnitRuleList, a pack of its own in Packs.ndf

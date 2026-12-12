@@ -36,9 +36,18 @@ public sealed class RuleEditor
 
     /// <summary>
     /// Opens a text in its own popup over the window: its title, the text, whether it is NDF (the File Editor's text box)
-    /// and what Done does with the text; set by the window.
+    /// and what Done does with the text (null: read only); set by the window.
     /// </summary>
-    public Action<string, string, bool, Action<string>>? PopOut { get; set; }
+    public Action<string, string, bool, Action<string>?>? PopOut { get; set; }
+
+    /// <summary>A rule the Armory made: its big texts still open in their own popup, to read and copy only.</summary>
+    public bool ReadOnly { get; init; }
+
+    /// <summary>Marks a big text's label line (<see cref="AddTextHead"/>), which stays on in a read-only rule.</summary>
+    private static readonly object TextHeadTag = new();
+
+    /// <summary>Whether a part is a big text's label line, with the button that opens the text in its own popup.</summary>
+    public static bool IsTextHead(UIElement part) => part is FrameworkElement { Tag: var tag } && ReferenceEquals(tag, TextHeadTag);
 
     /// <summary>Whether the conditions and actions lists keep one fixed height, for a window only as tall as the rule.</summary>
     public bool ListsFitRows { get; init; }
@@ -522,17 +531,17 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         parts.Add(header);
     }
 
-    /// <summary>.rscope: what the rule applies to: each descriptor, each object of one type, or the top-level constants.</summary>
+    /// <summary>.rscope: what the rule applies to: each descriptor, each object of one type, the top-level constants together, or each on its own.</summary>
     /// <param name="kind">The rule's type.</param>
     /// <param name="prefix">"Source" for a Lookup rule's other file, whose settings are SourceScope and SourceScopeType.</param>
     /// <param name="types">The types to choose among; the scanned file's when null.</param>
     private void AddScope(string kind, string prefix = "", IReadOnlyList<string>? types = null)
     {
         string scope = JsonValues.AsText(parameters[prefix + "Scope"]);
-        if (scope is not ("constants" or "type")) scope = "";
+        if (scope is not ("constants" or "constant" or "type")) scope = "";
         var row = new FlexRow { Gap = 8, LineGap = 4 };
         row.Children.Add(new TextBlock { Text = Texts.Get("Rules.Editor.AppliesTo") }.Themed(TextBlock.ForegroundProperty, "muted"));
-        ComboBox choice = Choice(prefix + "Scope", [("", Texts.Get("Rules.Editor.Choice.None.EachDescriptor")), ("type", Texts.Get("Rules.Editor.Choice.Type.EachObjectOf")), ("constants", Texts.Get("Rules.Editor.Choice.Constants.TopLevelConstants"))], rebuildAfter: true);
+        ComboBox choice = Choice(prefix + "Scope", [("", Texts.Get("Rules.Editor.Choice.None.EachDescriptor")), ("type", Texts.Get("Rules.Editor.Choice.Type.EachObjectOf")), ("constants", Texts.Get("Rules.Editor.Choice.Constants.TopLevelConstants")), ("constant", Texts.Get("Rules.Editor.Choice.Constant.EachConstant"))], rebuildAfter: true);
         FlexRow.SetGrow(choice, 1);
         row.Children.Add(choice);
         if (scope == "type")
@@ -554,6 +563,8 @@ AddNote(Note("Rules.Editor.Formula.Note"));
             AddNote(Note(kind == "Remove" ? "Rules.Editor.Scope.RemoveTypeNote" : "Rules.Editor.Scope.TypeNote"));
         else if (scope == "constants")
             AddNote(Note("Rules.Editor.Scope.ConstantsNote"));
+        else if (scope == "constant")
+            AddNote(Note("Rules.Editor.Scope.ConstantNote"));
     }
 
     /// <summary>"Comment on each edit": the comment's text, and whether it includes the original value.</summary>
@@ -749,11 +760,12 @@ AddNote(Note("Rules.Editor.Formula.Note"));
     {
         void Open()
         {
-            if (box.IsEnabled) PopOut?.Invoke(label, read(), ndf, write);
+            if (ReadOnly) PopOut?.Invoke(label, read(), ndf, null);
+            else if (box.IsEnabled) PopOut?.Invoke(label, read(), ndf, write);
         }
         Button pop = PopOutButton.Make(Texts.Get("Rules.Editor.TextPopup.Open.Tip"), Open);
-        pop.IsEnabled = box.IsEnabled;
-        var head = new DockPanel();
+        pop.IsEnabled = ReadOnly || box.IsEnabled;
+        var head = new DockPanel { Tag = TextHeadTag };
         DockPanel.SetDock(pop, Dock.Right);
         head.Children.Add(pop);
         TextBlock text = Label(label);

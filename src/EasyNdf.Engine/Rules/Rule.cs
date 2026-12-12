@@ -72,7 +72,7 @@ public sealed class Condition
 {
     [JsonConverter(typeof(LooseTextConverter))] public string? Name { get; set; }
 
-    /// <summary>What to test: a property name, or Entire Descriptor, Descriptor Title or Descriptor Type.</summary>
+    /// <summary>What to test: a property name, Entire Descriptor, Descriptor Title or Descriptor Type, or "{Name}" for a variable's value.</summary>
     [JsonConverter(typeof(LooseTextConverter))] public string? Operand { get; set; }
 
     /// <summary>How to test it, such as "Starts With" or "Is Greater Than".</summary>
@@ -94,10 +94,13 @@ public sealed class Condition
     /// </summary>
     [JsonConverter(typeof(TruthyConverter))] public bool MustBeTrue { get; set; }
 
-    public Condition With(string? value) => new()
+    /// <summary>With "{Name}" as the operand: the variable's value as the rule runs, tested instead of a property; null otherwise.</summary>
+    [JsonIgnore] public string? VariableValue { get; init; }
+
+    public Condition With(string? value, string? variableValue = null) => new()
     {
         Name = Name, Operand = Operand, Operator = Operator, Value = value,
-        ManualOverride = ManualOverride, CustomOperand = CustomOperand, MustBeTrue = MustBeTrue,
+        ManualOverride = ManualOverride, CustomOperand = CustomOperand, MustBeTrue = MustBeTrue, VariableValue = variableValue,
     };
 }
 

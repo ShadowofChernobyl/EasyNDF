@@ -33,9 +33,9 @@ public partial class UnitsPage
         // the files every new unit is written into are asked for now, before anything is typed, not at Create after
         // all five steps: a plain copy of the first unit is tried on a copy of the mod (weapon changes and a model of
         // the user's own can still need more, which Create says)
-        if (ModelUnits().FirstOrDefault() is Unit first)
+        if (ModelUnits().FirstOrDefault(each => !UnitChangeRules.IsSteelDivisionDefence(each.Descriptor)) is Unit first)
         {
-            var trial = new ModUnit { Descriptor = ModUnit.NewDescriptor("New unit", first.Nation, TakenUnitDescriptors()), MadeFrom = first.Descriptor, Name = "New unit" };
+            var trial = new ModUnit { Descriptor = ModUnit.NewDescriptor("New unit", first.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix), MadeFrom = first.Descriptor, Name = "New unit" };
             List<string> missing = FilesMissingFor(mod =>
             {
                 ModUnit added = trial.Copy();
@@ -70,14 +70,14 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// The source's units a new unit can be made from: all of them, but Steel Division 2's defences, which are not units
-    /// of UniteDescriptor.ndf and have none of the files a unit is written into.
+    /// The source's units a new unit can be made from: all of them; a Steel Division 2 defence makes a defence, in
+    /// DefenseProductionsDescriptors.ndf.
     /// </summary>
-    private IReadOnlyList<Unit> ModelUnits() =>
-        Game == Data.Game.GameTitle.SteelDivision2 ? [.. GameUnits.Where(IsModelUnit)] : GameUnits;
+    private IReadOnlyList<Unit> ModelUnits() => GameUnits;
 
-    /// <summary>Whether a unit can be the model of a new unit (see <see cref="ModelUnits"/>).</summary>
-    private bool IsModelUnit(Unit unit) => Game != Data.Game.GameTitle.SteelDivision2 || unit.File == UnitChangeRules.UnitsFile;
+    /// <summary>Whether a unit can be the model of a new unit (see <see cref="ModelUnits"/>): Steel Division 2's units of UniteDescriptor.ndf and its defences.</summary>
+    private bool IsModelUnit(Unit unit) =>
+        Game != Data.Game.GameTitle.SteelDivision2 || unit.File == UnitChangeRules.UnitsFile || UnitChangeRules.IsSteelDivisionDefence(unit.Descriptor);
 
     /// <summary>The unit descriptors in use: the source's, and those the open mod adds.</summary>
     private HashSet<string> TakenUnitDescriptors() =>
@@ -126,7 +126,7 @@ public partial class UnitsPage
     {
         await ShowModValues();
         if (loaded?.Catalog.Units.FirstOrDefault(unit => unit.Descriptor == descriptor) is not Unit made) return;
-        if (filter.OnlyInDivision && made.Divisions.Count == 0)
+        if (filter.OnlyInDivision && !UnitsInADivision().Contains(made.Descriptor))
         {
             OnlyInDivision.IsChecked = false;
             filter.OnlyInDivision = false;
@@ -152,7 +152,7 @@ public partial class UnitsPage
         if (name == "") return;
         ModUnit copy = added?.Copy() ?? new ModUnit { MadeFrom = unit.Descriptor, IsDuplicate = true };
         copy.Name = name;
-        copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors());
+        copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix, ModUnit.KindOf(copy.MadeFrom));
         MakeUnit(copy, []);
     }
 

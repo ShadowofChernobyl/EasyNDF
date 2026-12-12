@@ -60,7 +60,9 @@
 
     <Style TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource ink}" />
-        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
         <Setter Property="Template">
@@ -94,8 +96,11 @@
       "Changes only": its edges swap, it takes the box colour, and its text turns accent
     -->
     <Style x:Key="PressedToggle" TargetType="ToggleButton">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
         <Setter Property="Foreground" Value="{DynamicResource ink}" />
-        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
         <Setter Property="Template">
@@ -130,46 +135,11 @@
         </Setter>
     </Style>
 
-    <!-- .dvbar button: the descriptor viewer's small buttons, 12-pixel text on 18-pixel lines, 8 pixels each side -->
-    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="TextBlock.LineHeight" Value="18" />
-    </Style>
+    <!-- the same as every button: 26 pixels high, 12.5-pixel text, 10 pixels each side (kept as a name the code still uses) -->
+    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}" />
 
-    <!-- .dvbar button[aria-pressed=true]: a small button that stays chosen, edged and lettered in the accent colour -->
-    <Style x:Key="SmallChoice" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{DynamicResource ink}" />
-        <Setter Property="Padding" Value="8,0" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="TextBlock.LineHeight" Value="18" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <controls:Bevel x:Name="Edge" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}"
-                                    Background="{DynamicResource panel}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False" />
-                    </controls:Bevel>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource accent}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Edge" Property="TopLeft" Value="{DynamicResource accent}" />
-                            <Setter TargetName="Edge" Property="BottomRight" Value="{DynamicResource accent}" />
-                            <Setter Property="Foreground" Value="{DynamicResource accent}" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Edge" Property="TopLeft" Value="{DynamicResource lo}" />
-                            <Setter TargetName="Edge" Property="BottomRight" Value="{DynamicResource hi}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <!-- .dvbar button[aria-pressed=true]: a choice that stays chosen, pressed in like every toggle -->
+    <Style x:Key="SmallChoice" TargetType="ToggleButton" BasedOn="{StaticResource PressedToggle}" />
 
     <!--
       a setting, as a line of a properties list: its name in a column 250 pixels wide (less in a narrow list, see
@@ -241,10 +211,8 @@
         <Setter Property="TextElement.FontWeight" Value="Bold" />
     </Style>
 
-    <!-- the small buttons in headings, such as the Units tab's All and the divisions' +: 20 pixels high, 7 pixels each side -->
+    <!-- the buttons in headings, such as the Units tab's All and the divisions' +: the standard size, never bold -->
     <Style x:Key="HeadingButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="Padding" Value="7,0" />
         <Setter Property="FontWeight" Value="Normal" />
     </Style>
 
@@ -791,8 +759,11 @@
 
     <!-- button.icon: a small square button, such as "?" -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Padding" Value="6,1" />
-        <Setter Property="MinWidth" Value="22" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="5,0" />
+        <Setter Property="MinWidth" Value="26" />
     </Style>
 
     <!-- a letter of the Files tab's Armory column (D B U W): a small square button, lit by the row where its part runs -->
@@ -808,14 +779,15 @@
 
     <!-- button.qhelp: the "?" that opens the help for a tab -->
     <!--
-      One size and one place on every tab: 24 square (the height of the app's buttons), centred on its bar, 6 pixels after
+      One size and one place on every tab: 26 square (the height of the app's buttons), centred on its bar, 6 pixels after
       what is before it. A page sets only where in its bar it goes, never its size or margin.
     -->
     <Style x:Key="HelpButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Setter Property="MinHeight" Value="26" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinWidth" Value="26" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="6,0,0,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -1712,7 +1684,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" Padding="4,0">
+                        <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" Padding="4,0,4,2"><!-- 2 below: the digit sits in the middle of the box -->
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </controls:Bevel>
                         <Border x:Name="Edge" BorderThickness="1" BorderBrush="{DynamicResource hi}" Visibility="Collapsed" />
@@ -1733,10 +1705,11 @@
 
     <!-- something to add, such as a card or a signature unit: a dashed outline, dim, the accent colour under the mouse -->
     <Style x:Key="DashedButton" TargetType="Button">
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{DynamicResource muted}" />
-        <Setter Property="MinWidth" Value="20" />
-        <Setter Property="MinHeight" Value="20" />
-        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="MinWidth" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
         <Setter Property="Template">
@@ -1753,6 +1726,11 @@
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Edge" Property="Stroke" Value="{DynamicResource accent}" />
+                        </Trigger>
+                        <!-- off, as other buttons are: dimmer, with no hand; its tooltip says why -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

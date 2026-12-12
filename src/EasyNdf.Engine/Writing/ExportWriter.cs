@@ -370,6 +370,7 @@ public sealed partial class ExportWriter
         // The text around each original item: lead[i] comes before item i (lead[n] before "]"),
         // and before/comma/after the comma come after it.
         var lead = new List<string> { FromText(text[(list.OpenBracketAt + 1)..original[0].Start!.Value]) };
+        var opening = new List<string>(); // the "(" of brackets around each original item, written with it
         var beforeComma = new List<string>();
         var hasComma = new List<bool>();
         var afterComma = new List<string>();
@@ -381,6 +382,11 @@ public sealed partial class ExportWriter
             hasComma.Add(gap.HasComma);
             afterComma.Add(gap.AfterComma);
             lead.Add(gap.Rest);
+        }
+        for (int i = 0; i < n; i++)
+        {
+            (lead[i], string brackets) = CommentText.SplitOpeningBrackets(lead[i]);
+            opening.Add(brackets);
         }
 
         string firstNew = CommentText.TrailingLineBreakAndIndent(lead[0]);
@@ -445,6 +451,7 @@ public sealed partial class ExportWriter
                     ? (k == 0 || lead[0].Contains('\n') ? lead[0] : middleNew)
                     : (k == 0 && !JsText.HasNonWhiteSpace(lead[j]) ? firstNew : lead[j]);
                 Before(leading);
+                Put(opening[j]);
                 WriteValue(item, text);
                 Put(beforeComma[j]);
                 if (commaAfter) Put(",");

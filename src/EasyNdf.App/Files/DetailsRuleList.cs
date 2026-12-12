@@ -81,6 +81,7 @@ internal sealed partial class DetailsRuleList : DockPanel
         {
             RuleLine { IsGroup: true } group => GroupRow(group.Index),
             RuleLine rule => RuleRow(rule.Index),
+            FoundElsewhere found => FoundElsewhereRow(found.Count),
             _ => NothingToShow((string)item),
         };
         list.PreviewKeyDown += ListKeyDown;
@@ -237,6 +238,13 @@ internal sealed partial class DetailsRuleList : DockPanel
             list.ShowLines(lines, fromTheTop);
             return;
         }
+        // Find with a filter on: say when the rules it hides have matches, with a link that turns the filter off
+        int elsewhere = Find != "" && filter != RuleFilter.All ? details.Lines(RuleFilter.All, Find).Count(each => !each.IsGroup) : 0;
+        if (elsewhere > 0)
+        {
+            list.ShowLines(new object[] { new FoundElsewhere(elsewhere) }, fromTheTop);
+            return;
+        }
         string nothing = Find != "" ? Texts.Get("Files.Details.NoRulesMatch", ("text", Find)) : Texts.Get("Files.Details.NoRulesToShow");
         list.ShowLines(new object[] { nothing }, fromTheTop);
     }
@@ -345,6 +353,28 @@ internal sealed partial class DetailsRuleList : DockPanel
         if (!folded.Remove(group)) folded.Add(group);
         ShowFoldAll();
         Draw(fromTheTop: false);
+    }
+
+    /// <summary>Find matches nothing under the filter, but this many rules without it.</summary>
+    private sealed record FoundElsewhere(int Count);
+
+    /// <summary>"No rules match "KSM" here. 3 without filters", the last part a link that turns the filter off.</summary>
+    private FrameworkElement FoundElsewhereRow(int count)
+    {
+        TextBlock line = DetailsText.Line("muted");
+        line.Padding = new Thickness(10);
+        line.TextWrapping = TextWrapping.Wrap;
+        line.Inlines.Add(new Run(Texts.Get("Files.Details.NoRulesMatchHere", ("text", Find)) + " "));
+        var link = new Hyperlink(new Run(Texts.Get("Files.Details.WithoutFilters", ("count", Texts.Number(count))))) { Cursor = Cursors.Hand };
+        link.SetResourceReference(TextElement.ForegroundProperty, "accent");
+        link.Click += (_, _) =>
+        {
+            filter = RuleFilter.All;
+            ShowPressedPill();
+            Narrowed();
+        };
+        line.Inlines.Add(link);
+        return line;
     }
 
     private static FrameworkElement NothingToShow(string text)

@@ -137,7 +137,7 @@ public static class DivisionCards
             var button = new ToggleButton
             {
                 Content = choice < 0 ? Texts.Get("Divisions.Phase.All") : ((char)('A' + choice)).ToString(), IsChecked = phase == choice,
-                Style = (Style)Application.Current.FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(choice < 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)Application.Current.FindResource("PressedToggle"), Margin = new Thickness(choice < 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = choice < 0 ? Texts.Get("Divisions.Phase.All.Tip") : Texts.Get("Divisions.Phase.One.Tip", ("phase", ((char)('A' + choice)).ToString())),
             };
             button.Click += (_, _) => phaseChosen(chosen);
@@ -222,7 +222,6 @@ public static class DivisionCards
         DockPanel.SetDock(name, Dock.Left);
         DockPanel.SetDock(add, Dock.Right);
         var line = new DockPanel { Children = { fold, name, add } };
-        if (costLine is not null) line.Children.Add(SlotsLink(costLine));
         line.Children.Add(counts);
         // the room the counts have is what the line's other parts leave, which does not change with the counts' text,
         // so choosing by it settles at once
@@ -238,7 +237,6 @@ public static class DivisionCards
             below.Visibility = onLine ? Visibility.Collapsed : Visibility.Visible;
         }
         line.SizeChanged += (_, _) => Fit();
-        // Hide Slots becoming Show Slots changes the room left without changing the line
         counts.SizeChanged += (_, _) => Fit();
         var nameLine = new Bevel { Child = new StackPanel { Children = { line, below } }, Padding = new Thickness(4, 3, 8, 3), Edges = new Thickness(0, 1, 0, 1) };
         nameLine.SetResourceReference(Bevel.TopLeftProperty, "hi");
@@ -250,53 +248,31 @@ public static class DivisionCards
     /// <summary>Where it is kept whether the lines of card slots are hidden.</summary>
     private const string SlotsHiddenKey = "divisionSlotsHidden";
 
-    /// <summary>Whether the lines of card slots are hidden, in every type and division, as last chosen; shown until hidden.</summary>
-    private static bool SlotsHidden => AppData.Current.State[SlotsHiddenKey] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out bool hidden) && hidden;
-
     /// <summary>
-    /// "Hide Slots" or "Show Slots" at the right of a type's name line: shows or hides the lines of card slots, which a
-    /// division with many cards has little use for while its units are worked on. One choice for every type, kept for
-    /// the next time; this type's line changes at once, and the others as they are next drawn.
+    /// Whether the lines of card slots are shown, in every type and division, as last chosen with Show Cost Slots at the
+    /// tabs' right; shown until hidden. A division with many cards has little use for them while its units are worked on.
     /// </summary>
-    private static TextBlock SlotsLink(Bevel costLine)
+    public static bool SlotsShown
     {
-        var link = new TextBlock
+        get => !(AppData.Current.State[SlotsHiddenKey] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out bool hidden) && hidden);
+        set
         {
-            Cursor = System.Windows.Input.Cursors.Hand, TextDecorations = TextDecorations.Underline, VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 0, 0), Focusable = true,
-        };
-        link.SetResourceReference(TextBlock.ForegroundProperty, "accent");
-        link.FocusVisualStyle = Application.Current.TryFindResource("KeyboardFocusOutline") as Style;
-        void Show()
-        {
-            bool hidden = SlotsHidden;
-            costLine.Visibility = hidden ? Visibility.Collapsed : Visibility.Visible;
-            link.Text = Texts.Get(hidden ? "Divisions.Heading.ShowSlots" : "Divisions.Heading.HideSlots");
-            link.ToolTip = Texts.Get("Divisions.Heading.Slots.Tip");
-        }
-        void Switch()
-        {
-            AppData.Current.State[SlotsHiddenKey] = !SlotsHidden;
+            AppData.Current.State[SlotsHiddenKey] = !value;
             AppData.Current.SaveState();
-            // every type's line and link in the view follow, not only this one
-            if (link.Parent is DockPanel { Parent: Bevel { Parent: StackPanel { Parent: StackPanel view } } })
-                foreach (StackPanel heading in view.Children.OfType<StackPanel>())
-                    foreach (TextBlock other in heading.Children.OfType<Bevel>().Select(each => each.Child).OfType<DockPanel>().SelectMany(each => each.Children.OfType<TextBlock>()))
-                        if (other.Tag is Action show) show();
-            Show();
         }
-        link.Tag = (Action)Show;
-        link.MouseLeftButtonUp += (_, e) => { e.Handled = true; Switch(); };
-        link.KeyDown += (_, e) =>
-        {
-            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space)) return;
-            e.Handled = true;
-            Switch();
-        };
-        DockPanel.SetDock(link, Dock.Right);
-        Show();
-        return link;
     }
+
+    /// <summary>Shows or hides every type's line of card slots in a division's Cards view, as <see cref="SlotsShown"/> says.</summary>
+    /// <param name="view">The view <see cref="Build"/> made.</param>
+    public static void ShowSlots(StackPanel view)
+    {
+        foreach (StackPanel heading in view.Children.OfType<StackPanel>())
+            foreach (Bevel costLine in heading.Children.OfType<Bevel>().Where(each => each.Tag as string == CostLineTag))
+                costLine.Visibility = SlotsShown ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The tag a type's line of card slots carries, so <see cref="ShowSlots"/> finds it.</summary>
+    private const string CostLineTag = "CostLine";
 
     /// <summary>
     /// The line of a type's cost buttons under its name line, on the panel colour with a line under it, lined up with
@@ -304,7 +280,8 @@ public static class DivisionCards
     /// </summary>
     private static Bevel CostLine(DivisionGroup group, IDivisionEditing editing)
     {
-        var costLine = new Bevel { Child = CostButtons.Build(group.Factory, group.Costs, editing), Padding = new Thickness(32, 4, 8, 4), Edges = new Thickness(0, 0, 0, 1) };
+        var costLine = new Bevel { Child = CostButtons.Build(group.Factory, group.Costs, editing), Padding = new Thickness(32, 4, 8, 4), Edges = new Thickness(0, 0, 0, 1),
+            Tag = CostLineTag, Visibility = SlotsShown ? Visibility.Visible : Visibility.Collapsed };
         costLine.SetResourceReference(Bevel.BottomRightProperty, "lo");
         costLine.SetResourceReference(Bevel.BackgroundProperty, "panel");
         return costLine;

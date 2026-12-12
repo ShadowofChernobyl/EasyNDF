@@ -12,7 +12,7 @@
         xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
         Icon="../Assets/EasyNDF.ico"
         Width="880" Height="560" MinWidth="420" MinHeight="260"
-        ShowInTaskbar="False" WindowStartupLocation="Manual"
+        ShowInTaskbar="True" WindowStartupLocation="Manual"
         Background="{DynamicResource panel}">
 
     <Grid x:Name="Page" Background="{DynamicResource panel}"

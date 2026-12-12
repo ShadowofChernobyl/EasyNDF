@@ -112,7 +112,7 @@ public partial class UnitsPage : IBattlegroupEditing
         {
             entry.BattlegroupCards = null;
             entry.BattlegroupName = "";
-        }));
+        }), division: descriptor);
     }
 
     // ---- the battlegroup's changes ----
@@ -163,7 +163,7 @@ public partial class UnitsPage : IBattlegroupEditing
         List<BattlegroupCard> cards = [.. division.Battlegroup?.Cards ?? []];
         change(cards);
         string descriptor = division.Descriptor;
-        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, descriptor, entry => entry.BattlegroupCards = [.. cards]));
+        return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, descriptor, entry => entry.BattlegroupCards = [.. cards]), division: descriptor);
     }
 
     /// <summary>A unit's type (its factory, "Tanks"); null for a unit the source does not have.</summary>

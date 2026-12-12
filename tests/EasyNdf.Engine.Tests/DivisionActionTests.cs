@@ -85,6 +85,49 @@ public class DivisionActionTests
     }
 
     [Fact]
+    public void Each_constant_tests_each_MAP_on_its_own_and_inserts_into_the_ones_that_pass()
+    {
+        var rule = Rule("Edit",
+            new Condition { Operand = "Entire Descriptor", Operator = "Does Not Contain", Value = "Logistic" },
+            new RuleAction { Target = "Descriptor Title", Operator = "Insert [array]", Value = "0: (EProductionFactory/Support, [2, 3])" },
+            new() { ["Scope"] = "constant" });
+
+        var result = Run(CostMatrix, rule);
+
+        // only Beta lacks a Logistic row
+        Assert.Contains("MatrixCostName_Beta is MAP [\n    (EProductionFactory/Support, [2, 3]),\n    (EProductionFactory/Tanks, [1, 1, 1]),", result.Text);
+        Assert.DoesNotContain("MatrixCostName_Alpha is MAP [\n    (EProductionFactory/Support", result.Text);
+        Assert.Equal(1, result.Stats[0].Matched);
+    }
+
+    [Fact]
+    public void Each_constant_reaches_a_key_inside_the_MAP_its_title_names()
+    {
+        var rule = Rule("Edit",
+            new Condition { Operand = "Descriptor Title", Operator = "Contains", Value = "Alpha" },
+            new RuleAction { Target = "EProductionFactory/Tanks", Operator = "Set To [list, object]", Value = "[4, 4]" },
+            new() { ["Scope"] = "constant" });
+
+        var result = Run(CostMatrix, rule);
+
+        Assert.Contains("(EProductionFactory/Tanks, [4, 4]),\n    (EProductionFactory/Logistic, [1, 2]),", result.Text);
+        Assert.Contains("(EProductionFactory/Tanks, [1, 1, 1]),", result.Text);
+    }
+
+    [Fact]
+    public void Each_descriptor_on_a_file_of_constants_says_to_choose_Each_constant()
+    {
+        var rule = Rule("Edit",
+            new Condition { Operand = "Entire Descriptor", Operator = "Does Not Contain", Value = "Logistic" },
+            new RuleAction { Target = "Descriptor Title", Operator = "Insert [array]", Value = "0: (EProductionFactory/Support, [2, 3])" });
+
+        var result = Run(CostMatrix, rule);
+
+        Assert.Equal(0, result.Stats[0].Matched);
+        Assert.Contains(result.Logs[0], entry => entry.IsNote && entry.New == RuleRunner.OnlyConstantsNote);
+    }
+
+    [Fact]
     public void Set_To_list_writes_a_whole_list()
     {
         var action = new RuleAction { Target = "AvailableTransportList", Operator = "Set To [list, object]", Value = "[ $/GFX/Unit/Descriptor_Unit_Jeep ]" };
@@ -140,6 +183,15 @@ public class DivisionActionTests
         var result = Run("X is TThing ( A = 1 )\n", Rule("Edit", null, action));
 
         Assert.Equal("X is TThing ( A = 1 B = 2 )\n", result.Text);
+    }
+
+    [Fact]
+    public void Add_Property_steps_into_a_lists_item_by_its_place()
+    {
+        var action = new RuleAction { Target = "List > Index1 > B", Operator = "Add Property", Value = "2" };
+        var result = Run("X is TThing ( List = [ TItem ( A = 1 ), TItem ( A = 3 ) ] )\n", Rule("Edit", null, action));
+
+        Assert.Equal("X is TThing ( List = [ TItem ( A = 1 ), TItem ( A = 3 B = 2 ) ] )\n", result.Text);
     }
 
     [Fact]

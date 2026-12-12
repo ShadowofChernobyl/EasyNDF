@@ -58,28 +58,42 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     /// </summary>
     public static EditLogEntry OfChange(string descriptor, string target, string oldText, string newText)
     {
-        long print = ((long)(newText.Length + 1) << 32) | (uint)newText.GetHashCode();
         if (oldText.Length <= KeptWholeUpTo && newText.Length <= KeptWholeUpTo)
-            return new EditLogEntry(descriptor, target, oldText, newText) { NewPrint = print };
-        int same = oldText.AsSpan().CommonPrefixLength(newText);
-        int sameAtEnd = CommonEndLength(oldText.AsSpan(same), newText.AsSpan(same));
+            return new EditLogEntry(descriptor, target, oldText, newText) { NewPrint = PrintOf(newText) };
+        return OfChange(descriptor, target, oldText.AsSpan(), newText.AsSpan());
+    }
+
+    /// <summary>
+    /// <see cref="OfChange(string, string, string, string)"/> for values held in buffers. Tuned for speed: a list's
+    /// whole text is not made into a string only to keep a little of it.
+    /// </summary>
+    public static EditLogEntry OfChange(string descriptor, string target, ReadOnlySpan<char> oldText, ReadOnlySpan<char> newText)
+    {
+        long print = PrintOf(newText);
+        if (oldText.Length <= KeptWholeUpTo && newText.Length <= KeptWholeUpTo)
+            return new EditLogEntry(descriptor, target, oldText.ToString(), newText.ToString()) { NewPrint = print };
+        int same = oldText.CommonPrefixLength(newText);
+        int sameAtEnd = CommonEndLength(oldText[same..], newText[same..]);
         int from = ContextStart(oldText, same);
         (string oldKept, int oldLeftOut) = Kept(oldText, from, same, sameAtEnd);
         (string newKept, int newLeftOut) = Kept(newText, from, same, sameAtEnd);
         return new EditLogEntry(descriptor, target, oldKept, newKept) { OldLeftOut = oldLeftOut, NewLeftOut = newLeftOut, NewPrint = print };
     }
 
+    /// <summary>Tells a whole value from others (<see cref="NewPrint"/>): its length and its hash, the same for a string and a span of the same text.</summary>
+    private static long PrintOf(ReadOnlySpan<char> text) => ((long)(text.Length + 1) << 32) | (uint)string.GetHashCode(text);
+
     /// <summary>What is kept of one side of the edit, and how much of what changed there was left out.</summary>
-    private static (string Text, int LeftOut) Kept(string text, int from, int same, int sameAtEnd)
+    private static (string Text, int LeftOut) Kept(ReadOnlySpan<char> text, int from, int same, int sameAtEnd)
     {
         int changedEnd = text.Length - sameAtEnd;
         int leftOut = Math.Max(0, changedEnd - same - ChangeKept);
         int to = leftOut > 0 ? same + ChangeKept : ContextEnd(text, changedEnd);
-        return (string.Concat(from > 0 ? LeftOutMark : "", text.AsSpan(from, to - from), to < text.Length ? LeftOutMark : ""), leftOut);
+        return (string.Concat(from > 0 ? LeftOutMark : "", text.Slice(from, to - from), to < text.Length ? LeftOutMark : ""), leftOut);
     }
 
     /// <summary>Where the context before what changed starts: at the start of a word, when one is near enough.</summary>
-    private static int ContextStart(string text, int changeStart)
+    private static int ContextStart(ReadOnlySpan<char> text, int changeStart)
     {
         int from = Math.Max(0, changeStart - ContextKept), furthest = Math.Max(0, from - ReachForAWord);
         while (from > furthest && InAWord(text[from - 1]) && InAWord(text[from])) from--;
@@ -87,7 +101,7 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     }
 
     /// <summary>Where the context after what changed ends: at the end of a word, when one is near enough.</summary>
-    private static int ContextEnd(string text, int changeEnd)
+    private static int ContextEnd(ReadOnlySpan<char> text, int changeEnd)
     {
         int to = Math.Min(text.Length, changeEnd + ContextKept), furthest = Math.Min(text.Length, to + ReachForAWord);
         while (to < furthest && InAWord(text[to - 1]) && InAWord(text[to])) to++;
@@ -226,6 +240,13 @@ public sealed partial class ActionApplier
             context.Why(target + ": " + (descriptor.IsConstantsStandIn ? "the constants have none" : "an object has no title of its own"));
             return;
         }
+        // a constant on its own (Applies to: Each constant), such as a MAP: Insert and Replace aimed at its title change
+        // its list, as no property names it
+        if (target == Conditions.DescriptorTitle && IsListOperation && !descriptor.IsStandIn && descriptor.Value is ListValue)
+        {
+            descriptor.Value = Visit(target, descriptor.Value);
+            return;
+        }
         if (target == Conditions.DescriptorTitle || target == Conditions.DescriptorType)
         {
             EditNameOrType();
@@ -255,13 +276,15 @@ public sealed partial class ActionApplier
     private void Note(string oldText, string newText)
     {
         context.Edits++;
-        bool kept = context.Log.Count < context.LogLimit;
-        if (!kept && context.Step is null) return;
-        var entry = EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText) with
-        {
-            BuildsOn = op is not ("Set To" or SetWholeOperator or RemovePropertyOperator),
-        };
-        if (kept) context.Log.Add(entry);
+        if (context.Log.Count >= context.LogLimit && context.Step is null) return;
+        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, oldText, newText));
+    }
+
+    /// <summary>An edit's entry, counted already, into the rule's log while it has room, and into the Export log's step.</summary>
+    private void AddToLog(EditLogEntry change)
+    {
+        var entry = change with { BuildsOn = op is not ("Set To" or SetWholeOperator or RemovePropertyOperator) };
+        if (context.Log.Count < context.LogLimit) context.Log.Add(entry);
         context.Step?.Edits.Add(entry);
     }
 
@@ -381,6 +404,12 @@ public sealed partial class ActionApplier
             // a list an earlier action wrote in full (Set To [list, object]) is read back, so it can be added to
             if ((IsListOperation || op == "Remove") && node is ScalarValue { Start: null, Kind: ScalarKind.Raw } written && ListWrittenAs(written.Text) is ListValue writtenList)
                 return EditWrittenList(writtenList, written);
+            // a sum starting with a list, as a depiction's Actions (MAP[...] + DepictionAction_X): the list is edited
+            if ((IsListOperation || op == "Remove") && FirstListOfSum(node) is ListValue summed)
+            {
+                EditList(summed);
+                return node;
+            }
             if (node is ListValue list)
             {
                 if (IsListOperation || op == "Remove")
@@ -499,6 +528,14 @@ public sealed partial class ActionApplier
         return removed;
     }
 
+    /// <summary>The list a sum starts with (MAP[...] + A + B); null for a value that is not such a sum.</summary>
+    private static ListValue? FirstListOfSum(NdfValue node)
+    {
+        if (node is not BinaryValue { Operator: "+" }) return null;
+        while (node is BinaryValue { Operator: "+" } sum) node = sum.Left;
+        return node as ListValue;
+    }
+
     // ---- a list an action wrote in full ----
 
     /// <summary>The list a rule wrote as text, read back; null when the text is not one list.</summary>
@@ -584,7 +621,7 @@ public sealed partial class ActionApplier
     /// The object Add Property adds to: the descriptor itself, or, for a path such as "ComponentFrame &gt; Width", the
     /// object each part leads to in turn, one level at a time from the descriptor's own properties. Null when a part
     /// is missing or does not hold an object. A part in square brackets steps into the entry of a list it names
-    /// (<see cref="EntryKeyOf"/>), a MAP entry's value or the object holding the key.
+    /// (<see cref="EntryKeyOf"/>), a MAP entry's value or the object holding the key; "Index2" into a list's third item.
     /// </summary>
     private ObjectValue? ObjectAtPath()
     {
@@ -597,6 +634,9 @@ public sealed partial class ActionApplier
                 NdfValue? entry = (current as ListValue)?.Items.FirstOrDefault(item => IsEntryOf(item, key));
                 next = entry is PairValue pair ? pair.Second : entry;
             }
+            else if (current is ListValue list && part.StartsWith("Index", StringComparison.Ordinal)
+                     && int.TryParse(part.AsSpan(5), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index))
+                next = index < list.Items.Count ? list.Items[index] : null;
             else next = (current as ObjectValue)?.Properties.LastOrDefault(property => property.Name == part)?.Value;
             if (next is null) return null;
             current = next;
@@ -745,20 +785,29 @@ public sealed partial class ActionApplier
 
     // ---- lists ----
 
-    /// <summary>A list's items written on one line with no spaces, for the edit log.</summary>
-    private static string Compact(ListValue list)
+    // a list goes into the edit log as its items on one line with no spaces (CanonicalWriter.WriteCompact)
+
+    // Tuned for speed: a list's text before and after an edit, written into buffers kept for the next edit. A rule set
+    // inserting thousands of units into a division's list made two new strings of the whole list per insert.
+    [ThreadStatic] private static StringBuilder? listBefore, listAfter;
+    [ThreadStatic] private static char[]? spareBefore, spareAfter;
+
+    /// <summary>A buffer's text as one span: its own chunk when it has one, else copied into <paramref name="spare"/>.</summary>
+    private static ReadOnlySpan<char> Contents(StringBuilder text, ref char[]? spare)
     {
-        string text = CanonicalWriter.Write(new ListValue(list.TypeName, list.Items));
-        var output = new StringBuilder(text.Length);
-        foreach (char c in text)
-            if (!JsText.IsWhiteSpace(c)) output.Append(c);
-        return output.ToString();
+        foreach (ReadOnlyMemory<char> chunk in text.GetChunks())
+            if (chunk.Length == text.Length) return chunk.Span;
+        if (spare is null || spare.Length < text.Length) spare = new char[Math.Max(text.Length, (spare?.Length ?? 0) * 2)];
+        text.CopyTo(0, spare, text.Length);
+        return spare.AsSpan(0, text.Length);
     }
 
     /// <summary>Remove takes out one item; Insert and Replace take "index: value", where the index can be a number, FirstIndex or LastIndex, plus or minus a number.</summary>
     private void EditList(ListValue list)
     {
-        string old = Compact(list);
+        StringBuilder listText = listBefore ??= new StringBuilder();
+        listText.Clear();
+        CanonicalWriter.WriteCompact(list, listText);
 
         if (op == "Remove")
         {
@@ -850,8 +899,14 @@ public sealed partial class ActionApplier
                 list.Items[at] = item.TakesPlaceOf(list.Items[at]);
             }
         }
-        list.AddedComment = (list.AddedComment ?? "") + CommentFor(old);
-        Note(old, Compact(list));
+        // the value before goes into the comment only when the comment asks for it
+        list.AddedComment = (list.AddedComment ?? "") + CommentFor(action.Comment is { Enabled: true, IncludeOriginalValue: true } ? listText.ToString() : "");
+        context.Edits++;
+        if (context.Log.Count >= context.LogLimit && context.Step is null) return;
+        StringBuilder after = listAfter ??= new StringBuilder();
+        after.Clear();
+        CanonicalWriter.WriteCompact(list, after);
+        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, Contents(listText, ref spareBefore), Contents(after, ref spareAfter)));
     }
 
     /// <summary>A whole number that may have spaces after its sign, such as "+ 2".</summary>

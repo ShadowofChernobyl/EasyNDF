@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using EasyNdf.App.Text;
 
 namespace EasyNdf.App.Dialogs;
 
@@ -44,6 +45,8 @@ public partial class MessageOverlay : UserControl
     public Task<DialogAnswer> Ask(string message, DialogOptions options)
     {
         ShowMessage(message);
+        TitleText.Text = options.Title ?? "";
+        TitleText.Visibility = options.Title is null ? Visibility.Collapsed : Visibility.Visible;
         IconBox.Visibility = options.Icon == DialogIcon.None ? Visibility.Collapsed : Visibility.Visible;
         ErrorIcon.Visibility = options.Icon == DialogIcon.Error ? Visibility.Visible : Visibility.Collapsed;
         WarningIcon.Visibility = options.Icon == DialogIcon.Warning ? Visibility.Visible : Visibility.Collapsed;
@@ -75,9 +78,14 @@ public partial class MessageOverlay : UserControl
         bold.Style = go;
         plain.ClearValue(StyleProperty);
         CancelButton.Content = options.Cancel;
+        OkButton.ToolTip = options.OkTip ?? Texts.Get("Common.Message.Ok.Tip");
+        AlternativeButton.ToolTip = options.AlternativeTip ?? Texts.Get("Common.Message.Alternative.Tip");
+        CancelButton.ToolTip = options.CancelTip ?? Texts.Get("Common.Message.Cancel.Tip");
         CancelButton.Visibility = options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
         StopButton.Content = options.Stop;
         StopButton.Visibility = options.Stop is null || options.InfoOnly ? Visibility.Collapsed : Visibility.Visible;
+        BesideButtons.Content = options.BesideButtons;
+        BesideButtons.Visibility = options.BesideButtons is null ? Visibility.Collapsed : Visibility.Visible;
         // the buttons are used again for every question: their row is laid out again for the new words
         Buttons.InvalidateMeasure();
 
@@ -181,6 +189,7 @@ public partial class MessageOverlay : UserControl
         Visibility = Visibility.Collapsed;
         Extra.Content = null;
         UnderInput.Content = null;
+        BesideButtons.Content = null;
         TaskCompletionSource<DialogAnswer>? waiting = answer;
         answer = null;
         waiting?.SetResult(new DialogAnswer(choice, Check.IsChecked == true, Input.Text));

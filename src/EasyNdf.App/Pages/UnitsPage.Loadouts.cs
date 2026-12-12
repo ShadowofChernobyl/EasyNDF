@@ -24,7 +24,12 @@ public partial class UnitsPage
     /// <inheritdoc/>
     public FrameworkElement? LoadoutEditorFor(Unit unit)
     {
-        if (!CanChangeUnit(unit) || OriginalLoadoutOf(unit) is not Loadout original) return null;
+        // a unit the Armory does not change (one a mod's own rules make) shows its turrets as they are, when the
+        // source as shown has its loadout
+        if (!CanChangeUnit(unit))
+            return unit.WeaponSet is string set && loaded?.Catalog.Loadouts?.GetValueOrDefault(set) is Loadout shown
+                ? LoadoutEditor.Build(shown, [], ShownWeapons(), new ShownLoadoutActions(this, unit)) : null;
+        if (OriginalLoadoutOf(unit) is not Loadout original) return null;
         IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
         Dictionary<string, Weapon> weapons = ShownWeapons();
         // in the pane, the Checks go under the turrets
@@ -39,11 +44,46 @@ public partial class UnitsPage
     /// <param name="isNewUnit">Whether the unit is being made in the New Unit window.</param>
     /// <param name="unitFile">The file the unit is written into.</param>
     /// <param name="ownLoadout">The unit's own loadout, when the unit is not <paramref name="unit"/>.</param>
-    private LoadoutFacts LoadoutFactsFor(Unit unit, Loadout original, bool isNewUnit, string unitFile, string? ownLoadout = null)
+    /// <param name="pending">The New Unit window's copies not made yet.</param>
+    private LoadoutFacts LoadoutFactsFor(Unit unit, Loadout original, bool isNewUnit, string unitFile, string? ownLoadout = null, PendingLoadout? pending = null)
     {
         List<string> files = [UnitChangeRules.LoadoutsFile, Path.GetFileName(unitFile)];
-        List<string> missing = [.. files.Distinct().Where(file => LoadedFile(file) is null)];
-        return new LoadoutFacts(unit.Name, isNewUnit, original.Descriptor, ownLoadout ?? LoadoutRules.OwnLoadoutName(unit.Descriptor), [.. files.Distinct()], missing);
+        IReadOnlyList<string> lookFiles = gameUnits?.Catalog.Looks?.FilesOf(GameUnitOf(unit)) ?? [];
+        // Steel Division 2's turrets added fire and aim through the depiction files' lists
+        IReadOnlyList<LoadoutChange> changes = pending?.Changes ?? LoadoutChangesOf(unit);
+        Unit shown = CopiedOf(unit) ?? GameUnitOf(unit);
+        if (gameUnits?.Catalog.SteelDivisionLooks is Data.Units.SteelDivisionLooks steelDivision && changes.Any(change => change.Kind == LoadoutChange.NewTurret)
+            && steelDivision.HasList(shown.Look?.SteelDivisionDepiction ?? shown.Look?.Depiction))
+            lookFiles = [Data.Units.SteelDivisionLooks.BlocksFile, Data.Units.SteelDivisionLooks.ListsFile, Data.Units.SteelDivisionLooks.OperatorsFile];
+        bool vehicle = gameUnits?.Catalog.Looks?.VehicleOf(GameUnitOf(unit).Look?.Depiction) is not null;
+        List<string> missing = [.. files.Concat(lookFiles).Distinct().Where(file => LoadedFile(file) is null)];
+        return new LoadoutFacts(unit.Name, isNewUnit, original.Descriptor, ownLoadout ?? LoadoutRules.OwnLoadoutName(unit.Descriptor), [.. files.Distinct()], missing,
+            lookFiles, ShowsOwnFor(unit, pending), vehicle);
+    }
+
+    /// <summary>
+    /// The game's unit a unit's look is asked of: once its weapons change, the unit has a look of its own (EZ_...),
+    /// which the looks do not know. The unit itself for one the mod adds.
+    /// </summary>
+    private Unit GameUnitOf(Unit unit) => GameUnits.FirstOrDefault(game => game.Descriptor == unit.Descriptor) ?? unit;
+
+    /// <summary>
+    /// Whether a unit shows a weapon put in its loadout as itself (<see cref="WeaponLooks.ShowsOwn"/>), a copy as its
+    /// original; null for each when the source has no looks (another game).
+    /// </summary>
+    /// <param name="unit">The unit; for a unit being made, its model.</param>
+    /// <param name="pending">The New Unit window's copies not made yet.</param>
+    private Func<Weapon, bool?> ShowsOwnFor(Unit unit, PendingLoadout? pending = null)
+    {
+        Unit gameUnit = GameUnitOf(unit);
+        return weapon =>
+        {
+            if (gameUnits?.Catalog.Looks is not WeaponLooks looks) return null;
+            string original = weapon.Descriptor;
+            for (int step = 0; step < 10 && OpenMod.Weapons.Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == original) is { MadeFrom.Length: > 0 } copy; step++)
+                original = copy.MadeFrom;
+            return looks.ShowsOwn(gameUnit, original);
+        };
     }
 
     /// <summary>
@@ -109,7 +149,7 @@ public partial class UnitsPage
     {
         string name = Texts.Get("Weapons.Loadout.CopyName", ("weapon", weapon.Name), ("unit", unit.Name));
         IEnumerable<string> taken = ShownWeapons().Keys.Concat(mod.Weapons.Select(copy => copy.Descriptor));
-        string descriptor = ModWeapon.NewDescriptor(name, [.. taken]);
+        string descriptor = ModWeapon.NewDescriptor(name, [.. taken], AppData.Current.NamePrefix);
         mod.Weapons.Add(new ModWeapon { Descriptor = descriptor, MadeFrom = weapon.Descriptor, File = weapon.File, Name = name });
         return descriptor;
     }
@@ -128,7 +168,7 @@ public partial class UnitsPage
     private void SwapWeapon(Unit unit, LoadoutMount mount)
     {
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
-        OpenSwapWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, mount, (weapon, asCopy) => Swapped(unit, mount, weapon, asCopy));
+        OpenSwapWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), mount, (weapon, asCopy) => Swapped(unit, mount, weapon, asCopy));
     }
 
     /// <summary>
@@ -139,17 +179,18 @@ public partial class UnitsPage
     /// <param name="changes">The unit's changes to its weapons so far.</param>
     /// <param name="weapons">Every weapon by descriptor, the copies made or to be made among them.</param>
     /// <param name="unitName">The unit's name, for the window's second line.</param>
+    /// <param name="showsOwn">Whether the unit shows a weapon as itself (<see cref="ShowsOwnFor"/>): a squad's fit are those soldiers carry.</param>
     /// <param name="mount">The place, in the loadout the changes are made on.</param>
     /// <param name="use">What is done with the weapon picked, and whether a copy of it is wanted.</param>
     private void OpenSwapWindow(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, string unitName,
-        LoadoutMount mount, Action<Weapon, bool> use)
+        Func<Weapon, bool?> showsOwn, LoadoutMount mount, Action<Weapon, bool> use)
     {
         Loadout changed = LoadoutRules.Changed(original, changes, "");
         if (NowOf(changed, mount) is not LoadoutMount now) return;
         Weapon? current = weapons.GetValueOrDefault(now.Ammunition);
         List<SwapChoice> choices = [.. weapons.Values.Where(weapon => weapon.Descriptor != now.Ammunition).Select(weapon =>
         {
-            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons);
+            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons, showsOwn);
             return new SwapChoice(weapon, fit.Fit, ReasonText(fit.Reason, fit.Other, fit.Shots));
         })];
         string title = Texts.Get("Weapons.Loadout.SwapTitle", ("weapon", current?.Name ?? Weapon.NameOf(now.Ammunition)));
@@ -221,7 +262,7 @@ public partial class UnitsPage
     private void AddWeapon(Unit unit, LoadoutTurret turret)
     {
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
-        OpenAddWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy));
+        OpenAddWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy));
     }
 
     /// <summary>
@@ -229,15 +270,17 @@ public partial class UnitsPage
     /// cannot take (<see cref="LoadoutRules.WhyNotAdd"/>); the one picked is used as it is, or as a copy.
     /// </summary>
     private void OpenAddWindow(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, string unitName,
-        LoadoutTurret turret, Action<Weapon, bool> use)
+        Func<Weapon, bool?> showsOwn, LoadoutTurret turret, Action<Weapon, bool> use)
     {
         Loadout changed = LoadoutRules.Changed(original, changes, "");
         LoadoutTurret now = changed.Turrets[turret.Index];
         IEnumerable<Data.Units.WeaponKind> kinds = now.Mounts.Select(mount => weapons.GetValueOrDefault(mount.Ammunition)?.Kind).OfType<Data.Units.WeaponKind>();
         List<SwapChoice> choices = [.. weapons.Values.Select(weapon =>
         {
-            string? why = LoadoutRules.WhyNotAdd(now, weapon, weapons);
-            LoadoutRules.Fit fit = why is not null ? LoadoutRules.Fit.CannotGoThere : kinds.Contains(weapon.Kind) ? LoadoutRules.Fit.Fits : LoadoutRules.Fit.OtherKind;
+            string? why = LoadoutRules.WhyNotAdd(now, weapon, weapons, addedTurret: turret.Index >= original.Turrets.Count);
+            // a squad's fit are the weapons soldiers carry, shown in their hands; another unit's, the kinds the turret has
+            LoadoutRules.Fit fit = why is not null ? LoadoutRules.Fit.CannotGoThere
+                : (showsOwn(weapon) ?? kinds.Contains(weapon.Kind)) ? LoadoutRules.Fit.Fits : LoadoutRules.Fit.OtherKind;
             return new SwapChoice(weapon, fit, why is null ? "" : Texts.Get(why));
         })];
         string title = Texts.Get("Weapons.Loadout.AddTitle", ("number", turret.Index + 1));
@@ -296,8 +339,11 @@ public partial class UnitsPage
         string original = OpenMod.Weapons.Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
         (int salvos, string effect) = HowGameCarries(original);
         int place = turret.Mounts.Count + changes.Count(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index);
+        // in Steel Division 2 one added to a turret added fires as its own weapon number, which its turret's look gives it
+        bool addedTurret = changes.Any(change => change.Kind == LoadoutChange.NewTurret && change.Turret == turret.Index);
         string mountText = Game == Data.Game.GameTitle.SteelDivision2
-            ? LoadoutRules.SteelDivisionMountText(gameMount, ammunition, turret.Mounts.FirstOrDefault()?.EffectTag ?? effect)
+            ? LoadoutRules.SteelDivisionMountText(gameMount, ammunition,
+                addedTurret ? "weapon_effet_tag" + LoadoutRules.NumberBlank : turret.Mounts.FirstOrDefault()?.EffectTag ?? effect)
             : LoadoutRules.NewMountText(ammunition, effect);
         return new LoadoutChange(LoadoutChange.Add, turret.Index, place, ammunition, mountText, salvos);
     }
@@ -316,9 +362,131 @@ public partial class UnitsPage
         return (1, "FireEffect_" + name);
     }
 
-    /// <summary>Takes back a change: the weapon put back, the swap undone, the weapon added taken away.</summary>
+    /// <summary>Takes back a change: the weapon put back, the swap undone, the weapon or turret added taken away (a turret with the weapons added to it).</summary>
     private void TakeBackLoadoutChange(Unit unit, LoadoutChange taken) =>
-        ChangeLoadout(unit, (changes, _) => changes.Remove(taken));
+        ChangeLoadout(unit, (changes, _) =>
+        {
+            if (taken.Kind == LoadoutChange.NewTurret) LoadoutRules.RemoveAddedTurret(changes, taken.Turret);
+            else changes.Remove(taken);
+        });
+
+    /// <summary>
+    /// Whether a unit can be given a turret of its own: in WARNO, a squad, a ground vehicle or an aircraft; in Steel
+    /// Division 2, a vehicle or an aircraft whose depiction lists its weapons' effects (its soldiers' weapons are shown
+    /// another way).
+    /// </summary>
+    private bool CanAddTurret(Unit unit)
+    {
+        if (!LoadoutRules.Writes(Game, LoadoutChange.NewTurret)) return false;
+        if (Game == Data.Game.GameTitle.SteelDivision2)
+        {
+            Unit shown = CopiedOf(unit) ?? GameUnitOf(unit);
+            return gameUnits?.Catalog.SteelDivisionLooks is Data.Units.SteelDivisionLooks steelDivision && OriginalLoadoutOf(unit) is Loadout own
+                && own.Turrets.Any(turret => turret.Type != LoadoutRules.SquadTurret) && steelDivision.HasList(shown.Look?.SteelDivisionDepiction ?? shown.Look?.Depiction);
+        }
+        if (gameUnits?.Catalog.Looks is not WeaponLooks looks) return false;
+        string? key = (CopiedOf(unit) ?? GameUnitOf(unit)).Look?.Depiction;
+        return looks.SquadOf(key) is not null || looks.VehicleOf(key) is not null || looks.AircraftOf(key) is not null;
+    }
+
+    /// <summary>
+    /// Gives a unit a turret after its own and those added before: a squad's at once (soldiers need no part of a
+    /// model), a ground vehicle's or an aircraft's as chosen in the Add Turret window, which reads the model
+    /// meanwhile. An aircraft's next free mounts for hung weapons are those after its carriage's and the turrets added
+    /// before that took mounts.
+    /// </summary>
+    private void AddTurret(Unit unit)
+    {
+        WeaponLooks? looks = gameUnits?.Catalog.Looks;
+        if (OriginalLoadoutOf(unit) is not Loadout original || loaded is null || looks is null && Game != Data.Game.GameTitle.SteelDivision2) return;
+        IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
+        int place = original.Turrets.Count + changes.Count(change => change.Kind == LoadoutChange.NewTurret);
+        int number = LoadoutRules.NextTurretNumber(original, changes);
+        Unit looked = CopiedOf(unit) ?? GameUnitOf(unit);
+        if (looks?.SquadOf(looked.Look?.Depiction) is not null)
+        {
+            string squad = LoadoutRules.NewTurretText(LoadoutRules.SquadTurret, number);
+            ChangeLoadout(unit, (list, _) => list.Add(new LoadoutChange(LoadoutChange.NewTurret, place, 0, MountText: squad)));
+            return;
+        }
+        Data.Units.UnitSource source = loaded.Source;
+        Task<Data.Models.ModelSketch?> model = Task.Run(() => Models.GameUnitModels.SketchOf(looked, source));
+        HashSet<int> used = [.. original.Turrets.Concat(LoadoutRules.AddedTurrets(changes)).Select(turret => LoadoutRules.TurretNumber(turret.Tag)).OfType<int>()];
+        double speed = original.Turrets.Select(turret => turret.Motion?.Speed).OfType<double>().FirstOrDefault(1.0);
+        Dialogs.AddTurretWindow.Aircraft? air = null;
+        if (looks?.AircraftOf(looked.Look?.Depiction) is Data.Units.WeaponLooks.Aircraft plane)
+        {
+            (int hung, int airToAir) = plane.Hung;
+            List<LoadoutChange> added = [.. changes.Where(change => change.Kind == LoadoutChange.NewTurret)];
+            air = new(plane.IsHelicopter, hung + added.Count(change => change.FiresFrom == "as"), airToAir + added.Count(change => change.FiresFrom == "aa"));
+        }
+        MainView.Of(this).AddTurret.Open(unit.Name, model, used, number, speed, air, choice =>
+            ChangeLoadout(unit, (list, _) => list.Add(new LoadoutChange(LoadoutChange.NewTurret,
+                original.Turrets.Count + list.Count(change => change.Kind == LoadoutChange.NewTurret), 0, MountText: choice.Text, Number: choice.AimedPart, FiresFrom: choice.FiresFrom))), Game);
+    }
+
+    /// <summary>
+    /// Whether a turret can be edited: one that fires within an arc and aims (not a squad's or a bomb bay); a turret
+    /// added wherever one can be added, one of the unit's own in either game.
+    /// </summary>
+    private bool CanEditTurret(Unit unit, LoadoutTurret turret) =>
+        turret.Type is LoadoutRules.FixedTurret or LoadoutRules.TurningTurret
+        && (!LoadoutChangesOf(unit).Any(change => change.Kind == LoadoutChange.NewTurret && change.Turret == turret.Index) || CanAddTurret(unit));
+
+    /// <summary>
+    /// Opens a turret in the Add Turret window: a turret added as it was chosen, all of it to change again (the weapons
+    /// added to it stay); one of the unit's own with its point and kind as its model has them, its arc and aim to change.
+    /// Done keeps only the values that differ from the game's; none of them, and the turret is as the game has it.
+    /// </summary>
+    private void EditTurret(Unit unit, LoadoutTurret turret)
+    {
+        if (OriginalLoadoutOf(unit) is not Loadout original || loaded is null) return;
+        IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
+        Unit looked = CopiedOf(unit) ?? GameUnitOf(unit);
+        Data.Units.UnitSource source = loaded.Source;
+        Task<Data.Models.ModelSketch?> model = Task.Run(() => Models.GameUnitModels.SketchOf(looked, source));
+        static double Degrees(double? radians, double otherwise) => radians is double value ? Math.Min(180, Math.Round(Math.Abs(value) * 180 / Math.PI)) : otherwise;
+        static double Radians(double degrees) => Math.Round(degrees * Math.PI / 180, 4);
+        bool turns = turret.Type == LoadoutRules.TurningTurret;
+        if (changes.FirstOrDefault(change => change.Kind == LoadoutChange.NewTurret && change.Turret == turret.Index) is { } added)
+        {
+            LoadoutTurret shown = LoadoutRules.TurretOf(added);
+            List<LoadoutChange> others = [.. changes.Where(change => change != added)];
+            HashSet<int> used = [.. original.Turrets.Concat(LoadoutRules.AddedTurrets(others)).Select(each => LoadoutRules.TurretNumber(each.Tag)).OfType<int>()];
+            int number = !turns && LoadoutRules.TurretNumber(shown.Tag) is int own ? own : LoadoutRules.NextTurretNumber(original, changes);
+            double speed = shown.Motion?.Speed ?? original.Turrets.Select(each => each.Motion?.Speed).OfType<double>().FirstOrDefault(1.0);
+            Dialogs.AddTurretWindow.Aircraft? air = null;
+            if (gameUnits?.Catalog.Looks?.AircraftOf(looked.Look?.Depiction) is Data.Units.WeaponLooks.Aircraft plane)
+            {
+                (int hung, int airToAir) = plane.Hung;
+                List<LoadoutChange> before = [.. others.Where(change => change.Kind == LoadoutChange.NewTurret && change.Turret < turret.Index)];
+                air = new(plane.IsHelicopter, hung + before.Count(change => change.FiresFrom == "as"), airToAir + before.Count(change => change.FiresFrom == "aa"));
+            }
+            var edit = new Dialogs.AddTurretWindow.Editing(turret.Index, added.FiresFrom, turns, false,
+                Degrees(shown.Motion?.TurnLimit, turns ? 180 : 30), Degrees(shown.Motion?.HighestPitch, 20), Degrees(shown.Motion?.LowestPitch, 10));
+            MainView.Of(this).AddTurret.Open(unit.Name, model, used, number, speed, air, choice =>
+                ChangeLoadout(unit, (list, _) => LoadoutRules.Replace(list, added, added with { MountText = choice.Text, Number = choice.AimedPart, FiresFrom = choice.FiresFrom })),
+                Game, edit);
+            return;
+        }
+        // the game's values, and those shown now
+        (double arc, double up, double down) game = (Degrees(turret.Motion?.TurnLimit, turns ? 180 : 0), Degrees(turret.Motion?.HighestPitch, 0), Degrees(turret.Motion?.LowestPitch, 0));
+        Data.Weapons.TurretMotion? now = LoadoutRules.AimedMotion(turret, changes);
+        string? points = LoadoutRules.TurretNumber(turret.Tag) is int part ? "fx_tourelle" + part.ToString(System.Globalization.CultureInfo.InvariantCulture) + "_tir_" : null;
+        var mine = new Dialogs.AddTurretWindow.Editing(turret.Index, points, turns, true,
+            Degrees(now?.TurnLimit, game.arc), Degrees(now?.HighestPitch, game.up), Degrees(now?.LowestPitch, game.down));
+        MainView.Of(this).AddTurret.Open(unit.Name, model, new HashSet<int>(), 0, 0, null, choice =>
+        {
+            double? Changed(double chosen, double was) => Math.Abs(chosen - was) < 0.5 ? null : Radians(chosen);
+            (double? arc, double? up, double? down) = (Changed(choice.Arc, game.arc), Changed(choice.Up, game.up), Changed(choice.Down, game.down));
+            ChangeLoadout(unit, (list, _) =>
+            {
+                list.RemoveAll(change => change.Kind == LoadoutChange.Aim && change.Turret == turret.Index);
+                if (arc is not null || up is not null || down is not null)
+                    list.Add(new LoadoutChange(LoadoutChange.Aim, turret.Index, 0, MountText: LoadoutRules.AimText(arc, up, down)));
+            });
+        }, Game, mine);
+    }
 
     /// <summary>The editor's buttons for one unit.</summary>
     private sealed class UnitLoadoutActions(UnitsPage page, Unit unit) : ILoadoutActions
@@ -326,6 +494,8 @@ public partial class UnitsPage
         public string? MarkedWeapon => page.MarkedWeapon;
 
         public void Swap(LoadoutMount mount) => page.SwapWeapon(unit, mount);
+
+        public bool? ShowsOwn(Weapon weapon) => page.ShowsOwnFor(unit)(weapon);
 
         public void CopyAndChange(LoadoutMount mount) => page.CopyAndChange(unit, mount);
 
@@ -335,6 +505,14 @@ public partial class UnitsPage
 
         public void Add(LoadoutTurret turret) => page.AddWeapon(unit, turret);
 
+        public bool CanAddTurret => page.CanAddTurret(unit);
+
+        public void AddTurret() => page.AddTurret(unit);
+
+        public bool CanEditTurret(LoadoutTurret turret) => page.CanEditTurret(unit, turret);
+
+        public void EditTurret(LoadoutTurret turret) => page.EditTurret(unit, turret);
+
         public void Replace(LoadoutChange? old, LoadoutChange? updated) =>
             page.ChangeLoadout(unit, (changes, _) => LoadoutRules.Replace(changes, old, updated));
 
@@ -343,6 +521,35 @@ public partial class UnitsPage
         public string? WhyCopiesCannotBeMade => page.WhyWeaponsCannotBeAdded;
 
         public bool HasCount => LoadoutRules.Writes(page.Game, LoadoutChange.Count);
+
+        public void OpenWeaponMenu(string ammunition, FrameworkElement at)
+        {
+            if (unit.Weapons.FirstOrDefault(weapon => weapon.Ammunition == ammunition) is UnitWeapon carried) page.OpenWeaponMenu(unit, carried, at);
+        }
+    }
+
+    /// <summary>The weapons editor's actions for a unit it only shows: nothing changes; a weapon's menu and double-click work as for any unit.</summary>
+    private sealed class ShownLoadoutActions(UnitsPage page, Unit unit) : ILoadoutActions
+    {
+        public bool CanChange => false;
+
+        public string? MarkedWeapon => page.MarkedWeapon;
+
+        public bool HasCount => LoadoutRules.Writes(page.Game, LoadoutChange.Count);
+
+        public void Swap(LoadoutMount mount) { }
+
+        public void CopyAndChange(LoadoutMount mount) { }
+
+        public void Remove(LoadoutMount mount) { }
+
+        public void TakeBack(LoadoutChange change) { }
+
+        public void Add(LoadoutTurret turret) { }
+
+        public void Replace(LoadoutChange? old, LoadoutChange? updated) { }
+
+        public void ShowWeapon(string ammunition) => page.ShowWeaponInArmory(ammunition);
 
         public void OpenWeaponMenu(string ammunition, FrameworkElement at)
         {

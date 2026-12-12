@@ -94,14 +94,14 @@ public partial class RuleWindow : UserControl
         if (ScanChoice.Parent is Panel foot)
         {
             // the dropdown and its funnel are one item of the row: together they take the room the dropdown had, and
-            // give way before Done and Cancel are pushed to a second line
+            // give way before "..." is pushed to a second line (Done and Cancel stay at the bottom right)
             int at = foot.Children.IndexOf(ScanChoice);
             foot.Children.RemoveAt(at);
             var joined = new DockPanel { MaxWidth = ScanChoice.MaxWidth };
             ScanChoice.ClearValue(MaxWidthProperty);
             ScanChoice.ClearValue(Controls.FlexRow.GrowProperty);
             Controls.FlexRow.SetGrow(joined, 1);
-            // small enough for Done and Cancel to stay on the line in German and Russian; a long name is cut short, with a tooltip
+            // small enough for "..." to stay on the line in German and Russian; a long name is cut short, with a tooltip
             Controls.FlexRow.SetBasis(joined, 110);
             DockPanel.SetDock(scanFunnel, Dock.Right);
             joined.Children.Add(scanFunnel);
@@ -200,14 +200,16 @@ public partial class RuleWindow : UserControl
         Editor.Margin = kind == "Lookup" ? new Thickness(22, 10, 22, 10) : new Thickness(12, 10, 12, 10);
         ShowScan();
         CloseTextPopup(keep: false);
-        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build)) { PopOut = OpenTextPopup, ListsFitRows = FitsContent(rule) };
-        Editor.Children.Clear();
         bool locked = model.IsOpenRuleLocked;
+        editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build))
+            { PopOut = OpenTextPopup, ListsFitRows = FitsContent(rule), ReadOnly = locked };
+        Editor.Children.Clear();
         if (locked) Editor.Children.Add(LockedBanner(rule));
         foreach (UIElement part in editor.Build(rule))
         {
-            // a rule the Armory made is only shown here: it is changed there
-            if (locked) part.IsEnabled = false;
+            // a rule the Armory made is only shown here: it is changed there. Its big texts can still be selected and
+            // copied, and opened in their own popup to read
+            if (locked) ShowReadOnly(part);
             Editor.Children.Add(part);
         }
         foreach (RowListView list in editor.Lists)
@@ -589,7 +591,16 @@ public partial class RuleWindow : UserControl
     /// Opens a rule's big text in its own popup: NDF in the File Editor's own text box, with its checks and tips; other
     /// text (a table, lines of text) in a plain text box of the code font. The rule window is dimmed until Done or Cancel.
     /// </summary>
-    private void OpenTextPopup(string title, string text, bool ndf, Action<string> keep)
+    /// <summary>A part of a locked rule: a big text read only, its label line with its popup button on, the rest off.</summary>
+    private static void ShowReadOnly(UIElement part)
+    {
+        if (RuleEditor.IsTextHead(part)) return;
+        if (part is TextBox { IsEnabled: true } plain) plain.IsReadOnly = true;
+        else if (part is EasyNdf.App.Editor.NdfTextBox code) code.InnerEditor.IsReadOnly = true;
+        else part.IsEnabled = false;
+    }
+
+    private void OpenTextPopup(string title, string text, bool ndf, Action<string>? keep)
     {
         if (IsTextPopupOpen) return;
         keepText = keep;
@@ -606,13 +617,14 @@ public partial class RuleWindow : UserControl
             textChecks = checks;
             MainView.Of(this).EditorTab.GiveTips(code.InnerEditor, checks);
             checks.Watch(code.InnerEditor.Document, EasyNdf.App.Editor.EditorGuide.IfRead);
+            code.InnerEditor.IsReadOnly = keep is null;
             box = code;
             focus = code.InnerEditor.TextArea;
             code.Loaded += (_, _) => code.InnerEditor.CaretOffset = 0;
         }
         else
         {
-            var plain = new TextBox { Text = text };
+            var plain = new TextBox { Text = text, IsReadOnly = keep is null };
             plain.SetResourceReference(StyleProperty, "TextArea");
             box = plain;
             focus = plain;

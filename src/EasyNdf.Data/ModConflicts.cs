@@ -104,6 +104,8 @@ public static class ModConflictFinder
         foreach (((string descriptor, string target), List<ModChange> changes) in changedBy)
         {
             bool isNameClash = MadeTargets.Contains(target);
+            // objects with no name never clash: each mod's is added
+            if (isNameClash && descriptor == RuleRunner.NoName) continue;
             // refusals before any mod made the name are not a clash between mods: the name was the game's
             List<ModChange> counted = isNameClash ? [.. changes.SkipWhile(IsRefused)] : changes;
             if (counted.Count < 2) continue;

@@ -58,6 +58,14 @@ public partial class SwapWeaponWindow : UserControl
     public SwapWeaponWindow()
     {
         InitializeComponent();
+        // Ctrl+F puts the keyboard in the find box, as on the Armory's Weapons sub-tab
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
+            e.Handled = true;
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        };
     }
 
     /// <summary>Whether the window shows.</summary>
@@ -396,6 +404,35 @@ public sealed class SwapChoiceRow : Bevel
     /// <summary>Draws the line again, as the weapon picked changed.</summary>
     public void ShowAgain() => Show();
 
+    /// <summary>
+    /// The line is laid out no wider than the list's view. The list can give a line more room than it shows when a
+    /// long kind line (German "Luftgestützter Flugkörper · 2 Einheiten") asks for it, and the "Use" column at the end
+    /// was then cut off at the right edge; held to the view, the name column gives way and its text is cut short.
+    /// </summary>
+    protected override Size MeasureOverride(Size constraint)
+    {
+        scroller ??= FindScroller(this);
+        if (scroller is { ViewportWidth: > 0 } view) constraint.Width = Math.Min(constraint.Width, view.ViewportWidth);
+        return base.MeasureOverride(constraint);
+    }
+
+    protected override Size ArrangeOverride(Size arrangeSize)
+    {
+        scroller ??= FindScroller(this);
+        if (scroller is not { ViewportWidth: > 0 } view || arrangeSize.Width <= view.ViewportWidth) return base.ArrangeOverride(arrangeSize);
+        base.ArrangeOverride(new Size(view.ViewportWidth, arrangeSize.Height));
+        return arrangeSize;
+    }
+
+    private ScrollViewer? scroller;
+
+    private static ScrollViewer? FindScroller(DependencyObject from)
+    {
+        for (DependencyObject? at = System.Windows.Media.VisualTreeHelper.GetParent(from); at is not null; at = System.Windows.Media.VisualTreeHelper.GetParent(at))
+            if (at is ScrollViewer found) return found;
+        return null;
+    }
+
     private void Show()
     {
         if (DataContext is not SwapLine line) return;
@@ -419,7 +456,7 @@ public sealed class SwapChoiceRow : Bevel
         bool mayNotWork = choice.Fit == LoadoutRules.Fit.CannotGoThere;
         picture.Source = weapon.PictureSource;
         name.Text = weapon.Name;
-        what.Text = WeaponNames.Kind(weapon) + " · " + Texts.Count("Weapons.UnitCount", weapon.Users.Count);
+        WeaponClassIcon.Fill(what, weapon, Texts.Count("Weapons.UnitCount", weapon.Users.Count));
         why.Text = choice.Reason;
         why.Visibility = choice.Reason == "" ? Visibility.Collapsed : Visibility.Visible;
         range.Text = WeaponNames.Range(weapon.LongestRange);

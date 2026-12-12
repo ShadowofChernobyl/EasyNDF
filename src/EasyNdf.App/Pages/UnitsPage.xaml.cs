@@ -39,6 +39,7 @@ public partial class UnitsPage : UserControl
     public UnitsPage()
     {
         InitializeComponent();
+        ModSwitch.ShowIn(SourceHeading);
         ShowGeneratorIcons();
         LetDeadSpaceClearFocus();
         Panes.FoldedPlace = PaneSlot;
@@ -59,6 +60,7 @@ public partial class UnitsPage : UserControl
         PreviewKeyDown += FoldKeys;
         PreviewKeyDown += ZoomKeys;
         PreviewKeyDown += SelectAllKey;
+        PreviewKeyDown += FindKey;
         PreviewKeyDown += DeleteKey;
         // the page can take the keys, for Ctrl+A to reach it; a click on a unit gives them to its view (see UnitsPage.UnitKeys.cs)
         Focusable = true;
@@ -106,6 +108,8 @@ public partial class UnitsPage : UserControl
     {
         ShowPaneButtons();
         ShowSource();
+        // the message in the middle, such as "Choose a game or mod under Source"
+        if (MessageArea.Visibility == Visibility.Visible) ShowMessageText(ChooseFolderButton.Visibility == Visibility.Visible);
         // "All Roles" is listed before a source is chosen too
         FillRoleChoice();
         if (loaded is null) return;
@@ -150,13 +154,13 @@ public partial class UnitsPage : UserControl
     {
         started = true;
         if (sources.Chosen is not null) return;
-        if (!sources.HasLooked) ShowMessage(Texts.Get("Units.LookingForGames"), offerChooser: false);
+        if (!sources.HasLooked) ShowMessage(() => Texts.Get("Units.LookingForGames"), offerChooser: false);
         await sources.LookOnceAsync();
         // reading a game's units and pictures takes a while, and the user should know what started it
         if (sources.Chosen is not null) return;
         if (sources.Sources.Count > 0)
         {
-            ShowMessage(Texts.Get("Units.ChooseSourceFirst"), offerChooser: false);
+            ShowMessage(() => Texts.Get("Units.ChooseSourceFirst"), offerChooser: false);
             return;
         }
         // a game Steam has, missing the file mods are made from, is named with that file, as choosing its folder does
@@ -164,7 +168,7 @@ public partial class UnitsPage : UserControl
             .Select(game => Data.Game.GameInstall.MissingBaseZipIn(game) is string file ? (game, file) : ((Data.Game.GameTitle, string)?)null)
             .FirstOrDefault(found => found is not null));
         if (sources.Chosen is not null) return;
-        ShowMessage(missing is var (game, file) ? Texts.Get("Units.BaseZipMissing", ("game", game.Name), ("file", file)) : Texts.Get("Units.NoGame"), offerChooser: true);
+        ShowMessage(() => missing is var (game, file) ? Texts.Get("Units.BaseZipMissing", ("game", game.Name), ("file", file)) : Texts.Get("Units.NoGame"), offerChooser: true);
     }
 
     /// <summary>⟳ beside the Source: the source chosen is read again, as it is on disk now; with none chosen, the games are looked for again.</summary>
@@ -184,13 +188,12 @@ public partial class UnitsPage : UserControl
 
     /// <summary>
     /// Which source the units are from: in the heading, "Units in WTO x WiF", the game dimmed after a mod's name, and
-    /// "Units" alone while none is chosen; and its folder under the Source list.
+    /// "Units" alone while none is chosen.
     /// </summary>
     private void ShowSource()
     {
         TitleText.Inlines.Clear();
         UnitSource? chosen = sources.Chosen;
-        WeaponsView.ShowWhere(chosen?.Folder ?? "");
         // the game the "only modded" switches compare with: the source's, WARNO until one is chosen
         string gameName = (chosen?.Game ?? GameTitle.Warno).Name;
         OnlyModded.ToolTip = Texts.Get("Units.OnlyModded.Tip", ("game", gameName));
@@ -234,7 +237,7 @@ public partial class UnitsPage : UserControl
         {
             if (mine != readsStarted) return;
             readingKey = null;
-            ShowMessage(Texts.Get("Units.CouldNotRead", ("name", source.Name), ("problem", problem.Message)), offerChooser: true);
+            ShowMessage(() => Texts.Get("Units.CouldNotRead", ("name", source.Name), ("problem", problem.Message)), offerChooser: true);
             return;
         }
         if (mine != readsStarted) return;
@@ -242,6 +245,7 @@ public partial class UnitsPage : UserControl
 
         loaded = read;
         gameUnits = read;
+        Weapons.WeaponClassIcon.Use(read.Catalog);
         filter.VanillaUnits = read.VanillaUnits;
         // the open mod's values are worked out for this source once it shows
         ModMarks.Changes = UnitChanges.None;
@@ -292,9 +296,21 @@ public partial class UnitsPage : UserControl
     }
 
     /// <summary>Shows a line where the units go: while reading, or when there is nothing to read; with "Choose a Game Folder…" when it helps.</summary>
-    private void ShowMessage(string text, bool offerChooser)
+    private void ShowMessage(Func<string> text, bool offerChooser)
     {
         StopReading();
+        message = text;
+        ShowMessageText(offerChooser);
+    }
+
+    /// <summary>The message in the middle, made again when another language is chosen.</summary>
+    private Func<string>? message;
+
+    /// <summary>Shows the message in the language in use.</summary>
+    private void ShowMessageText(bool offerChooser)
+    {
+        if (message is null) return;
+        string text = message();
         // a line in backticks (a file's path) in the code font
         MessageText.Inlines.Clear();
         MessageText.Inlines.AddRange(Text.RichText.Pieces(text, bold: run => new System.Windows.Documents.Bold(new System.Windows.Documents.Run(run)),
@@ -339,7 +355,7 @@ public partial class UnitsPage : UserControl
             var button = new ToggleButton
             {
                 Content = side == "" ? Texts.Get("Units.BothSides") : UnitNames.Side(side), IsChecked = filter.Side == side,
-                Style = (Style)FindResource("PressedToggle"), Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
+                Style = (Style)FindResource("PressedToggle"), Margin = new Thickness(SideChoices.Children.Count == 0 ? 0 : -1, 0, 0, 0),
                 ToolTip = side == "" ? Texts.Get("Units.BothSides.Tip") : Texts.Get("Units.Side.Tip", ("side", UnitNames.Side(side))),
             };
             button.Click += (_, _) =>
@@ -601,8 +617,11 @@ public partial class UnitsPage : UserControl
         CompareBox.Visibility = compare ? Visibility.Visible : Visibility.Collapsed;
         CardsList.Visibility = view == UnitView.Cards && !divisionCards && !battlegroup ? Visibility.Visible : Visibility.Collapsed;
         DivisionCardsScroller.Visibility = divisionCards ? Visibility.Visible : Visibility.Collapsed;
+        CostSlotsSwitch.Visibility = DivisionCardsScroller.Visibility;
+        CostSlotsSwitch.IsChecked = Divisions.DivisionCards.SlotsShown;
         TableList.Visibility = view == UnitView.Table && !battlegroup ? Visibility.Visible : Visibility.Collapsed;
         BattlegroupScroller.Visibility = battlegroup ? Visibility.Visible : Visibility.Collapsed;
+        filter.InADivision = UnitsInADivision();
         shown = filter.Apply(loaded.Catalog.Units);
         // the battlegroup's cards are not filtered, so the unit selected there stays selected
         if (!battlegroup) selection.KeepOnly(shown);

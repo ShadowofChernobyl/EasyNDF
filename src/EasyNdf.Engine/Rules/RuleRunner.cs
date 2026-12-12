@@ -41,6 +41,9 @@ public sealed partial class RuleRunner
     // the rule that is running
     private List<EditLogEntry> log = [];
     private RuleStats current = null!;
+
+    /// <summary>The note when Each descriptor runs on a file that holds only constants, such as DivisionCostMatrix.ndf.</summary>
+    public const string OnlyConstantsNote = "This file has only constants, no descriptors. For them, choose Applies to: Each constant.";
     // the rule's items looked at, the one it is editing now, and what is said of the rule, for the Export log
     private List<ScopeStep>? currentSteps;
     private List<string>? currentRuleNotes;
@@ -152,6 +155,8 @@ public sealed partial class RuleRunner
                 case "Lookup": RunLookup(rule, scope); break;
                 case "Check": RunCheck(rule, scope); break;
             }
+            // an Armory rule's note for the Export log, such as a weapon that keeps the model it had
+            if (JsText.Trim(rule.P.TextOr(NoteKey, "")) is { Length: > 0 } note) FileNote(current.Name, kind, note);
         }
 
         WarnAboutDuplicateNames();
@@ -292,10 +297,17 @@ public sealed partial class RuleRunner
     private string Substitute(string? text) =>
         VariableReference().Replace(text ?? "", m => variables.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value);
 
-    /// <summary>The conditions that have an operator, with variables filled in.</summary>
+    /// <summary>The conditions that have an operator, with variables filled in: in the value, and a "{Name}" operand's value.</summary>
     private List<Condition> Prepare(List<Condition?>? conditions) =>
         (conditions ?? []).Where(c => c is not null && !string.IsNullOrEmpty(c.Operator))
-            .Select(c => c!.With(Substitute(c!.Value))).ToList();
+            .Select(c => c!.With(Substitute(c!.Value), VariableOperandValue(c!.OperandInUse))).ToList();
+
+    /// <summary>The value of the variable a condition's operand names ("{Name}", a variable in reach); null for anything else.</summary>
+    private string? VariableOperandValue(string? operand)
+    {
+        string name = JsText.Trim(operand ?? "");
+        return name.Length >= 3 && name[0] == '{' && name[^1] == '}' && variables.TryGetValue(name[1..^1], out string? value) ? value : null;
+    }
 
     /// <summary>The actions, with variables filled in.</summary>
     private List<RuleAction> PrepareActions(Rule rule) =>
@@ -433,8 +445,9 @@ public sealed partial class RuleRunner
 
     /// <summary>
     /// What a rule works on: usually each named descriptor. Some rule types can instead be pointed at every object of one
-    /// type, wherever it sits (a terrain inside a list, a module inside a unit), or at the constants written at the top
-    /// level of the file ("Name is 5").
+    /// type, wherever it sits (a terrain inside a list, a module inside a unit), at the constants written at the top
+    /// level of the file ("Name is 5") all together, or at each of those constants on its own ("constant"), as
+    /// DivisionCostMatrix.ndf's MAPs are tested one at a time.
     /// </summary>
     private sealed class Scope
     {
@@ -443,9 +456,11 @@ public sealed partial class RuleRunner
         private readonly RuleRunner runner;
         private readonly List<Condition> conditions;
         private readonly bool gateIsAll;
+        private readonly string kind;
 
         public bool IsType { get; }
         public bool IsConstants { get; }
+        public bool IsEachConstant { get; }
         public string TypeName { get; } = "";
 
         public Scope(RuleRunner runner, Rule rule, string kind, List<Condition> conditions, bool gateIsAll)
@@ -456,6 +471,8 @@ public sealed partial class RuleRunner
             string scope = ScopedKinds.Contains(kind) ? rule.P.TextOr("Scope", "") : "";
             IsType = scope == "type";
             IsConstants = scope == "constants";
+            IsEachConstant = scope == "constant";
+            this.kind = kind;
             if (IsType) TypeName = JsText.Trim(runner.Substitute(rule.P.Text("ScopeType")));
         }
 
@@ -470,9 +487,12 @@ public sealed partial class RuleRunner
             else if (IsConstants) ForConstants(whenNoConditions, apply);
             else
             {
+                // a file of constants only, such as DivisionCostMatrix.ndf's MAPs: Each descriptor finds nothing there
+                if (!IsEachConstant && !runner.work.Any(w => w.IsLiveDescriptor) && runner.work.Any(w => w.IsLiveConstant))
+                    runner.FileNote(runner.current.Name, kind, OnlyConstantsNote);
                 foreach (var w in runner.work.ToList())
                 {
-                    if (!w.IsLiveDescriptor) continue;
+                    if (IsEachConstant ? !w.IsLiveConstant : !w.IsLiveDescriptor) continue;
                     if (!runner.InGroup(w.Declaration!))
                     {
                         runner.LookOutOfGroup(w.Declaration!);
@@ -763,6 +783,9 @@ public sealed partial class RuleRunner
         [.. work.Where(w => w.IsLiveDescriptor && InGroup(w.Declaration!) && Conditions.Pass(w.Declaration!, conditions, gateIsAll, whenNoConditions: false))
             .Select(w => w.Declaration!)];
 
+    /// <summary>What the logs name a Clone or Add that makes an object with no name: no one thing, so never a name two mods share.</summary>
+    public const string NoName = "(no name)";
+
     /// <summary>
     /// Add: adds a descriptor written in full, at the end of the file or after a named descriptor. "Only add when"
     /// (When) can make it wait for a descriptor that passes the conditions ("pass"), or for none to pass ("none");
@@ -780,7 +803,7 @@ public sealed partial class RuleRunner
         catch (NdfParseException e) { error = e.Message; }
 
         var names = declarations.Where(d => !d.IsUnnamed).Select(d => d.Name).ToList();
-        string label = target != "" ? target : names.FirstOrDefault() is { Length: > 0 } n ? n : "(no name)";
+        string label = target != "" ? target : names.FirstOrDefault() is { Length: > 0 } n ? n : NoName;
         // the Export log: "Only add when", with the descriptors that pass
         string whenSaid = when == "always" ? "Only add when: Always" : "";
         void NotAdded(string message)
@@ -853,6 +876,9 @@ public sealed partial class RuleRunner
     /// <summary>What a Clone rule's new name writes for the source's name, with "Each descriptor that passes".</summary>
     public const string TitleToken = "{Title}";
 
+    /// <summary>A rule's note (its Params' "Note"), written in the Export log when the rule runs: the Armory's word on what its rule could not do.</summary>
+    public const string NoteKey = "Note";
+
     /// <summary>
     /// Clone: copies a descriptor under a new name, with new GUIDs, and applies the rule's actions to the copy. "Copy"
     /// (CopyMode) "one", the default, copies the Source named; "each" copies every descriptor that passes the
@@ -873,7 +899,7 @@ public sealed partial class RuleRunner
             string message = "Not cloned. " + (pattern == ""
                 ? "The rule needs a new name."
                 : "\"Each descriptor that passes\" needs at least one condition.");
-            FileNote(pattern != "" ? pattern : "(no name)", "Clone", message);
+            FileNote(pattern != "" ? pattern : NoName, "Clone", message);
             currentRuleNotes?.Add(message);
             return;
         }
@@ -905,8 +931,8 @@ public sealed partial class RuleRunner
         void NotCloned(string message)
         {
             current.Skipped++;
-            FileNote(to != "" ? to : "(no name)", "Clone", "Not cloned. " + message);
-            Trace(to != "" ? to : "(no name)", false, copyOf + "; not cloned: " + message);
+            FileNote(to != "" ? to : NoName, "Clone", "Not cloned. " + message);
+            Trace(to != "" ? to : NoName, false, copyOf + "; not cloned: " + message);
         }
 
         if (from == "" || to == "") { NotCloned("The rule needs a source name and a new name."); return; }
@@ -1310,10 +1336,17 @@ public sealed partial class RuleRunner
     /// <summary>
     /// What a Lookup rule reads in the other file, as its Applies to there says: each named descriptor (""), each object
     /// of one type at any depth, standing in for a descriptor as an Edit rule's do ("type"), or the top-level constants
-    /// together, as one descriptor whose properties they are ("constants").
+    /// together, as one descriptor whose properties they are ("constants"), or each of those constants on its own
+    /// ("constant").
     /// </summary>
     private static IEnumerable<Declaration> LookupSources(NdfDocument other, string sourceScope, string typeName)
     {
+        if (sourceScope == "constant")
+        {
+            foreach (var d in other.Declarations)
+                if (!d.IsUnnamed && d.Value is not ObjectValue) yield return d;
+            yield break;
+        }
         if (sourceScope == "constants")
         {
             var constants = other.Declarations.Where(d => !d.IsUnnamed && d.Value is not ObjectValue).ToList();

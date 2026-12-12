@@ -1,10 +1,13 @@
+using System.Text.Json.Nodes;
+using EasyNdf.Data.Divisions;
+using EasyNdf.Data.Languages;
 using EasyNdf.Data.Units;
 
 namespace EasyNdf.Data.Tests;
 
 /// <summary>
-/// Settings › Armory › First deck number for new units: with none, a new unit gets one after the highest number in
-/// use; with one, the first free number from it on, so the game's own new units in an update never take it.
+/// Settings › Armory › First deck number for new units: the first free number from it on (10000 when it is empty), so
+/// the game's own new units in an update never take it. New divisions start at 1000.
 /// </summary>
 public class FirstDeckNumberTests
 {
@@ -34,6 +37,37 @@ public class FirstDeckNumberTests
         Unit[] game = [new Unit { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", DeckNumber = 2140 }];
         Assert.Equal(50001, ModUnit.NextDeckNumber(game, mod, 50000));
         Assert.Equal(50001, ModUnit.NextDeckNumber(game, mod));
-        Assert.Equal(2141, ModUnit.NextDeckNumber(game, new Mod { Name = "Other" }));
+        Assert.Equal(10000, ModUnit.NextDeckNumber(game, new Mod { Name = "Other" }));
     }
+
+    [Fact]
+    public void A_new_division_starts_at_1000_and_skips_the_mods_own()
+    {
+        Division[] game = [new Division { Descriptor = "Descriptor_Deck_Division_A", Name = "A", DeckNumber = 452 }];
+        var mod = new Mod { Name = "My mod" };
+        Assert.Equal(1000, NewDivisionStart.NextDeckNumber(game, mod));
+        mod.Divisions.Add(new ModDivision { Descriptor = "Descriptor_Deck_Division_EZ_B", DeckNumber = 1000 });
+        Assert.Equal(1001, NewDivisionStart.NextDeckNumber(game, mod));
+    }
+    [Fact]
+    public void A_new_unit_given_another_number_at_export_keeps_it_and_its_rule_writes_it()
+    {
+        var mod = new Mod { Name = "My mod" };
+        var tank = new Unit { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", Side = "NATO", Nation = "US" };
+        var hunter = new ModUnit { Descriptor = "Descriptor_Unit_EZ_Hunter_US", MadeFrom = tank.Descriptor, Name = "HUNTER", DeckNumber = 5022 };
+        mod.Units.Add(hunter);
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+
+        ArmoryPresets.MoveNewUnitDeckNumber(mod, hunter, 5026, new TextCatalog());
+
+        Assert.Equal(5026, hunter.DeckNumber);
+        List<string> values = [.. ArmoryPresets.RulesOf(mod).SelectMany(Actions).Where(action => (string?)action["Target"] == "UnitIds").Select(action => (string)action["Value"]!)];
+        Assert.Equal(["LastIndex: ($/GFX/Unit/Descriptor_Unit_EZ_Hunter_US, 5026)"], values);
+        // the Armory makes the same rule again
+        ArmoryPresets.Update(mod, [], new TextCatalog(), unit => unit, part => part.ToString(), gameUnits: [tank]);
+        Assert.Contains(ArmoryPresets.RulesOf(mod).SelectMany(Actions), action => (string?)action["Value"] == "LastIndex: ($/GFX/Unit/Descriptor_Unit_EZ_Hunter_US, 5026)");
+    }
+
+    private static IEnumerable<JsonObject> Actions(JsonNode? rule) =>
+        (rule?["Actions"] as JsonArray ?? []).OfType<JsonObject>().Concat((rule?["Rules"] as JsonArray ?? []).SelectMany(Actions));
 }

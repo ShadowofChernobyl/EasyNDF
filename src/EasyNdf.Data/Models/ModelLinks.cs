@@ -29,6 +29,10 @@ public sealed partial class ModelLinks(GameDataFiles files)
     private readonly Dictionary<string, string> pathConstants = new(StringComparer.Ordinal);
 
     private readonly HashSet<string> filesRead = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>DepictionInfantry.ndf's text, once read (null when there is none).</summary>
+    private string? infantryText;
+    private bool infantryRead;
     private List<string>? resourceFiles;
 
     /// <summary>
@@ -78,8 +82,14 @@ public sealed partial class ModelLinks(GameDataFiles files)
         if (DepictionText(gfx) is not (string text, string block)) return [];
         List<Match> own = [.. SteelDivisionHigh().Matches(block).Cast<Match>()];
         if (own.Count == 0 && SteelDivisionAnyMesh().Match(block) is { Success: true } first) own.Add(first);
-        // a squad's soldiers, or a vehicle's own model
-        if (!own.Any(IsFromTemplate) || gfx.EndsWith("_Squad", StringComparison.Ordinal)) return Paths(gfx.EndsWith("_Squad", StringComparison.Ordinal) ? own : own.Take(1));
+        // a squad's soldiers, or a vehicle's own model; a gun whose boxes are named apart (MeshDescriptor_Boites_203_H17_FIN)
+        // has none found, and is given by the gun hung on it below
+        bool squad = gfx.EndsWith("_Squad", StringComparison.Ordinal);
+        if (squad || !own.Any(IsFromTemplate))
+        {
+            IReadOnlyList<string> found = Paths(squad ? own : own.Take(1));
+            if (found.Count > 0 || squad) return found;
+        }
         // drawn from a template: a gun's boxes, unless what hangs on it is no gun
         var hung = new List<Match>();
         foreach (string part in SubDepictionsOf(text, block))
@@ -95,7 +105,11 @@ public sealed partial class ModelLinks(GameDataFiles files)
             : mesh.Groups[3].Success ? SteelDivisionConstant(mesh.Groups[3].Value) : SteelDivisionPathOf(mesh.Groups[1].Value))
             .OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    private const string GeneratedVehicles = "Generated/Gameplay/Gfx/Depictions/GeneratedDepictionVehicles.ndf", GeneratedSquads = "Generated/Gameplay/Gfx/Infanterie/GeneratedDepictionInfantry.ndf";
+    private const string GeneratedVehicles = "Generated/Gameplay/Gfx/Depictions/GeneratedDepictionVehicles.ndf", GeneratedSquads = "Generated/Gameplay/Gfx/Infanterie/GeneratedDepictionInfantry.ndf",
+        // a gun with no depiction file of its own (the 203 mm H17) is depicted here
+        GeneratedGuns = "Generated/Gameplay/Gfx/Depictions/GeneratedDepictionCarriableUnits.ndf";
+
+    private static bool IsGenerated(string path) => path is GeneratedVehicles or GeneratedSquads or GeneratedGuns;
 
     /// <summary>The depiction file read last: a gun's parts are in the file of its own.</summary>
     private (string Path, string? Text) depictionFileRead = ("", null);
@@ -121,11 +135,12 @@ public sealed partial class ModelLinks(GameDataFiles files)
         IEnumerable<string> own = steelDivisionUnitFiles.Where(path => path.EndsWith("/" + stem + "_Depiction.ndf", StringComparison.OrdinalIgnoreCase)
             // a bunker's weapon's is in a file of its name
             || (stem.StartsWith("Bunker_", StringComparison.Ordinal) && path.EndsWith("/" + stem + ".ndf", StringComparison.OrdinalIgnoreCase)));
-        foreach (string path in own.Append(GeneratedVehicles).Append(GeneratedSquads))
+        foreach (string path in own.Append(GeneratedVehicles).Append(GeneratedSquads).Append(GeneratedGuns))
         {
-            if (depictionFileRead.Path != path) depictionFileRead = (path, path == GeneratedVehicles || path == GeneratedSquads ? files.Read(path) : files.ReadPath(path));
+            if (depictionFileRead.Path != path) depictionFileRead = (path, IsGenerated(path) ? files.Read(path) : files.ReadPath(path));
             if (depictionFileRead.Text is not string text) continue;
-            Match declaration = Regex.Match(text, @"(?m)^(?:export\s+)?" + Regex.Escape(gfx) + @"\s+is\b");
+            // the parts of a gun depicted in the generated files are private (Gfx_203_H17_FIN_Servant_1)
+            Match declaration = Regex.Match(text, @"(?m)^(?:(?:export|private)\s+)?" + Regex.Escape(gfx) + @"\s+is\b");
             if (!declaration.Success) continue;
             Match next = NextDeclaration().Match(text, declaration.Index + declaration.Length);
             return (text, text[declaration.Index..(next.Success ? next.Index : text.Length)]);
@@ -138,7 +153,7 @@ public sealed partial class ModelLinks(GameDataFiles files)
     {
         foreach (Match name in SubDepictionName().Matches(block))
         {
-            Match declared = Regex.Match(text, @"(?m)^(?:export\s+)?" + Regex.Escape(name.Value) + @"\s+is\s+TSubDepiction\s*\([^()]*?\bDepiction\s*=\s*~?/?(\w+)");
+            Match declared = Regex.Match(text, @"(?m)^(?:(?:export|private)\s+)?" + Regex.Escape(name.Value) + @"\s+is\s+TSubDepiction\s*\([^()]*?\bDepiction\s*=\s*~?/?(\w+)");
             if (declared.Success) yield return declared.Groups[1].Value;
         }
         foreach (Match inPlace in SubDepictionInPlace().Matches(block)) yield return inPlace.Groups[1].Value;
@@ -422,7 +437,13 @@ public sealed partial class ModelLinks(GameDataFiles files)
     /// </summary>
     private List<string> SoldierDescriptors(string squad)
     {
-        string? text = files.Read("Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf");
+        // Tuned for speed: the file is read once, not for each squad (the Change 3D Model window looks at every squad's soldiers)
+        if (!infantryRead)
+        {
+            infantryText = files.Read("Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf");
+            infantryRead = true;
+        }
+        string? text = infantryText;
         if (text is null) return [];
         int start = text.IndexOf("TacticDepiction_" + squad + "_Alternatives is", StringComparison.Ordinal);
         if (start < 0) return [];
@@ -506,6 +527,6 @@ public sealed partial class ModelLinks(GameDataFiles files)
     [GeneratedRegex("""ReferenceMesh\s*=\s*\$/GFX/DepictionResources/([A-Za-z0-9_]+)""")]
     private static partial Regex ReferenceMesh();
 
-    [GeneratedRegex("""(?m)^(?:export\s+)?[A-Za-z0-9_]+\s+is\b""")]
+    [GeneratedRegex("""(?m)^(?:(?:export|private)\s+)?[A-Za-z0-9_]+\s+is\b""")]
     private static partial Regex NextDeclaration();
 }

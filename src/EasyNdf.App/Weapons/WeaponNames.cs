@@ -13,9 +13,24 @@ public static class WeaponNames
     /// </summary>
     public static string Damage(Weapon weapon)
     {
-        string family = weapon.DamageFamily.Replace('_', ' ').ToUpperInvariant();
+        string family = PlainDamageKeys.TryGetValue(weapon.DamageFamily, out string? key)
+            ? Texts.Get(key) : weapon.DamageFamily.Replace('_', ' ').ToUpperInvariant();
         return weapon.DamageLevel > 0 ? family + " " + Texts.Number(weapon.DamageLevel) : family;
     }
+
+    /// <summary>
+    /// Steel Division 2's kinds of damage that read as words of their own, by the name its files give them (with
+    /// capitals, unlike WARNO's): "Balle" is a bullet, "Artillerie" a shell. Its AP and HE stay as they are, as WARNO's
+    /// do; a kind not listed here (a mod's own) shows the file's word.
+    /// </summary>
+    private static readonly Dictionary<string, string> PlainDamageKeys = new(StringComparer.Ordinal)
+    {
+        ["Balle"] = "Weapons.DamageKind.Bullet", ["BalleAA"] = "Weapons.DamageKind.AaBullet", ["Balle_HMG"] = "Weapons.DamageKind.HeavyBullet",
+        ["BalleDCA"] = "Weapons.DamageKind.AaShell", ["Artillerie"] = "Weapons.DamageKind.Shell", ["Bombe"] = "Weapons.DamageKind.Bomb",
+        ["Flamme"] = "Weapons.DamageKind.Flame", ["Roquette"] = "Weapons.DamageKind.Rocket", ["Roquette_AP"] = "Weapons.DamageKind.ApRocket",
+        ["Cluster"] = "Weapons.DamageKind.Cluster", ["Cluster_AP"] = "Weapons.DamageKind.ApCluster", ["Frag"] = "Weapons.DamageKind.Frag",
+        ["Suppress"] = "Weapons.DamageKind.Suppression", ["AP_1_Missile"] = "Weapons.DamageKind.ApMissile",
+    };
 
     /// <summary>The categories' text keys: the weapon's kind ("Gun"), the tab's short name ("GUN") and the table's heading ("GUNS").</summary>
     private static readonly Dictionary<WeaponCategory, (string Kind, string Tab, string Heading)> CategoryKeys = new()

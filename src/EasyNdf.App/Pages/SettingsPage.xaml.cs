@@ -182,9 +182,12 @@ public partial class SettingsPage : UserControl
             FirstDeckBox.Text = firstDeck > 0 ? firstDeck.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
             FirstDeckRow.Note = Texts.Get("Settings.FirstDeckNumber.Note");
             FirstDeckRow.NoteIsWarning = false;
+            NamePrefixBox.Text = AppData.Current.NamePrefix;
+            NamePrefixRow.Note = Texts.Get("Settings.NamePrefix.Note");
+            NamePrefixRow.NoteIsWarning = false;
             foreach (CheckBox toggle in new[] { CommentsSwitch, StampSwitch, WrapSwitch, FolderTreeSwitch, FitSwitch, AssignSwitch, ConfirmSwitch, SessionSwitch, SourceFilesSwitch, PanesScaleSwitch, GuidesSwitch, PairsSwitch,
                 AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
-                ArmoryFileNamesSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
+                ArmoryFileNamesSwitch, MoveClashingSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
                 toggle.IsChecked = IsOn((string)toggle.Tag);
             // greyed out until a Preview or Export has written one
             OpenExportLogButton.IsEnabled = Files.ExportLog.FilePath is string exportLog && System.IO.File.Exists(exportLog);
@@ -309,6 +312,7 @@ public partial class SettingsPage : UserControl
         e.Handled = true;
         if (sender == CapBox) TakeCap();
         else if (sender == FirstDeckBox) TakeFirstDeck();
+        else if (sender == NamePrefixBox) TakeNamePrefix();
         else TakeDecimals();
     }
 
@@ -317,6 +321,30 @@ public partial class SettingsPage : UserControl
     private void DecimalsLeft(object sender, KeyboardFocusChangedEventArgs e) => TakeDecimals();
 
     private void FirstDeckLeft(object sender, KeyboardFocusChangedEventArgs e) => TakeFirstDeck();
+
+    private void NamePrefixLeft(object sender, KeyboardFocusChangedEventArgs e) => TakeNamePrefix();
+
+    /// <summary>
+    /// "Prefix for new names": 1 to 10 letters and digits, starting with a letter; empty goes back to "EZ". Anything
+    /// else is refused and the old prefix kept. Names already made keep theirs.
+    /// </summary>
+    private void TakeNamePrefix()
+    {
+        string typed = NamePrefixBox.Text.Trim();
+        string before = AppData.Current.NamePrefix;
+        if (typed == before) return;
+        if (typed != "" && !EasyNdf.Data.Units.ModUnit.IsNamePrefix(typed))
+        {
+            NamePrefixBox.Text = before;
+            NamePrefixRow.Note = Texts.Get("Settings.NamePrefix.Refused");
+            NamePrefixRow.NoteIsWarning = true;
+            return;
+        }
+        if (typed == "" || typed == EasyNdf.Data.Units.ModUnit.DefaultNamePrefix) Settings.Remove(EasyNdf.Data.Units.ModUnit.NamePrefixSetting);
+        else Settings[EasyNdf.Data.Units.ModUnit.NamePrefixSetting] = typed;
+        AppData.Current.SaveSettings();
+        Show();
+    }
 
     /// <summary>
     /// "First deck number for new units": a whole number from 1 to 65535 (deck codes keep it in 16 bits), or empty for

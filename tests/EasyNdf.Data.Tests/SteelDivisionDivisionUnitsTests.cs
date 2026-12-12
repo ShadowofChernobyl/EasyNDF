@@ -246,6 +246,41 @@ public class SteelDivisionDivisionUnitsTests
         foreach (string text in after.Values) Assert.DoesNotContain("$/GFX/Unit/", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Reset_to_default_writes_the_game_units_back_over_another_mods_changes()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        Division start = game.Single(division => division.Descriptor == Armored);
+
+        // another mod that runs first takes the squad out, puts a jeep in and changes the tank's cards
+        var other = new Mod { Name = "Other mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.RemoveUnit(other, game, Armored, Squad);
+        DivisionChanges.AddUnits(other, game, Armored, [Jeep]);
+        DivisionChanges.SetRule(other, game, Armored, start.Units.Single(unit => unit.Unit == Tank) with { Cards = 5 });
+        Dictionary<string, string> byOther = RunOnEachFile(DivisionChangeRules.For(other, game, new TextCatalog(), unit => unit), Files());
+        Division madeBefore = Read(zip, AsChangedFiles(byOther)).Single(division => division.Descriptor == Armored);
+        Assert.NotEqual(Describe(start), Describe(madeBefore));
+
+        // this mod gives the game's values
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.Reset(mod, game, Armored, madeBefore);
+        Assert.Contains("Units", mod.Divisions.Single().AsGame);
+        Dictionary<string, string> after = RunOnEachFile(DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit), byOther);
+        Division exported = Read(zip, AsChangedFiles(after)).Single(division => division.Descriptor == Armored);
+
+        Assert.Equal(Describe(start), Describe(exported));
+        Assert.Equal(32, exported.TransportCaps["Descriptor_Unit_Test_Truck_US"]);
+        string divisions = after["Generated/Gameplay/Decks/Divisions.ndf"];
+        Assert.Contains("(~/Descriptor_Deck_Pack_TOE_US_Test_Armored_multi_Test_Squad_US, 3)", divisions, StringComparison.Ordinal);
+        Assert.Contains("(~/Descriptor_Deck_Pack_TOE_US_Test_Armored_multi_Test_Tank_US, 2)", divisions, StringComparison.Ordinal);
+        Assert.DoesNotContain("Test_Jeep_US", divisions[..divisions.IndexOf(Other, StringComparison.Ordinal)], StringComparison.Ordinal);
+        // the other division stays as the game has it
+        Assert.Equal(Describe(game.Single(division => division.Descriptor == Other)), Describe(Read(zip, AsChangedFiles(after)).Single(division => division.Descriptor == Other)));
+    }
+
     private const string DivisionList = """
         private DivisionList is TDeckDivisionList
         (

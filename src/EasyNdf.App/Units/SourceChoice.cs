@@ -85,6 +85,22 @@ public sealed class SourceChoice : ComboBox
         ToolTip = chosen is null ? what : (chosen.Mod is null ? chosen.Name : chosen.Name + "  " + chosen.Game.Name) + "\n" + chosen.Folder + "\n" + what;
     }
 
+    /// <summary>
+    /// The name of a source about to be chosen again, shown with a reading mark until it is (Reopen Last List reads the
+    /// list's files first); null for none.
+    /// </summary>
+    public string? Coming
+    {
+        get => coming;
+        set
+        {
+            if (coming == value) return;
+            coming = value;
+            Fill();
+        }
+    }
+    private string? coming;
+
     /// <summary>The sources the list shows and chooses from.</summary>
     public SourceSelection? Selection
     {
@@ -110,7 +126,8 @@ public sealed class SourceChoice : ComboBox
         ShowTip();
         UnitSource? chosen = selection?.Chosen;
         IReadOnlyList<UnitSource> sources = selection?.Sources ?? [];
-        if (chosen is null) Items.Add(new ComboBoxItem { Content = Texts.Get("Units.ChooseSource"), Tag = "none", IsEnabled = false });
+        // while a source is on its way back (Reopen Last List), its name with a reading mark, in place of "Choose a Source…"
+        if (chosen is null) Items.Add(new ComboBoxItem { Content = coming is null ? Texts.Get("Units.ChooseSource") : Texts.Get("Units.ChooseSource.Coming", ("source", coming)), Tag = "none", IsEnabled = false });
         // two installs of one game read the same: each is then told apart by its folder, dimmed after the name as a
         // file's folder is beside another file of its name ("WARNO (WARNO212400\)")
         List<UnitSource> games = [.. sources.Where(source => source.Mod is null)];
@@ -135,8 +152,12 @@ public sealed class SourceChoice : ComboBox
         if (mods.Count > 0)
         {
             Items.Add(new ComboBoxItem { Content = CategoryHeading(Texts.Get("Units.Mods")), IsEnabled = false });
-            foreach (UnitSource mod in mods)
+            // YuriWarnoToolkit's mods under its own heading, after the others
+            List<UnitSource> toolkit = [.. mods.Where(mod => mod.Mod!.FromToolkit)];
+            foreach (UnitSource mod in mods.Where(mod => !mod.Mod!.FromToolkit).Concat(toolkit))
             {
+                if (ReferenceEquals(mod, toolkit.FirstOrDefault()))
+                    Items.Add(new ComboBoxItem { Content = CategoryHeading(EasyNdf.Data.Game.GameInstall.ToolkitName), IsEnabled = false });
                 // a mod of a game installed twice names which install it is in, as the game's own line does
                 UnitSource? install = games.FirstOrDefault(each => each.GameFolder == mod.GameFolder);
                 var game = new Run("  " + mod.Game.Name + (install is null ? "" : FolderOf(install)));
@@ -208,8 +229,18 @@ public sealed class SourceChoice : ComboBox
         heading.Children.Add(text);
         foreach (int column in new[] { 0, 2 })
         {
-            var line = new System.Windows.Shapes.Rectangle { Height = 1, StrokeThickness = 1, StrokeDashArray = [3, 2], VerticalAlignment = VerticalAlignment.Center, MinWidth = 12 };
-            line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "muted");
+            // one pixel row, dashed by a repeating mask: a dashed outline drew its top and bottom edges into one row
+            // when the heading sat half a pixel down the list, and the dashes then read as a solid line
+            var line = new System.Windows.Shapes.Rectangle
+            {
+                Height = 1, VerticalAlignment = VerticalAlignment.Center, MinWidth = 12, SnapsToDevicePixels = true,
+                OpacityMask = new LinearGradientBrush
+                {
+                    MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(5, 0), SpreadMethod = GradientSpreadMethod.Repeat,
+                    GradientStops = { new GradientStop(Colors.Black, 0), new GradientStop(Colors.Black, 0.6), new GradientStop(Colors.Transparent, 0.6), new GradientStop(Colors.Transparent, 1) },
+                },
+            };
+            line.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "muted");
             Grid.SetColumn(line, column);
             heading.Children.Add(line);
         }

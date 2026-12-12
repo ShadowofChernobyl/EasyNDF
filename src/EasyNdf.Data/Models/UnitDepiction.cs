@@ -29,7 +29,19 @@ public sealed record UnitDepiction(IReadOnlyList<UnitRotor> Rotors, EngineSounds
 
     /// <summary>The munitions hung on its pylons and in its pods.</summary>
     public IReadOnlyList<HungWeapon> Hung { get; init; } = [];
+
+    /// <summary>
+    /// The turrets the depiction turns on the model, by their tag ("tourelle1"): its turret-aiming operators
+    /// (TCosmeticTurretOperatorDesc). An aircraft's guns move only when one names them, as an AC-130's side guns.
+    /// </summary>
+    public IReadOnlyDictionary<string, TurretAim> Aims { get; init; } = new Dictionary<string, TurretAim>();
 }
+
+/// <summary>A turret the depiction turns on the model: the nodes it turns left and right, and raises its gun about.</summary>
+/// <param name="Tag">The turret's tag, as its loadout names it ("tourelle1").</param>
+/// <param name="TurnNode">The node turned left and right (ZAxisNode, "tourelle_01"); null when it names none.</param>
+/// <param name="RaiseNode">The node its gun is raised about (YAxisNode, "axe_canon_01"); null when it names none.</param>
+public sealed record TurretAim(string Tag, string? TurnNode, string? RaiseNode);
 
 /// <summary>One weapon as the depiction shows it firing.</summary>
 /// <param name="Number">Its effect tag's number.</param>

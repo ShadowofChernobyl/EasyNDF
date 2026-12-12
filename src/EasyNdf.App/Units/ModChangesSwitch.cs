@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Mods;
@@ -38,6 +39,15 @@ public sealed class ModChangesSwitch : StackPanel
     private readonly TextBlock editedLabel = new() { Margin = new Thickness(0, 8, 0, 2) };
     private readonly ComboBox edited = new();
 
+    /// <summary>The switch and "View", in a row of their own, or at the right of a heading (see <see cref="ShowIn"/>).</summary>
+    private readonly DockPanel row = new();
+
+    /// <summary>
+    /// Whether the switch sits in a heading: then the line that says the source's own values show goes into its
+    /// tooltip instead, to save the line.
+    /// </summary>
+    private bool inHeading;
+
     /// <summary>True while the list of mods is filled, so filling it is not taken for a choice.</summary>
     private bool filling;
 
@@ -73,7 +83,6 @@ public sealed class ModChangesSwitch : StackPanel
             e.Handled = true;
             OpenList();
         };
-        var row = new DockPanel();
         DockPanel.SetDock(view, Dock.Right);
         row.Children.Add(view);
         row.Children.Add(toggle);
@@ -89,6 +98,26 @@ public sealed class ModChangesSwitch : StackPanel
         AppData.Current.ModsChanged += _ => Show();
         Changed += Show;
         SourceChanged += Show;
+        // the line under the switch and "New Mod…" are words too
+        Texts.LanguageChanged += Show;
+        Show();
+    }
+
+    /// <summary>
+    /// Puts the switch, with "View" after it, at the right of a heading (the Armory's Source heading), to save a line
+    /// for the lists below. The mod being edited stays where the switch was.
+    /// </summary>
+    public void ShowIn(Panel heading)
+    {
+        Children.Remove(row);
+        row.VerticalAlignment = VerticalAlignment.Center;
+        // the heading's bold is for its own word only
+        TextElement.SetFontWeight(row, FontWeights.Normal);
+        view.Margin = new Thickness(10, 0, 0, 0);
+        heading.Children.Add(row);
+        Margin = new Thickness(0);
+        editedLabel.Margin = new Thickness(0, 6, 0, 2);
+        inHeading = true;
         Show();
     }
 
@@ -113,8 +142,12 @@ public sealed class ModChangesSwitch : StackPanel
         toggle.IsChecked = on;
         bool anyShown = on && Running().Count > 0;
         view.Visibility = anyShown ? Visibility.Visible : Visibility.Collapsed;
-        asSource.Visibility = anyShown ? Visibility.Collapsed : Visibility.Visible;
+        asSource.Visibility = anyShown || inHeading ? Visibility.Collapsed : Visibility.Visible;
         asSource.Text = on ? Texts.Get("Units.ModChanges.NoneOn") : Texts.Get("Units.ModChanges.Off");
+        // in a heading there is no line under the switch: its tooltip says when no mod is on
+        toggle.ToolTip = inHeading && on && !anyShown
+            ? Texts.Get("Units.ModChanges.Tip") + "\n\n" + asSource.Text
+            : Texts.Get("Units.ModChanges.Tip");
         ShowEdited();
     }
 

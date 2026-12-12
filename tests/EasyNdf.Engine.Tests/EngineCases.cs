@@ -77,7 +77,8 @@ public static class EngineCases
                 ["name"] = s.Name, ["kind"] = s.Kind, ["enabled"] = s.Enabled,
                 ["matched"] = s.Matched, ["edits"] = s.Edits, ["skipped"] = s.Skipped, ["off"] = s.OffByGroup,
             }).ToArray());
-            result["logs"] = new JsonArray(run.Logs.Select(l => (JsonNode)new JsonArray(l.Select(e => (JsonNode)new JsonObject
+            // the hint that a file holds only constants is this app's own; the HTML app never wrote it
+            result["logs"] = new JsonArray(run.Logs.Select(l => (JsonNode)new JsonArray(l.Where(e => !(e.IsNote && e.New == RuleRunner.OnlyConstantsNote)).Select(e => (JsonNode)new JsonObject
             {
                 ["d"] = e.Descriptor, ["t"] = e.Target, ["o"] = e.Old, ["n"] = e.New,
             }).ToArray())).ToArray());

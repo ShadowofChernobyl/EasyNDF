@@ -21,6 +21,11 @@ public sealed class AppData
     /// <summary>The settings, with the HTML app's keys (see <see cref="SettingsStore.DefaultSettings"/>).</summary>
     public JsonObject Settings { get; }
 
+    /// <summary>The prefix new units, weapons and 3D models get in their names (Settings › Armory), "EZ" when none is set.</summary>
+    public string NamePrefix =>
+        Settings[Data.Units.ModUnit.NamePrefixSetting] is JsonValue value && value.TryGetValue(out string? prefix) && Data.Units.ModUnit.IsNamePrefix(prefix)
+            ? prefix : Data.Units.ModUnit.DefaultNamePrefix;
+
     /// <summary>What the app remembers between sessions: list sizes, column widths, the open mod, export folders.</summary>
     public JsonObject State { get; }
 

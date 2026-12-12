@@ -74,6 +74,18 @@ public class ModConflictFinderTests
     }
 
     [Fact]
+    public void Objects_with_no_name_two_mods_add_are_not_a_clash()
+    {
+        List<ConflictedValue> found = ModConflictFinder.Find("DepictionGhosts.ndf",
+        [
+            ("WTO", [Change("Arma ghosts", RuleRunner.NoName, "Add", "", "Added at the end of the file.")]),
+            ("My mod", [Change("Own model", RuleRunner.NoName, "Add", "", "Added at the end of the file.")]),
+        ]);
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
     public void A_values_lines_are_found_by_its_descriptor_then_each_part_of_its_target()
     {
         string text = string.Join("\r\n",

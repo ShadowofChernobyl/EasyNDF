@@ -254,6 +254,7 @@ public partial class ModelViewer : UserControl
         Visibility = Visibility.Visible;
         FitToWindow();
         Dispatcher.BeginInvoke(() => Box.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Input);
+        OwnFileNote.Visibility = Visibility.Collapsed;
         _ = ReadAndShow(shown, ++opening);
     }
 
@@ -267,6 +268,8 @@ public partial class ModelViewer : UserControl
             string? cache = AppData.Current.Folders?.Cache;
             ModdedModelFiles.Work? modded = shown.Source.Mod is null && Pages.UnitsPage.ArmoryShowsModChanges && MainView.Find(this) is MainView main
                 ? ModdedModelFiles.Prepare([.. main.FilesTab.Model.Entries], shown.Source.Game, cache) : null;
+            // models of the user's own not built by the game's mod tools yet (or changed since), read from the kept files
+            List<(string Path, string OnDisk)> ownModels = shown.Source.Game == GameTitle.Warno ? ModdedModelFiles.OwnModelFiles(GameTitle.Warno) : [];
             (OpenFiles opened, IReadOnlyList<ModelFile> models) = await Task.Run(() =>
             {
                 ModdedModelFiles.Found? found = modded is null || cache is null ? null : ModdedModelFiles.Run(modded, cache);
@@ -305,6 +308,9 @@ public partial class ModelViewer : UserControl
                     foreach (string gen in found?.GenFolders ?? []) archives.AddLooseFiles(gen, Wanted);
                     MeshPack pack = MeshPack.Open(archives) ?? throw new InvalidDataException(Texts.Get("Units.Model.NoPack"));
                     packs = [.. MeshPack.OpenModPacks(archives), pack];
+                    var ownPack = new OwnModelPack(ownModels, packs);
+                    if (ownPack.IsEmpty) ownPack.Dispose();
+                    else packs = [ownPack, .. packs];
                 }
                 var gameFiles = new GameDataFiles(GameInstall.BaseZipOf(shown.Source.GameFolder), shown.Source.Mod?.Folder, changedOnDisk: found?.Files);
                 var open = new OpenFiles(archives, packs, gameFiles, shown.Source.GameFolder, steelDivision);
@@ -360,11 +366,21 @@ public partial class ModelViewer : UserControl
         string path = file.Path;
         OpenFiles reading = files;
         UnitDepiction? hanging = depiction;
-        ModelAssembly.Assembled? assembled = await Task.Run(() =>
+        ModelAssembly.Assembled? assembled;
+        try
         {
-            ModelMesh? read = reading.ReadModel(file);
-            return read is null ? null : ModelAssembly.Assemble(read, PicturesOf(reading, read), hanging, reading.Links.MeshPath, reading.ReadModel, model => PicturesOf(reading, model));
-        });
+            assembled = await Task.Run(() =>
+            {
+                ModelMesh? read = reading.ReadModel(file);
+                return read is null ? null : ModelAssembly.Assemble(read, PicturesOf(reading, read), hanging, reading.Links.MeshPath, reading.ReadModel, model => PicturesOf(reading, model));
+            });
+        }
+        // the viewer was closed, or another unit opened, while the model was read: its files were let go under the
+        // read, and there is nothing to show
+        catch (Exception) when (attempt != opening)
+        {
+            return;
+        }
         if (attempt != opening || renderer is null) return;
         if (assembled is null)
         {
@@ -397,6 +413,7 @@ public partial class ModelViewer : UserControl
         rotorBlurs.Clear();
         PrepareSounds();
         FileText.Text = Path.GetFileName(path);
+        OwnFileNote.Visibility = files.Packs.OfType<OwnModelPack>().Any(pack => pack.Has(path)) ? Visibility.Visible : Visibility.Collapsed;
         TriangleText.Text = Texts.Count("Units.Model.Triangles", mesh.TriangleCount, ("count", Texts.Number(mesh.TriangleCount)));
         SizeText.Text = SizeOf(mesh);
         StatusText.Text = "";
@@ -623,8 +640,8 @@ public partial class ModelViewer : UserControl
     /// <summary>Firing Points or Turret Centres: which marks show.</summary>
     private FrameworkElement MarkKindChoice()
     {
-        var firing = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.FiringPoints"), IsChecked = showFiringPoints, Padding = new Thickness(4, 3, 4, 3) };
-        var centres = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.TurretCentres"), IsChecked = !showFiringPoints, Padding = new Thickness(4, 3, 4, 3), Margin = new Thickness(-1, 0, 0, 0) };
+        var firing = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.FiringPoints"), IsChecked = showFiringPoints };
+        var centres = new ToggleButton { Style = (Style)FindResource("PressedToggle"), Content = Texts.Get("Units.Model.TurretCentres"), IsChecked = !showFiringPoints, Margin = new Thickness(-1, 0, 0, 0) };
         void Choose(bool firingPoints)
         {
             showFiringPoints = firingPoints;
@@ -1032,6 +1049,8 @@ public partial class ModelViewer : UserControl
     /// <summary>A model's parts' pictures, from the atlas in its pictures' folder; a Steel Division 2 model's from the texture files (or the picture files of the Modding Assets or the mod's folder) its materials name.</summary>
     private static List<MaterialPictures> PicturesOf(OpenFiles reading, ModelMesh model)
     {
+        // a model of the user's own, read from its file: its pictures are beside it
+        if (reading.Packs.OfType<OwnModelPack>().FirstOrDefault()?.PicturesOf(model) is List<MaterialPictures> fromFile) return fromFile;
         if (reading.Packs.OfType<ModdingAssets>().FirstOrDefault() is ModdingAssets assets) return AssetPictures.Of(assets.ReadFile, model);
         // a fortification can have a mod's own weapon among the game's scenery
         if (reading.Packs.OfType<SteelDivisionModFolder>().Any() && model.Parts.Any(part => !part.Material.IsPacked) && model.Parts.Any(part => part.Material.IsPacked))
@@ -1072,7 +1091,13 @@ public partial class ModelViewer : UserControl
         ModelSounds player = sounds;
         UnitDepiction shown = depiction;
         List<SoundChoice?> all = [.. shown.Weapons.Values.Select(weapon => weapon.Look?.Sound), shown.Engine?.Start, shown.Engine?.Running, shown.Engine?.Stop, shown.Turret?.Start, shown.Turret?.Turning, shown.Turret?.Stop];
-        _ = Task.Run(() => player.Prepare(all));
+        int attempt = opening;
+        _ = Task.Run(() =>
+        {
+            try { player.Prepare(all); }
+            // the viewer was closed, or another unit opened, while they were unpacked: their files were let go under it
+            catch (Exception) when (attempt != opening) { }
+        });
     }
 
     // ---- the turret's turning sound ----

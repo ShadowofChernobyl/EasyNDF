@@ -12,7 +12,9 @@ namespace EasyNdf.App.Pages;
 /// category bars around them follow. As soon as the mouse stops for a moment, the tiles are laid out for the new width,
 /// without waiting for the button to be let go. Laid out again on every move of the mouse, a big division's tiles made
 /// each step of the drag take some 100 ms (YSM BEL, 144 units). While held, the tiles are kept as one picture, so the
-/// steps of the drag need not draw them again.
+/// steps of the drag need not draw them again. As on the Units sub-tab, they are let go and laid out for the width
+/// there is at most every <see cref="ReflowEvery"/> of the drag, then held again: a slow, steady drag never pauses, and
+/// the tiles stayed at their old width until it ended.
 /// </summary>
 public partial class UnitsPage
 {
@@ -31,19 +33,38 @@ public partial class UnitsPage
         LayoutDrag.Ended += ReleaseCards;
     }
 
+    /// <summary>When the held tiles were last let go to fit the width during a drag.</summary>
+    private long lastReflowDuringDrag;
+
+    /// <summary>The room across a division's cards and its battlegroup when the tiles were held.</summary>
+    private (double Division, double Battlegroup) heldAtRoom;
+
+    /// <summary>The room across a division's cards and its battlegroup now.</summary>
+    private (double Division, double Battlegroup) RoomNow() => (DivisionCardsRoom(), RoomIn(BattlegroupScroller));
+
+    /// <remarks>Tuned for speed: the tiles are laid out again at most every 100 ms of a drag, as on the Units sub-tab, and held as a picture between. Keep it that way when tidying.</remarks>
     private void HoldCards()
     {
         resizeStill ??= new DispatcherTimer(ResizePause, DispatcherPriority.Background, (_, _) => ReleaseCards(), Dispatcher) { IsEnabled = false };
         resizeStill.Stop();
         resizeStill.Start();
+        if (heldTiles.Count > 0 && !drawIsWaiting && System.Diagnostics.Stopwatch.GetElapsedTime(lastReflowDuringDrag) >= ReflowEvery && RoomNow() != heldAtRoom)
+        {
+            lastReflowDuringDrag = System.Diagnostics.Stopwatch.GetTimestamp();
+            // the next step of the drag holds them again, at their new width
+            ReleaseCards();
+            return;
+        }
         if (heldTiles.Count > 0) return;
+        heldAtRoom = RoomNow();
         foreach (FrameworkElement view in new FrameworkElement[] { DivisionCardsContent, BattlegroupContent })
         {
             if (!view.IsVisible) continue;
             foreach (UniformGrid tiles in Weapons.WeaponsArmory.VisualsIn<UniformGrid>(view))
             {
-                // the rows of tiles only, not the grids inside a tile (its veterancy strip)
-                if (tiles.ActualWidth <= 0 || IsInsideTile(tiles)) continue;
+                // the rows of tiles only, not the grids inside a tile (its veterancy strip); a row just let go to fit a
+                // different number across is held once laid out at its new width, not at the width it had before
+                if (tiles.ActualWidth <= 0 || !tiles.IsArrangeValid || IsInsideTile(tiles)) continue;
                 heldTiles.Add((tiles, tiles.HorizontalAlignment));
                 tiles.Width = tiles.ActualWidth;
                 tiles.HorizontalAlignment = HorizontalAlignment.Left;

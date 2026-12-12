@@ -72,6 +72,15 @@ public partial class App : Application
     private void ErrorNotCaught(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
+        // before the window was ever shown there is nothing to keep running: carrying on would leave the process with no
+        // window (only the start-up form), so it is told as a failed start and the app closes
+        if (MainWindow is not { IsLoaded: true })
+        {
+            WriteError(e.Exception);
+            EasyNdf.App.Startup.Report(e.Exception);
+            Shutdown();
+            return;
+        }
         string? logFile = WriteError(e.Exception);
         string message = Text.Texts.Get("Main.Error", ("error", e.Exception.Message))
             + (logFile is null ? "" : Environment.NewLine + Environment.NewLine + Text.Texts.Get("Main.Error.File", ("file", logFile)));
