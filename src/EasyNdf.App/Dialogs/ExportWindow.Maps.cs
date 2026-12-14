@@ -109,7 +109,7 @@ public partial class ExportWindow
         MapsSummary.Text = Texts.Count("Files.Export.Maps.Summary", offeredMaps.Count, ("ticked", offeredMaps.Count(map => tickingMaps.Contains(map.Name))));
     }
 
-    /// <summary>One map mod: its tick, name, how many maps it has, and where it came from; a click anywhere on it ticks it.</summary>
+    /// <summary>One map mod: its tick, name, how many maps it has (and a warning when they must be generated again), and where it came from; a click anywhere on it ticks it.</summary>
     private Border MapRow(MapMod map)
     {
         bool ticked = tickingMaps.Contains(map.Name);
@@ -125,6 +125,12 @@ public partial class ExportWindow
             var count = new TextBlock { Text = Texts.Count("Files.Export.Maps.MapCount", map.MapCount), FontSize = 11.5 };
             count.SetResourceReference(TextBlock.ForegroundProperty, "muted");
             text.Children.Add(count);
+        }
+        if (map.NeedsRegenerating)
+        {
+            var regenerate = new TextBlock { Text = Texts.Get("Files.Export.Maps.Regenerate"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+            regenerate.SetResourceReference(TextBlock.ForegroundProperty, "warn");
+            text.Children.Add(regenerate);
         }
         string root = System.IO.Path.GetDirectoryName(map.Folder) ?? map.Folder;
         var source = new TextBlock

@@ -286,9 +286,12 @@ public static partial class WeaponPane
 
     // ---- the grid ----
 
-    /// <summary>A section of values, folding as the Unit pane's do.</summary>
+    /// <summary>
+    /// A section of values, folding as the Unit pane's do. A value none of the game's files have any more (WARNO's
+    /// "Affected by number" from v217301) is left out.
+    /// </summary>
     private static FoldSection ValuesSection(ValueSection section, Weapon weapon, IWeaponActions actions) =>
-        Section(section.Key, section.TitleKey, Values(weapon, actions, section.Values), foldedAtFirst: section.FoldedAtFirst);
+        Section(section.Key, section.TitleKey, Values(weapon, actions, [.. section.Values.Where(value => actions.ShowsValue(value.Field))]), foldedAtFirst: section.FoldedAtFirst);
 
     /// <summary>
     /// Two pairs of name and value a row, the names dim on the panel colour, as the Unit pane's stats; each value

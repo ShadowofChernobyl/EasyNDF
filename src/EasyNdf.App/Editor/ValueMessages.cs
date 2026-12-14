@@ -31,6 +31,9 @@ public static class ValueMessages
         ValueProblemKind.UnknownClass => Texts.Get("Editor.Value.UnknownClass", ("name", problem.Name), ("game", problem.Value)),
         ValueProblemKind.UnknownName => Texts.Get(problem.Expected == "boolean" ? "Editor.Value.UnknownName.Boolean" : "Editor.Value.UnknownName.Number",
             ("name", problem.Name), ("value", problem.Value)),
+        ValueProblemKind.BrokenWhileFlag => Texts.Get(problem.Key == "True" ? "Editor.Value.AboveZeroWhileTrue" : "Editor.Value.ZeroWhileFalse",
+            ("name", problem.Name), ("flag", problem.OtherValue), ("value", problem.Value)),
+        ValueProblemKind.KeyGivenTwice => Texts.Get("Editor.Value.KeyGivenTwice", ("name", problem.Name), ("value", problem.Value)),
         ValueProblemKind.NumberGivenTwice => Texts.Get("Editor.Value.NumberGivenTwice", ("name", problem.Name), ("value", problem.Value), ("first", problem.OtherValue), ("second", problem.Key)),
         _ => Texts.Get("Editor.Value.Negative", ("name", problem.Name)),
     };

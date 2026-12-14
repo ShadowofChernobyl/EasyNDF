@@ -40,6 +40,15 @@ public sealed record LoadoutTurret(int Index, string Tag, string Type, IReadOnly
 {
     /// <summary>How far and how fast it turns, as WeaponDescriptor.ndf says; null when the turret says none of it.</summary>
     public TurretMotion? Motion { get; init; }
+
+    /// <summary>For a turret the Armory adds: the model's firing point it fires from ("fx_tourelle1_tir_01"); "" otherwise.</summary>
+    public string FiresFrom { get; init; } = "";
+
+    /// <summary>Its part of the 3D model by number (YulBoneOrdinal), which no other turret of the loadout has; null when it says none.</summary>
+    public int? Bone { get; init; }
+
+    /// <summary>Its tag as the file writes it, quotes and all ("tourelle1" in WARNO, 'tourelle1' in Steel Division 2); null when it has none.</summary>
+    public string? TagText { get; init; }
 }
 
 /// <summary>
@@ -71,4 +80,10 @@ public sealed record LoadoutMount(int Turret, int Index, string Ammunition, int 
     /// aircraft's operator for it, a squad's firing); 0 when it has none.
     /// </summary>
     public int ShootNumber { get; init; }
+
+    /// <summary>
+    /// Its own picture's path in the game (WARNO v210942 on, the mount's InterfaceWeaponTexture); null when the mount
+    /// names none, and the picture is the ammunition's.
+    /// </summary>
+    public string? PictureSource { get; init; }
 }

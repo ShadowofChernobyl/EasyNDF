@@ -166,6 +166,9 @@ public sealed partial class DivisionChangeRules
     private readonly Func<string, string> unitName;
     private readonly GameTitle game;
 
+    /// <summary>The name prefix of the division being written (<see cref="ModDivision.NamePrefix"/>), which its own names take.</summary>
+    private string prefix = Units.ModUnit.DefaultNamePrefix;
+
     /// <summary>The game's divisions, before the mod's changes: a new nation's flag is found among them.</summary>
     private readonly IReadOnlyList<Division> gameDivisions;
 
@@ -229,6 +232,7 @@ public sealed partial class DivisionChangeRules
             // a generated division's units are made by the export: none are shown here, so none are written one by one
             Division shown = change.Apply(change.IsGenerated ? start with { Units = [] } : start, writer.Fronts);
             int before = writer.rules.Count;
+            writer.prefix = change.NamePrefix;
             writer.Group(shown.Name);
             if (change.IsNew) writer.NewDivision(change, start, shown);
             else writer.ChangedDivision(change, start, shown);
@@ -541,8 +545,8 @@ public sealed partial class DivisionChangeRules
     {
         string division = shown.Descriptor;
         // a name of its own: the game's emblem of the division is named after it already
-        string texture = "Texture_Division_Emblem_EZ_" + CoreName(division);
-        string path = SteelDivisionEmblemFolder + "EZ_" + CoreName(division) + ".png";
+        string texture = "Texture_Division_Emblem_" + prefix + "_" + CoreName(division);
+        string path = SteelDivisionEmblemFolder + prefix + "_" + CoreName(division) + ".png";
         // relative to AssetsModding, with the backslashes the game's own FileNames have
         string fileName = path[(Units.UnitChangeRules.AssetsModdingFolder.Length + 1)..].Replace('/', '\\');
         Rule(new JsonObject

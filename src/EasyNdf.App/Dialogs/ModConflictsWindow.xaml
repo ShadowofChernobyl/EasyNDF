@@ -80,7 +80,7 @@
         </Style>
     </UserControl.Resources>
     <!-- the dimmed backdrop; a click on it closes the window -->
-    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed" SizeChanged="BackdropSized">
+    <Grid x:Name="Backdrop" controls:BackdropClicks.Guard="True" Background="#80000000" MouseLeftButtonDown="BackdropPressed" SizeChanged="BackdropSized">
         <controls:Bevel TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                         x:Name="Box" Padding="12,10,12,12" Margin="40,30" MaxWidth="1500" MaxHeight="900"
                         MouseLeftButtonDown="BoxPressed" KeyboardNavigation.TabNavigation="Cycle">

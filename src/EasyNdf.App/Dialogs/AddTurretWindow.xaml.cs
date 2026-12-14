@@ -286,11 +286,16 @@ public partial class AddTurretWindow : UserControl
         Refresh();
     }
 
-    /// <summary>The arc and aim put back as a new turret has them: 30° each side (180° for one that turns), 20° up, 10° down.</summary>
+    /// <summary>
+    /// The arc and aim put back as a new turret has them: 30° each side (180° for one that turns), 20° up, 10° down;
+    /// Turret Center goes off too, as a new turret starts.
+    /// </summary>
     private void ResetClicked(object sender, RoutedEventArgs e)
     {
         if (typing is not null) Finish(keep: true);
         (arc, up, down) = (Picked.Turns ? 180 : 30, 20, 10);
+        onCenters = false;
+        CenterSwitch.IsChecked = false;
         Refresh();
     }
 
@@ -316,7 +321,10 @@ public partial class AddTurretWindow : UserControl
     private void Typed(object sender, TextChangedEventArgs e)
     {
         if (typing is not { } now || now.Box != sender) return;
-        if (double.TryParse(now.Box.Text.Trim().TrimEnd('°'), NumberStyles.Float, CultureInfo.CurrentCulture, out double degrees)) Set(now.Value, Math.Round(degrees));
+        // the depression is drawn as "−15°" and the arc as "±30°", so "-45" typed there means 45°, as "45" does
+        string text = now.Box.Text.Trim().TrimEnd('°').TrimStart('±').Replace('−', '-');
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double degrees))
+            Set(now.Value, Math.Round(now.Value == TurretGraph.UpValue ? degrees : Math.Abs(degrees)));
     }
 
     /// <summary>The box over its number, wherever the number is drawn now.</summary>

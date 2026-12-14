@@ -113,6 +113,12 @@ public sealed record Weapon
     /// <summary>The missile it fires (MissileDescriptors.ndf); null for a weapon that is not a missile.</summary>
     public string? Missile { get; init; }
 
+    /// <summary>
+    /// Whether its speed and acceleration in <see cref="FileValues"/> are its missile's DefaultConfig's
+    /// (<see cref="MissileSpeeds"/>, WARNO v217301 on), so a change to them is written to the missile.
+    /// </summary>
+    public bool SpeedInMissile { get; init; }
+
     /// <summary>Whether it must be deployed to fire (HasDeploymentTime), as some artillery must.</summary>
     public bool MustDeploy { get; init; }
 

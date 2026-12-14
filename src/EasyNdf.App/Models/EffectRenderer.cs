@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -41,6 +42,37 @@ internal sealed class EffectRenderer : IDisposable
     private readonly ID3D11DepthStencilState depthRead;
     private readonly ID3D11SamplerState clamped, alongWrapped;
     private readonly Dictionary<string, Frames?> framesByName = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Textures read ahead in the background (<see cref="ReadAhead"/>), waiting to go to the card the first time they are drawn.</summary>
+    private readonly ConcurrentDictionary<string, FxTextureSet?> readAhead = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads textures in the background before they are first drawn, so the first shot does not stall a frame. Tuned for
+    /// speed: reading the first effect textures took some 100 ms of the frame they were first drawn in.
+    /// </summary>
+    public void ReadAhead(IEnumerable<(string Name, bool Animates)> wanted)
+    {
+        foreach ((string name, bool animates) in wanted)
+        {
+            string key = name + (animates ? "#animated" : "");
+            if (readAhead.ContainsKey(key)) continue;
+            readAhead[key] = ReadSet(name, animates);
+        }
+    }
+
+    /// <summary>A texture's frames as the archives have them; null when they do not, or cannot be read.</summary>
+    private FxTextureSet? ReadSet(string name, bool animates)
+    {
+        try
+        {
+            // read here and in the background (ReadAhead)
+            lock (textures) return textures.Read(name, animates);
+        }
+        catch (Exception failure) when (failure is InvalidDataException or IOException or NotSupportedException or IndexOutOfRangeException)
+        {
+            return null;
+        }
+    }
     private readonly List<(Frames Frames, int First, int Count, bool Wraps)> runs = [];
     private Frames? spot;
     private ID3D11Buffer? vertices, indexes;
@@ -325,15 +357,7 @@ internal sealed class EffectRenderer : IDisposable
             string key = name + (kind.Animates ? "#animated" : "");
             if (!framesByName.TryGetValue(key, out frames))
             {
-                FxTextureSet? set = null;
-                try
-                {
-                    set = textures.Read(name, kind.Animates);
-                }
-                catch (Exception failure) when (failure is InvalidDataException or IOException or NotSupportedException or IndexOutOfRangeException)
-                {
-                    set = null;
-                }
+                FxTextureSet? set = readAhead.TryRemove(key, out FxTextureSet? early) ? early : ReadSet(name, kind.Animates);
                 framesByName[key] = frames = set is null ? null : Upload(set);
             }
         }

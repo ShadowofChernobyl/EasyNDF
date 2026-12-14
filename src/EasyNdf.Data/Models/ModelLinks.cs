@@ -98,6 +98,59 @@ public sealed partial class ModelLinks(GameDataFiles files)
         return guns.Count > 0 ? guns : Paths(own.Take(1));
     }
 
+    /// <summary>A Steel Division 2 squad's soldier: his model, the model of the weapon in his hand and the bone it hangs on, and his weapon's pose ("Rifle", "SMG", "MMG"; null for none).</summary>
+    public sealed record SteelDivisionSoldier(string Model, string? Weapon, string Anchor, string? Pose);
+
+    /// <summary>
+    /// A Steel Division 2 squad's soldiers, in order (Gfx_Grenadier_700_GR_Squad, a TWeaponModelHolder): each of its
+    /// WeaponModels is a soldier, with his model, the weapon his sub-depiction hangs on him (Gfx_Kar98k, whose model
+    /// is in the infantry weapons' file) and his animations' operator (DepictionOperator_SkeletalAnimation_Rifle). None
+    /// for a unit that is no squad, or whose soldiers' models cannot be found.
+    /// </summary>
+    /// <param name="gfx">The squad's depiction, with or without "_Squad" (Gfx_Grenadier_700_GR).</param>
+    public IReadOnlyList<SteelDivisionSoldier> SteelDivisionSquad(string gfx)
+    {
+        string squad = gfx.EndsWith("_Squad", StringComparison.Ordinal) ? gfx : gfx + "_Squad";
+        if (DepictionText(squad) is not (string text, string block) || !block.Contains("TWeaponModelHolder", StringComparison.Ordinal)) return [];
+        var soldiers = new List<SteelDivisionSoldier>();
+        string[] carriers = block.Split("TTimelyReceiverFactoryCarrier");
+        foreach (string carrier in carriers.Skip(1))
+        {
+            if (SteelDivisionHigh().Match(carrier) is not { Success: true } mesh || Paths([mesh]) is not [string model, ..]) continue;
+            string? weapon = null, anchor = "arme_1";
+            if (SubDepictionName().Match(carrier) is { Success: true } part
+                && Regex.Match(text, @"(?m)^(?:(?:export|private)\s+)?" + Regex.Escape(part.Value) + @"\s+is\s+TSubDepiction\s*\(\s*Anchor\s*=\s*'(\w+)'\s*Depiction\s*=\s*~?/?(\w+)") is { Success: true } hung)
+            {
+                // the models read keep their nodes' names in lower case (Arme_1 is arme_1)
+                anchor = hung.Groups[1].Value.ToLowerInvariant();
+                weapon = SteelDivisionWeaponModel(hung.Groups[2].Value);
+            }
+            string? pose = SteelDivisionPose().Match(carrier) is { Success: true } op ? op.Groups[1].Value : null;
+            soldiers.Add(new SteelDivisionSoldier(model, weapon, anchor, pose));
+        }
+        return soldiers;
+    }
+
+    /// <summary>The model of a weapon soldiers hold (Gfx_Kar98k, a template of the infantry weapons' file); null when it has none.</summary>
+    private string? SteelDivisionWeaponModel(string gfx)
+    {
+        steelDivisionWeapons ??= files.Read(GeneratedSquadWeapons) ?? "";
+        Match declaration = Regex.Match(steelDivisionWeapons, @"(?m)^template\s+" + Regex.Escape(gfx) + @"\s*\[");
+        if (!declaration.Success) return null;
+        Match next = NextDeclaration().Match(steelDivisionWeapons, declaration.Index + declaration.Length);
+        string block = steelDivisionWeapons[declaration.Index..(next.Success ? next.Index : steelDivisionWeapons.Length)];
+        return SteelDivisionHigh().Match(block) is { Success: true } mesh && Paths([mesh]) is [string path, ..] ? path : null;
+    }
+
+    /// <summary>The infantry weapons' file, once read.</summary>
+    private string? steelDivisionWeapons;
+
+    private const string GeneratedSquadWeapons = "Generated/Gameplay/Gfx/Infanterie/GeneratedDepictionInfantryWeapons.ndf";
+
+    /// <summary>A soldier's animations' operator: DepictionOperator_SkeletalAnimation_Rifle, with its pose (1).</summary>
+    [GeneratedRegex("""DepictionOperator_SkeletalAnimation_(\w+)""")]
+    private static partial Regex SteelDivisionPose();
+
     private static bool IsFromTemplate(Match mesh) => mesh.Groups[2].Success || mesh.Groups[3].Success;
 
     private IReadOnlyList<string> Paths(IEnumerable<Match> meshes) =>
@@ -446,15 +499,37 @@ public sealed partial class ModelLinks(GameDataFiles files)
         string? text = infantryText;
         if (text is null) return [];
         int start = text.IndexOf("TacticDepiction_" + squad + "_Alternatives is", StringComparison.Ordinal);
-        if (start < 0) return [];
+        if (start < 0) return CatalogMeshes(text, squad);
         // the selectors' own brackets close before the list's, so the list ends at the first "]" alone on its line
         Match close = ListEnd().Match(text, start);
         string list = text[start..(close.Success ? close.Index : text.Length)];
         return [.. SoldierLine().Matches(list).Select(match => match.Groups[1].Value)];
     }
 
+    /// <summary>
+    /// A squad's soldiers as its entry in the infantry catalog names them (TTransportedInfantryEntry, Identifier =
+    /// "squad", Meshes = [...]): what a squad with no soldier list of its own shows, such as one given another squad's
+    /// model in the Armory.
+    /// </summary>
+    private static List<string> CatalogMeshes(string text, string squad)
+    {
+        int at = text.IndexOf("Identifier = \"" + squad + "\"", StringComparison.Ordinal);
+        if (at < 0) return [];
+        int meshes = text.IndexOf("Meshes", at, StringComparison.Ordinal);
+        int entryEnd = text.IndexOf("UnitMimetic", at, StringComparison.Ordinal);
+        if (meshes < 0 || entryEnd >= 0 && meshes > entryEnd) return [];
+        int close = text.IndexOf(']', meshes);
+        if (close < 0) return [];
+        return [.. CatalogMesh().Matches(text, meshes).TakeWhile(match => match.Index < close).Select(match => match.Groups[1].Value)];
+    }
+
+    [GeneratedRegex("""\$/GFX/DepictionResources/([A-Za-z0-9_]+)""")]
+    private static partial Regex CatalogMesh();
+
     /// <summary>A model descriptor's model ("Assets/3D/....fbx"), such as a pylon's or a launcher's; null when no DepictionResources file has it.</summary>
-    public ModelFile? MeshPath(string descriptor) => MeshPathOf(descriptor);
+    public ModelFile? MeshPath(string descriptor) =>
+        // a Steel Division 2 soldier's weapon is given by its model's path (see SteelDivisionSquad)
+        descriptor.EndsWith(".Ase2NdfBin", StringComparison.OrdinalIgnoreCase) ? new ModelFile(descriptor) : MeshPathOf(descriptor);
 
     /// <summary>A model descriptor's model ("Assets/3D/....fbx"); null when no DepictionResources file has it.</summary>
     private ModelFile? MeshPathOf(string descriptor)
@@ -463,9 +538,10 @@ public sealed partial class ModelLinks(GameDataFiles files)
         // a mod's new units often name their models in files of their own, which the game does not have
         resourceFiles ??= [.. files.PathsWithModWhere(path => path.Contains(ResourcesFolder, StringComparison.OrdinalIgnoreCase) && path.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase))];
         // a vehicle's descriptor usually sits in a file of its own name; the shared files hold soldiers, weapons and missiles
+        // (WARNO v217301 moved most infantry weapons to Gfx_infantry_weapons.ndf)
         string ownFile = "/" + (descriptor.StartsWith("Modele_", StringComparison.Ordinal) ? descriptor["Modele_".Length..] : descriptor) + ".ndf";
         IEnumerable<string> likely = resourceFiles.Where(path => path.EndsWith(ownFile, StringComparison.OrdinalIgnoreCase))
-            .Concat(resourceFiles.Where(path => path.EndsWith("/Gfx_infanterie.ndf", StringComparison.OrdinalIgnoreCase)
+            .Concat(resourceFiles.Where(path => path.EndsWith("/Gfx_infanterie.ndf", StringComparison.OrdinalIgnoreCase) || path.EndsWith("/Gfx_infantry_weapons.ndf", StringComparison.OrdinalIgnoreCase)
                 || path.EndsWith("/AllMissileResources.ndf", StringComparison.OrdinalIgnoreCase) || path.EndsWith("/SharedResources.ndf", StringComparison.OrdinalIgnoreCase)));
         foreach (string path in likely.Concat(resourceFiles))
         {

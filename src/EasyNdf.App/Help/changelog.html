@@ -1,4 +1,50 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.2.1</h2>
+<h3>Updated</h3>
+<ul>
+  <li>Maps: maps are counted in mods built on the new WARNO; an older map mod is marked as needing regeneration.</li>
+  <li>Export check: a warning when a file still uses a field or class the new WARNO removed (mod generation stops on those), naming each one.</li>
+  <li>Armory: Affected by number is hidden on new WARNO data, where no ammunition has it.</li>
+  <li>Armory: guided missiles show Speed and Acceleration again on new WARNO data, read from their missile; a change to them is written to the missile.</li>
+  <li>File Editor: the guide covers the new WARNO's fields.</li>
+  <li>Export: a new division's deck number is moved when a game division already has it.</li>
+  <li>3D viewer: Gfx_infantry_weapons.ndf is searched early for weapon models.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+  <li>Export: two mods that each give one squad a look of its own no longer stop the game loading; the later mod's look wins.</li>
+  <li>Export: a new squad's look already in an earlier export is not added again, so GenerateMod no longer stops on a duplicated squad key.</li>
+  <li>Export: a new unit made from a unit the mod gives its own weapons uses its own loadout.</li>
+  <li>Export: a plane's swapped bomb hangs as many bombs as it now carries.</li>
+  <li>Export: an added turret with no weapons is left out, as mod generation stopped on it.</li>
+  <li>Export check: a new division's warnings are listed once.</li>
+  <li>Armory: Duplicate Unit on a unit the mod changes copies those changes; a new unit made from one starts with the mod's values and weapons.</li>
+  <li>Armory: a weapon taken off a squad leaves the squad's look too.</li>
+  <li>Armory: a unit's weapons show their own pictures, and pictures a mod adds.</li>
+  <li>Armory: the first read after a game update could take minutes at 'Getting the pictures ready'.</li>
+  <li>Steel Division 2: a renamed defense shows its name in the game.</li>
+  <li>Turret dialogs take a typed minus.</li>
+  <li>Popups: a quick double click no longer opens and closes them.</li>
+  <li>Mod Conflicts: mods that only add items to one list are not flagged.</li>
+  <li>Files: adding a mod folder no longer lists the game's base copy and update backups.</li>
+  <li>Export: Selected writes every selected file, as its count says.</li>
+  <li>Update First: stops when the game's update leaves unmerged changes, warns before redoing a failed update, and says when a read-only base.zip blocks it.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+  <li>Armory: no turret without a weapon: Add Turret picks its weapon in a second step, and taking off a turret's last weapon takes the turret out.</li>
+  <li>Armory: names made for a change, new unit or division keep the name prefix set when they were made.</li>
+  <li>Add Turret: the Firing Arc graph is now called Rotation; Reset to Default also switches Turret Center off.</li>
+  <li>Unit pane: a click anywhere on a stat's row opens its value.</li>
+  <li>Show in File Editor puts the cursor on the changed line.</li>
+  <li>Generate: WARNO's new "remove unmodified files?" question is asked in a popup over the output, answered Yes or No (No by default); it no longer stops mod generation.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+  <li>Checks: warnings before mod generation stops on weapons sharing an ammo box with different shots a salvo, a squad with fewer weapons than soldiers, salvos on position that don't match CanShootOnPosition, and a squad key given twice.</li>
+  <li>3D viewer: squads show each soldier holding his weapon and playing his standing animation (WARNO and Steel Division 2), with a T-Pose switch.</li>
+  <li>Export: Fix for This WARNO Version… on the notice of names the game no longer has, and on the file's row, takes those lines out of the mods' rules, with a backup of each mod and Undo.</li>
+</ul>
 <h2>1.2.0</h2>
 <h3>Fixed</h3>
 <ul>

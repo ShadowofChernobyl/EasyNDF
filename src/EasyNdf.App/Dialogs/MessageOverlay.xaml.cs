@@ -70,13 +70,14 @@ public partial class MessageOverlay : UserControl
         OkButton.Content = options.Ok;
         AlternativeButton.Content = options.Alternative;
         AlternativeButton.Visibility = options.Alternative is null ? Visibility.Collapsed : Visibility.Visible;
-        // the default button is drawn bold: the first one, or the middle one when it is the default
-        bool alternativeFirst = options.AlternativeIsDefault && options.Alternative is not null;
-        // (cleared, not set to null, so the other button keeps the app's own button look)
-        Style go = (Style)FindResource("GoButton");
-        Button bold = alternativeFirst ? AlternativeButton : OkButton, plain = alternativeFirst ? OkButton : AlternativeButton;
-        bold.Style = go;
-        plain.ClearValue(StyleProperty);
+        // the default button is drawn bold: the first one, or the middle or last one when it is the default
+        bool cancelFirst = options.CancelIsDefault && !options.InfoOnly;
+        bool alternativeFirst = !cancelFirst && options.AlternativeIsDefault && options.Alternative is not null;
+        Button bold = cancelFirst ? CancelButton : alternativeFirst ? AlternativeButton : OkButton;
+        // (the others cleared, not set to null, so they keep the app's own button look)
+        foreach (Button button in new[] { OkButton, AlternativeButton, CancelButton })
+            if (button != bold) button.ClearValue(StyleProperty);
+        bold.Style = (Style)FindResource("GoButton");
         CancelButton.Content = options.Cancel;
         OkButton.ToolTip = options.OkTip ?? Texts.Get("Common.Message.Ok.Tip");
         AlternativeButton.ToolTip = options.AlternativeTip ?? Texts.Get("Common.Message.Alternative.Tip");
@@ -95,7 +96,7 @@ public partial class MessageOverlay : UserControl
         // out: the first time it shows, its controls can't take the focus before that, and the keys would reach the app behind
         Dispatcher.BeginInvoke(() =>
         {
-            if (options.Input is null) { (alternativeFirst ? AlternativeButton : OkButton).Focus(); return; }
+            if (options.Input is null) { bold.Focus(); return; }
             Input.Focus();
             Input.SelectAll();
         }, System.Windows.Threading.DispatcherPriority.Loaded);

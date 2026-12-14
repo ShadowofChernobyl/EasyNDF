@@ -246,7 +246,7 @@ public static class DivisionDetailsEditor
         {
             OpenTexts[sizeKey] = isOpen;
             arrow.Text = isOpen ? "▾" : "▸";
-            firstLine.Text = box.Text == "" ? Texts.Get("Divisions.Pane.Text.Empty") : box.Text;
+            firstLine.Text = box.Text == "" ? Texts.Get(box.IsEnabled ? "Divisions.Pane.Text.Empty" : "Divisions.Pane.Text.EmptyReadOnly") : box.Text;
             open.Visibility = isOpen ? Visibility.Visible : Visibility.Collapsed;
             peek.Visibility = foldedCount.Visibility = isOpen ? Visibility.Collapsed : Visibility.Visible;
             if (isOpen && focus && box.IsEnabled) box.Dispatcher.BeginInvoke(() =>

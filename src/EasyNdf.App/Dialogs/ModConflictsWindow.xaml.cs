@@ -689,8 +689,10 @@ public partial class ModConflictsWindow : UserControl
         MainView view = MainView.Of(this);
         Close();
         // a constant is listed under "(constants)", which is no one thing in the file: the constant itself is shown
-        string name = value.Value.Descriptor == "(constants)" && value.Value.Property != "" ? value.Value.Property : value.Value.Descriptor;
-        _ = view.EditorTab.ShowDescriptorInExport(entry, name);
+        bool constant = value.Value.Descriptor == "(constants)" && value.Value.Property != "";
+        string name = constant ? value.Value.Property : value.Value.Descriptor;
+        // at the value's line; a name clash is about the descriptor itself
+        _ = view.EditorTab.ShowDescriptorInExport(entry, name, constant || value.Value.IsNameClash ? null : value.Value.Property);
     }
 
     /// <summary>Find again: a Preview of the files, which finds the conflicts again without saving anything; the window follows.</summary>

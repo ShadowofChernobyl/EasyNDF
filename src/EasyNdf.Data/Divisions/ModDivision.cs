@@ -20,6 +20,15 @@ public sealed class ModDivision
     /// <summary>Whether it is a new division, rather than a change to a game division.</summary>
     public bool IsNew { get; set; }
 
+    /// <summary>
+    /// The name prefix (Settings › Armory) when it was made, which the names made for it take (its units' packs, its
+    /// emblem); null for "EZ", and for anything made before the prefix was kept.
+    /// </summary>
+    public string? Prefix { get; set; }
+
+    /// <summary>The prefix its names take: <see cref="Prefix"/>, else "EZ".</summary>
+    public string NamePrefix => Prefix ?? Units.ModUnit.DefaultNamePrefix;
+
     /// <summary>The game division a new division's details are copied from; for a change, the division itself.</summary>
     public string StartsFrom { get; set; } = "";
 
@@ -538,7 +547,14 @@ public sealed class ModDivision
     // ---- the mod file ----
 
     /// <summary>The division as an entry of the mod file's <c>Divisions</c>.</summary>
-    public JsonObject ToJson() => new()
+    public JsonObject ToJson()
+    {
+        JsonObject json = BasicsToJson();
+        if (Prefix is not null) json["Prefix"] = Prefix;
+        return json;
+    }
+
+    private JsonObject BasicsToJson() => new()
     {
         ["Descriptor"] = Descriptor,
         ["IsNew"] = IsNew,
@@ -666,6 +682,7 @@ public sealed class ModDivision
         DeckNumber = WholeNumber(json["DeckNumber"]),
         Added = [.. (json["Added"] as JsonArray ?? []).OfType<JsonObject>().Select(UnitFromJson)],
         Removed = [.. (json["Removed"] as JsonArray ?? []).Select(JsonValues.AsText).Where(unit => unit != "")],
+        Prefix = json["Prefix"] is JsonNode prefix && JsonValues.AsText(prefix) is { Length: > 0 } kept ? kept : null,
     };
 
     private static JsonNode UnitToJson(DivisionUnit unit)

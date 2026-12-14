@@ -46,6 +46,12 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     public bool BuildsOn { get; init; }
 
     /// <summary>
+    /// Whether the edit only added an item to a list, leaving every item already there as it was, so another mod's
+    /// additions to the same list are all kept too.
+    /// </summary>
+    public bool AddsOnly { get; init; }
+
+    /// <summary>
     /// Tells the whole value after the edit from other values, for comparing what two mods leave when <see cref="New"/>
     /// holds only a part of it; 0 for an entry not made by <see cref="OfChange"/>.
     /// </summary>
@@ -808,6 +814,7 @@ public sealed partial class ActionApplier
         StringBuilder listText = listBefore ??= new StringBuilder();
         listText.Clear();
         CanonicalWriter.WriteCompact(list, listText);
+        bool addedOnly = false;
 
         if (op == "Remove")
         {
@@ -882,16 +889,29 @@ public sealed partial class ActionApplier
                 return; // already that value
             }
 
-            // DeckSerializer.ndf's numbers for deck codes: a source that is an earlier export already has the Armory's entries
-            if (insert && (target is "UnitIds" or "DivisionIds") && list.TypeName == "MAP" && HasItem(list, body))
+            // a source that is an earlier export already has the Armory's entries: DeckSerializer.ndf's numbers for deck codes,
+            // and a squad's own look (its showroom key, whose second copy stops the game loading, and its catalog entry)
+            bool squadEntry = target == "Entries" && body.StartsWith("TTransportedInfantryEntry", StringComparison.Ordinal);
+            if (insert && ((target is "UnitIds" or "DivisionIds" or "UnitMimetics" && list.TypeName == "MAP") || squadEntry) && HasItem(list, body))
             {
                 context.Why(fullTarget + " already has " + body);
                 return;
             }
 
+            // a second entry for one squad stops the game loading: a later mod's look for the squad takes the earlier one's place,
+            // as later mods win every other clash
+            int sameSquad = insert && squadEntry ? IndexOfIdentifier(list, body) : -1;
+            if (sameSquad >= 0)
+            {
+                insert = false;
+                at = sameSquad;
+                context.Why(fullTarget + " already has an entry for this squad: replaced");
+            }
+
             if (insert)
             {
                 list.Items.Insert(at, item);
+                addedOnly = true;
             }
             else
             {
@@ -906,7 +926,7 @@ public sealed partial class ActionApplier
         StringBuilder after = listAfter ??= new StringBuilder();
         after.Clear();
         CanonicalWriter.WriteCompact(list, after);
-        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, Contents(listText, ref spareBefore), Contents(after, ref spareAfter)));
+        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, Contents(listText, ref spareBefore), Contents(after, ref spareAfter)) with { AddsOnly = addedOnly });
     }
 
     /// <summary>A whole number that may have spaces after its sign, such as "+ 2".</summary>
@@ -955,6 +975,19 @@ public sealed partial class ActionApplier
         string bare = WithoutWhiteSpace(text);
         return list.Items.Any(item => WithoutWhiteSpace(CanonicalWriter.Write(item)) == bare);
     }
+
+    /// <summary>
+    /// Where the catalog already has an entry for the squad the item names (Identifier = "..."), -1 when it has none: two mods
+    /// that each give one squad a look of its own write it twice, and a second entry for one squad stops the game loading.
+    /// </summary>
+    private static int IndexOfIdentifier(ListValue list, string text)
+    {
+        if (InfantryIdentifier().Match(text) is not { Success: true } own) return -1;
+        return list.Items.FindIndex(item => InfantryIdentifier().Match(CanonicalWriter.Write(item)) is { Success: true } other && other.Groups[1].Value == own.Groups[1].Value);
+    }
+
+    [GeneratedRegex(@"Identifier\s*=\s*[""']([^""']*)[""']")]
+    private static partial Regex InfantryIdentifier();
 
     private static string WithoutWhiteSpace(string text)
     {

@@ -30,6 +30,8 @@ public partial class UnitsPage
         IReadOnlyList<Mod> mods = ModStack.RunningFor(Game);
         IReadOnlyList<Division> divisions = DivisionsBeforeArmoryChanges;
         foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters, GameDivisions);
+        // the divisions read already hold what the other mods' Armory changes made, so a new division is there twice: once each
+        divisions = [.. divisions.GroupBy(division => division.Descriptor, StringComparer.Ordinal).Select(same => same.Last())];
         var lastToChange = new Dictionary<string, Mod>(StringComparer.Ordinal);
         foreach (Mod mod in mods)
             foreach (ModDivision entry in mod.Divisions.Where(entry => !entry.IsRemoved)) lastToChange[entry.Descriptor] = mod;

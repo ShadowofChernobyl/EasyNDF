@@ -30,6 +30,25 @@ public class ModConflictFinderTests
     }
 
     [Fact]
+    public void Mods_that_only_add_items_to_one_list_lose_nothing_but_one_that_changes_what_is_there_still_conflicts()
+    {
+        (string, int, EditLogEntry) Added(string rule, string old, string now) =>
+            (rule, 0, new EditLogEntry("Catalog", "Entries", old, now) { AddsOnly = true });
+
+        Assert.Empty(ModConflictFinder.Find("DepictionInfantry.ndf",
+        [
+            ("Hunt 01", [Added("squad A", "[X]", "[X, A]")]),
+            ("Hunt 05", [Added("squad B", "[X]", "[X, B]")]),
+        ]));
+        ConflictedValue value = Assert.Single(ModConflictFinder.Find("DepictionInfantry.ndf",
+        [
+            ("Hunt 01", [Added("squad A", "[X]", "[X, A]")]),
+            ("Hunt 06", [Change("set", "Catalog", "Entries", "[X, A]", "[Y]")]),
+        ]));
+        Assert.Equal("Hunt 06", value.Kept.Mod);
+    }
+
+    [Fact]
     public void A_value_three_mods_change_gives_each_earlier_mod_against_the_last()
     {
         ConflictedValue value = Assert.Single(ModConflictFinder.Find("Units.ndf",

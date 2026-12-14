@@ -128,8 +128,12 @@ public static class UnitPane
         if (transportIn.Count > 0)
         {
             Line(Texts.Count("Units.Pane.Linked.Transport", transportIn.Count, ("divisions", string.Join(", ", transportIn.Select(each => each.Division)))));
-            ((TextBlock)lines.Children[^1]).ToolTip = string.Join("\n", transportIn.Select(each =>
-                Texts.Get("Units.Pane.Linked.Transport.Tip", ("division", each.Division), ("units", string.Join(", ", each.Carries)))));
+            // a truck in 50 divisions made a tip taller than the screen, cut off: the first ones, then how many more
+            const int shownInTip = 8;
+            IEnumerable<string> tipLines = transportIn.Take(shownInTip).Select(each =>
+                Texts.Get("Units.Pane.Linked.Transport.Tip", ("division", each.Division), ("units", string.Join(", ", each.Carries))));
+            if (transportIn.Count > shownInTip) tipLines = tipLines.Append(Texts.Get("Files.Mods.AndMore", ("count", Texts.Number(transportIn.Count - shownInTip))));
+            ((TextBlock)lines.Children[^1]).ToolTip = string.Join("\n", tipLines);
         }
         IReadOnlyList<Unit> sharing = actions.UnitsSharingLoadout(unit);
         if (sharing.Count > 0) Line(Texts.Get("Units.Pane.Linked.SharedLoadout", ("units", string.Join(", ", sharing.Select(other => other.Name)))));
@@ -449,7 +453,12 @@ public static class UnitPane
             grid.Children.Add(name);
             Bevel value = Cell("", row, column + 1, isName: false, lastRow);
             ModMarks.Show((TextBlock)value.Child, unit, pairs[at].Field, pairs[at].Write(unit), pairs[at].Write);
-            if (canChange && EditableStat.Of(pairs[at].Field) is EditableStat stat) MakeChangeable(value, unit, stat, actions);
+            if (canChange && EditableStat.Of(pairs[at].Field) is EditableStat stat && stat.Read(unit) is not null)
+            {
+                MakeChangeable(value, unit, stat, actions);
+                // the whole row takes the click, its name too
+                ClickToChange.AlsoOpenedBy(name, value);
+            }
             grid.Children.Add(value);
         }
         var contents = new StackPanel { Children = { Boxed(grid) } };

@@ -487,6 +487,7 @@
   "Rules.AppliesTo.Close.Tip": "Close without changing anything (Escape)",
   "Rules.AppliesTo.ByName": "From its name",
   "Rules.AppliesTo.ByName.Tip": "On: the rule set applies to the files its name holds. Off: to the files ticked below.",
+  "Rules.AppliesTo.ByName.Off": "\"From its name\" is on, so the rule set applies to the files its name holds. Switch it off to choose files here.",
   "Rules.AppliesTo.NameHolds": "Its name holds {files}, so it applies to the files of that name. Renaming the rule set changes them.",
   "Rules.AppliesTo.NameHoldsNone": "Its name holds no file name, so by its name it applies to no file.",
   "Rules.AppliesTo.TheseFiles": "Or these files:",

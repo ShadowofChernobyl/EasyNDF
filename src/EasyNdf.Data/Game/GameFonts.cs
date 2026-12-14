@@ -57,7 +57,10 @@ public static class GameFonts
         string dataFolder = Path.Combine(gameFolder, "Data", "PC");
         if (!Directory.Exists(dataFolder)) return null;
         // every archive, not only the ZZ_ ones the rest of the app reads: the fonts are in Data.dat
+        // Tuned for speed: the maps' and scenarios' archives (some 10,700 of WARNO's 10,900) hold no fonts, and opening
+        // each of them made the first Armory read after a game update take a minute or more. Keep it that way when tidying.
         List<string> archives = [.. Directory.EnumerateFiles(dataFolder, "*.dat", SearchOption.AllDirectories)
+            .Where(archive => !IsMapOrScenario(archive))
             .OrderBy(GameArchives.VersionOf, StringComparer.Ordinal)
             .ThenBy(archive => archive, StringComparer.Ordinal)];
         ArchiveFile? found = null;
@@ -73,5 +76,13 @@ public static class GameFonts
             }
         }
         return found;
+    }
+
+    /// <summary>A map's or scenario's archive: in a Maps or Scenarios folder, or named "_..." (_3x3_Rocks_Assets.dat).</summary>
+    public static bool IsMapOrScenario(string archive)
+    {
+        string folder = Path.GetFileName(Path.GetDirectoryName(archive) ?? "");
+        return Path.GetFileName(archive).StartsWith('_')
+            || folder.Equals("Maps", StringComparison.OrdinalIgnoreCase) || folder.Equals("Scenarios", StringComparison.OrdinalIgnoreCase);
     }
 }

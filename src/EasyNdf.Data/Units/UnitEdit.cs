@@ -38,7 +38,7 @@ public sealed class UnitEdit : UnitValues
     public static UnitEdit For(Mod mod, string descriptor)
     {
         if (Of(mod, descriptor) is UnitEdit edit) return edit;
-        edit = new UnitEdit { Descriptor = descriptor };
+        edit = new UnitEdit { Descriptor = descriptor, Prefix = Kept(ModUnit.PrefixForNew()) };
         mod.UnitEdits.Add(edit);
         return edit;
     }

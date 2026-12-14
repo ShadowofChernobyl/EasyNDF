@@ -35,7 +35,7 @@ public partial class UnitsPage
         // the user's own can still need more, which Create says)
         if (ModelUnits().FirstOrDefault(each => !UnitChangeRules.IsSteelDivisionDefence(each.Descriptor)) is Unit first)
         {
-            var trial = new ModUnit { Descriptor = ModUnit.NewDescriptor("New unit", first.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix), MadeFrom = first.Descriptor, Name = "New unit" };
+            var trial = new ModUnit { Descriptor = ModUnit.NewDescriptor("New unit", first.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix), Prefix = UnitValues.Kept(AppData.Current.NamePrefix), MadeFrom = first.Descriptor, Name = "New unit" };
             List<string> missing = FilesMissingFor(mod =>
             {
                 ModUnit added = trial.Copy();
@@ -109,10 +109,12 @@ public partial class UnitsPage
         {
             foreach (ModWeapon copy in copies) mod.Weapons.Add(copy.Copy());
             ModUnit added = unit.Copy();
+            // made from a unit the mod changes: it starts from that unit as the mod has it
+            if (added.MadeFrom is string model && UnitEdit.Of(mod, model) is UnitEdit edit) added.TakeWhereKept(edit);
             added.DeckNumber = ModUnit.NextDeckNumber(GameUnits, mod, AppData.Current.Settings[ModUnit.FirstDeckNumberSetting]?.GetValue<int>() ?? 0);
             mod.Units.Add(added);
             // the copies given its model's loadout reach its own loadout too, as they would its model's
-            if (added.LoadoutFrom is string from) ModWeapon.FollowOwnLoadout(mod, from, LoadoutRules.OwnLoadoutName(added.Descriptor));
+            if (added.LoadoutFrom is string from) ModWeapon.FollowOwnLoadout(mod, from, LoadoutRules.OwnLoadoutName(added.Descriptor, added.NamePrefix));
         });
         if (made) _ = ShowMadeUnit(unit.Descriptor);
         return made;
@@ -136,7 +138,7 @@ public partial class UnitsPage
 
     /// <summary>
     /// Duplicate Unit…: a copy of a unit, everything kept but its name, which is asked for. A unit the mod adds is
-    /// copied as the mod has it, made from the same unit.
+    /// copied as the mod has it, made from the same unit; a game unit the mod changes, with the mod's changes.
     /// </summary>
     private async Task DuplicateUnit(Unit unit)
     {
@@ -150,9 +152,12 @@ public partial class UnitsPage
         if (added is null && !GameUnits.Any(each => each.Descriptor == unit.Descriptor)) return;
         string name = await MainView.Of(this).Messages.AskName(Texts.Get("Units.Duplicate.Ask", ("unit", unit.Name)), unit.Name);
         if (name == "") return;
-        ModUnit copy = added?.Copy() ?? new ModUnit { MadeFrom = unit.Descriptor, IsDuplicate = true };
+        // a game unit the mod changes is copied with those changes (stats, weapons, model), as it is shown
+        ModUnit copy = added?.Copy() ?? (UnitEdit.Of(OpenMod, unit.Descriptor) is UnitEdit edit ? ModUnit.FromJson(edit.ToJson()) : new ModUnit());
+        if (added is null) (copy.MadeFrom, copy.IsDuplicate) = (unit.Descriptor, true);
         copy.Name = name;
         copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix, ModUnit.KindOf(copy.MadeFrom));
+        copy.Prefix = UnitValues.Kept(AppData.Current.NamePrefix);
         MakeUnit(copy, []);
     }
 

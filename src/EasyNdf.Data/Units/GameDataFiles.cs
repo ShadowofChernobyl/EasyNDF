@@ -12,8 +12,8 @@ public sealed record ChangedFile(string Path, string Text);
 
 /// <summary>
 /// A game's GameData files as text: the clean copies in the game's Mods\ModData\base.zip, or, for a mod, the mod's own
-/// copy of a file where it has one (a mod made with the game's CreateNewMod holds its own copy of every file). Files an
-/// EasyNDF mod's rules change (<see cref="ChangedFile"/>) come before both.
+/// copy of a file where it has one (a mod holds only the files it changes; the game's unpacked base files in its base
+/// folder are not read). Files an EasyNDF mod's rules change (<see cref="ChangedFile"/>) come before both.
 /// </summary>
 public sealed class GameDataFiles : IDisposable
 {

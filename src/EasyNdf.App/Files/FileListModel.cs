@@ -673,7 +673,7 @@ public sealed class FileListModel : INotifyPropertyChanged
     }
 
     /// <summary>Gives a notification, such as "No .ndf files were found in that folder.", with a button for what to do next when given.</summary>
-    public void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null) => Notices.Say(message, kind, action);
+    public void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null, NoticeAction? second = null) => Notices.Say(message, kind, action, second);
 
     /// <summary>
     /// Reads a file to learn what it holds (the HTML app's <c>scanJob</c>), for its Status column and the Lines column.

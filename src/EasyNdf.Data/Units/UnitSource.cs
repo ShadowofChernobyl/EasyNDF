@@ -175,6 +175,11 @@ public static class UnitLibrary
     {
         UnitSource source = loaded.Source;
         using var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder, changedFiles);
-        return UnitReader.Read(files, source.Game, texts is { Count: > 0 } ? loaded.Texts.With(texts) : loaded.Texts, loaded.Catalog.FlagSources);
+        UnitCatalog catalog = UnitReader.Read(files, source.Game, texts is { Count: > 0 } ? loaded.Texts.With(texts) : loaded.Texts, loaded.Catalog.FlagSources);
+        // squads the rules add or change: their looks are read from the files as the rules make them
+        if (source.Game == GameTitle.Warno && changedFiles.Any(file => file.Path.EndsWith(WeaponLooks.InfantryFile, StringComparison.OrdinalIgnoreCase)))
+            try { catalog = catalog with { Looks = WeaponLooks.Read(files, catalog.Units, catalog.Loadouts ?? new Dictionary<string, Weapons.Loadout>()) }; }
+            catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException) { }
+        return catalog;
     }
 }

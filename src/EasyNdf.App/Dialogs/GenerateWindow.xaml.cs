@@ -57,6 +57,36 @@ public partial class GenerateWindow : Window
     /// <summary>The question when the game is running already: true to close it and start again.</summary>
     private TaskCompletionSource<bool>? gameAnswer;
 
+    /// <summary>The script's output read as it comes, its unfinished last line kept apart to see a question in it.</summary>
+    private readonly ScriptOutput scriptOutput = new();
+
+    /// <summary>The script's input: open until its question is answered or it waits at PAUSE; null once closed.</summary>
+    private StreamWriter? scriptInput;
+
+    /// <summary>This Windows' PAUSE prompt ("Press any key to continue . . ."), in the words of its language.</summary>
+    private string pausePrompt = "";
+
+    /// <summary>Whether the PAUSE prompt was seen and taken out of the output as it came.</summary>
+    private bool pauseTaken;
+
+    /// <summary>How many unmodified files WARNO's warning counted, for its question; null until it says.</summary>
+    private int? unmodifiedFiles;
+
+    /// <summary>WARNO's "WARNING: ... is unmodified" lines, one per file: shown as one summary line, kept whole for Copy Output.</summary>
+    private readonly List<string> unmodifiedLines = [];
+
+    /// <summary>Where the summary line of <see cref="unmodifiedLines"/> is in the output; -1 until the first.</summary>
+    private int unmodifiedSummary = -1;
+
+    /// <summary>Whether the output's last line is the script's own standard output (the PAUSE prompt can only be one).</summary>
+    private bool lastLineFromStdout;
+
+    /// <summary>Whether the game showed an error message box while generating (an NDF parsing error): the step failed then.</summary>
+    private bool gameErrorShown;
+
+    /// <summary>cmd's PAUSE prompt on this Windows, read once by running PAUSE with no input; "" when it could not be read.</summary>
+    private static readonly Lazy<Task<string>> PausePromptText = new(() => Task.Run(ReadPausePrompt));
+
     private GenerateWindow(Window owner, bool nativeFrame, GameModFolder mod, bool launch, bool devMode, bool skipIntro, int files, IReadOnlyList<string> maps)
     {
         InitializeComponent();
@@ -89,6 +119,8 @@ public partial class GenerateWindow : Window
             if (HelpPopup.IsOpen && !HelpPopup.Contains(e.GetPosition(HelpPopup)) && !IsHelpButton(e.OriginalSource as DependencyObject)) HelpPopup.Close();
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && HelpPopup.IsOpen) { e.Handled = true; HelpPopup.Close(); } };
+        // Escape answers the script's question No, wherever the focus is
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && Prompt.IsOpen) { e.Handled = true; Prompt.Close(DialogChoice.Cancel); } };
         // Escape closes it once done, as the Close button does
         PreviewKeyDown += (_, e) => { if (finished && e.Key == Key.Escape) { e.Handled = true; Close(); } };
         List<string> names = [Texts.Get("Generate.Step.Export", ("files", Files.FileListModel.Files(files))), Texts.Get("Generate.Step.Generate")];
@@ -107,6 +139,8 @@ public partial class GenerateWindow : Window
         clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         clock.Tick += (_, _) => Status.Text = Texts.Get(clockText, ("time", Elapsed()));
         Place(owner);
+        // read ahead, so it is known before the script runs
+        _ = PausePromptText.Value;
         Closing += (_, _) => Stop();
         Closed += (_, _) =>
         {
@@ -167,7 +201,8 @@ public partial class GenerateWindow : Window
         clock.Start();
         bool generated = await Generate();
         if (stopped) return;
-        if (!generated)
+        // the game's error box answered "No" can still let the script say it succeeded: the mod is not launched broken
+        if (!generated || gameErrorShown)
         {
             SetStep(1, "warn");
             Say("");
@@ -194,6 +229,13 @@ public partial class GenerateWindow : Window
     /// Runs GenerateMod.bat in the mod's folder, showing its lines as they come; true when it went well. Python is told
     /// not to hold its lines back, so they show in the order they happen. The script ends with PAUSE: its prompt is
     /// left out, as the console says its own.
+    /// <para>
+    /// WARNO's script (since 217301) may ask "remove unmodified files? (y/n)" with no line end: its output is read as raw
+    /// text, so the question is seen, and the user answers it in a popup. The input stays open until then. A script
+    /// that asks nothing (older WARNO) reaches PAUSE with the input still open: the input is closed when PAUSE's prompt
+    /// comes, so PAUSE ends at once and generating never waits there. Steel Division 2's input is closed at once, with no
+    /// answer written.
+    /// </para>
     /// </summary>
     private async Task<bool> Generate()
     {
@@ -212,22 +254,34 @@ public partial class GenerateWindow : Window
         };
         start.Environment["PYTHONUNBUFFERED"] = "1";
         start.Environment["PYTHONIOENCODING"] = "utf-8";
+        pausePrompt = await PausePromptText.Value;
+        if (stopped) return false;
         try
         {
             process = new Process { StartInfo = start };
-            process.OutputDataReceived += (_, e) => { if (e.Data is string line) Dispatcher.BeginInvoke(() => FromScript(line)); };
-            process.ErrorDataReceived += (_, e) => { if (e.Data is string line) Dispatcher.BeginInvoke(() => FromScript(line)); };
+            process.ErrorDataReceived += (_, e) => { if (e.Data is string line) Dispatcher.BeginInvoke(() => FromScript(line, stdout: false)); };
             process.Start();
-            // PAUSE reads from here: closed, it goes on at once
-            process.StandardInput.Close();
-            process.BeginOutputReadLine();
+            scriptInput = process.StandardInput;
+            // Steel Division 2's script asks nothing: its input is closed at once, with no answer, so PAUSE goes on at once
+            if (mod.IsSteelDivision2) AnswerScript(null);
+            Task reading = ReadOutput(process.StandardOutput.BaseStream);
             process.BeginErrorReadLine();
             // the game waits in a message box of its own on an NDF error ("Retry?"): what it says is shown here too
             var boxes = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
             boxes.Tick += (_, _) => ShowGameBoxes();
             boxes.Start();
-            try { await process.WaitForExitAsync(); }
-            finally { boxes.Stop(); }
+            try
+            {
+                await process.WaitForExitAsync();
+                await reading;
+            }
+            finally
+            {
+                boxes.Stop();
+                AnswerScript(null);
+                // the script ended with its question still open (ended from outside): nothing is left to answer
+                Prompt.Close(DialogChoice.Cancel);
+            }
         }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
@@ -241,12 +295,129 @@ public partial class GenerateWindow : Window
         }
         // the last lines queued before this
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
-        if (EndsWithPause() && output.Count > 0 && !output[^1].Contains(GameModFolder.SuccessLine, StringComparison.Ordinal) && lines.Count > 0)
+        // only when PAUSE's prompt was not recognized as it came: the last line, when it is the script's standard output
+        // (an error line, on standard error, can come after the prompt)
+        if (!pauseTaken && lastLineFromStdout && EndsWithPause() && output.Count > 0 && !output[^1].Contains(GameModFolder.SuccessLine, StringComparison.Ordinal) && lines.Count > 0)
         {
             output.RemoveAt(output.Count - 1);
             RemoveLastLine();
         }
         return GameModFolder.Succeeded(output);
+    }
+
+    /// <summary>
+    /// Reads the script's output as raw text, as it comes, and hands it to the window in order; a line with no end yet
+    /// (a question waiting for its answer) is seen at once, not only when the next line comes.
+    /// </summary>
+    private async Task ReadOutput(Stream stream)
+    {
+        Decoder decoder = Encoding.UTF8.GetDecoder();
+        byte[] bytes = new byte[4096];
+        char[] chars = new char[Encoding.UTF8.GetMaxCharCount(bytes.Length)];
+        try
+        {
+            int read;
+            while ((read = await stream.ReadAsync(bytes).ConfigureAwait(false)) > 0)
+            {
+                string text = new(chars, 0, decoder.GetChars(bytes, 0, read, chars, 0));
+                await Dispatcher.InvokeAsync(() => FromScriptText(text));
+            }
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException) { }
+        await Dispatcher.InvokeAsync(() => { if (scriptOutput.Flush() is string last) FromScript(last); });
+    }
+
+    /// <summary>
+    /// Text of the script's output: its whole lines are shown; its unfinished line is checked for WARNO's question,
+    /// asked in the popup, or PAUSE's prompt, which closes the input so PAUSE ends at once.
+    /// </summary>
+    private void FromScriptText(string text)
+    {
+        foreach (string line in scriptOutput.Add(text))
+        {
+            if (ScriptOutput.UnmodifiedCount(line) is int count) unmodifiedFiles = count;
+            // PAUSE's prompt, its line ended at once (the input closed already): left out, as the console says its own
+            if (ScriptOutput.BeforePausePrompt(line, pausePrompt) is string ahead)
+            {
+                pauseTaken = true;
+                if (ahead.Trim() != "") FromScript(ahead);
+                continue;
+            }
+            FromScript(line);
+        }
+        if (stopped) return;
+        string pending = scriptOutput.Partial;
+        if (scriptInput is not null && ScriptOutput.IsRemoveUnmodifiedQuestion(pending))
+        {
+            FromScript(scriptOutput.TakePartial().TrimEnd());
+            _ = AskAboutUnmodifiedFiles();
+        }
+        else if (!Prompt.IsOpen && ScriptOutput.BeforePausePrompt(pending, pausePrompt) is string before)
+        {
+            scriptOutput.TakePartial();
+            pauseTaken = true;
+            if (before.Trim() != "") FromScript(before);
+            AnswerScript(null);
+        }
+    }
+
+    /// <summary>WARNO's question, in the popup over the output: Yes removes the unmodified files, No (the default) keeps them.</summary>
+    private async Task AskAboutUnmodifiedFiles()
+    {
+        string message = unmodifiedFiles is int count
+            ? Texts.Get("Generate.Unmodified.Text", ("game", mod.GameName), ("count", count.ToString(Texts.Catalog.Culture)))
+            : Texts.Get("Generate.Unmodified.TextNoCount", ("game", mod.GameName));
+        DialogAnswer reply = await Prompt.Ask(message, new DialogOptions
+        {
+            Title = Texts.Get("Generate.Unmodified.Title"),
+            Note = Texts.Get("Generate.Unmodified.Note"),
+            Icon = DialogIcon.Question,
+            Ok = Texts.Get("Generate.Unmodified.Yes"),
+            Cancel = Texts.Get("Generate.Unmodified.No"),
+            CancelIsDefault = true,
+        });
+        if (stopped || scriptInput is null) return;
+        bool yes = reply.Choice == DialogChoice.Ok;
+        Say(Texts.Get("Generate.Unmodified.Answered", ("answer", Texts.Get(yes ? "Generate.Unmodified.Yes" : "Generate.Unmodified.No"))), "accent");
+        AnswerScript(yes ? "y" : "n");
+    }
+
+    /// <summary>
+    /// Writes an answer to the script (none when null), then closes its input: what reads it next (PAUSE) ends at once.
+    /// Once only; nothing when the script has ended.
+    /// </summary>
+    private void AnswerScript(string? answer)
+    {
+        if (scriptInput is not { } input) return;
+        scriptInput = null;
+        try
+        {
+            if (answer is not null) input.WriteLine(answer);
+            input.Close();
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException) { }
+    }
+
+    /// <summary>cmd's PAUSE prompt in this Windows' language: PAUSE run with no input prints it and goes on at once.</summary>
+    private static string ReadPausePrompt()
+    {
+        try
+        {
+            using Process? probe = Process.Start(new ProcessStartInfo("cmd.exe", "/d /c pause")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8,
+            });
+            if (probe is null) return "";
+            probe.StandardInput.Close();
+            string text = probe.StandardOutput.ReadToEnd();
+            probe.WaitForExit(2000);
+            return text.Trim();
+        }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { return ""; }
     }
 
     /// <summary>The game's message boxes already shown, so each shows once.</summary>
@@ -264,6 +435,7 @@ public partial class GenerateWindow : Window
             if (!boxesShown.Add(box.Handle)) continue;
             bool error = box.Title.Contains("error", StringComparison.OrdinalIgnoreCase) || box.Text.Contains("error", StringComparison.OrdinalIgnoreCase);
             string colour = error ? "warn" : "caution";
+            gameErrorShown |= error;
             Say(Texts.Get("Generate.GameBox", ("game", mod.GameName), ("title", box.Title)), colour);
             foreach (string line in box.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries)) Say("   " + line.Trim(), colour);
             Say(Texts.Get("Generate.GameBox.Answer", ("game", mod.GameName)), "muted");
@@ -278,11 +450,35 @@ public partial class GenerateWindow : Window
     }
 
     /// <summary>A line of the script's output: errors in the warning colour, success in the OK colour.</summary>
-    private void FromScript(string line)
+    private void FromScript(string line, bool stdout = true)
     {
         if (stopped) return;
         output.Add(line);
+        // WARNO lists each unmodified file (thousands in a mod copied whole): one summary line, its count kept up to date
+        if (stdout && ScriptOutput.IsUnmodifiedFileLine(line))
+        {
+            unmodifiedLines.Add(line);
+            ShowUnmodifiedSummary();
+            return;
+        }
         Say(line, GameModFolder.IsError(line) ? "warn" : line.TrimStart().StartsWith(GameModFolder.SuccessLine, StringComparison.Ordinal) ? "ok" : "ink");
+        lastLineFromStdout = stdout;
+    }
+
+    /// <summary>The summary line of the unmodified files: added at the first, its count changed in place after.</summary>
+    private void ShowUnmodifiedSummary()
+    {
+        string text = Texts.Get("Generate.Unmodified.Summary", ("count", unmodifiedLines.Count.ToString("N0", Texts.Catalog.Culture)));
+        if (unmodifiedSummary < 0)
+        {
+            Say(text, "caution");
+            unmodifiedSummary = lines.Count - 1;
+            return;
+        }
+        TextDocument document = Output.Document;
+        DocumentLine at = document.GetLineByNumber(unmodifiedSummary + 1);
+        document.Replace(at.Offset, at.Length, text);
+        lines[unmodifiedSummary] = new ConsoleLine(text, "caution");
     }
 
     /// <summary>
@@ -397,6 +593,7 @@ public partial class GenerateWindow : Window
         if (finished) return;
         stopped = true;
         gameAnswer?.TrySetResult(false);
+        Prompt.Close(DialogChoice.Cancel);
         try { process?.Kill(entireProcessTree: true); }
         catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
         SetStep(1, "warn");
@@ -413,7 +610,8 @@ public partial class GenerateWindow : Window
     /// <summary>Copy Output: every line, as text.</summary>
     private void CopyClicked(object sender, RoutedEventArgs e)
     {
-        try { Clipboard.SetText(string.Join(Environment.NewLine, lines.Select(line => line.Text))); }
+        // the unmodified files' summary line copies as the script's own lines, one per file
+        try { Clipboard.SetText(string.Join(Environment.NewLine, lines.SelectMany((line, at) => at == unmodifiedSummary ? unmodifiedLines : [line.Text]))); }
         catch (System.Runtime.InteropServices.COMException) { }
     }
 
@@ -425,6 +623,7 @@ public partial class GenerateWindow : Window
         TextDocument document = Output.Document;
         document.Insert(document.TextLength, (lines.Count > 0 ? "\n" : "") + text);
         lines.Add(new ConsoleLine(text, colour));
+        lastLineFromStdout = false;
         if (scrollQueued) return;
         scrollQueued = true;
         Dispatcher.BeginInvoke(() =>

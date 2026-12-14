@@ -1,7 +1,7 @@
 <!--
   The Armory's Add Turret window, from "+ Add Turret…" under a ground vehicle's or an aircraft's turrets: the point of
   the model the new turret fires from, then two graphs of the unit's outline with that point at the centre: from
-  above, how far it fires left and right of the front (Firing Arc); from the side, how far it aims up and down
+  above, how far it fires left and right of the front (Rotation); from the side, how far it aims up and down
   (Elevation & Depression). A hint, Add and Cancel at the foot.
 -->
 <UserControl x:Class="EasyNdf.App.Dialogs.AddTurretWindow"
@@ -41,7 +41,7 @@
             <Setter Property="Visibility" Value="Collapsed" />
         </Style>
     </UserControl.Resources>
-    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
+    <Grid x:Name="Backdrop" controls:BackdropClicks.Guard="True" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
         <controls:Bevel x:Name="Box" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                         Padding="12,8,12,10" Width="740" Height="481" HorizontalAlignment="Center" VerticalAlignment="Center"
                         MouseLeftButtonDown="BoxPressed" PreviewMouseLeftButtonDown="BoxPreviewPressed" KeyboardNavigation.TabNavigation="Cycle">

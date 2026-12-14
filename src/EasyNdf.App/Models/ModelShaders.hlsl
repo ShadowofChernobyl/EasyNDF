@@ -19,7 +19,7 @@ cbuffer Frame : register(b0)
 
 cbuffer Material : register(b1)
 {
-    int Has;               // which maps the part has: 1 colour, 2 normal, 4 surface; 8 its alpha cuts holes, 16 it is glass
+    int Has;               // which maps the part has: 1 colour, 2 normal, 4 surface; 8 its alpha cuts holes, 16 it is glass, 32 glass's solid pixels only
     float3 Unused;
 };
 
@@ -80,10 +80,11 @@ float3 ToScreen(float3 light)
     return pow(light, 1 / 2.2);
 }
 
-// Leaves out the pixels a cut-out part's alpha makes holes of.
+// Leaves out the pixels a cut-out part's alpha makes holes of; for glass's solid pixels (drawn before the rest of it), all but those.
 void CutHoles(float2 place)
 {
     if ((Has & 8) != 0) clip(ColourMap.Sample(Smooth, place).a - 0.5);
+    if ((Has & 32) != 0) clip(ColourMap.Sample(Smooth, place).a - 0.98);
 }
 
 float4 ModelPixel(PixelIn input) : SV_Target

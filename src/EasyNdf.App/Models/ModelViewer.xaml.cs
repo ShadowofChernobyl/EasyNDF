@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using System.Windows;
@@ -25,6 +25,17 @@ namespace EasyNdf.App.Models;
 /// </summary>
 public partial class ModelViewer : UserControl
 {
+    /// <summary>
+    /// A weapon a soldier holds: its model ("Modele_M16A2"), the pose it gives him ('mmg', 'smg'...; null for none), and
+    /// the model of another he carries on his back (a launcher, when the squad has more weapons than soldiers); null for none.
+    /// A Steel Division 2 soldier's weapon is given by its model's path, on the bone his depiction names (Arme_1).
+    /// </summary>
+    public sealed record HeldWeapon(string Model, string? Pose, string? Back = null, string Hand = "arme_1")
+    {
+        /// <summary>What is hung on the soldier: the weapon in his hand (arme_1), the other on his back (arme_2).</summary>
+        public UnitDepiction Hung => new([], null, null) { SubModels = Back is null ? [new SubModel(Hand, Model)] : [new SubModel(Hand, Model), new SubModel("arme_2", Back)] };
+    }
+
     /// <summary>What is being shown: a unit (with its turrets) or a missile.</summary>
     /// <param name="Name">The title.</param>
     /// <param name="Source">Where its files are: the game, or a game mod with its own copies.</param>
@@ -36,8 +47,15 @@ public partial class ModelViewer : UserControl
     /// <param name="DepictionKey">Its depiction's BlackHoleKey, for its sounds and its moving parts; null for none.</param>
     /// <param name="NoModelText">What the viewer says when no model is found; null for the general text.</param>
     /// <param name="Fortification">A Steel Division 2 defence's pattern, whose weapon gives its depiction; null for anything else.</param>
+    /// <param name="CopyKey">
+    /// The key the copy of its depiction takes when the mods change its weapons (UnitChangeRules.LookRules points the
+    /// unit's BlackHoleKey at it), read first when the mods' changes are shown and their files have it; null for none.
+    /// </param>
+    /// <param name="Held">A squad's soldiers' weapons as the Armory shows them, each soldier's model of the weapon held ("Modele_M16A2"); null for no squad.</param>
+    /// <param name="OriginalHeld">Those as the game's files have them; null for no squad, or one the mod adds.</param>
     private sealed record Subject(string Name, UnitSource Source, Func<ModelLinks, IReadOnlyList<ModelFile>> FindModels,
-        SubjectValues Changed, SubjectValues? Original, bool Flies, double Yaw, string? DepictionKey, string? NoModelText = null, string? Fortification = null);
+        SubjectValues Changed, SubjectValues? Original, bool Flies, double Yaw, string? DepictionKey, string? NoModelText = null, string? Fortification = null,
+        string? CopyKey = null, IReadOnlyList<HeldWeapon>? Held = null, IReadOnlyList<HeldWeapon>? OriginalHeld = null, string? SteelDivisionSquad = null);
 
     /// <summary>The values of a unit the viewer shows: its turrets with their weapons, and how it drives.</summary>
     /// <param name="Turrets">Its turrets; none for a missile.</param>
@@ -106,6 +124,38 @@ public partial class ModelViewer : UserControl
         }
 
         /// <summary>A model from the first pack that has it (a mod's own model, else the game's), with its pictures' folder.</summary>
+        private SquadAnimations? squadAnimations;
+
+        /// <summary>The animations soldiers play standing, by their weapon's pose.</summary>
+        public SquadAnimations SquadAnimations => squadAnimations ??= SquadAnimations.Read(GameFiles);
+
+        /// <summary>A soldiers' animation, by its file in the archives (Steel Division 2's by its name); null when they do not have it or it cannot be read.</summary>
+        public SkeletalAnimation? ReadAnimation(string path) => (steelDivision ? SteelDivisionAnimation(path) : Archives.Find(path)) is ArchiveFile file ? SkeletalAnimation.Read(file.Read()) : null;
+
+        /// <summary>Steel Division 2's animations by their files' names, once its animation packs are listed.</summary>
+        private Dictionary<string, ArchiveFile>? steelDivisionAnimations;
+
+        /// <summary>
+        /// A Steel Division 2 animation by its file's name ("fusilier_idle_smg.baf"): its animation packs are archives
+        /// of their own inside the game's, listed the first time one is asked for. Null when none has it.
+        /// </summary>
+        private ArchiveFile? SteelDivisionAnimation(string name)
+        {
+            if (steelDivisionAnimations is null)
+            {
+                steelDivisionAnimations = new(StringComparer.OrdinalIgnoreCase);
+                foreach (ArchiveFile pack in Archives.Files.Values.Where(file => IsSteelDivisionAnimationPack(file.Name)))
+                {
+                    try
+                    {
+                        foreach (ArchiveFile file in EdatArchive.ListFiles(pack.Archive, pack.Offset, out _, out _)) steelDivisionAnimations.TryAdd(Path.GetFileName(file.Name), file);
+                    }
+                    catch (Exception problem) when (problem is IOException or InvalidDataException or ArgumentException) { }
+                }
+            }
+            return steelDivisionAnimations.GetValueOrDefault(name);
+        }
+
         public ModelMesh? ReadModel(ModelFile file) => PatternOf(file.Path) is string pattern ? Fortifications?.Read(pattern) :
             Packs.Where(pack => pack.Has(file.Path)).Select(pack => pack.Read(file.Path)).FirstOrDefault(read => read is not null) is ModelMesh mesh ? mesh with { Textures = file.Textures } : null;
 
@@ -120,6 +170,11 @@ public partial class ModelViewer : UserControl
     private Subject? subject;
     private OpenFiles? files;
     private UnitDepiction? depiction;
+    /// <summary>
+    /// When the depiction shown is the copy the mods' weapon changes make (<see cref="Subject.CopyKey"/>): the copy, and
+    /// the unit's own, which Mod Changes off shows (its hung missiles and bombs as the game has them); null otherwise.
+    /// </summary>
+    private (UnitDepiction Copy, UnitDepiction? Own)? depictions;
     private ModelSounds? sounds;
     private ModelRenderer? renderer;
     private EffectRenderer? effectRenderer;
@@ -156,13 +211,22 @@ public partial class ModelViewer : UserControl
     /// <param name="originalLoadout">Its loadout as the game's files have it; null when it has none.</param>
     /// <param name="weapons">The weapons as the Armory shows them (the open mod's), by their ammunition's descriptor.</param>
     /// <param name="originalWeapons">The weapons as the game's files have them, by their ammunition's descriptor.</param>
+    /// <param name="prefix">The unit's name prefix in the open mod (<see cref="Data.Units.UnitValues.NamePrefix"/>), which its look's copy is named with.</param>
     public void OpenUnit(Unit unit, Unit? original, UnitSource source, Loadout? loadout, Loadout? originalLoadout,
-        IReadOnlyDictionary<string, Weapon> weapons, IReadOnlyDictionary<string, Weapon> originalWeapons)
+        IReadOnlyDictionary<string, Weapon> weapons, IReadOnlyDictionary<string, Weapon> originalWeapons,
+        IReadOnlyList<HeldWeapon>? held = null, IReadOnlyList<HeldWeapon>? originalHeld = null, string prefix = Data.Units.ModUnit.DefaultNamePrefix)
     {
         UnitLook? look = unit.Look;
         bool infantry = look?.Mesh is null && look?.Mimetic is not null;
+        string? depiction = infantry ? null : look?.Depiction ?? look?.SteelDivisionDepiction;
+        // a unit whose weapons the mods change shows them on the copy of its look the rules make, under its own
+        // loadout's key; the copy is read when the mods' files have it (see ReadAndShow)
+        string ownLoadout = LoadoutRules.OwnLoadoutName(unit.Descriptor, prefix);
+        string? copyKey = depiction is not null && ownLoadout.StartsWith("WeaponDescriptor_", StringComparison.Ordinal) ? ownLoadout["WeaponDescriptor_".Length..] : null;
         Open(new Subject(unit.Name, source, links => look is null ? [] : links.ModelsOf(look), ValuesOf(unit, loadout, weapons),
-            original is null ? null : ValuesOf(original, originalLoadout, originalWeapons), unit.Flies, infantry ? 340 : unit.Flies ? 305 : 310, infantry ? null : look?.Depiction ?? look?.SteelDivisionDepiction, Fortification: look?.Fortification));
+            original is null ? null : ValuesOf(original, originalLoadout, originalWeapons), unit.Flies, infantry ? 340 : unit.Flies ? 305 : 310, depiction,
+            Fortification: look?.Fortification, CopyKey: copyKey == depiction ? null : copyKey, Held: held, OriginalHeld: originalHeld,
+            SteelDivisionSquad: source.Game == GameTitle.SteelDivision2 && held is null ? look?.SteelDivisionDepiction : null));
     }
 
     /// <summary>A unit's turrets, each with its weapons' names and how its first weapon fires, and how it drives.</summary>
@@ -270,14 +334,16 @@ public partial class ModelViewer : UserControl
                 ? ModdedModelFiles.Prepare([.. main.FilesTab.Model.Entries], shown.Source.Game, cache) : null;
             // models of the user's own not built by the game's mod tools yet (or changed since), read from the kept files
             List<(string Path, string OnDisk)> ownModels = shown.Source.Game == GameTitle.Warno ? ModdedModelFiles.OwnModelFiles(GameTitle.Warno) : [];
-            (OpenFiles opened, IReadOnlyList<ModelFile> models) = await Task.Run(() =>
+            (OpenFiles opened, IReadOnlyList<ModelFile> models, IReadOnlyList<HeldWeapon>? squadHeld) = await Task.Run(() =>
             {
                 ModdedModelFiles.Found? found = modded is null || cache is null ? null : ModdedModelFiles.Run(modded, cache);
                 static bool Wanted(ArchiveFile file) =>
-                    MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name) || IsSoundFile(file.Name) || FxTextures.IsEffectTextureFile(file.Name);
+                    MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name) || IsSoundFile(file.Name) || FxTextures.IsEffectTextureFile(file.Name)
+                    || IsSoldierAnimation(file.Name);
                 bool steelDivision = shown.Source.Game == GameTitle.SteelDivision2;
                 GameArchives archives = GameArchives.Open(shown.Source.GameFolder, steelDivision
-                    ? file => SteelDivisionPack.IsNeeded(file.Name) || SteelDivisionDepictions.IsSoundFile(file.Name) || FxTextures.IsGroupFile(file.Name) : Wanted);
+                    ? file => SteelDivisionPack.IsNeeded(file.Name) || SteelDivisionDepictions.IsSoundFile(file.Name) || FxTextures.IsGroupFile(file.Name) || IsSteelDivisionAnimationPack(file.Name)
+                    : Wanted);
                 IReadOnlyList<IModelPack> packs;
                 // the mods' own models: the folder the Armory reads, or those the mods that run are exported to
                 List<string> modFolders = shown.Source.Mod?.Folder is string own ? [own] : [.. (found?.GenFolders ?? []).Select(gen => Path.GetDirectoryName(gen)!)];
@@ -315,11 +381,19 @@ public partial class ModelViewer : UserControl
                 var gameFiles = new GameDataFiles(GameInstall.BaseZipOf(shown.Source.GameFolder), shown.Source.Mod?.Folder, changedOnDisk: found?.Files);
                 var open = new OpenFiles(archives, packs, gameFiles, shown.Source.GameFolder, steelDivision);
                 IReadOnlyList<ModelFile> found3D = shown.FindModels(open.Links);
+                // a Steel Division 2 squad: each soldier on his own model, with the weapon in his hand
+                IReadOnlyList<HeldWeapon>? soldiersHeld = null;
+                if (shown.SteelDivisionSquad is string squadGfx && open.Links.SteelDivisionSquad(squadGfx) is { Count: > 0 } soldiers && soldiers.All(soldier => soldier.Weapon is not null))
+                {
+                    found3D = [.. soldiers.Select(soldier => new ModelFile(soldier.Model))];
+                    soldiersHeld = [.. soldiers.Select(soldier => new HeldWeapon(soldier.Weapon!, soldier.Pose, Hand: soldier.Anchor))];
+                }
                 // a squad's soldiers the Modding Assets have come first: they lack many models
                 if (packs is [ModdingAssets assets]) found3D = [.. found3D.OrderBy(model => assets.Has(model.Path) ? 0 : 1)];
-                return (open, found3D);
+                return (open, found3D, soldiersHeld);
             });
-            UnitDepiction? read = (shown.Fortification is string pattern ? await Task.Run(() => opened.WeaponDepiction(pattern)) : shown.DepictionKey) is string key ? await Task.Run(() => opened.ReadDepiction(key)) : null;
+            UnitDepiction? copied = modded is not null && shown.CopyKey is string copy ? await Task.Run(() => opened.ReadDepiction(copy)) : null;
+            UnitDepiction? own = (shown.Fortification is string pattern ? await Task.Run(() => opened.WeaponDepiction(pattern)) : shown.DepictionKey) is string key ? await Task.Run(() => opened.ReadDepiction(key)) : null;
             opened.ReleaseDepictions();
             if (attempt != opening)
             {
@@ -328,7 +402,9 @@ public partial class ModelViewer : UserControl
             }
             files = opened;
             modelFiles = models;
-            depiction = read;
+            steelDivisionHeld = squadHeld;
+            depictions = copied is null ? null : (copied, own);
+            depiction = copied is null ? own : showModChanges ? copied : own;
             sounds = new ModelSounds(opened.Sound) { IsOn = SoundSwitch.IsChecked == true, Loudness = LoudnessOf(VolumeSlider.Value) };
             if (models.Count == 0)
             {
@@ -361,11 +437,19 @@ public partial class ModelViewer : UserControl
     private async Task ShowModel(int index, int attempt)
     {
         if (files is null || renderer is null || subject is null) return;
+        // a squad, or one of its soldiers playing what he plays in it; T-Pose alone for one soldier keeps the plain way
+        if (HeldShown is { Count: > 0 } && (squadShown || !tPose))
+        {
+            await ShowSquad(squadShown ? null : index, attempt);
+            return;
+        }
         shownModel = index;
-        ModelFile file = modelFiles[index];
+        ModelFile file = modelFiles[index % modelFiles.Count];
         string path = file.Path;
         OpenFiles reading = files;
-        UnitDepiction? hanging = depiction;
+        // a soldier holds the weapon of the squad's that is theirs, in their hand (arme_1)
+        UnitDepiction? hanging = HeldShown is { } soldiers && index < soldiers.Count
+            ? soldiers[index].Hung : depiction;
         ModelAssembly.Assembled? assembled;
         try
         {
@@ -412,6 +496,7 @@ public partial class ModelViewer : UserControl
         movementEffects.Clear();
         rotorBlurs.Clear();
         PrepareSounds();
+        WarmEffects();
         FileText.Text = Path.GetFileName(path);
         OwnFileNote.Visibility = files.Packs.OfType<OwnModelPack>().Any(pack => pack.Has(path)) ? Visibility.Visible : Visibility.Collapsed;
         TriangleText.Text = Texts.Count("Units.Model.Triangles", mesh.TriangleCount, ("count", Texts.Number(mesh.TriangleCount)));
@@ -421,6 +506,110 @@ public partial class ModelViewer : UserControl
         BuildSidePanel();
         FitModel();
         ViewResizedNow();
+    }
+
+    // ---- a squad as in battle ----
+
+    /// <summary>Whether a squad is shown whole as in battle (Squad), rather than one soldier at a time.</summary>
+    private bool squadShown = true;
+
+    /// <summary>Whether the soldiers stand straight with arms out (T-Pose), rather than playing the game's animations.</summary>
+    private bool tPose;
+
+    /// <summary>Steel Division 2's packs of its units' animations, which hold the soldiers'.</summary>
+    private static bool IsSteelDivisionAnimationPack(string path) =>
+        path.StartsWith("pc/animation/pack/gfxdescriptor", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The soldiers' animations in the archives.</summary>
+    private static bool IsSoldierAnimation(string path) =>
+        path.StartsWith("AllPlatforms/Animation/Assets/3D/Units/Common/Animations/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".baf", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads every soldier of the squad in the background (or only the one given), each on a model of the squad's (round
+    /// again) with the weapon he holds, and the animation the game plays for his weapon's pose standing (one of its
+    /// list's, by his place; none in T-Pose), then draws them together, moving.
+    /// </summary>
+    private async Task ShowSquad(int? only, int attempt)
+    {
+        if (files is null || renderer is null || subject is null || HeldShown is not { Count: > 0 } held || modelFiles.Count == 0) return;
+        if (only is int one) shownModel = one % held.Count;
+        bool still = tPose;
+        int chosen = shownModel;
+        OpenFiles reading = files;
+        IReadOnlyList<ModelFile> models = modelFiles;
+        (ModelMesh Mesh, List<MaterialPictures> Pictures, SquadScene Scene)? built;
+        try
+        {
+            built = await Task.Run(() =>
+            {
+                SquadAnimations animations = reading.SquadAnimations;
+                var meshes = new Dictionary<ModelFile, ModelMesh?>();
+                var pictures = new Dictionary<ModelMesh, List<MaterialPictures>>(ReferenceEqualityComparer.Instance);
+                var played = new Dictionary<string, SkeletalAnimation?>(StringComparer.Ordinal);
+                ModelMesh? Read(ModelFile file) => meshes.TryGetValue(file, out ModelMesh? known) ? known : meshes[file] = reading.ReadModel(file);
+                List<MaterialPictures> Pictures(ModelMesh model) => pictures.TryGetValue(model, out List<MaterialPictures>? known) ? known : pictures[model] = PicturesOf(reading, model);
+                var members = new List<(ModelMesh, int, int, List<MaterialPictures>, SkeletalAnimation?)>();
+                for (int k = 0; k < held.Count; k++)
+                {
+                    if (only is not null && k != chosen) continue;
+                    if (attempt != opening) return null;
+                    if (Read(models[k % models.Count]) is not ModelMesh soldier) continue;
+                    ModelAssembly.Assembled assembled = ModelAssembly.Assemble(soldier, Pictures(soldier), held[k].Hung, reading.Links.MeshPath, Read, Pictures);
+                    IReadOnlyList<string> plays = animations.Standing(held[k].Pose);
+                    string? file = still || plays.Count == 0 ? null : plays[k % plays.Count];
+                    SkeletalAnimation? animation = file is null ? null : played.TryGetValue(file, out SkeletalAnimation? known) ? known : played[file] = reading.ReadAnimation(file);
+                    members.Add((assembled.Mesh, k, soldier.Nodes.Count, assembled.Pictures, animation));
+                }
+                return members.Count == 0 ? ((ModelMesh, List<MaterialPictures>, SquadScene)?)null : SquadScene.Build(models[0].Path, members);
+            });
+        }
+        catch (Exception) when (attempt != opening)
+        {
+            return;
+        }
+        if (attempt != opening || renderer is null || subject is null) return;
+        if (built is not var (mesh, meshPictures, squad))
+        {
+            StatusText.Text = Texts.Get("Units.Model.NotInPack", ("model", models[0].Path));
+            return;
+        }
+        renderer.Load(mesh, meshPictures);
+        hungLaunchers = new Dictionary<int, IReadOnlyList<int>>();
+        scene = new ModelScene(mesh, [], false, null) { Squad = squad, ShowsBlur = !hideEffects };
+        effects?.Clear();
+        effects = new FxPlayer(files!.Effects);
+        movementEffects.Clear();
+        rotorBlurs.Clear();
+        FileText.Text = only is null ? Texts.Count("Units.Model.Soldiers", held.Count, ("count", held.Count)) : Path.GetFileName(models[shownModel % models.Count].Path);
+        OwnFileNote.Visibility = Visibility.Collapsed;
+        TriangleText.Text = Texts.Count("Units.Model.Triangles", mesh.TriangleCount, ("count", Texts.Number(mesh.TriangleCount)));
+        SizeText.Text = SizeOf(mesh);
+        StatusText.Text = "";
+        if (only is null) SoldierChoice.Visibility = Visibility.Collapsed;
+        else ShowSoldierChoice();
+        BuildSidePanel();
+        FitModel();
+        ViewResizedNow();
+        if (squad.Moves) StartMoving();
+    }
+
+    /// <summary>
+    /// The Squad and T-Pose switches, at the top of View for a squad: the whole squad or one soldier at a time; playing
+    /// the game's animations, or standing straight with arms out.
+    /// </summary>
+    private void AddSquadSwitch()
+    {
+        if (HeldShown is not { Count: > 0 }) return;
+        AddSwitch("Units.Model.Squad", "Units.Model.Squad.Tip", squadShown, on =>
+        {
+            squadShown = on;
+            if (files is not null) _ = ShowModel(Math.Min(shownModel, SoldierCount - 1), opening);
+        });
+        AddSwitch("Units.Model.TPose", "Units.Model.TPose.Tip", tPose, on =>
+        {
+            tPose = on;
+            if (files is not null) _ = ShowModel(Math.Min(shownModel, SoldierCount - 1), opening);
+        });
     }
 
     // ---- the side panel: the turrets, their marks, aiming ----
@@ -468,7 +657,7 @@ public partial class ModelViewer : UserControl
     private void AddModChangesSwitch()
     {
         if (subject is null) return;
-        bool differs = subject.Original is SubjectValues original && original.Written != subject.Changed.Written;
+        bool differs = depictions is not null || HeldDiffers || (subject.Original is SubjectValues original && original.Written != subject.Changed.Written);
         var toggle = new CheckBox
         {
             Style = (Style)FindResource("Toggle"),
@@ -483,7 +672,15 @@ public partial class ModelViewer : UserControl
         toggle.Click += (_, _) =>
         {
             showModChanges = toggle.IsChecked == true;
-            UseValues();
+            // the copy's hung missiles and bombs, or the unit's own: the model is put together again with them
+            if (depictions is var (copy, own) && files is not null)
+            {
+                depiction = showModChanges ? copy : own;
+                _ = ShowModel(shownModel, opening);
+            }
+            // a squad's soldiers with the weapons they hold then
+            else if (HeldDiffers && files is not null) _ = ShowModel(Math.Min(shownModel, SoldierCount - 1), opening);
+            else UseValues();
         };
         SidePanel.Children.Add(toggle);
     }
@@ -555,8 +752,8 @@ public partial class ModelViewer : UserControl
 
         foreach (ViewTurret turret in turrets)
         {
-            foreach (int point in turret.FiringPoints) AddMark(point, true, turret.Number);
-            if (turret.Centre >= 0) AddMark(turret.Centre, false, turret.Number);
+            foreach (int point in turret.FiringPoints) AddMark(point, true, turret.Shown);
+            if (turret.Centre >= 0) AddMark(turret.Centre, false, turret.Shown);
         }
     }
 
@@ -569,6 +766,7 @@ public partial class ModelViewer : UserControl
     private void AddViewSwitches()
     {
         SidePanel.Children.Add(Heading(Texts.Get("Units.Model.ViewHeading"), first: SidePanel.Children.Count == 0));
+        AddSquadSwitch();
         turntableSwitch = AddSwitch("Units.Model.Turntable", "Units.Model.Turntable.Tip", turntable, on =>
         {
             turntable = on;
@@ -660,11 +858,11 @@ public partial class ModelViewer : UserControl
     /// <summary>One turret in the list: its number, its name and its weapons. A click picks it to aim.</summary>
     private Border TurretRow(ViewTurret turret, int index)
     {
-        var name = new TextBlock { Text = Texts.Get("Units.Model.Turret", ("number", turret.Number)) };
+        var name = new TextBlock { Text = Texts.Get("Units.Model.Turret", ("number", turret.Shown)) };
         var weapons = new TextBlock { Text = turret.Weapons, FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         weapons.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         var text = new StackPanel { Children = { name, weapons } };
-        Border disc = NumberDisc(turret.Number, 1);
+        Border disc = NumberDisc(turret.Shown, 1);
         disc.Margin = new Thickness(0, 1, 7, 0);
         DockPanel.SetDock(disc, Dock.Left);
         // the row's line under it, and inside it the accent edge the picked row has
@@ -728,7 +926,7 @@ public partial class ModelViewer : UserControl
         if (aimBox is null || scene is null || scene.Turrets.Count == 0) return;
         ViewTurret turret = scene.Turrets[pickedTurret];
         var panel = new StackPanel();
-        panel.Children.Add(Heading(Texts.Get("Units.Model.Aim", ("number", turret.Number))));
+        panel.Children.Add(Heading(Texts.Get("Units.Model.Aim", ("number", turret.Shown))));
         fireButton = turret.Fires ? new Button { Content = Texts.Get("Units.Model.Fire"), ToolTip = Texts.Get("Units.Model.Fire.Tip"), MinWidth = 72 } : null;
         if (fireButton is not null) fireButton.Click += (_, _) => Fire(turret);
         if (!turret.CanAim)
@@ -1085,6 +1283,48 @@ public partial class ModelViewer : UserControl
     }
 
     /// <summary>Unpacks the unit's sounds in the background, so each plays at once the first time.</summary>
+    /// <summary>
+    /// Plays the unit's effects (its weapons' firing, its rotors' blur, its movement's dust) once out of sight in the
+    /// background, so their scripts are read and their textures ahead before they first show. Tuned for speed: the first
+    /// shot stalled a frame by some 90 ms reading its scripts, and 100 ms reading its textures. Best effort: anything
+    /// that goes wrong only leaves them to be read as they first show.
+    /// </summary>
+    private void WarmEffects()
+    {
+        if (hideEffects || files is null || scene is null || depiction is null || effectRenderer is null) return;
+        OpenFiles reading = files;
+        EffectRenderer drawing = effectRenderer;
+        int attempt = opening;
+        var starts = new List<(string Effect, IReadOnlyDictionary<string, FxValue>? Given)>();
+        foreach (var weapon in depiction.Weapons.Values)
+            if (weapon.Look is WeaponLook look)
+                foreach (string effect in look.FiringEffects) starts.Add((effect, null));
+        foreach ((_, FxAttachment blur) in scene.RotorBlurs) starts.Add((blur.Effect, blur.Given));
+        try
+        {
+            foreach (FxAttachment attachment in FxAttachments.Read(reading.GameFiles, depiction.MovementEffects)) starts.Add((attachment.Effect, null));
+        }
+        catch (Exception) { }
+        if (starts.Count == 0) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var trial = new FxPlayer(reading.Effects);
+                foreach ((string effect, IReadOnlyDictionary<string, FxValue>? given) in starts.DistinctBy(start => start.Effect)) trial.Start(effect, new FxFrame(() => Matrix4x4.Identity), given);
+                var kinds = new HashSet<(string, bool)>();
+                for (int step = 0; step < 40 && trial.IsBusy && attempt == opening; step++)
+                {
+                    trial.Step(0.05);
+                    foreach (FxParticle particle in trial.Particles)
+                        if (particle.Kind.Texture is string texture) kinds.Add((texture, particle.Kind.Animates));
+                }
+                if (attempt == opening) drawing.ReadAhead(kinds);
+            }
+            catch (Exception) { }
+        });
+    }
+
     private void PrepareSounds()
     {
         if (sounds is null || depiction is null) return;
@@ -1224,7 +1464,7 @@ public partial class ModelViewer : UserControl
     {
         if (scene is null) return;
         double width = ViewFrame.ActualWidth, height = ViewFrame.ActualHeight;
-        int litNumber = litTurret >= 0 && litTurret < scene.Turrets.Count ? scene.Turrets[litTurret].Number : -1;
+        int litNumber = litTurret >= 0 && litTurret < scene.Turrets.Count ? scene.Turrets[litTurret].Shown : -1;
         foreach ((FrameworkElement mark, int node, bool isFiringPoint, int turret) in marks)
         {
             Vector3 place = scene.PlaceOf(node);
@@ -1284,13 +1524,57 @@ public partial class ModelViewer : UserControl
     /// Moves everything on to when WPF will show the frame, and draws it. WPF can ask more than once for the same frame:
     /// it is drawn once. Things move by the time between the frames as shown, not as drawn, so they move evenly.
     /// </summary>
+    /// <summary>Where each moving frame's cost is written, a line a second, when EASYNDF_FRAMELOG names a file; else null.</summary>
+    private static readonly string? frameLog = Environment.GetEnvironmentVariable("EASYNDF_FRAMELOG");
+    private readonly List<(double Work, double Card, double Gap)> frameTimes = [];
+    private readonly Stopwatch frameLogClock = new(), frameGapClock = new();
+
     private void DrawNextFrame(object? sender, EventArgs e)
     {
+        if (frameLog is null)
+        {
+            DrawNextFrameNow(e);
+            return;
+        }
+        double gap = frameGapClock.IsRunning ? frameGapClock.Elapsed.TotalMilliseconds : 0;
+        long start = Stopwatch.GetTimestamp();
+        if (!DrawNextFrameNow(e)) return;
+        double work = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        renderer?.WaitForCard();
+        double card = Stopwatch.GetElapsedTime(start).TotalMilliseconds - work;
+        frameGapClock.Restart();
+        frameTimes.Add((work, card, gap));
+        if (work > worstWork) { worstWork = work; worstStages = string.Join(" ", Enumerable.Range(1, 5).Select(i => $"{(stages[i] - stages[i - 1]) * 1000.0 / Stopwatch.Frequency:F1}")); }
+        if (!frameLogClock.IsRunning) frameLogClock.Start();
+        if (frameLogClock.Elapsed.TotalSeconds < 1) return;
+        frameLogClock.Restart();
+        string line = $"{DateTime.Now:HH:mm:ss} {FileText.Text} {scene?.Mesh.TriangleCount} tri {ViewFrame.ActualWidth:F0}x{ViewFrame.ActualHeight:F0} soft={renderer?.IsSoftware} frames={frameTimes.Count} "
+            + $"cpu avg {frameTimes.Average(f => f.Work):F2} max {frameTimes.Max(f => f.Work):F2} card avg {frameTimes.Average(f => f.Card):F2} max {frameTimes.Max(f => f.Card):F2} gap max {frameTimes.Max(f => f.Gap):F1}";
+        frameLines.Add(line + $" slow>12ms {frameTimes.Count(f => f.Work + f.Card > 12)} worst stages [{worstStages}] gc0 {GC.CollectionCount(0)}");
+        if (frameLines.Count >= 8)
+        {
+            File.AppendAllLines(frameLog, frameLines);
+            frameLines.Clear();
+        }
+        worstWork = 0;
+        frameTimes.Clear();
+    }
+
+    private readonly long[] stages = new long[6];
+    private readonly List<string> frameLines = [];
+    private double worstWork;
+    private string worstStages = "";
+    private void Mark(int stage) => stages[stage] = Stopwatch.GetTimestamp();
+
+    /// <summary>Whether a frame was drawn.</summary>
+    private bool DrawNextFrameNow(EventArgs e)
+    {
         TimeSpan shown = e is RenderingEventArgs rendering ? rendering.RenderingTime : TimeSpan.Zero;
-        if (shown != TimeSpan.Zero && shown == lastShown) return;
+        if (shown != TimeSpan.Zero && shown == lastShown) return false;
         double seconds = Math.Min(0.05, lastShown != TimeSpan.Zero && shown > lastShown ? (shown - lastShown).TotalSeconds : frameClock.Elapsed.TotalSeconds);
         lastShown = shown;
         frameClock.Restart();
+        Mark(0);
         bool stillMoving = scene?.Step(seconds) == true || dragging;
         // the aim pad follows the picked turret while it turns, and once more as it stops
         bool aimMoving = scene is not null && pickedTurret < scene.Turrets.Count && scene.Turrets[pickedTurret].IsTurning;
@@ -1302,8 +1586,10 @@ public partial class ModelViewer : UserControl
             camera.Yaw += 18 * seconds;
             stillMoving = true;
         }
+        Mark(1);
         stillMoving |= Glide(seconds);
         ShowRotorBlur();
+        Mark(2);
         if (effects is not null)
         {
             // the model where it is now, so what is attached to it (a propeller's blur) is not a frame behind it
@@ -1312,9 +1598,13 @@ public partial class ModelViewer : UserControl
             effects.Step(seconds);
             stillMoving |= effects.IsBusy;
         }
+        Mark(3);
         TurretSound();
+        Mark(4);
         Draw(checkHidden: false);
+        Mark(5);
         if (!stillMoving) StopMoving();
+        return true;
     }
 
     /// <summary>Draws one frame now, and checks which marks the model hides.</summary>
@@ -1600,9 +1890,9 @@ public partial class ModelViewer : UserControl
     /// <summary>"‹ Soldier 2 of 6 ›" for a squad with more than one soldier's model.</summary>
     private void ShowSoldierChoice()
     {
-        bool squad = modelFiles.Count > 1;
+        bool squad = SoldierCount > 1;
         SoldierChoice.Visibility = squad ? Visibility.Visible : Visibility.Collapsed;
-        if (squad) SoldierText.Text = Texts.Get("Units.Model.Soldier", ("number", shownModel + 1), ("count", modelFiles.Count));
+        if (squad) SoldierText.Text = Texts.Get("Units.Model.Soldier", ("number", shownModel + 1), ("count", SoldierCount));
     }
 
     private void PreviousSoldierClicked(object sender, RoutedEventArgs e) => ShowSoldier(-1);
@@ -1612,9 +1902,21 @@ public partial class ModelViewer : UserControl
     /// <summary>The next or previous soldier's model, round again.</summary>
     private void ShowSoldier(int step)
     {
-        if (modelFiles.Count < 2) return;
-        _ = ShowModel((shownModel + step + modelFiles.Count) % modelFiles.Count, opening);
+        if (SoldierCount < 2) return;
+        _ = ShowModel((shownModel + step + SoldierCount) % SoldierCount, opening);
     }
+
+    /// <summary>The squad's soldiers' weapons shown: with the open mod's changes, or the game's when Mod Changes is off; null for no squad.</summary>
+    private IReadOnlyList<HeldWeapon>? HeldShown => subject is null ? null : (showModChanges || subject.OriginalHeld is null ? subject.Held : subject.OriginalHeld) ?? steelDivisionHeld;
+
+    /// <summary>A Steel Division 2 squad's soldiers' weapons, as its files give them (see ModelLinks.SteelDivisionSquad); null for anything else.</summary>
+    private IReadOnlyList<HeldWeapon>? steelDivisionHeld;
+
+    /// <summary>Whether the open mod changes the weapons a squad's soldiers hold.</summary>
+    private bool HeldDiffers => subject?.Held is { } held && subject.OriginalHeld is { } original && !held.SequenceEqual(original);
+
+    /// <summary>How many soldiers can be shown one at a time: one for each weapon held (each on a model of the squad's, round again), else one for each model.</summary>
+    private int SoldierCount => Math.Max(modelFiles.Count, HeldShown?.Count ?? 0);
 
     // ---- fitting the window, closing ----
 
@@ -1750,6 +2052,7 @@ public partial class ModelViewer : UserControl
         fireButton = null;
         engineSwitch = null;
         depiction = null;
+        depictions = null;
         movementEffects.Clear();
         rotorBlurs.Clear();
         effects?.Clear();
@@ -1759,6 +2062,7 @@ public partial class ModelViewer : UserControl
         files?.Dispose();
         files = null;
         modelFiles = [];
+        steelDivisionHeld = null;
     }
 
     /// <summary>

@@ -178,7 +178,7 @@ public partial class UnitsPage
     /// </summary>
     private bool ArmoryPresetsNeedMaking() =>
         (HasArmoryChanges(OpenMod) && !ArmoryPresets.HasAny(OpenMod)) || ArmoryPresets.HasRulesOutOfPlace(OpenMod) || LacksLoadoutRules(OpenMod)
-        || LacksDeckNumberRules(OpenMod);
+        || LacksDeckNumberRules(OpenMod) || KeepsEmptiedTurrets(OpenMod);
 
     /// <summary>
     /// Whether a number for deck codes the mod gives a unit has no rule in its Armory presets: a mod file can carry the
@@ -206,6 +206,25 @@ public partial class UnitsPage
             mod.Units.Select(unit => (unit.Descriptor, (UnitValues)unit)).Concat(mod.UnitEdits.Select(edit => (edit.Descriptor, (UnitValues)edit)));
         return changed.Any(each => each.Values.LoadoutChanges.Count > 0 && !unitsWithRules.Contains(each.Descriptor)
             && each.Values.LoadoutFrom is string from && GameLoadouts?.ContainsKey(from) == true);
+    }
+
+    /// <summary>
+    /// Whether a unit of the mod has a turret its weapon changes leave with no weapon, which its rules do not take out
+    /// (an earlier version left it, and WARNO's mod generation crashes on it: <see cref="LoadoutRules.EmptiedTurrets"/>).
+    /// </summary>
+    private bool KeepsEmptiedTurrets(Mod mod)
+    {
+        var unitsTakingOut = new HashSet<string>(StringComparer.Ordinal);
+        foreach (System.Text.Json.Nodes.JsonNode? rule in ArmoryPresets.RulesOf(mod))
+            if ((string?)rule?["Armory"]?["File"] == UnitChangeRules.LoadoutsFile && (string?)rule?["Armory"]?["Unit"] is string unit
+                && rule?["Actions"] is System.Text.Json.Nodes.JsonArray actions
+                && actions.Any(action => ((string?)action?["Target"])?.StartsWith("TurretDescriptorList > [", StringComparison.Ordinal) == true))
+                unitsTakingOut.Add(unit);
+        IEnumerable<(string Descriptor, UnitValues Values)> changed =
+            mod.Units.Select(unit => (unit.Descriptor, (UnitValues)unit)).Concat(mod.UnitEdits.Select(edit => (edit.Descriptor, (UnitValues)edit)));
+        return changed.Any(each => !unitsTakingOut.Contains(each.Descriptor) && each.Values.LoadoutChanges.Count > 0
+            && each.Values.LoadoutFrom is string from && GameLoadouts?.GetValueOrDefault(from) is Loadout original
+            && LoadoutRules.EmptiedTurrets(original, each.Values.LoadoutChanges).Any(turret => turret.TagText is not null || turret.Bone is not null));
     }
 
     /// <summary>Whether a mod has changes made in the Armory, which its Armory presets hold as rules.</summary>

@@ -784,7 +784,8 @@ public partial class FilesPage : UserControl
     {
         string parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder)) ?? folder;
         var found = new List<FileToAdd>();
-        foreach (string path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+        // the game's copies of its own files in a mod folder (base, an update's backups) would list them twice
+        foreach (string path in GameUpdateCheck.FilesLeavingOutGameCopies(folder))
         {
             if (!IsNdf(path)) continue;
             string relativeFolder = Path.GetRelativePath(parent, Path.GetDirectoryName(path)!).Replace('\\', '/');
@@ -834,12 +835,22 @@ public partial class FilesPage : UserControl
 
     /// <param name="overwriteSource">The Export window's "overwrite my source files" was ticked.</param>
     /// <param name="everyFileToChosenFolder">Every file goes into the folder chosen, as for a .zip.</param>
-    private FileRunner MakeRunner(bool overwriteSource = false, bool everyFileToChosenFolder = false) =>
-        new(Model, RunSettings.From(AppData.Current.Settings))
+    /// <param name="everyFile">Every file that is on is written, edited or not, whatever scope is saved (the Export window's "Selected").</param>
+    /// <param name="generateAsked">The export is to generate the mod: the popup about names the game no longer has says it was not.</param>
+    private FileRunner MakeRunner(bool overwriteSource = false, bool everyFileToChosenFolder = false, bool everyFile = false, bool generateAsked = false) =>
+        new(Model, RunSettings.From(AppData.Current.Settings) is var settings && everyFile ? settings with { ExportEveryFile = true } : settings)
         {
             AskGameMod = AskGameMod, ShowFilesWithErrors = ShowFilesWithErrors,
+            AskRemovedNames = () => RemovedNamesFix.AskAfterRun(Messages, Model.Entries, generateAsked),
             OverwriteSource = overwriteSource, EveryFileToChosenFolder = everyFileToChosenFolder,
         };
+
+    /// <summary>Fix for This WARNO Version…: the popup that takes the names the game no longer has out of the mods' rules.</summary>
+    private async Task FixRemovedNames()
+    {
+        if (Model.IsBusy || Messages.IsOpen) return;
+        await RemovedNamesFix.Open(Messages, [.. Model.Entries.Where(entry => entry.RemovedNames is { Count: > 0 })]);
+    }
 
     /// <summary>
     /// "Show Them" on the notice of files a run found values in that would stop mod generation: the list shows only files
@@ -990,7 +1001,9 @@ public partial class FilesPage : UserControl
             string root = FileRunner.ZipRootFor(folder);
             folder = Path.Combine(gathered, Path.GetRelativePath(root, folder));
         }
-        FileRunner runner = MakeRunner(choice.OverwriteSource, everyFileToChosenFolder: gathered is not null);
+        // "Selected" writes the selected files as the Export window counted them, edited or not; the files not selected are left out
+        FileRunner runner = MakeRunner(choice.OverwriteSource, everyFileToChosenFolder: gathered is not null, everyFile: choice.SelectedFiles,
+            generateAsked: choice.Generate is not null && choice.Zip is null);
         // one export is one step to undo: it sets the rows' folders as it starts and the mods' folders as it goes, which
         // were filed as two steps, the second with nothing to see when undone
         UndoHistory history = MainView.Of(this).History;
@@ -1002,7 +1015,8 @@ public partial class FilesPage : UserControl
             string? opened = gathered is null ? MostExportedFolder() : null;
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
-            GenerateIfAsked(choice);
+            // names the game no longer has stop mod generation: the run asked about them, and the mod is not generated
+            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 })) GenerateIfAsked(choice);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -1452,6 +1466,9 @@ public partial class FilesPage : UserControl
                 break;
             case FileRowView.SaveAnywayAction:
                 SaveAnyway(row);
+                break;
+            case FileRowView.FixRemovedAction:
+                await FixRemovedNames();
                 break;
             case FileRowView.ChooseFolderAction:
                 if (await ChooseExportFolder() is string folder) Model.SetExportFolder([row.Entry], folder);

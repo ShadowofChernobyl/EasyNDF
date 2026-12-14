@@ -225,6 +225,9 @@ public sealed partial class WeaponLooks
         }
     }
 
+    /// <summary>How a squad holds its weapon of a number (its mount's WeaponAlternative_N); null when it has no model for it.</summary>
+    public static Held? HeldBy(Squad squad, int number) => HeldIn(squad, number);
+
     /// <summary>How a squad holds its weapon of a number; null when it has no model for it.</summary>
     private static Held? HeldIn(Squad squad, int number)
     {
@@ -257,7 +260,11 @@ public sealed partial class WeaponLooks
     /// Another squad whose soldiers the copy has (another game unit's model): its soldiers' models and how many kinds
     /// it picks from, in battle, riding and as a ghost; the copy's weapons stay its own. Null for the squad's own soldiers.
     /// </param>
-    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null)
+    /// <param name="dropped">
+    /// The numbers of weapons the unit no longer carries (taken off): their models, firing and poses are taken out of
+    /// the copy, so its soldiers do not show or fire a weapon the unit does not have.
+    /// </param>
+    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null, IReadOnlyCollection<int>? dropped = null)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Block block in new[] { squad.Weapons, squad.Fire, squad.Backpack, squad.Soldier }.OfType<Block>())
@@ -279,6 +286,16 @@ public sealed partial class WeaponLooks
                         + "      WeaponShootDataPropertyName = \"WeaponShootData_0_" + Number(number) + "\"\n    ),\n");
             }
             soldier = WithPose(soldier, number, weapon.Pose);
+        }
+        foreach (int number in (dropped ?? []).Where(number => !weapons.ContainsKey(number)).OrderBy(number => number))
+        {
+            if (HeldModel(number).Match(models) is { Success: true } model
+                && models.LastIndexOf("TDepictionVisual", model.Index, StringComparison.Ordinal) is int start and >= 0
+                && models.IndexOf('(', start) is int open and >= 0 && CloseOf(models, open) is int close and > 0 && close >= model.Index)
+                models = WithoutEntry(models, start, close + 1);
+            if (FireOperators(fire).FirstOrDefault(each => FiresNumber(each.Text, number)) is { Text.Length: > 0 } op)
+                fire = WithoutEntry(fire, op.Start, op.Start + op.Text.Length);
+            soldier = WithPose(soldier, number, null);
         }
         var added = new StringBuilder();
         added.Append(Renamed(models, names));
@@ -302,6 +319,22 @@ public sealed partial class WeaponLooks
         added.Append(soldier);
         string? showroom = squad.Showroom is string shown ? "('" + SquadShowroomPrefix + key + "', " + shown + ")" : null;
         return new SquadCopy(key, added.ToString().TrimEnd('\n') + "\n", squad.Ghost, entry, showroom);
+    }
+
+    /// <summary>
+    /// A list's text with the entry from <paramref name="start"/> to <paramref name="end"/> taken out, with its comma,
+    /// and its line when nothing else is on it.
+    /// </summary>
+    private static string WithoutEntry(string text, int start, int end)
+    {
+        while (end < text.Length && text[end] is ' ' or '\t') end++;
+        if (end < text.Length && text[end] == ',') end++;
+        int lineStart = start;
+        while (lineStart > 0 && text[lineStart - 1] is ' ' or '\t') lineStart--;
+        int lineEnd = end;
+        while (lineEnd < text.Length && text[lineEnd] is ' ' or '\t' or '\r') lineEnd++;
+        if ((lineStart == 0 || text[lineStart - 1] == '\n') && lineEnd < text.Length && text[lineEnd] == '\n') return text[..lineStart] + text[(lineEnd + 1)..];
+        return text[..start] + text[end..];
     }
 
     /// <summary>A field whose value is a word (Alternatives = TacticDepiction_X_Alternatives, Count = 3): what comes before the value (group 1), the value (group 2).</summary>
@@ -476,7 +509,8 @@ public sealed partial class WeaponLooks
     /// <param name="key">The copy's key, such as "EZ_UAZ_469_SPG9_DDR".</param>
     /// <param name="weapons">The weapons added.</param>
     /// <param name="aimed">The numbers of the turrets added that turn (the N of their tourelleN), each 5 at most.</param>
-    public static VehicleCopy? CopyVehicle(Vehicle vehicle, string key, IReadOnlyList<VehicleWeapon> weapons, IReadOnlyList<int> aimed)
+    /// <param name="prefix">The unit's name prefix (<see cref="UnitValues.NamePrefix"/>), on a fire tag the look has already.</param>
+    public static VehicleCopy? CopyVehicle(Vehicle vehicle, string key, IReadOnlyList<VehicleWeapon> weapons, IReadOnlyList<int> aimed, string prefix = ModUnit.DefaultNamePrefix)
     {
         var declarations = new StringBuilder();
         var operators = new List<string>();
@@ -485,7 +519,7 @@ public sealed partial class WeaponLooks
         {
             string n = Number(weapon.Number);
             string tag = "weapon_effet_tag" + n;
-            if (vehicle.Registration.Contains("\"" + tag + "\"", StringComparison.Ordinal)) tag += "_EZ";
+            if (vehicle.Registration.Contains("\"" + tag + "\"", StringComparison.Ordinal)) tag += "_" + prefix;
             string name = "DepictionOperator_" + key + "_Weapon" + n;
             int at = weapon.Fire.Operator.IndexOf(weapon.Fire.Name, StringComparison.Ordinal);
             string text = at < 0 ? weapon.Fire.Operator : weapon.Fire.Operator[..at] + name + weapon.Fire.Operator[(at + weapon.Fire.Name.Length)..];
@@ -561,8 +595,11 @@ public sealed partial class WeaponLooks
     private static int? IndexOf(string entry) =>
         EntryIndex().Match(entry) is { Success: true } index ? int.Parse(index.Groups[2].Value, CultureInfo.InvariantCulture) : null;
 
-    /// <summary>A weapon of an aircraft to show as another: its shoot number (the N of its WeaponShootData_0_N), and how the other is shown.</summary>
-    public sealed record AircraftWeapon(int Shoot, Ordnance Look);
+    /// <summary>
+    /// A weapon of an aircraft to show as another: its shoot number (the N of its WeaponShootData_0_N), how the other is
+    /// shown, and for a bomb, how many the aircraft carries (null to keep the count its carriage has).
+    /// </summary>
+    public sealed record AircraftWeapon(int Shoot, Ordnance Look, int? Bombs = null);
 
     /// <summary>
     /// An aircraft's copy under a key of its own: what is added to each file (with the declaration it goes after, or
@@ -585,8 +622,9 @@ public sealed partial class WeaponLooks
     /// <param name="modelMesh">That aircraft's model up close, such as "$/GFX/DepictionResources/Modele_A10_Thunderbolt_II_US".</param>
     /// <param name="adds">Weapons added to it (<see cref="AircraftAdded"/>), each fired by an operator of the copy's own; none for none.</param>
     /// <param name="aimed">The numbers of turning turrets added to a helicopter (the N of their tourelleN), each aimed by the game's operator for it.</param>
+    /// <param name="prefix">The unit's name prefix (<see cref="UnitValues.NamePrefix"/>), on a fire tag the look has already.</param>
     public static AircraftCopy? CopyAircraft(Aircraft plane, string key, IReadOnlyList<AircraftWeapon> weapons, Aircraft? modelOf = null, string? modelMesh = null,
-        IReadOnlyList<AircraftAdded>? adds = null, IReadOnlyList<int>? aimed = null)
+        IReadOnlyList<AircraftAdded>? adds = null, IReadOnlyList<int>? aimed = null, string prefix = ModUnit.DefaultNamePrefix)
     {
         string registration = plane.Registration;
         string? carriage = plane.Carriage?.Text, generator = plane.Generator?.Text, shownGenerator = plane.ShowroomGenerator?.Text;
@@ -606,6 +644,8 @@ public sealed partial class WeaponLooks
             // the count it has, unless it is hung another way (bombs for rocket pods): then the other's, which its pods are sized by
             Match countOf = InfoCount().Match(InfoField(otherInfo, "MountingType") == InfoField(info.Value, "MountingType") ? info.Value : otherInfo);
             string count = countOf.Success ? countOf.Groups[1].Value : "1";
+            // bombs hang as many as the aircraft carries (Mk 84 x4: four), whatever its carriage hung before
+            if (weapon.Bombs is int bombs && InfoField(otherInfo, "MountingType") == "eMountingBomb") count = bombs.ToString(CultureInfo.InvariantCulture);
             string written = "TMissileCarriageWeaponInfo( MissileCount=" + count
                 + (InfoField(otherInfo, "MissileType") is string type ? " MissileType=" + type : "")
                 + (InfoField(otherInfo, "MountingType") is string mounting ? " MountingType=" + mounting : "")
@@ -625,7 +665,7 @@ public sealed partial class WeaponLooks
         {
             string n = Number(weapon.Number);
             string tag = "weapon_effet_tag" + n;
-            if (registration.Contains("\"" + tag + "\"", StringComparison.Ordinal)) tag += "_EZ";
+            if (registration.Contains("\"" + tag + "\"", StringComparison.Ordinal)) tag += "_" + prefix;
             string name = "Op_" + key + "_Weapon" + n;
             if (weapon.Anchor is string anchor)
                 addedOperators.Append(name).Append(" is DepictionOperator_WeaponContinuousFire\n(\n    Anchors = [\"").Append(anchor).Append("\"]\n    FireEffectTag = \"").Append(tag)

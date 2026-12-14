@@ -31,6 +31,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>"Show Them" on the notice of files with values that would stop mod generation: shows them, the first one given.</summary>
     public Action<FileEntry>? ShowFilesWithErrors { get; init; }
 
+    /// <summary>The popup about names the game no longer has, opened once a run finds some (<see cref="RemovedNamesFix.AskAfterRun"/>).</summary>
+    public Func<Task>? AskRemovedNames { get; init; }
+
     /// <summary>The Export window's "overwrite my source files" was ticked: a file may be written over the one it was added from.</summary>
     public bool OverwriteSource { get; init; }
 
@@ -154,6 +157,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             foreach (FileEntry entry in list)
             {
                 entry.Message = Texts.Get("Files.Run.Waiting");
+                entry.RemovedNames = null;
                 model.RowChanged(entry);
             }
             using Work.Job job = Work.Start("");
@@ -180,6 +184,10 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         }
         // after the buttons come back, which clears the note
         if (finished.Count < list.Count) SayCancelled(list.Skip(finished.Count), finished.Count, list.Count);
+        // Tuned for speed: the names the game no longer has are asked about as soon as the files are done, while the
+        // slower checks below (seconds on a full list) go on behind the popup
+        SayRemovedNames(finished);
+        Task? asking = AskRemovedNames is { } ask && finished.Any(entry => entry.RemovedNames is { Count: > 0 }) ? ask() : null;
         lock (conflictsFound)
         {
             ModConflictList.Found(conflictsFound);
@@ -197,12 +205,46 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 model.Say(Texts.Get("Files.Run.CardsLeftOut", ("units", string.Join(", ", cardsLeftOut.Order(StringComparer.Ordinal).Select(unit => Divisions.BattlegroupView.ShortName(unit))))), NoticeKind.Caution);
             if (deckNumbersMoved.Count > 0)
                 model.Say(Texts.Get("Files.Run.DeckNumbersMoved", ("units", string.Join("; ", deckNumbersMoved))));
+            if (divisionNumbersMoved.Count > 0)
+                model.Say(Texts.Get("Files.Run.DivisionNumbersMoved", ("divisions", string.Join("; ", divisionNumbersMoved))));
         }
         // last, so the export's other notices do not push it out of sight
         SayValueErrors(finished, write);
         await SayTabRowProblems(finished);
         CheckDeckNames(finished, write);
+        CheckWeaponFiles(finished, write);
+        if (asking is not null) await asking;
     }
+
+    /// <summary>The names the game no longer has that each file of the run writes (<see cref="RemovedNames"/>).</summary>
+    private readonly Dictionary<FileEntry, List<RemovedName>> removedFound = [];
+
+    /// <summary>
+    /// After a WARNO run: the files that still write a value name or class the game took out, which stops mod generation.
+    /// Each such file's row says how many, in short (its tooltip lists them); the Files tab then asks about them in a
+    /// popup (<see cref="RemovedNamesFix.AskAfterRun"/>). The files are written all the same.
+    /// </summary>
+    private void SayRemovedNames(List<FileEntry> finished)
+    {
+        List<(FileEntry Entry, List<RemovedName> Names)> found;
+        lock (removedFound)
+        {
+            found = [.. finished.Where(removedFound.ContainsKey).Select(entry => (entry, removedFound[entry]))];
+            removedFound.Clear();
+        }
+        foreach ((FileEntry entry, List<RemovedName> names) in found)
+        {
+            string said = Texts.Count("Files.Run.RemovedNames.Row", names.Count, ("count", FileStatus.Count(names.Count)));
+            // after a problem the weapon check put on the row, else in place of the run's status
+            entry.Message = entry.IsError && entry.Message != "" ? entry.Message + " " + said : said;
+            entry.IsError = true;
+            entry.RemovedNames = names;
+            model.RowChanged(entry);
+        }
+    }
+
+    /// <summary>One name the game no longer has, as the row's tooltip and the popup say it.</summary>
+    public static string RemovedLine(RemovedName name) => name.Descriptor + ": " + name.Name;
 
     /// <summary>
     /// The Check rules set to stop the export ("Stop the export") that fail, with their files: each file holding one is
@@ -331,7 +373,50 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
 
     /// <summary>DeckSerializer.ndf, the files the divisions and units it names are made in, and the impacts' file, which this run makes before the ammunition is checked.</summary>
     private static readonly HashSet<string> DeckNameFiles = new(StringComparer.OrdinalIgnoreCase)
-        { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "Packs.ndf", FxImpactsFile };
+        { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "Packs.ndf", FxImpactsFile,
+          WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf" };
+
+    /// <summary>WARNO's weapon sets, which <see cref="CheckWeaponFiles"/> reads with the ammunition and units files.</summary>
+    private const string WeaponsFile = "WeaponDescriptor.ndf";
+
+    /// <summary>
+    /// After a WARNO run that made WeaponDescriptor.ndf, Ammunition.ndf, AmmunitionMissiles.ndf or TacticalUnits.ndf:
+    /// weapons on one ammo box must fire the same shots a salvo, and a squad needs a weapon for each soldier, or mod
+    /// generation stops (<see cref="Data.Weapons.GenerationChecks"/>). The files not in this run are read as the game has
+    /// them. Said on the row of the file to change and in a notice.
+    /// </summary>
+    private void CheckWeaponFiles(List<FileEntry> finished, bool write)
+    {
+        string[] files = [WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf", "TacticalUnits.ndf"];
+        List<FileEntry> made = [.. finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno && files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))];
+        if (made.Count == 0) return;
+        string? TextOf(string file)
+        {
+            lock (madeTexts) if (madeTexts.TryGetValue(file, out string? text)) return text;
+            return GameFileText(file, made[0]);
+        }
+        if (TextOf(WeaponsFile) is not string weapons) return;
+        var problems = new List<(string File, string Line)>();
+        Dictionary<string, double> shots = Data.Weapons.GenerationChecks.ShotsPerSalvo(new[] { "Ammunition.ndf", "AmmunitionMissiles.ndf" }.Select(TextOf).OfType<string>());
+        foreach (Data.Weapons.MixedShotsBox box in Data.Weapons.GenerationChecks.MixedShots(weapons, shots))
+            problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.MixedShots", ("loadout", box.Loadout), ("box", box.Box + 1),
+                ("shots", string.Join(", ", box.Shots.Select(each => each.Ammunition + " (" + Units.UnitNumbers.Of(each.Shots) + ")"))))));
+        if (TextOf("TacticalUnits.ndf") is string units)
+            foreach (Data.Weapons.ShortSquad squad in Data.Weapons.GenerationChecks.TooFewWeapons(units, Data.Weapons.GenerationChecks.WeaponCounts(weapons)))
+                problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.TooFewWeapons", ("unit", squad.Unit), ("loadout", squad.Loadout),
+                    ("weapons", squad.Weapons), ("soldiers", squad.Soldiers))));
+        if (problems.Count == 0) return;
+        // the row of the file the first problem is in when it was run, else the weapons file's, else the first of the others
+        FileEntry row = made.FirstOrDefault(entry => entry.Name.Equals(problems[0].File, StringComparison.OrdinalIgnoreCase))
+            ?? made.FirstOrDefault(entry => entry.Name.Equals(WeaponsFile, StringComparison.OrdinalIgnoreCase)) ?? made[0];
+        row.IsError = true;
+        row.Message = string.Join(" ", problems.Take(3).Select(problem => problem.Line))
+            + (problems.Count > 3 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", problems.Count - 3)) : "");
+        model.RowChanged(row);
+        model.Say(Texts.Count(write ? "Files.Run.WeaponChecks.Exported" : "Files.Run.WeaponChecks.Preview", problems.Count, ("count", FileStatus.Count(problems.Count)),
+            ("first", problems[0].Line)), NoticeKind.Problem,
+            ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(row)) : null);
+    }
 
     /// <summary>The impact names of the MimeticImpactMapping.ndf this run made (run first, see <see cref="Run"/>); null when it made none.</summary>
     private IReadOnlySet<string>? ImpactsMade()
@@ -544,6 +629,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         model.ShowStep(Texts.Get("Files.Run.Card.DeckNumbers"));
         deckNumbersGiven = [];
         deckNumbersMoved = [];
+        divisionNumbersMoved = [];
         knownUnits = null;
         cardsLeftOut = [];
         bool movesClashing = AppData.Current.Settings[Data.Units.ModUnit.MoveClashingSetting]?.GetValue<bool>() != false;
@@ -554,7 +640,40 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         // each game's units are read from its own files, and numbered among its own mods' units
         foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in mods.GroupBy(mod => mod.Game))
             await GiveDeckNumbers([.. ofGame], ofGame.Key, movesClashing);
+        if (movesClashing) MoveClashingDivisionNumbers(run, mods);
     }
+
+    /// <summary>The mods' new divisions this export gave another number, as another division had theirs.</summary>
+    private List<string> divisionNumbersMoved = [];
+
+    /// <summary>
+    /// A number a mod's new division keeps that a division of the game has too stops mod generation: a game update
+    /// gives its new divisions numbers a mod took before (453 in v217301). The mod's division gets a free number, as a
+    /// unit's does (<see cref="Data.Units.ModUnit.MoveClashingSetting"/>); decks with the old number no longer open. The
+    /// game's numbers are read from its DeckSerializer.ndf when that file is in the run (WARNO only).
+    /// </summary>
+    private void MoveClashingDivisionNumbers(List<FileEntry> run, List<Mod> mods)
+    {
+        divisionNumbersMoved = [];
+        foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in mods.Where(mod => mod.Divisions.Any(division => division.IsNew)).GroupBy(mod => mod.Game))
+        {
+            FileEntry? deck = run.FirstOrDefault(entry => entry.Game == ofGame.Key && entry.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase));
+            if (deck is null || GameFileText(deck) is not string gameText) continue;
+            var gameNumbers = new Dictionary<int, string>();
+            foreach (System.Text.RegularExpressions.Match match in DivisionNumberLine.Matches(gameText))
+                if (int.TryParse(match.Groups[2].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number))
+                    gameNumbers.TryAdd(number, match.Groups[1].Value);
+            List<ArmoryPresets.DivisionNumberMoved> moves = ArmoryPresets.MoveClashingDivisionNumbers(gameNumbers, ofGame, Texts.Catalog);
+            foreach (ArmoryPresets.DivisionNumberMoved moved in moves)
+                divisionNumbersMoved.Add(Texts.Get("Files.Run.DeckNumberMoved", ("unit", moved.Division.Name != "" ? moved.Division.Name : moved.Division.Descriptor),
+                    ("was", moved.Was), ("now", moved.Now), ("other", moved.Other.Replace("Descriptor_Deck_Division_", ""))));
+            foreach (Mod mod in moves.Select(moved => moved.Mod).Distinct()) AppData.Current.Save(mod);
+        }
+    }
+
+    // "(Descriptor_Deck_Division_US_26th_Inf_multi, 453)" in DeckSerializer.ndf's DivisionIds
+    private static readonly System.Text.RegularExpressions.Regex DivisionNumberLine =
+        new(@"\([ \t]*[~/]*(Descriptor_Deck_Division_[A-Za-z0-9_]+)[ \t]*,[ \t]*([0-9]+)[ \t]*\)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>The numbers for deck codes the units of one game's mods need (see <see cref="GiveDeckNumbers(List{FileEntry})"/>).</summary>
     /// <param name="mods">The game's mods that are on, with divisions or numbers of their own.</param>
@@ -1371,6 +1490,14 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                     Editor.GameClasses.For(entry.Game, entry.ExportFolder is null ? null : ExportPathOf(entry), entry.Source)))
                 : [];
             valueErrorsFound = valueErrors;
+            // names the game no longer has, said after the run; the file is written as it is
+            if (result.Text is string exported && result.ParseError == ""
+                && Editor.GameClasses.RemovedFor(entry.Game, entry.ExportFolder is null ? null : ExportPathOf(entry), entry.Source) is { IsEmpty: false } removed
+                && RemovedNames.Find(exported, removed) is { Count: > 0 } removedNames)
+            {
+                lock (removedFound) removedFound[entry] = removedNames;
+                RemovedNamesFix.Remember(entry, removed);
+            }
             // the files DeckSerializer.ndf's names are looked up in, as this run makes them, for the check after it
             if (DeckNameFiles.Contains(entry.Name)) lock (madeTexts) madeTexts[entry.Name] = result.Text ?? work.Content.Text();
             clock.Stop();

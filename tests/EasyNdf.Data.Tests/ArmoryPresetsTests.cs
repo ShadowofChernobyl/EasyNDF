@@ -244,4 +244,33 @@ public class ArmoryPresetsTests
         Assert.Null(DivisionChanges.Apply(game, mod).Single(division => division.Descriptor == added).Battlegroup);
         Assert.Null(ArmoryPresets.Of(mod, ArmoryPart.Battlegroups));
     }
+
+    [Fact]
+    public void A_new_division_whose_number_the_game_took_gets_a_free_one_and_its_rule_writes_it()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        string added = DivisionChanges.AddNew(mod, game, "Old Brigade", game[0], ["Descriptor_Unit_Tank_US"], GameTitle.Warno);
+        string kept = DivisionChanges.AddNew(mod, game, "Kept Brigade", game[0], ["Descriptor_Unit_Tank_US"], GameTitle.Warno);
+        // numbered before new divisions started at 1000; the game update gave 453 to a division of its own
+        ModDivision old = mod.Divisions.First(division => division.Descriptor == added);
+        old.DeckNumber = 453;
+        mod.Divisions.First(division => division.Descriptor == kept).DeckNumber = 1000;
+        Update(mod, game);
+
+        var gameNumbers = new Dictionary<int, string> { [452] = Armored, [453] = "Descriptor_Deck_Division_US_26th_Inf_multi" };
+        var moved = Assert.Single(ArmoryPresets.MoveClashingDivisionNumbers(gameNumbers, [mod], new TextCatalog()));
+
+        Assert.Equal((added, 453, 1001), (moved.Division.Descriptor, moved.Was, moved.Now));
+        Assert.Equal(1001, old.DeckNumber);
+        List<string> values = [.. ArmoryPresets.RulesOf(mod).SelectMany(Actions)
+            .Where(action => (string?)action?["Target"] == "DivisionIds").Select(action => (string?)action?["Value"] ?? "")];
+        Assert.Contains(values, value => value.EndsWith("(" + added + ", 1001)", StringComparison.Ordinal));
+        Assert.DoesNotContain(values, value => value.Contains(", 453)", StringComparison.Ordinal));
+        // nothing clashes now
+        Assert.Empty(ArmoryPresets.MoveClashingDivisionNumbers(gameNumbers, [mod], new TextCatalog()));
+
+        static IEnumerable<JsonNode?> Actions(JsonNode? rule) =>
+            (rule?["Actions"] as JsonArray ?? []).Concat((rule?["Rules"] as JsonArray ?? []).SelectMany(Actions));
+    }
 }

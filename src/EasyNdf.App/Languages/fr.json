@@ -1092,6 +1092,11 @@
       "text": "Vide : cliquez pour écrire",
       "machine": true
     },
+    "Divisions.Pane.Text.EmptyReadOnly": {
+      "english": "Empty",
+      "text": "Vide",
+      "machine": true
+    },
     "Divisions.Check.NoCards": {
       "english": "{division}: {type} has units but no cards to take them with.",
       "text": "{division} : {type} dispose d’unités, mais pas de cartes permettant de les emporter.",
@@ -7320,6 +7325,11 @@
       "text": "{count} carte|{count} cartes",
       "machine": true
     },
+    "Files.Export.Maps.Regenerate": {
+      "english": "Its maps must be regenerated for this WARNO version.",
+      "text": "Ses cartes doivent être régénérées pour cette version de WARNO.",
+      "machine": false
+    },
     "Files.Export.Maps.Summary": {
       "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
       "text": "{count} mod de cartes · {ticked} coché(s)|{count} mods de cartes · {ticked} coché(s)",
@@ -10739,6 +10749,11 @@
     "Rules.AppliesTo.ByName.Tip": {
       "english": "On: the rule set applies to the files its name holds. Off: to the files ticked below.",
       "text": "Activé : le jeu de règles s’applique aux fichiers dont le nom contient cette expression. Désactivé : aux fichiers cochés ci-dessous.",
+      "machine": true
+    },
+    "Rules.AppliesTo.ByName.Off": {
+      "english": "\"From its name\" is on, so the rule set applies to the files its name holds. Switch it off to choose files here.",
+      "text": "« D’après son nom » est activé : l’ensemble de règles s’applique aux fichiers que contient son nom. Désactivez-le pour choisir des fichiers ici.",
       "machine": true
     },
     "Rules.AppliesTo.NameHolds": {
@@ -14358,14 +14373,14 @@
       "machine": true
     },
     "Weapons.Loadout.Count.Tip": {
-      "english": "How many of this weapon are mounted here, firing together (NbWeapons). A whole number from 1 to 99; Enter keeps it.",
-      "text": "Combien d’exemplaires de cette arme sont montés ici et tirent simultanément (NbWeapons). Un nombre entier compris entre 1 et 99 ; la touche Entrée valide la valeur saisie.",
-      "machine": true
+      "english": "How many of this weapon are mounted here, firing together (NbWeapons). Its damage is multiplied by this number. A whole number from 1 to 99; Enter keeps it.",
+      "text": "Combien d’exemplaires de cette arme sont montés ici et tirent simultanément (NbWeapons). Ses dégâts sont multipliés par ce nombre. Un nombre entier compris entre 1 et 99 ; la touche Entrée valide la valeur saisie.",
+      "machine": false
     },
     "Weapons.Loadout.Count.ShownTip": {
-      "english": "How many of this weapon are mounted here, firing together (NbWeapons).",
-      "text": "Combien d’exemplaires de cette arme sont montés ici et tirent simultanément (NbWeapons).",
-      "machine": true
+      "english": "How many of this weapon are mounted here, firing together (NbWeapons). Its damage is multiplied by this number.",
+      "text": "Combien d’exemplaires de cette arme sont montés ici et tirent simultanément (NbWeapons). Ses dégâts sont multipliés par ce nombre.",
+      "machine": false
     },
     "Weapons.Checks": {
       "english": "Checks",
@@ -14405,6 +14420,11 @@
     "Weapons.Checks.Removed": {
       "english": "{weapon} taken off turret {turret}: its place on the 3D model is left unused.",
       "text": "{weapon} retirée de la tourelle {turret} : son emplacement sur le modèle 3D reste inoccupé.",
+      "machine": true
+    },
+    "Weapons.Checks.TurretRemoved": {
+      "english": "Turret {turret} taken out with its last weapon, {weapon}.",
+      "text": "Tourelle {turret} retirée avec sa dernière arme, {weapon}.",
       "machine": true
     },
     "Weapons.Checks.Files": {
@@ -14459,7 +14479,7 @@
     },
     "Weapons.Loadout.Added": {
       "english": "added",
-      "text": "Ajouté",
+      "text": "ajouté",
       "machine": true
     },
     "Weapons.Loadout.Swap.Tip": {
@@ -14598,8 +14618,8 @@
       "machine": true
     },
     "Weapons.AddTurret.Arc": {
-      "english": "Firing Arc",
-      "text": "Arc de tir",
+      "english": "Rotation",
+      "text": "Rotation",
       "machine": true
     },
     "Weapons.AddTurret.Elevation": {
@@ -14678,13 +14698,13 @@
       "machine": true
     },
     "Weapons.AddTurret.Add": {
-      "english": "Add",
-      "text": "Ajouter",
+      "english": "Next…",
+      "text": "Suivant…",
       "machine": true
     },
     "Weapons.AddTurret.Add.Tip": {
-      "english": "Adds the turret after the unit's own; then add weapons to it",
-      "text": "Ajoute la tourelle après celles de l'unité ; ajoutez-y ensuite des armes",
+      "english": "Next, pick the weapon the turret carries",
+      "text": "Ensuite, choisissez l’arme que porte la tourelle",
       "machine": true
     },
     "Weapons.AddTurret.Cancel.Tip": {
@@ -14730,6 +14750,11 @@
     "Weapons.Loadout.RemoveOk": {
       "english": "Take Off",
       "text": "Décollage",
+      "machine": true
+    },
+    "Weapons.Loadout.RemoveAlsoTurret": {
+      "english": "This also removes Turret {turret}!",
+      "text": "Cela retire aussi la tourelle {turret} !",
       "machine": true
     },
     "Weapons.Loadout.SwapTitle": {
@@ -15299,6 +15324,16 @@
       "english": "In {game}, only AP damage has a level: choose an AP kind under Damage type to give it one.",
       "text": "Dans {game}, seuls les dégâts AP ont un niveau : choisissez un type d’AP sous « Type de dégâts » pour lui en attribuer un.",
       "machine": true
+    },
+    "Weapons.Pane.Off.CopyMissile": {
+      "english": "This value is kept in the missile, which a copy shares with its original: change it on the original, and both change.",
+      "text": "Cette valeur est gardée dans le missile, qu'une copie partage avec son original : modifiez-la sur l'original, et les deux changent.",
+      "machine": false
+    },
+    "Weapons.Pane.Off.SharedMissile": {
+      "english": "This value is kept in the missile, which other weapons fire too: a change here would change them all.",
+      "text": "Cette valeur est gardée dans le missile, que d'autres armes tirent aussi : la modifier ici les modifierait toutes.",
+      "machine": false
     },
     "Weapons.Pane.Copy": {
       "english": "Copy…",
@@ -18848,8 +18883,8 @@
       "machine": true
     },
     "Help.Page.units-loadout.Html": {
-      "english": "<p class=\"wklead\">The Unit pane's <b>Weapons</b> section, and the New Unit popup's <b>Weapons</b> step, lay out a unit's weapons as the game does: turret by turret, each weapon with its ammo box.</p><ul><li>A <b>turret</b> is a part of the 3D model that turns and carries weapons. Weapons on a turret may share an <b>ammo box</b> and fire from its <b>salvos</b>.</li><li>Set a box's salvos in <b>Box 1 &middot; 40 salvos</b> on the first weapon using it, and how many of a weapon are mounted in <b>Count &middot; &times;1</b>. Enter keeps the number; changed ones get a <b>*</b>.</li><li><b>Swap &#x25BE;</b> puts another weapon in a slot, or restores the game's. The slot keeps its turret, ammo box, flash and sound, so a different kind of weapon fires with the old one's. The Swap popup sorts weapons by fit: <b>Fits this slot</b>, <b>Other kinds</b>, <b>May not work here</b>, with reasons: a missile needs a missile launcher; a weapon that must deploy needs a slot that does; weapons sharing an ammo box must fire the same shots per salvo. Nothing is refused: a risky choice asks first, with <b>I Know What I'm Doing</b>.</li><li><b>Use a Copy to Change...</b> in the Swap popup, or <b>Copy and Change...</b> on a weapon, mounts your own copy, which you edit on the <b>Weapons</b> sub-tab without affecting other units carrying the original.</li><li><b>&#x2715;</b> removes a weapon; <b>+ Add to this turret...</b> mounts another with its own ammo box. A removed weapon leaves its spot on the 3D model unused.</li><li>A changed weapon has a bar at its left and shows what it replaced. A removed one stays listed, faded and struck through, with <b>Undo</b>. An added one has its own <b>&#x2715;</b>.</li><li><b>Checks</b> (beside the turrets in New Unit, under them in the Unit pane) explain what the changes do, the files they need, and how they're written.</li></ul><p>Double-click a weapon, or right-click &gt; <b>Show in Weapons</b>, to see it on the Weapons sub-tab. The menu also shows it in the File Editor or makes a rule for it.</p><h3>Add Turret</h3><ul><li><b>+ Add Turret…</b>, under a unit's turrets, gives it a turret of its own: for vehicles, helicopters and planes, in WARNO and Steel Division 2.</li><li><b>Fires from</b> picks the point of the model its weapons fire from; or click a dot on a graph. A point marked <b>turns</b> is on a turret part the unit doesn't use yet, so the new turret turns; elsewhere it is fixed.</li><li><b>Firing Arc</b> (from above) and <b>Elevation &amp; Depression</b> (from the side) are drawn on the unit's outline. Drag a ring, click a mark to jump to it, or click a number to type it: Enter keeps it, Escape puts the old one back.</li><li><b>Turret Center</b>: the graphs turn round the turret's center instead of the firing point, with each turret's center as a dot to click.</li><li><b>Reset to Default</b>: 30° each side (180° for a turret that turns), 20° up, 10° down.</li><li>Planes have a <b>Bomb bay</b>: it takes only bombs, with no arc or aim.</li><li><b>Add</b> puts the turret, empty, after the unit's own: give it weapons with <b>+ Add to This Turret…</b>. Its <b>⋯</b> menu has <b>Take Away Turret</b>.</li><li><b>Edit Turret…</b>, on any turret's <b>⋯</b> menu, changes its arc and aim in the same popup.</li></ul><h3>Rules</h3><ul><li>A unit with changed weapons gets <b>its own loadout</b>: a copy of its old one in <span class=\"mono\">WeaponDescriptor.ndf</span>, named <span class=\"mono\">WeaponDescriptor_EZ_...</span>, which the unit then uses. Only the copy changes, so no other unit's weapons do.</li><li>The rules sit in the open mod's <b>Units</b> rule set with the unit's other changes, and need <span class=\"mono\">WeaponDescriptor.ndf</span> and the unit's file on the Files tab.</li><li>Undo a change with its button in the list, with Undo, or by deleting the unit's rules from the Units rule set.</li><li>A new turret goes into the unit's own loadout, after its own turrets, with the weapons added to it. They fire from the point picked, with their own muzzle flash. <b>Checks</b> lists the files it needs.</li></ul>",
-      "text": "<p class=\"wklead\">La section <b>Armes</b> du volet « Unité », ainsi que l’étape <b>Armes</b> de la fenêtre contextuelle « Nouvelle unité », présentent les armes d’une unité comme le fait le jeu : tourelle par tourelle, chaque arme étant associée à sa caisse de munitions.</p><ul><li>Une <b>tourelle</b> est une partie du modèle 3D qui pivote et porte des armes. Les armes d’une tourelle peuvent partager une <b>caisse de munitions</b> et tirer à partir de ses <b>salves</b>.</li><li>Définissez le nombre de salves d’une caisse dans <b>Caisse 1 · 40 salves</b> pour la première arme qui l’utilise, et le nombre d’armes montées dans <b>Nombre · ×1</b>. La touche Entrée conserve la valeur ; les valeurs modifiées sont signalées par un <b>*</b>.</li><li><b>La fonction Swap ▾</b> permet de placer une autre arme dans un emplacement ou de rétablir celle du jeu. L’emplacement conserve sa tourelle, sa boîte de munitions, son effet visuel et son son ; ainsi, un autre type d’arme tire en utilisant les éléments de l’ancienne. La fenêtre contextuelle « Échange » trie les armes par compatibilité : <b>Convient à cet emplacement</b>, <b>Autres types</b>, <b>Peut ne pas fonctionner ici</b>, avec les raisons suivantes : un missile nécessite un lance-missiles ; une arme qui doit être déployée nécessite un emplacement permettant ce déploiement ; les armes partageant une caisse de munitions doivent tirer le même nombre de coups par salve. Aucune option n’est refusée : un choix risqué vous demande d’abord votre accord, avec l’option <b>Je sais ce que je fais</b>.</li><li><b>Utilisez Copier pour modifier…</b> dans la fenêtre contextuelle « Échange », ou <b>Copier et modifier…</b> sur une arme, pour monter votre propre copie, que vous modifiez dans le sous-onglet <b>Armes</b> sans affecter les autres unités équipées de l’original.</li><li><b>✕</b> supprime une arme ; <b>+ Ajouter à cette tourelle… en</b> installe une autre avec sa propre caisse de munitions. Une arme supprimée laisse son emplacement inoccupé sur le modèle 3D.</li><li>Une arme modifiée est signalée par une barre à sa gauche et indique ce qu’elle a remplacé. Une arme retirée reste répertoriée, en gris et barrée, avec l’option <b>Annuler</b>. Une arme ajoutée dispose de son propre ✕.</li><li>Les <b>Vérifications</b> (à côté des tourelles dans « Nouvelle unité », en dessous de celles-ci dans le volet « Unité ») expliquent l’effet des modifications, les fichiers nécessaires et la manière dont elles sont définies.</li></ul><p>Double-cliquez sur une arme, ou cliquez avec le bouton droit &gt; <b>Afficher dans les armes</b>, pour la visualiser dans le sous-onglet « Armes ». Le menu permet également de l’afficher dans l’éditeur de fichiers ou de créer une règle correspondante.</p><h3>Ajouter une tourelle</h3><ul><li><b>+ Ajouter une tourelle…</b>, sous les tourelles d’une unité, lui donne une tourelle à elle : pour les véhicules, hélicoptères et avions, dans WARNO et Steel Division 2.</li><li><b>Tire depuis</b> choisit le point du modèle d’où tirent ses armes ; ou cliquez sur un point d’un graphique. Un point marqué <b>pivotante</b> est sur une pièce de tourelle que l’unité n’utilise pas encore : la nouvelle tourelle pivote ; ailleurs, elle est fixe.</li><li><b>Arc de tir</b> (vu de dessus) et <b>Élévation et dépression</b> (vu de côté) sont tracés sur la silhouette de l’unité. Faites glisser un anneau, cliquez sur un repère pour y aller, ou sur un nombre pour le saisir : Entrée le garde, Échap remet l’ancien.</li><li><b>Centre de la tourelle</b> : les graphiques tournent autour du centre de la tourelle au lieu du point de tir, avec le centre de chaque tourelle en point cliquable.</li><li><b>Rétablir les valeurs par défaut</b> : 30° de chaque côté (180° pour une tourelle pivotante), 20° vers le haut, 10° vers le bas.</li><li>Les avions ont une <b>Soute à bombes</b> : elle ne prend que des bombes, sans arc ni visée.</li><li><b>Ajouter</b> place la tourelle, vide, après celles de l’unité : donnez-lui des armes avec <b>+ Ajouter à cette tourelle…</b>. Son menu <b>⋯</b> propose <b>Retirer la tourelle</b>.</li><li><b>Modifier la tourelle…</b>, dans le menu <b>⋯</b> de toute tourelle, change son arc et sa visée dans la même fenêtre.</li></ul><h3>Règles</h3><ul><li>Une unité dont les armes ont été modifiées dispose de <b>son propre équipement</b> : une copie de son ancien équipement dans <span class=\"mono\">WeaponDescriptor.ndf</span>, nommée <span class=\"mono\">WeaponDescriptor_EZ_...</span>, que l’unité utilise alors. Seule la copie est modifiée ; les armes des autres unités ne sont donc pas affectées.</li><li>Les règles se trouvent dans l'ensemble de règles <b>Unités</b> du mod ouvert, avec les autres modifications de l'unité, et nécessitent <span class=\"mono\">WeaponDescriptor.ndf</span> ainsi que le fichier de l'unité dans l'onglet « Fichiers ».</li><li>Vous pouvez annuler une modification à l’aide du bouton correspondant dans la liste, via la fonction « Annuler », ou en supprimant les règles de l’unité de l’ensemble de règles « Unités ».</li><li>Une nouvelle tourelle va dans l’équipement propre de l’unité, après ses tourelles, avec les armes qui lui sont ajoutées. Elles tirent depuis le point choisi, avec leur propre flamme de bouche. <b>Vérifications</b> indique les fichiers nécessaires.</li></ul>",
+      "english": "<p class=\"wklead\">The Unit pane's <b>Weapons</b> section, and the New Unit popup's <b>Weapons</b> step, lay out a unit's weapons as the game does: turret by turret, each weapon with its ammo box.</p><ul><li>A <b>turret</b> is a part of the 3D model that turns and carries weapons. Weapons on a turret may share an <b>ammo box</b> and fire from its <b>salvos</b>.</li><li>Set a box's salvos in <b>Box 1 &middot; 40 salvos</b> on the first weapon using it, and how many of a weapon are mounted in <b>Count &middot; &times;1</b>. Enter keeps the number; changed ones get a <b>*</b>.</li><li><b>Swap &#x25BE;</b> puts another weapon in a slot, or restores the game's. The slot keeps its turret, ammo box, flash and sound, so a different kind of weapon fires with the old one's. The Swap popup sorts weapons by fit: <b>Fits this slot</b>, <b>Other kinds</b>, <b>May not work here</b>, with reasons: a missile needs a missile launcher; a weapon that must deploy needs a slot that does; weapons sharing an ammo box must fire the same shots per salvo. Nothing is refused: a risky choice asks first, with <b>I Know What I'm Doing</b>.</li><li><b>Use a Copy to Change...</b> in the Swap popup, or <b>Copy and Change...</b> on a weapon, mounts your own copy, which you edit on the <b>Weapons</b> sub-tab without affecting other units carrying the original.</li><li><b>&#x2715;</b> removes a weapon; <b>+ Add to this turret...</b> mounts another with its own ammo box. A removed weapon leaves its spot on the 3D model unused.</li><li>A changed weapon has a bar at its left and shows what it replaced. A removed one stays listed, faded and struck through, with <b>Undo</b>. An added one has its own <b>&#x2715;</b>.</li><li><b>Checks</b> (beside the turrets in New Unit, under them in the Unit pane) explain what the changes do, the files they need, and how they're written.</li></ul><p>Double-click a weapon, or right-click &gt; <b>Show in Weapons</b>, to see it on the Weapons sub-tab. The menu also shows it in the File Editor or makes a rule for it.</p><h3>Add Turret</h3><ul><li><b>+ Add Turret…</b>, under a unit's turrets, gives it a turret of its own: for vehicles, helicopters and planes, in WARNO and Steel Division 2.</li><li><b>Fires from</b> picks the point of the model its weapons fire from; or click a dot on a graph. A point marked <b>turns</b> is on a turret part the unit doesn't use yet, so the new turret turns; elsewhere it is fixed.</li><li><b>Rotation</b> (from above) and <b>Elevation &amp; Depression</b> (from the side) are drawn on the unit's outline. Drag a ring, click a mark to jump to it, or click a number to type it: Enter keeps it, Escape puts the old one back.</li><li><b>Turret Center</b>: the graphs turn round the turret's center instead of the firing point, with each turret's center as a dot to click.</li><li><b>Reset to Default</b>: 30° each side (180° for a turret that turns), 20° up, 10° down.</li><li>Planes have a <b>Bomb bay</b>: it takes only bombs, with no arc or aim.</li><li><b>Add</b> puts the turret, empty, after the unit's own: give it weapons with <b>+ Add to This Turret…</b>. Its <b>⋯</b> menu has <b>Take Away Turret</b>.</li><li><b>Edit Turret…</b>, on any turret's <b>⋯</b> menu, changes its arc and aim in the same popup.</li></ul><h3>Rules</h3><ul><li>A unit with changed weapons gets <b>its own loadout</b>: a copy of its old one in <span class=\"mono\">WeaponDescriptor.ndf</span>, named <span class=\"mono\">WeaponDescriptor_EZ_...</span>, which the unit then uses. Only the copy changes, so no other unit's weapons do.</li><li>The rules sit in the open mod's <b>Units</b> rule set with the unit's other changes, and need <span class=\"mono\">WeaponDescriptor.ndf</span> and the unit's file on the Files tab.</li><li>Undo a change with its button in the list, with Undo, or by deleting the unit's rules from the Units rule set.</li><li>A new turret goes into the unit's own loadout, after its own turrets, with the weapons added to it. They fire from the point picked, with their own muzzle flash. <b>Checks</b> lists the files it needs.</li></ul>",
+      "text": "<p class=\"wklead\">La section <b>Armes</b> du volet « Unité », ainsi que l’étape <b>Armes</b> de la fenêtre contextuelle « Nouvelle unité », présentent les armes d’une unité comme le fait le jeu : tourelle par tourelle, chaque arme étant associée à sa caisse de munitions.</p><ul><li>Une <b>tourelle</b> est une partie du modèle 3D qui pivote et porte des armes. Les armes d’une tourelle peuvent partager une <b>caisse de munitions</b> et tirer à partir de ses <b>salves</b>.</li><li>Définissez le nombre de salves d’une caisse dans <b>Caisse 1 · 40 salves</b> pour la première arme qui l’utilise, et le nombre d’armes montées dans <b>Nombre · ×1</b>. La touche Entrée conserve la valeur ; les valeurs modifiées sont signalées par un <b>*</b>.</li><li><b>La fonction Swap ▾</b> permet de placer une autre arme dans un emplacement ou de rétablir celle du jeu. L’emplacement conserve sa tourelle, sa boîte de munitions, son effet visuel et son son ; ainsi, un autre type d’arme tire en utilisant les éléments de l’ancienne. La fenêtre contextuelle « Échange » trie les armes par compatibilité : <b>Convient à cet emplacement</b>, <b>Autres types</b>, <b>Peut ne pas fonctionner ici</b>, avec les raisons suivantes : un missile nécessite un lance-missiles ; une arme qui doit être déployée nécessite un emplacement permettant ce déploiement ; les armes partageant une caisse de munitions doivent tirer le même nombre de coups par salve. Aucune option n’est refusée : un choix risqué vous demande d’abord votre accord, avec l’option <b>Je sais ce que je fais</b>.</li><li><b>Utilisez Copier pour modifier…</b> dans la fenêtre contextuelle « Échange », ou <b>Copier et modifier…</b> sur une arme, pour monter votre propre copie, que vous modifiez dans le sous-onglet <b>Armes</b> sans affecter les autres unités équipées de l’original.</li><li><b>✕</b> supprime une arme ; <b>+ Ajouter à cette tourelle… en</b> installe une autre avec sa propre caisse de munitions. Une arme supprimée laisse son emplacement inoccupé sur le modèle 3D.</li><li>Une arme modifiée est signalée par une barre à sa gauche et indique ce qu’elle a remplacé. Une arme retirée reste répertoriée, en gris et barrée, avec l’option <b>Annuler</b>. Une arme ajoutée dispose de son propre ✕.</li><li>Les <b>Vérifications</b> (à côté des tourelles dans « Nouvelle unité », en dessous de celles-ci dans le volet « Unité ») expliquent l’effet des modifications, les fichiers nécessaires et la manière dont elles sont définies.</li></ul><p>Double-cliquez sur une arme, ou cliquez avec le bouton droit &gt; <b>Afficher dans les armes</b>, pour la visualiser dans le sous-onglet « Armes ». Le menu permet également de l’afficher dans l’éditeur de fichiers ou de créer une règle correspondante.</p><h3>Ajouter une tourelle</h3><ul><li><b>+ Ajouter une tourelle…</b>, sous les tourelles d’une unité, lui donne une tourelle à elle : pour les véhicules, hélicoptères et avions, dans WARNO et Steel Division 2.</li><li><b>Tire depuis</b> choisit le point du modèle d’où tirent ses armes ; ou cliquez sur un point d’un graphique. Un point marqué <b>pivotante</b> est sur une pièce de tourelle que l’unité n’utilise pas encore : la nouvelle tourelle pivote ; ailleurs, elle est fixe.</li><li><b>Rotation</b> (vu de dessus) et <b>Élévation et dépression</b> (vu de côté) sont tracés sur la silhouette de l’unité. Faites glisser un anneau, cliquez sur un repère pour y aller, ou sur un nombre pour le saisir : Entrée le garde, Échap remet l’ancien.</li><li><b>Centre de la tourelle</b> : les graphiques tournent autour du centre de la tourelle au lieu du point de tir, avec le centre de chaque tourelle en point cliquable.</li><li><b>Rétablir les valeurs par défaut</b> : 30° de chaque côté (180° pour une tourelle pivotante), 20° vers le haut, 10° vers le bas.</li><li>Les avions ont une <b>Soute à bombes</b> : elle ne prend que des bombes, sans arc ni visée.</li><li><b>Ajouter</b> place la tourelle, vide, après celles de l’unité : donnez-lui des armes avec <b>+ Ajouter à cette tourelle…</b>. Son menu <b>⋯</b> propose <b>Retirer la tourelle</b>.</li><li><b>Modifier la tourelle…</b>, dans le menu <b>⋯</b> de toute tourelle, change son arc et sa visée dans la même fenêtre.</li></ul><h3>Règles</h3><ul><li>Une unité dont les armes ont été modifiées dispose de <b>son propre équipement</b> : une copie de son ancien équipement dans <span class=\"mono\">WeaponDescriptor.ndf</span>, nommée <span class=\"mono\">WeaponDescriptor_EZ_...</span>, que l’unité utilise alors. Seule la copie est modifiée ; les armes des autres unités ne sont donc pas affectées.</li><li>Les règles se trouvent dans l'ensemble de règles <b>Unités</b> du mod ouvert, avec les autres modifications de l'unité, et nécessitent <span class=\"mono\">WeaponDescriptor.ndf</span> ainsi que le fichier de l'unité dans l'onglet « Fichiers ».</li><li>Vous pouvez annuler une modification à l’aide du bouton correspondant dans la liste, via la fonction « Annuler », ou en supprimant les règles de l’unité de l’ensemble de règles « Unités ».</li><li>Une nouvelle tourelle va dans l’équipement propre de l’unité, après ses tourelles, avec les armes qui lui sont ajoutées. Elles tirent depuis le point choisi, avec leur propre flamme de bouche. <b>Vérifications</b> indique les fichiers nécessaires.</li></ul>",
       "machine": true
     },
     "Help.Page.units-weapons.Title": {
@@ -19341,6 +19376,36 @@
       "english": "The folder is still out of date, so nothing was exported. UpdateMod.bat may have stopped: its window said why.",
       "text": "Le dossier est toujours obsolète, rien n’a donc été exporté. UpdateMod.bat s’est peut-être arrêté : sa fenêtre en donnait la raison.",
       "machine": true
+    },
+    "Files.UpdateCheck.Unfinished": {
+      "english": "The last update of this mod did not finish. Running it again replaces its backup (GameData_backup) with the current files.",
+      "text": "La dernière mise à jour de ce mod ne s’est pas terminée. La relancer remplace sa sauvegarde (GameData_backup) par les fichiers actuels.",
+      "machine": false
+    },
+    "Files.UpdateCheck.UpdateAnyway": {
+      "english": "Update Anyway",
+      "text": "Mettre à jour quand même",
+      "machine": false
+    },
+    "Files.UpdateCheck.Unmerged": {
+      "english": "The game's update left unmerged changes in {files}. Fix them before exporting.",
+      "text": "La mise à jour du jeu a laissé des modifications non fusionnées dans {files}. Corrigez-les avant d’exporter.",
+      "machine": false
+    },
+    "Files.UpdateCheck.UnmergedAt": {
+      "english": "{file}: line {line}",
+      "text": "{file} : ligne {line}",
+      "machine": false
+    },
+    "Files.UpdateCheck.UnmergedMore": {
+      "english": "And {files} more.",
+      "text": "Et {files} de plus.",
+      "machine": false
+    },
+    "Files.UpdateCheck.ReadOnlyBase": {
+      "english": "base.zip in the mod folder is read-only, so the update could not finish. Clear Read-only on it, then update again.",
+      "text": "base.zip dans le dossier du mod est en lecture seule, la mise à jour n’a donc pas pu se terminer. Décochez Lecture seule sur ce fichier, puis relancez la mise à jour.",
+      "machine": false
     },
     "Main.BundledMod.Title": {
       "english": "{mod}: Update Available",
@@ -20536,6 +20601,226 @@
       "english": "<h2>1.2.0</h2>\n<h3>Fixed</h3>\n<ul>\n  <li>Export: no more freeze on mods with large divisions.</li>\n  <li>Export: a new unit whose deck number another unit already has gets a free number.</li>\n  <li>Export: squads with a look of their own get the deck builder entry the game needs to load them.</li>\n  <li>Export: planes given bombs or missiles they had no way to use get the attack that fires them, and a first bomb gets the setting WARNO needs to load it.</li>\n  <li>Import: Replace works on a read-only mod file.</li>\n  <li>Rules: a list item keeps its brackets when a rule rewrites the list.</li>\n  <li>Rules: Insert and Remove work on a list followed by a + (such as a depiction's Actions).</li>\n  <li>Armory: a division another mod makes can no longer be changed from the mod being edited (it stopped with an error); it names the mod that can.</li>\n  <li>Armory: the Division and Unit panes keep their widths after a sub-tab change, and the Unit pane keeps its scroll place when the unit changes.</li>\n  <li>WTO Update: Update replaces every Armory change, as its question says; closing the app with the question open asks again at the next start.</li>\n  <li>Mod Conflicts: two mods adding objects with no name no longer show as a name clash.</li>\n  <li>3D viewer: gunships' side guns aim and fire where the game points them; the Steel Division 2 203 mm H/17 shows its gun; closing the viewer while a model is read no longer gives an error.</li>\n  <li>File Editor: In Selection works in the read-only export view.</li>\n  <li>Start-up: an error before the window opens says EasyNDF could not start and closes it, instead of leaving it running with no window.</li>\n  <li>Armory: Show 3D Model works on new units again.</li>\n  <li>Armory: units offered only as transports are linked to their divisions and count for In a division.</li>\n  <li>Steel Division 2: a renamed or re-pictured defense gets its new name and picture.</li>\n  <li>Files: Show It on a notice of files that would not export opens closed folders, so the file is selected.</li>\n  <li>Swap: the Use column stays in view.</li>\n  <li>Details: no empty Armory groups in a file's run.</li>\n  <li>Divisions and Battlegroups: tiles follow a slow pane or window drag.</li>\n  <li>Languages: many wording and meaning fixes in German, French, Russian and Chinese, and texts that stayed in English after a language change.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Armory: a swapped weapon brings its own model, muzzle flash, sound and traits; bomb turrets take only bombs.</li>\n  <li>Armory: Change 3D Model can take another game unit's model, picked from its card, for vehicles, squads, helicopters and planes; the model brings the parts its unit hangs on it.</li>\n  <li>Armory: each weapon shows its kind's icon and exact kind under its name.</li>\n  <li>Armory: a unit's divisions follow Show Mods' Changes; its generated decks show as one tag.</li>\n  <li>Armory: a mod as the Source shows its own division and unit names; units a mod's own rules make show their turrets.</li>\n  <li>Armory: the Divisions title line shows the division's cards and points, and how many cards cost 1, 2, 3 and 4 or more.</li>\n  <li>Armory: new units get deck numbers from 10000 and new divisions from 1000, clear of the numbers game updates use.</li>\n  <li>Preview: checks divisions and units as Export does, and lists what it finds as notices.</li>\n  <li>WTO Update: a shorter question that says what Update removes, with Keep Both.</li>\n  <li>Generate window: a window of its own, and it shows the game's own message boxes while generating.</li>\n  <li>Buttons have one standard size across the app; long pane button names shorten with \"…\".</li>\n  <li>Menus and tooltips follow Interface size.</li>\n  <li>Reopen Last List and start-up bring back the Source as well as the files.</li>\n  <li>Rule popup of a rule the Armory made: its big texts can be selected, copied and opened full size.</li>\n  <li>Rules, operators and Details notes show in the app's language.</li>\n  <li>New Unit: a new unit gets a default name.</li>\n  <li>Cards and veterancy: a first Enter ends typing in a box, a second closes the popup.</li>\n  <li>Mods: deleting a mod says it also deletes its Armory changes.</li>\n  <li>Weapons: Steel Division 2 damage types show plain, translated names.</li>\n  <li>Export: the deck-name check covers Steel Division 2.</li>\n  <li>English texts use US spelling (Color, Center, Gray).</li>\n</ul>\n<h3>Moved</h3>\n<ul>\n  <li>Rule popup: Done and Cancel at the bottom right.</li>\n  <li>Armory: Show Mods' Changes sits in the Source heading, and the Find switches in the Find heading.</li>\n  <li>Unit pane: Linked To is in a new Info section at the bottom.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>Armory: Add Turret, in the Weapons section of the Unit pane, for vehicles, helicopters and planes: pick where it fires from, then set its firing arc, elevation and depression on graphs of the unit.</li>\n  <li>Armory: Edit Turret changes an existing turret's firing arc and aim.</li>\n  <li>Steel Division 2: Add Turret, Edit Turret, Change 3D Model, New Unit's 3D step, Reset to Default for a division's units, new defenses made from defenses, and Launch with the mod switched on.</li>\n  <li>Steel Division 2: units can be added to the free packs' divisions; DLC divisions carry a DLC tag (WARNO's too).</li>\n  <li>Rules: Applies to: Each constant, to change each top-level constant (such as each MAP in DivisionCostMatrix.ndf) on its own.</li>\n  <li>Rules: conditions can test a variable.</li>\n  <li>Export: Maps... starts the map mods you tick with the launched mod.</li>\n  <li>Armory: Ctrl+F finds in the Armory; Divisions has a Show Cost Slots switch.</li>\n  <li>Settings › Armory: Prefix for new names and Move clashing deck numbers.</li>\n  <li>3D viewer: a model of your own shows before Export and Generate, marked \"Not generated yet\".</li>\n  <li>Source lists: YuriWarnoToolkit's mods, under their own heading.</li>\n  <li>Details: when Find matches nothing under a filter, it says how many rules match without it.</li>\n  <li>Details: a note when Each descriptor runs on a file of constants only.</li>\n  <li>Japanese.</li>\n</ul>\n<h3>Removed</h3>\n<ul>\n  <li>3D viewer: the aim pad's tooltip.</li>\n  <li>Armory: the Divisions heading no longer repeats the Source and the mod being edited (the left column shows both); Weapons no longer shows the Source's folder.</li>\n</ul>\n",
       "text": "<h2>1.2.0</h2>\n<h3>Corrigé</h3>\n<ul>\n  <li>Export : plus de blocage sur les mods aux grandes divisions.</li>\n  <li>Export : une nouvelle unité dont le numéro de deck appartient déjà à une autre unité reçoit un numéro libre.</li>\n  <li>Export : les escouades ayant leur propre apparence reçoivent l’entrée du deck builder dont le jeu a besoin pour les charger.</li>\n  <li>Export : les avions qui reçoivent des bombes ou des missiles sans moyen de les utiliser obtiennent l’attaque qui les tire, et une première bombe reçoit le réglage dont WARNO a besoin pour la charger.</li>\n  <li>Import : Remplacer fonctionne sur un fichier de mod en lecture seule.</li>\n  <li>Règles : un élément de liste garde ses crochets quand une règle réécrit la liste.</li>\n  <li>Règles : Insérer et Retirer fonctionnent sur une liste suivie d’un + (comme les Actions d’une représentation).</li>\n  <li>Armurerie : une division créée par un autre mod ne peut plus être modifiée depuis le mod en cours d’édition (cela s’arrêtait sur une erreur) ; elle indique le mod qui le peut.</li>\n  <li>Armurerie : les volets Division et Unité gardent leur largeur après un changement de sous-onglet, et le volet Unité garde sa position de défilement quand l’unité change.</li>\n  <li>Mise à jour WTO : Mettre à jour remplace chaque modification de l’Armurerie, comme le dit la question ; fermer l’application avec la question ouverte la repose au démarrage suivant.</li>\n  <li>Conflits de mods : deux mods qui ajoutent des objets sans nom ne sont plus signalés comme un conflit de noms.</li>\n  <li>Vue 3D : les canons latéraux des gunships visent et tirent là où le jeu les oriente ; l’obusier de 203 mm H/17 de Steel Division 2 montre son canon ; fermer la vue pendant la lecture d’un modèle ne donne plus d’erreur.</li>\n  <li>Éditeur de fichiers : Dans la sélection fonctionne dans la vue d’export en lecture seule.</li>\n  <li>Démarrage : une erreur avant l’ouverture de la fenêtre indique qu’EasyNDF n’a pas pu démarrer et le ferme, au lieu de le laisser tourner sans fenêtre.</li>\n  <li>Armurerie : Afficher le modèle 3D fonctionne de nouveau sur les nouvelles unités.</li>\n  <li>Armurerie : les unités proposées seulement comme transports sont liées à leurs divisions et comptent pour « Dans une division ».</li>\n  <li>Steel Division 2 : une défense renommée ou avec une nouvelle image reçoit son nouveau nom et son image.</li>\n  <li>Fichiers : « L’afficher » sur une note de fichiers qui ne s’exporteraient pas ouvre les dossiers fermés, et le fichier est sélectionné.</li>\n  <li>Échanger : la colonne Utiliser reste visible.</li>\n  <li>Détails : plus de groupes Armurerie vides dans l’exécution d’un fichier.</li>\n  <li>Divisions et Groupes de combat : les tuiles suivent un déplacement lent d’un volet ou de la fenêtre.</li>\n  <li>Langues : de nombreuses corrections de formulation et de sens en allemand, français, russe et chinois, et des textes restés en anglais après un changement de langue.</li>\n</ul>\n<h3>Modifié</h3>\n<ul>\n  <li>Armurerie : une arme échangée apporte son propre modèle, sa flamme de bouche, son son et ses traits ; les tourelles à bombes ne prennent que des bombes.</li>\n  <li>Armurerie : Changer le modèle 3D peut prendre le modèle d’une autre unité du jeu, choisi sur sa carte, pour les véhicules, escouades, hélicoptères et avions ; le modèle apporte les pièces que son unité y accroche.</li>\n  <li>Armurerie : chaque arme montre l’icône de son type et son type exact sous son nom.</li>\n  <li>Armurerie : les divisions d’une unité suivent Modifications des mods ; ses decks générés s’affichent en une seule étiquette.</li>\n  <li>Armurerie : un mod choisi comme source montre ses propres noms de divisions et d’unités ; les unités créées par les règles d’un mod montrent leurs tourelles.</li>\n  <li>Armurerie : la ligne de titre des divisions montre les cartes et les points de la division, et combien de cartes coûtent 1, 2, 3, et 4 ou plus.</li>\n  <li>Armurerie : les nouvelles unités reçoivent des numéros de deck à partir de 10000 et les nouvelles divisions à partir de 1000, à l’écart des numéros utilisés par les mises à jour du jeu.</li>\n  <li>Aperçu : vérifie les divisions et les unités comme l’export, et liste ce qu’il trouve sous forme de notes.</li>\n  <li>Mise à jour WTO : une question plus courte qui dit ce que Mettre à jour retire, avec Conserver les deux.</li>\n  <li>Fenêtre de génération : une fenêtre à part, qui montre les boîtes de message du jeu pendant la génération.</li>\n  <li>Les boutons ont une taille standard dans toute l’application ; les noms longs des boutons de volet sont abrégés par « … ».</li>\n  <li>Les menus et les infobulles suivent la taille de l’interface.</li>\n  <li>Rouvrir la dernière liste et le démarrage rétablissent la source en plus des fichiers.</li>\n  <li>Fenêtre d’une règle créée par l’Armurerie : ses grands textes peuvent être sélectionnés, copiés et ouverts en grand.</li>\n  <li>Les règles, les opérateurs et les notes des Détails s’affichent dans la langue de l’application.</li>\n  <li>Nouvelle unité : une nouvelle unité reçoit un nom par défaut.</li>\n  <li>Cartes et expérience : un premier Entrée termine la saisie dans une case, un second ferme la fenêtre.</li>\n  <li>Mods : supprimer un mod indique que ses modifications de l’Armurerie sont aussi supprimées.</li>\n  <li>Armes : les types de dégâts de Steel Division 2 ont des noms simples et traduits.</li>\n  <li>Export : la vérification des noms de deck couvre Steel Division 2.</li>\n  <li>Les textes anglais utilisent l’orthographe américaine (Color, Center, Gray).</li>\n</ul>\n<h3>Déplacé</h3>\n<ul>\n  <li>Fenêtre de règle : Terminé et Annuler en bas à droite.</li>\n  <li>Armurerie : Modifications des mods se trouve dans l’en-tête Source, et les interrupteurs de recherche dans l’en-tête Rechercher.</li>\n  <li>Volet Unité : « Lié à » se trouve dans une nouvelle section « Infos » en bas.</li>\n</ul>\n<h3>Ajouté</h3>\n<ul>\n  <li>Armurerie : Ajouter une tourelle, dans la section Armes du volet Unité, pour les véhicules, hélicoptères et avions : choisissez d’où elle tire, puis réglez son arc de tir, son élévation et sa dépression sur des graphiques de l’unité.</li>\n  <li>Armurerie : Modifier la tourelle change l’arc de tir et la visée d’une tourelle existante.</li>\n  <li>Steel Division 2 : Ajouter une tourelle, Modifier la tourelle, Changer le modèle 3D, l’étape 3D de Nouvelle unité, Rétablir les valeurs par défaut pour les unités d’une division, de nouvelles défenses créées à partir de défenses, et le lancement avec le mod activé.</li>\n  <li>Steel Division 2 : des unités peuvent être ajoutées aux divisions des packs gratuits ; les divisions DLC portent une étiquette DLC (celles de WARNO aussi).</li>\n  <li>Règles : S’applique à : Chaque constante, pour modifier chaque constante de premier niveau (comme chaque MAP de DivisionCostMatrix.ndf) séparément.</li>\n  <li>Règles : les conditions peuvent tester une variable.</li>\n  <li>Export : Cartes... démarre les mods de cartes cochés avec le mod lancé.</li>\n  <li>Armurerie : Ctrl+F recherche dans l’Armurerie ; Divisions a un interrupteur Afficher les emplacements de coût.</li>\n  <li>Paramètres › Armurerie : Préfixe des nouveaux noms et Déplacer les numéros de deck en double.</li>\n  <li>Vue 3D : un modèle personnel s’affiche avant l’export et la génération, marqué « Pas encore généré ».</li>\n  <li>Listes de sources : les mods de YuriWarnoToolkit, sous leur propre titre.</li>\n  <li>Détails : quand Rechercher ne trouve rien sous un filtre, il indique combien de règles correspondent sans lui.</li>\n  <li>Détails : une note quand Chaque descripteur s’applique à un fichier qui n’a que des constantes.</li>\n  <li>Japonais.</li>\n</ul>\n<h3>Supprimé</h3>\n<ul>\n  <li>Vue 3D : l’infobulle du pavé de visée.</li>\n  <li>Armurerie : l’en-tête de Divisions ne répète plus la source et le mod en cours d’édition (la colonne de gauche montre les deux) ; Armes n’affiche plus le dossier de la source.</li>\n</ul>\n",
       "machine": true
+    },
+    "Editor.Value.ZeroWhileFalse": {
+      "english": "{name} must be 0 while {flag} is False, not {value}.",
+      "text": "{name} doit valoir 0 tant que {flag} vaut False, et non {value}.",
+      "machine": false
+    },
+    "Editor.Value.AboveZeroWhileTrue": {
+      "english": "{name} must be more than 0 while {flag} is True, not {value}.",
+      "text": "{name} doit être supérieur à 0 tant que {flag} vaut True, et non {value}.",
+      "machine": false
+    },
+    "Editor.Value.KeyGivenTwice": {
+      "english": "{name}: {value} is given twice. Each key can be given once; take one out.",
+      "text": "{name} : {value} figure deux fois. Chaque clé ne peut figurer qu’une fois ; retirez-en une.",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.MixedShots": {
+      "english": "{loadout}: weapons on ammo box {box} fire different shots a salvo: {shots}.",
+      "text": "{loadout} : les armes de la boîte de munitions {box} ne tirent pas le même nombre de coups par salve : {shots}.",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.TooFewWeapons": {
+      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
+      "text": "{unit} : {weapons} armes dans {loadout} pour {soldiers} soldats.",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.Exported": {
+      "english": "Mod generation will stop on {count} weapon problem: {first}|Mod generation will stop on {count} weapon problems. The first: {first}",
+      "text": "La génération du mod s’arrêtera sur {count} problème d’armes : {first}|La génération du mod s’arrêtera sur {count} problèmes d’armes. Le premier : {first}",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.Preview": {
+      "english": "Mod generation would stop on {count} weapon problem: {first}|Mod generation would stop on {count} weapon problems. The first: {first}",
+      "text": "La génération du mod s’arrêterait sur {count} problème d’armes : {first}|La génération du mod s’arrêterait sur {count} problèmes d’armes. Le premier : {first}",
+      "machine": false
+    },
+    "Weapons.Checks.TooFewWeapons": {
+      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
+      "text": "{weapons} armes pour {soldiers} soldats : le jeu ne générera pas le mod. Augmentez le nombre d’une arme pour que chaque soldat en ait une.",
+      "machine": false
+    },
+    "Units.Model.Soldiers": {
+      "english": "{count} soldier|{count} soldiers",
+      "text": "{count} soldat|{count} soldats",
+      "machine": false
+    },
+    "Units.Model.Squad": {
+      "english": "Squad",
+      "text": "Escouade",
+      "machine": false
+    },
+    "Units.Model.Squad.Tip": {
+      "english": "The whole squad as in battle, each soldier with his weapon; off: one soldier at a time",
+      "text": "Toute l’escouade comme au combat, chaque soldat avec son arme ; désactivé : un soldat à la fois",
+      "machine": false
+    },
+    "Units.Model.TPose": {
+      "english": "T-Pose",
+      "text": "Pose en T",
+      "machine": false
+    },
+    "Units.Model.TPose.Tip": {
+      "english": "Soldiers stand straight with arms out; off: they move as in the game",
+      "text": "Les soldats se tiennent droits, bras écartés ; désactivé : ils bougent comme en jeu",
+      "machine": false
+    },
+    "Files.Run.DivisionNumbersMoved": {
+      "english": "Divisions given new numbers for deck codes, as other divisions had theirs (mod generation stops on two divisions with one number): {divisions}. Saved decks of these divisions no longer open.",
+      "text": "Nouveaux numéros de code de deck attribués à des divisions, car d’autres divisions avaient déjà les leurs (la génération de mods s’arrête lorsque deux divisions partagent le même numéro) : {divisions}. Les decks enregistrés de ces divisions ne s’ouvrent plus.",
+      "machine": false
+    },
+    "Help.ChangeLog.1.2.1.Html": {
+      "english": "<h2>1.2.1</h2>\n<h3>Updated</h3>\n<ul>\n  <li>Maps: maps are counted in mods built on the new WARNO; an older map mod is marked as needing regeneration.</li>\n  <li>Export check: a warning when a file still uses a field or class the new WARNO removed (mod generation stops on those), naming each one.</li>\n  <li>Armory: Affected by number is hidden on new WARNO data, where no ammunition has it.</li>\n  <li>Armory: guided missiles show Speed and Acceleration again on new WARNO data, read from their missile; a change to them is written to the missile.</li>\n  <li>File Editor: the guide covers the new WARNO's fields.</li>\n  <li>Export: a new division's deck number is moved when a game division already has it.</li>\n  <li>3D viewer: Gfx_infantry_weapons.ndf is searched early for weapon models.</li>\n</ul>\n<h3>Fixed</h3>\n<ul>\n  <li>Export: two mods that each give one squad a look of its own no longer stop the game loading; the later mod's look wins.</li>\n  <li>Export: a new squad's look already in an earlier export is not added again, so GenerateMod no longer stops on a duplicated squad key.</li>\n  <li>Export: a new unit made from a unit the mod gives its own weapons uses its own loadout.</li>\n  <li>Export: a plane's swapped bomb hangs as many bombs as it now carries.</li>\n  <li>Export: an added turret with no weapons is left out, as mod generation stopped on it.</li>\n  <li>Export check: a new division's warnings are listed once.</li>\n  <li>Armory: Duplicate Unit on a unit the mod changes copies those changes; a new unit made from one starts with the mod's values and weapons.</li>\n  <li>Armory: a weapon taken off a squad leaves the squad's look too.</li>\n  <li>Armory: a unit's weapons show their own pictures, and pictures a mod adds.</li>\n  <li>Armory: the first read after a game update could take minutes at 'Getting the pictures ready'.</li>\n  <li>Steel Division 2: a renamed defense shows its name in the game.</li>\n  <li>Turret dialogs take a typed minus.</li>\n  <li>Popups: a quick double click no longer opens and closes them.</li>\n  <li>Mod Conflicts: mods that only add items to one list are not flagged.</li>\n  <li>Files: adding a mod folder no longer lists the game's base copy and update backups.</li>\n  <li>Export: Selected writes every selected file, as its count says.</li>\n  <li>Update First: stops when the game's update leaves unmerged changes, warns before redoing a failed update, and says when a read-only base.zip blocks it.</li>\n</ul>\n<h3>Changed</h3>\n<ul>\n  <li>Armory: no turret without a weapon: Add Turret picks its weapon in a second step, and taking off a turret's last weapon takes the turret out.</li>\n  <li>Armory: names made for a change, new unit or division keep the name prefix set when they were made.</li>\n  <li>Add Turret: the Firing Arc graph is now called Rotation; Reset to Default also switches Turret Center off.</li>\n  <li>Unit pane: a click anywhere on a stat's row opens its value.</li>\n  <li>Show in File Editor puts the cursor on the changed line.</li>\n  <li>Generate: WARNO's new \"remove unmodified files?\" question is asked in a popup over the output, answered Yes or No (No by default); it no longer stops mod generation.</li>\n</ul>\n<h3>Added</h3>\n<ul>\n  <li>Checks: warnings before mod generation stops on weapons sharing an ammo box with different shots a salvo, a squad with fewer weapons than soldiers, salvos on position that don't match CanShootOnPosition, and a squad key given twice.</li>\n  <li>3D viewer: squads show each soldier holding his weapon and playing his standing animation (WARNO and Steel Division 2), with a T-Pose switch.</li>\n  <li>Export: Fix for This WARNO Version… on the notice of names the game no longer has, and on the file's row, takes those lines out of the mods' rules, with a backup of each mod and Undo.</li>\n</ul>\n",
+      "text": "<h2>1.2.1</h2>\n<h3>Mis à jour</h3>\n<ul>\n  <li>Cartes : les cartes sont comptées dans les mods créés avec le nouveau WARNO ; un ancien mod de carte est signalé comme à régénérer.</li>\n  <li>Vérification de l’export : un avertissement quand un fichier utilise encore un champ ou une classe retirés par le nouveau WARNO (la génération du mod s’arrête dessus), avec le nom de chacun.</li>\n  <li>Armurerie : Influencé par le nombre est masqué sur les données du nouveau WARNO, où aucune munition ne l’a.</li>\n  <li>Armurerie : les missiles guidés affichent de nouveau Vitesse et Accélération sur les données du nouveau WARNO, lues dans leur missile ; une modification est écrite dans le missile.</li>\n  <li>Éditeur de fichiers : le guide couvre les champs du nouveau WARNO.</li>\n  <li>Export : le numéro de deck d’une nouvelle division est déplacé quand une division du jeu l’a déjà.</li>\n  <li>Vue 3D : Gfx_infantry_weapons.ndf est parcouru tôt pour trouver les modèles d’armes.</li>\n</ul>\n<h3>Corrigé</h3>\n<ul>\n  <li>Export : deux mods qui donnent chacun un aspect propre à une escouade n’empêchent plus le jeu de se charger ; l’aspect du mod le plus tardif l’emporte.</li>\n  <li>Export : l’aspect d’une nouvelle escouade déjà présent dans un export précédent n’est pas ajouté à nouveau, GenerateMod ne s’arrête donc plus sur une clé d’escouade en double.</li>\n  <li>Export : une nouvelle unité créée à partir d’une unité à laquelle le mod donne ses propres armes utilise son propre armement.</li>\n  <li>Export : une bombe échangée d’un avion accroche autant de bombes qu’il en transporte désormais.</li>\n  <li>Export : une tourelle ajoutée sans arme est omise, car la génération du mod s’arrêtait dessus.</li>\n  <li>Vérification de l’export : les avertissements d’une nouvelle division ne sont listés qu’une fois.</li>\n  <li>Armurerie : Dupliquer l’unité sur une unité que le mod modifie copie ces modifications ; une nouvelle unité créée à partir de celle-ci démarre avec les valeurs et les armes du mod.</li>\n  <li>Armurerie : une arme retirée d’une escouade quitte aussi l’aspect de l’escouade.</li>\n  <li>Armurerie : les armes d’une unité affichent leurs propres images, ainsi que celles qu’un mod ajoute.</li>\n  <li>Armurerie : la première lecture après une mise à jour du jeu pouvait prendre plusieurs minutes à « Préparation des images ».</li>\n  <li>Steel Division 2 : une défense renommée affiche son nom dans le jeu.</li>\n  <li>Les fenêtres de tourelle acceptent un signe moins tapé.</li>\n  <li>Popups : un double-clic rapide ne les ouvre et ne les ferme plus.</li>\n  <li>Conflits de mods : les mods qui ne font qu’ajouter des éléments à une même liste ne sont pas signalés.</li>\n  <li>Fichiers : ajouter un dossier de mod ne liste plus la copie de base du jeu ni les sauvegardes de mise à jour.</li>\n  <li>Export : Sélectionné écrit chaque fichier sélectionné, comme l’indique son nombre.</li>\n  <li>Mettre à jour d’abord : s’arrête quand la mise à jour du jeu laisse des modifications non fusionnées, avertit avant de relancer une mise à jour échouée, et indique quand un base.zip en lecture seule la bloque.</li>\n</ul>\n<h3>Modifié</h3>\n<ul>\n  <li>Armurerie : plus de tourelle sans arme : Ajouter une tourelle choisit son arme dans une deuxième étape, et retirer la dernière arme d’une tourelle retire la tourelle.</li>\n  <li>Armurerie : les noms créés pour une modification, une nouvelle unité ou une nouvelle division gardent le préfixe de nom défini lors de leur création.</li>\n  <li>Ajouter une tourelle : le graphique Arc de tir s’appelle désormais Rotation ; Rétablir les valeurs par défaut désactive aussi Centre de la tourelle.</li>\n  <li>Volet Unité : un clic n’importe où sur la ligne d’une statistique ouvre sa valeur.</li>\n  <li>Afficher dans l’éditeur de fichiers place le curseur sur la ligne modifiée.</li>\n  <li>Générer : la nouvelle question de WARNO « remove unmodified files? » est posée dans un popup au-dessus de la sortie, avec Oui ou Non (Non par défaut) ; elle n’arrête plus la génération du mod.</li>\n</ul>\n<h3>Ajouté</h3>\n<ul>\n  <li>Vérifications : des avertissements avant que la génération du mod s’arrête, pour des armes partageant une caisse de munitions avec des tirs par salve différents, une escouade ayant moins d’armes que de soldats, des salves en position qui ne correspondent pas à CanShootOnPosition, et une clé d’escouade donnée deux fois.</li>\n  <li>Vue 3D : les escouades montrent chaque soldat tenant son arme et jouant son animation debout (WARNO et Steel Division 2), avec un interrupteur Pose en T.</li>\n  <li>Export : « Corriger pour cette version de WARNO… », sur la notification des noms que le jeu n’a plus et sur la ligne du fichier, retire ces lignes des règles des mods, avec une sauvegarde de chaque mod et Annuler.</li>\n</ul>\n",
+      "machine": true
+    },
+    "Generate.Unmodified.Title": {
+      "english": "Remove Unmodified Files?",
+      "text": "Supprimer les fichiers non modifiés ?",
+      "machine": false
+    },
+    "Generate.Unmodified.Text": {
+      "english": "{game} found {count} files in the mod that are the same as the game's. Remove them from the mod folder?",
+      "text": "{game} a trouvé dans le mod {count} fichiers identiques à ceux du jeu. Les supprimer du dossier du mod ?",
+      "machine": false
+    },
+    "Generate.Unmodified.TextNoCount": {
+      "english": "{game} found files in the mod that are the same as the game's. Remove them from the mod folder?",
+      "text": "{game} a trouvé dans le mod des fichiers identiques à ceux du jeu. Les supprimer du dossier du mod ?",
+      "machine": false
+    },
+    "Generate.Unmodified.Note": {
+      "english": "Yes deletes them from the mod folder. No keeps them.",
+      "text": "Oui les supprime du dossier du mod. Non les conserve.",
+      "machine": false
+    },
+    "Generate.Unmodified.Yes": {
+      "english": "Yes",
+      "text": "Oui",
+      "machine": false
+    },
+    "Generate.Unmodified.No": {
+      "english": "No",
+      "text": "Non",
+      "machine": false
+    },
+    "Generate.Unmodified.Answered": {
+      "english": "› Answered: {answer}",
+      "text": "› Réponse : {answer}",
+      "machine": false
+    },
+    "Generate.Unmodified.Summary": {
+      "english": "› {count} unmodified files (Copy Output lists each one)",
+      "text": "› {count} fichiers non modifiés (Copier la sortie les liste tous)",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Fix": {
+      "english": "Fix for This WARNO Version…",
+      "text": "Corriger pour cette version de WARNO…",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Row": {
+      "english": "{count} name WARNO removed|{count} names WARNO removed",
+      "text": "{count} nom retiré par WARNO|{count} noms retirés par WARNO",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Tip": {
+      "english": "Mod generation stops on these; this WARNO version no longer has them:",
+      "text": "La génération du mod s'arrête sur ces noms ; cette version de WARNO ne les a plus :",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Title": {
+      "english": "Mod Generation Would Stop",
+      "text": "La génération du mod s'arrêterait",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Ask": {
+      "english": "The mods write {count} name this WARNO version no longer has, so mod generation would stop on it: {first}|The mods write {count} names this WARNO version no longer has, so mod generation would stop on them. The first: {first}",
+      "text": "Les mods écrivent {count} nom que cette version de WARNO n'a plus, la génération du mod s'arrêterait donc dessus : {first}|Les mods écrivent {count} noms que cette version de WARNO n'a plus, la génération du mod s'arrêterait donc dessus. Le premier : {first}",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.NotGenerated": {
+      "english": "The mod was not generated. Fix the names, then export again.",
+      "text": "Le mod n'a pas été généré. Corrigez les noms, puis exportez à nouveau.",
+      "machine": false
+    },
+    "Files.Run.RemovedNames.Close": {
+      "english": "Close",
+      "text": "Fermer",
+      "machine": false
+    },
+    "Files.Fix.Ask": {
+      "english": "Take these out for this WARNO version?",
+      "text": "Retirer ceci pour cette version de WARNO ?",
+      "machine": false
+    },
+    "Files.Fix.OnlyByHand": {
+      "english": "These are not taken out for you. Remove them by hand.",
+      "text": "Ceci n’est pas retiré pour vous. Retirez-le à la main.",
+      "machine": false
+    },
+    "Files.Fix.Nothing": {
+      "english": "Nothing to take out: the names are not in the rules of the mods that are on. Export again, then try again.",
+      "text": "Rien à retirer : les noms ne sont dans aucune règle des mods activés. Exportez de nouveau, puis réessayez.",
+      "machine": false
+    },
+    "Files.Fix.TakeOut": {
+      "english": "Take Out",
+      "text": "Retirer",
+      "machine": false
+    },
+    "Files.Fix.Lines": {
+      "english": "{count} line|{count} lines",
+      "text": "{count} ligne|{count} lignes",
+      "machine": false
+    },
+    "Files.Fix.Rules": {
+      "english": "{count} rule|{count} rules",
+      "text": "{count} règle|{count} règles",
+      "machine": false
+    },
+    "Files.Fix.ByHand": {
+      "english": "Remove by hand:",
+      "text": "À retirer à la main :",
+      "machine": false
+    },
+    "Files.Fix.InArmory": {
+      "english": "Armory: {rule}",
+      "text": "Armurerie : {rule}",
+      "machine": false
+    },
+    "Files.Fix.BackupKept": {
+      "english": "A backup of each mod is kept:",
+      "text": "Une sauvegarde de chaque mod est conservée :",
+      "machine": false
+    },
+    "Files.Fix.Done": {
+      "english": "Took out {lines} from {rules} in {mod}. Backup: {file}",
+      "text": "{lines} retirées de {rules} dans {mod}. Sauvegarde : {file}",
+      "machine": false
+    },
+    "Files.Fix.Undo": {
+      "english": "Undo",
+      "text": "Annuler",
+      "machine": false
+    },
+    "Files.Fix.Undone": {
+      "english": "{mod} is back as it was before Take Out.",
+      "text": "{mod} est revenu à son état d’avant le retrait.",
+      "machine": false
+    },
+    "Files.Fix.NotBackedUp": {
+      "english": "Nothing taken out of {mod}: the backup could not be saved ({reason}).",
+      "text": "Rien n’a été retiré de {mod} : la sauvegarde n’a pas pu être enregistrée ({reason}).",
+      "machine": false
+    },
+    "Files.Fix.NotUndone": {
+      "english": "Could not undo: {reason}",
+      "text": "Impossible d’annuler : {reason}",
+      "machine": false
     }
   }
 }

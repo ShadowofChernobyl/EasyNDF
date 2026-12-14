@@ -93,15 +93,21 @@ public static partial class ExportValueCheck
         {
             string type = use.Groups[1].Value;
             if (classes.Contains(type) || !seen.Add(type)) continue;
-            string? game = classes.Where(known => type.StartsWith(known + "_", StringComparison.Ordinal) || known.StartsWith(type + "_", StringComparison.Ordinal))
-                .OrderByDescending(known => known.Length).FirstOrDefault();
-            if (game is null) continue;
+            if (RenamedAs(type, classes) is not string game) continue;
             yield return new ValueProblem(start + use.Groups[1].Index, type.Length, ValueProblemKind.UnknownClass, type, game);
         }
     }
 
+    /// <summary>
+    /// The game's class a class not in <paramref name="classes"/> is an older or other form of (TUIResourceTexture of
+    /// TUIResourceTexture_Common), the longest that fits; null when none does.
+    /// </summary>
+    public static string? RenamedAs(string type, IReadOnlySet<string> classes) =>
+        classes.Where(known => type.StartsWith(known + "_", StringComparison.Ordinal) || known.StartsWith(type + "_", StringComparison.Ordinal))
+            .OrderByDescending(known => known.Length).FirstOrDefault();
+
     /// <summary>A text with its quoted texts and comments turned to spaces, each place kept where it was.</summary>
-    private static string Blanked(string text)
+    internal static string Blanked(string text)
     {
         char[] chars = text.ToCharArray();
         for (int i = 0; i < chars.Length; i++)

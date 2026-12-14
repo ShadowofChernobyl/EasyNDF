@@ -54,6 +54,24 @@ public class MapModsTests
     }
 
     [Fact]
+    public void Maps_count_by_name_with_or_without_a_definition_file_and_old_ones_need_regenerating()
+    {
+        using var temp = new TemporaryFolder();
+        string old = Mod(temp.Path, "Old", "Old", "", 212400), now = Mod(temp.Path, "New", "New", "", 212400);
+        foreach (string file in new[] { "_1x1_A_Assets.dat", "_1x1_A_Definition.dat", "_1x1_A_Details.dat", "_2x2_B_Definition.dat" })
+            File.WriteAllText(Path.Combine(old, "Maps", file), "");
+        foreach (string file in new[] { "_1x1_A_asset.dat", "_1x1_A_Details.dat", "_2x2_B_Asset.dat", "Other.dat" })
+            File.WriteAllText(Path.Combine(now, "Maps", file), "");
+
+        Assert.Equal(2, MapMods.MapCount(old));
+        Assert.Equal(2, MapMods.MapCount(now));
+        Assert.True(MapMods.IsBuiltBefore217301(old));
+        Assert.False(MapMods.IsBuiltBefore217301(now));
+        List<MapMod> found = MapMods.Find(Game, [(temp.Path, false)], "MyMod", null);
+        Assert.Equal([("New", false), ("Old", true)], found.Select(map => (map.Name, map.NeedsRegenerating)));
+    }
+
+    [Fact]
     public void The_workshop_folder_is_beside_the_games_common_folder()
     {
         string? folder = MapMods.WorkshopFolder(Path.Combine("E:", "Steam", "steamapps", "common", "WARNO", "WARNO.exe"));

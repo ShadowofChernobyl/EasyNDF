@@ -252,6 +252,15 @@ internal sealed class ModelRenderer : IDisposable
     private long TargetBytes => (long)width * height * (8 * samples + 4 * samples + 8 + 4 + 4) + (long)Math.Max(8, width / 2) * Math.Max(8, height / 2) * 12
         + (long)ShadowSize * ShadowSize * 4 * 4 / 3;
 
+    /// <summary>Waits until the graphics card has drawn all it was given: for measuring a frame's cost only (EASYNDF_FRAMELOG).</summary>
+    public void WaitForCard()
+    {
+        using ID3D11Query done = device.CreateQuery(new QueryDescription(QueryType.Event));
+        context.End(done);
+        context.Flush();
+        while (!context.IsDataAvailable(done)) Thread.SpinWait(50);
+    }
+
     /// <summary>Whether the model is drawn by Windows' software renderer, which is slower: this computer's graphics card could not be used.</summary>
     public bool IsSoftware { get; }
 
@@ -523,9 +532,11 @@ internal sealed class ModelRenderer : IDisposable
         DrawBackdrop();
         if (floor) DrawFloor();
         DrawModel(modelPixel);
-        if (ShowsWireframe) DrawWireframe();
+        DrawSolidGlass();
         if (ShowsGrid) DrawGrid();
         DrawGlass();
+        // the lines go over the glass too: a soldier's cap and chest rig are see-through textures
+        if (ShowsWireframe) DrawWireframe();
         drawEffects?.Invoke(context);
         context.ResolveSubresource(resolved!, 0, colour!, 0, LightFormat);
         context.OMSetRenderTargets(screenView!, null);
@@ -766,6 +777,12 @@ internal sealed class ModelRenderer : IDisposable
     /// <summary>The model's parts other than its glass, each in its pose from its own node on, with its own textures.</summary>
     private void DrawModel(ID3D11PixelShader pixelShader) => DrawParts(pixelShader, depthOn, parts.Where(part => part.Opacity != MaterialOpacity.Glass));
 
+    /// <summary>
+    /// The glass's solid pixels first, as any part's: they hide what is behind them from the glass drawn later (a
+    /// soldier's sunglasses under his cap, which is drawn as glass too).
+    /// </summary>
+    private void DrawSolidGlass() => DrawParts(modelPixel, depthOn, parts.Where(part => part.Opacity == MaterialOpacity.Glass), solidGlass: true);
+
     /// <summary>The model's glass, over everything behind it; it hides nothing from what is drawn later.</summary>
     private void DrawGlass()
     {
@@ -774,7 +791,7 @@ internal sealed class ModelRenderer : IDisposable
         context.OMSetBlendState(null);
     }
 
-    private void DrawParts(ID3D11PixelShader pixelShader, ID3D11DepthStencilState depthState, IEnumerable<DrawnPart> drawn)
+    private void DrawParts(ID3D11PixelShader pixelShader, ID3D11DepthStencilState depthState, IEnumerable<DrawnPart> drawn, bool solidGlass = false)
     {
         if (vertices is null || indexes is null) return;
         context.OMSetDepthStencilState(depthState);
@@ -789,7 +806,7 @@ internal sealed class ModelRenderer : IDisposable
             var material = new MaterialConstants
             {
                 Has = (part.Maps[0] is null ? 0 : 1) | (part.Maps[1] is null ? 0 : 2) | (part.Maps[2] is null ? 0 : 4)
-                    | (part.Opacity == MaterialOpacity.CutOut ? 8 : 0) | (part.Opacity == MaterialOpacity.Glass ? 16 : 0),
+                    | (part.Opacity == MaterialOpacity.CutOut ? 8 : 0) | (part.Opacity == MaterialOpacity.Glass ? solidGlass ? 32 : 16 : 0),
             };
             context.UpdateSubresource(ref material, materialBuffer, 0, 0, 0, null);
             context.PSSetShaderResources(0, part.Maps!);

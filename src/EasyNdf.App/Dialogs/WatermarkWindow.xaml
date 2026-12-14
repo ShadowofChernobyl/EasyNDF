@@ -10,7 +10,7 @@
              xmlns:controls="clr-namespace:EasyNdf.App.Controls"
              Visibility="Collapsed">
     <!-- the dimmed backdrop; a click on it closes the window -->
-    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
+    <Grid x:Name="Backdrop" controls:BackdropClicks.Guard="True" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
         <!-- .box.raised: 26rem wide, 10 pixels in at the top and 12 elsewhere, its parts 6 pixels apart -->
         <controls:Bevel x:Name="Box" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                         Padding="12,10,12,12" Width="416" HorizontalAlignment="Center" VerticalAlignment="Center"

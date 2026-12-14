@@ -93,11 +93,11 @@ public sealed partial class DivisionChangeRules
             Action(entry + "UnitRuleList", "Set To [list, object]", "[" + string.Join(", ", units.Select(SteelDivisionUnitLine)) + "]"),
             Action(entry + "TransportRuleList", "Set To [list, object]", "[" + string.Join(", ", caps) + "]"),
         ], division);
-        string packs = string.Join(", ", units.Select(unit => "(~/" + (InGame(unit) ? GamePackOf(division, unit.Unit) : OwnPackOf(division, unit.Unit)) + ", " + Whole(unit.Cards) + ")"));
+        string packs = string.Join(", ", units.Select(unit => "(~/" + (InGame(unit) ? GamePackOf(division, unit.Unit) : OwnPackOf(division, unit.Unit, prefix)) + ", " + Whole(unit.Cards) + ")"));
         Edit(DivisionsFile, division, title, [Action("PackList", "Set To [list, object]", "MAP [" + packs + "]")], division);
         foreach (DivisionUnit unit in units.Where(unit => !InGame(unit)))
         {
-            string pack = OwnPackOf(division, unit.Unit);
+            string pack = OwnPackOf(division, unit.Unit, prefix);
             string added = Line(shown, unit.Unit, "Divisions.Rule.UnitAdded", ("cards", unit.Cards), ("units", PhasesText(PhasesOf(unit))));
             Rule(new JsonObject
             {
@@ -128,7 +128,7 @@ public sealed partial class DivisionChangeRules
     private void SteelDivisionAddedUnitRules(string division, Division shown, DivisionUnit unit, bool writesLine = true)
     {
         string title = Line(shown, unit.Unit, "Divisions.Rule.UnitAdded", ("cards", unit.Cards), ("units", PhasesText(PhasesOf(unit))));
-        string pack = OwnPackOf(division, unit.Unit);
+        string pack = OwnPackOf(division, unit.Unit, prefix);
         if (writesLine)
             Edit(RulesFile, SteelDivisionRulesDescriptor, title,
                 [Action(DivisionEntryPath(division) + ActionApplier.PathSeparator + "UnitRuleList", "Insert [array]", "LastIndex: " + SteelDivisionUnitLine(unit))], division);
@@ -229,8 +229,11 @@ public sealed partial class DivisionChangeRules
     /// </summary>
     public static string GamePackOf(string division, string unit) => "Descriptor_Deck_Pack_TOE_" + CoreOf(division, "Descriptor_Deck_Division_") + "_" + UnitCoreOf(unit);
 
-    /// <summary>The pack of a unit the mod puts in a division: "Descriptor_Deck_Pack_EZ_" and the division's and the unit's names.</summary>
-    public static string OwnPackOf(string division, string unit) => "Descriptor_Deck_Pack_EZ_" + CoreOf(division, "Descriptor_Deck_Division_") + "_" + UnitCoreOf(unit);
+    /// <summary>
+    /// The pack of a unit the mod puts in a division: "Descriptor_Deck_Pack_EZ_" and the division's and the unit's
+    /// names. The EZ is the division's prefix (<see cref="ModDivision.NamePrefix"/>).
+    /// </summary>
+    public static string OwnPackOf(string division, string unit, string prefix = Units.ModUnit.DefaultNamePrefix) => "Descriptor_Deck_Pack_" + prefix + "_" + CoreOf(division, "Descriptor_Deck_Division_") + "_" + UnitCoreOf(unit);
 
     private static string CoreOf(string name, string prefix) => name.StartsWith(prefix, StringComparison.Ordinal) ? name[prefix.Length..] : name;
 

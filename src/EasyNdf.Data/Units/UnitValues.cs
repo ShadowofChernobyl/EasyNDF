@@ -30,6 +30,25 @@ public abstract class UnitValues
     /// <summary>A 3D model of the user's own (<see cref="Units.OwnModel"/>); null to keep the unit's.</summary>
     public OwnModel? OwnModel { get; set; }
 
+    /// <summary>
+    /// The name prefix (Settings › Armory) when it was made, which the names made for it take (its own loadout, look,
+    /// picture); null for "EZ", and for anything made before the prefix was kept, so its names stay as they were.
+    /// </summary>
+    public string? Prefix { get; set; }
+
+    /// <summary>The prefix its names take: <see cref="Prefix"/>, else "EZ".</summary>
+    public string NamePrefix => Prefix ?? ModUnit.DefaultNamePrefix;
+
+    /// <summary>
+    /// The prefix a unit's names take in the mod: that of the mod's new unit or change to it, else the one a change
+    /// made now would get (<see cref="ModUnit.PrefixForNew"/>), or <paramref name="otherwise"/> when given.
+    /// </summary>
+    public static string PrefixOf(Mod mod, string descriptor, string? otherwise = null) =>
+        mod.Units.FirstOrDefault(unit => unit.Descriptor == descriptor)?.NamePrefix ?? UnitEdit.Of(mod, descriptor)?.NamePrefix ?? otherwise ?? ModUnit.PrefixForNew();
+
+    /// <summary>The prefix as kept in <see cref="Prefix"/>: null for "EZ".</summary>
+    public static string? Kept(string prefix) => prefix == ModUnit.DefaultNamePrefix ? null : prefix;
+
     /// <summary>Its cost in command points; null to keep the unit's.</summary>
     public int? Cost { get; set; }
 
@@ -119,6 +138,33 @@ public abstract class UnitValues
             case UnitField.Vision: Vision = value; break;
             case UnitField.Stealth: Stealth = value; break;
         }
+    }
+
+    /// <summary>
+    /// Takes the values another gives where this one keeps the unit's (null): a new unit made from a game unit the mod
+    /// changes starts from that unit as the mod has it. Its weapon changes are left alone: they are by places in the
+    /// loadout, and the New Unit window starts its own from the other's.
+    /// </summary>
+    public void TakeWhereKept(UnitValues other)
+    {
+        Nation ??= other.Nation;
+        Side ??= other.Side;
+        Role ??= other.Role;
+        Factory ??= other.Factory;
+        PictureFile ??= other.PictureFile;
+        OwnModel ??= other.OwnModel;
+        Cost ??= other.Cost;
+        Strength ??= other.Strength;
+        FrontArmor ??= other.FrontArmor;
+        SideArmor ??= other.SideArmor;
+        RearArmor ??= other.RearArmor;
+        TopArmor ??= other.TopArmor;
+        Speed ??= other.Speed;
+        RoadSpeed ??= other.RoadSpeed;
+        Fuel ??= other.Fuel;
+        Optics ??= other.Optics;
+        Vision ??= other.Vision;
+        Stealth ??= other.Stealth;
     }
 
     /// <summary>The fields of the values given (<see cref="UnitField"/>), for the marks that show them as changed.</summary>
@@ -234,6 +280,7 @@ public abstract class UnitValues
         AddIfGiven(json, "Stealth", Stealth);
         if (LoadoutChanges.Count > 0) json["Loadout"] = new JsonArray([.. LoadoutChanges.Select(change => (JsonNode)change.ToJson())]);
         AddIfGiven(json, "LoadoutFrom", LoadoutFrom);
+        AddIfGiven(json, "Prefix", Prefix);
         if (OwnModel is not null) json["OwnModel"] = OwnModel.ToJson();
     }
 
@@ -259,6 +306,7 @@ public abstract class UnitValues
         Stealth = Number(json["Stealth"]);
         LoadoutChanges = [.. (json["Loadout"] as JsonArray ?? []).Select(Weapons.LoadoutChange.FromJson).OfType<Weapons.LoadoutChange>()];
         LoadoutFrom = Text(json["LoadoutFrom"]);
+        Prefix = Text(json["Prefix"]);
         OwnModel = OwnModel.FromJson(json["OwnModel"]);
     }
 
@@ -273,7 +321,7 @@ public abstract class UnitValues
     public Unit WithLoadoutChanges(Unit unit, string owner, IReadOnlyDictionary<string, Weapons.Loadout>? loadouts, IReadOnlyDictionary<string, Weapons.Weapon> weapons)
     {
         if (LoadoutChanges.Count == 0 || (LoadoutFrom ?? unit.WeaponSet) is not string set || loadouts?.GetValueOrDefault(set) is not Weapons.Loadout loadout) return unit;
-        Weapons.Loadout changed = Weapons.LoadoutRules.Changed(loadout, LoadoutChanges, Weapons.LoadoutRules.OwnLoadoutName(owner));
+        Weapons.Loadout changed = Weapons.LoadoutRules.Changed(loadout, LoadoutChanges, Weapons.LoadoutRules.OwnLoadoutName(owner, NamePrefix));
         return unit.WithLoadout(changed.Descriptor, Weapons.LoadoutRules.WeaponsOf(changed, weapons));
     }
 

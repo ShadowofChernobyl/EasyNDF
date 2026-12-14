@@ -109,7 +109,8 @@ public sealed partial class SteelDivisionLooks
     /// its aim when the model has a gun part for it. Null when the depiction has no list of its own.
     /// </summary>
     /// <param name="listKey">The key of the unit's own copy of its depiction's list (<see cref="ModelFor"/>), which its weapons go in; null when it has none.</param>
-    public Look? LookFor(string? depiction, IReadOnlyList<Added> weapons, IReadOnlyList<Aimed> aimed, string? listKey = null)
+    /// <param name="prefix">The unit's name prefix (<see cref="UnitValues.NamePrefix"/>), for the blocks' names without a list of its own.</param>
+    public Look? LookFor(string? depiction, IReadOnlyList<Added> weapons, IReadOnlyList<Aimed> aimed, string? listKey = null, string prefix = ModUnit.DefaultNamePrefix)
     {
         if (KeyOf(depiction) is not string key || !lists.Contains("Weapons_" + key)) return null;
         var blocks = new StringBuilder();
@@ -124,7 +125,7 @@ public sealed partial class SteelDivisionLooks
                 continue;
             }
             string n = Number(weapon.Number);
-            string block = listKey is null ? "Weapon_EZ_" + key + "_weapon" + n : "Weapon_" + listKey + "_added" + n;
+            string block = listKey is null ? "Weapon_" + prefix + "_" + key + "_weapon" + n : "Weapon_" + listKey + "_added" + n;
             // the game's points are "Fx_tourelleN_tir_NN"; the model's names are read in lower case
             string point = weapon.Point.StartsWith("fx_", StringComparison.Ordinal) ? "Fx_" + weapon.Point[3..] : weapon.Point;
             // the game's blocks give the number of the turret the point is on

@@ -27,6 +27,9 @@ internal sealed class ViewTurret
     /// <summary>Its number, from its tag: 1 for "tourelle1".</summary>
     public required int Number { get; init; }
 
+    /// <summary>The number the Unit pane calls it by (its place in the loadout, from 1), which its tag's number need not be.</summary>
+    public required int Shown { get; init; }
+
     /// <summary>Its weapons' names, as the Armory shows them.</summary>
     public required string Weapons { get; init; }
 

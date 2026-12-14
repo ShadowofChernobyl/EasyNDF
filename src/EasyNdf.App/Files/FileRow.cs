@@ -147,6 +147,18 @@ public sealed class FileRow(FileEntry entry) : INotifyPropertyChanged
     /// <summary>The mods that run on the file, in the order they run: what the Mods column shows.</summary>
     public IReadOnlyList<ModOnFile> Mods => Entry.ModsOnFile;
 
+    /// <summary>Whether the Status column has a "Fix for This WARNO Version…" link: the last run found names the game no longer has.</summary>
+    public bool HasRemovedNames => Entry.RemovedNames is { Count: > 0 };
+
+    /// <summary>
+    /// The Status link's tooltip: where the run found names the game no longer has, each of them (the first 20) and why
+    /// they matter, as the status itself only counts them; else what a click does.
+    /// </summary>
+    public string StatusTip => Entry.RemovedNames is { Count: > 0 } names
+        ? Texts.Get("Files.Run.RemovedNames.Tip") + "\n" + string.Join("\n", names.Take(20).Select(FileRunner.RemovedLine))
+            + (names.Count > 20 ? "\n" + Texts.Get("Files.Run.DeckNames.More", ("count", names.Count - 20)) : "")
+        : Texts.Get("Files.Row.Details.Tip");
+
     /// <summary>Whether the row has a "Save anyway" button: what the rules made failed the check, and was held back.</summary>
     public bool HasHeldOutput => Entry.HeldOutput is not null;
 

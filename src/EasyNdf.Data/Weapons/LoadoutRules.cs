@@ -51,14 +51,14 @@ public static class LoadoutRules
     /// The name of a unit's own loadout, made from its descriptor as the game names its own:
     /// "Descriptor_Unit_M1A1_Abrams_US" has "WeaponDescriptor_EZ_M1A1_Abrams_US", and a unit the mod adds,
     /// "Descriptor_Unit_EZ_Hunter_US", has "WeaponDescriptor_EZ_Hunter_US" ("Descriptor_Unit_EZ2_Hunter_US",
-    /// "WeaponDescriptor_EZ2_Hunter_US").
+    /// "WeaponDescriptor_EZ2_Hunter_US"). The EZ is the unit's prefix (<see cref="Units.UnitValues.NamePrefix"/>).
     /// </summary>
-    public static string OwnLoadoutName(string unitDescriptor)
+    public static string OwnLoadoutName(string unitDescriptor, string prefix = Units.ModUnit.DefaultNamePrefix)
     {
         string rest = unitDescriptor.StartsWith("Descriptor_Unit_", StringComparison.Ordinal) ? unitDescriptor["Descriptor_Unit_".Length..] : unitDescriptor;
-        if (rest.StartsWith("EZ_", StringComparison.Ordinal)) rest = rest[3..];
-        else if (System.Text.RegularExpressions.Regex.IsMatch(rest, @"^EZ\d+_")) return "WeaponDescriptor_" + rest;
-        return "WeaponDescriptor_EZ_" + rest;
+        if (rest.StartsWith(prefix + "_", StringComparison.Ordinal)) rest = rest[(prefix.Length + 1)..];
+        else if (System.Text.RegularExpressions.Regex.IsMatch(rest, "^" + prefix + @"\d+_")) return "WeaponDescriptor_" + rest;
+        return "WeaponDescriptor_" + prefix + "_" + rest;
     }
 
     /// <summary>
@@ -111,6 +111,27 @@ public static class LoadoutRules
     public static IEnumerable<LoadoutTurret> AddedTurrets(IReadOnlyList<LoadoutChange> changes) =>
         changes.Where(change => change.Kind == LoadoutChange.NewTurret).Select(TurretOf);
 
+    /// <summary>
+    /// The turrets the changes add that have a weapon added to them: only these are written, as WARNO's mod
+    /// generation crashes on a turret with no weapons (MountedWeaponDescriptorList = []).
+    /// </summary>
+    public static IEnumerable<LoadoutChange> ArmedNewTurrets(IReadOnlyList<LoadoutChange> changes) =>
+        changes.Where(change => change.Kind == LoadoutChange.NewTurret
+            && changes.Any(add => add.Kind == LoadoutChange.Add && add.Turret == change.Turret));
+
+    /// <summary>
+    /// The unit's own turrets the changes leave with no weapon: each of their weapons taken off, and none added. They
+    /// are taken out whole (<see cref="ActionsFor"/>), as WARNO's mod generation crashes on a turret with no weapons.
+    /// </summary>
+    public static IEnumerable<LoadoutTurret> EmptiedTurrets(Loadout loadout, IReadOnlyList<LoadoutChange> changes) =>
+        loadout.Turrets.Where(turret => turret.Mounts.Count > 0
+            && turret.Mounts.All(mount => changes.Any(change => change.Kind == LoadoutChange.Remove && change.Turret == turret.Index && change.Mount == mount.Index))
+            && !changes.Any(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index));
+
+    /// <summary>Whether taking a weapon off leaves its turret, one of the unit's own, with none (<see cref="EmptiedTurrets"/>).</summary>
+    public static bool EmptiesTurret(Loadout loadout, IReadOnlyList<LoadoutChange> changes, LoadoutMount mount) =>
+        EmptiedTurrets(loadout, [.. changes, new LoadoutChange(LoadoutChange.Remove, mount.Turret, mount.Index)]).Any(turret => turret.Index == mount.Turret);
+
     /// <summary>A turret added, as its text says: its kind, tag and how far it turns and aims.</summary>
     public static LoadoutTurret TurretOf(LoadoutChange added)
     {
@@ -121,7 +142,7 @@ public static class LoadoutRules
             && double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : null;
         TurretMotion? motion = type == SquadTurret ? null
             : new TurretMotion(Value("AngleRotationMax"), Value("AngleRotationMinPitch"), Value("AngleRotationMaxPitch"), Value("VitesseRotation"), Value("AngleRotationBase"));
-        return new LoadoutTurret(added.Turret, tag, type, []) { Motion = motion };
+        return new LoadoutTurret(added.Turret, tag, type, []) { Motion = motion, FiresFrom = added.FiresFrom };
     }
 
     /// <summary>
@@ -210,6 +231,23 @@ public static class LoadoutRules
         for (int i = 0; i < changes.Count; i++)
             if (changes[i].Kind is LoadoutChange.NewTurret or LoadoutChange.Add && changes[i].Turret > turret)
                 changes[i] = changes[i] with { Turret = changes[i].Turret - 1 };
+    }
+
+    /// <summary>
+    /// Takes a change back: a turret added goes with the weapons added to it (<see cref="RemoveAddedTurret"/>), and
+    /// with the last weapon added to it, as a turret is never left with no weapon.
+    /// </summary>
+    public static void TakeBack(List<LoadoutChange> changes, LoadoutChange taken)
+    {
+        if (taken.Kind == LoadoutChange.NewTurret)
+        {
+            RemoveAddedTurret(changes, taken.Turret);
+            return;
+        }
+        changes.Remove(taken);
+        if (taken.Kind == LoadoutChange.Add && changes.Any(change => change.Kind == LoadoutChange.NewTurret && change.Turret == taken.Turret)
+            && !changes.Any(change => change.Kind == LoadoutChange.Add && change.Turret == taken.Turret))
+            RemoveAddedTurret(changes, taken.Turret);
     }
 
     /// <summary>
@@ -546,9 +584,10 @@ public static class LoadoutRules
         foreach (LoadoutChange salvos in changes.Where(change => change.Kind == LoadoutChange.Salvos && change.Mount < loadout.AmmoBoxes.Count)
                      .GroupBy(change => change.Mount).Select(group => group.Last()))
             actions.Add(new LoadoutAction("Salves" + Separator + "Index" + salvos.Mount.ToString(CultureInfo.InvariantCulture), SetTo, salvos.Number.ToString(CultureInfo.InvariantCulture)));
-        // a turret added is written with the weapons added to it, as an object inserted whole is not walked into
+        // a turret added is written with the weapons added to it, as an object inserted whole is not walked into; one
+        // with none is left out (ArmedNewTurrets)
         IReadOnlyList<LoadoutChange> turrets = Writes(game ?? GameTitle.Warno, LoadoutChange.NewTurret)
-            ? [.. changes.Where(change => change.Kind == LoadoutChange.NewTurret)] : [];
+            ? [.. ArmedNewTurrets(changes)] : [];
         var turretMounts = turrets.ToDictionary(turret => turret.Turret, _ => new List<string>());
         var mountActions = new List<LoadoutAction>();
         int number = loadout.HighestWeaponNumber;
@@ -579,6 +618,13 @@ public static class LoadoutRules
         if ((game ?? GameTitle.Warno) == GameTitle.Warno && !loadout.HasBombTrajectory && isBomb is not null
             && changes.Any(change => change.Kind is LoadoutChange.Add or LoadoutChange.Swap && isBomb(change.Ammunition)))
             actions.Add(new LoadoutAction(BombTrajectoryProperty, "Add Property", DefaultBombTrajectory));
+        // a turret of the unit's own left with no weapon is taken out whole, last, so the places above stay right; it is
+        // found by its tag, or with none (a squad's), by its part of the model, which no other turret of the loadout has
+        foreach (LoadoutTurret emptied in EmptiedTurrets(loadout, changes))
+        {
+            string? key = emptied.TagText ?? emptied.Bone?.ToString(CultureInfo.InvariantCulture);
+            if (key is not null) actions.Add(new LoadoutAction("TurretDescriptorList" + Separator + "[" + key + "]", ActionApplier.RemovePropertyOperator, ""));
+        }
         return actions;
     }
 

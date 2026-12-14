@@ -43,7 +43,7 @@ public static class NewDivisionStart
     };
 
     /// <summary>
-    /// The first deck number new divisions get: well above the game's own (4 to 452 in December 2026), so a game
+    /// The first deck number new divisions get: well above the game's own (4 to 453 in WARNO v217301), so a game
     /// update's new divisions never take a number a mod's division has.
     /// </summary>
     public const int FirstDeckNumber = 1000;

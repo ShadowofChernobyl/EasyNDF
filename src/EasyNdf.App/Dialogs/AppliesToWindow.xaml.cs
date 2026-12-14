@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using EasyNdf.App.Controls;
 using EasyNdf.App.Text;
 using EasyNdf.Data;
 using EasyNdf.Data.FileList;
@@ -158,6 +159,10 @@ public partial class AppliesToWindow : UserControl
         FileTicks.Opacity = byName ? 0.5 : 1;
         TypedFile.IsEnabled = !byName;
         AddButton.IsEnabled = !byName;
+        // why they are grey, while they are
+        string why = Texts.Get("Rules.AppliesTo.ByName.Off");
+        ToolTipService.SetShowOnDisabled(FileTicks, true);
+        foreach (FrameworkElement part in new FrameworkElement[] { FileTicks, TypedFile, AddButton }) OffReason.SetText(part, why);
     }
 
     private void ByNameClicked(object sender, RoutedEventArgs e) => ShowWhatIsUsed();

@@ -681,4 +681,18 @@ public class UnitChangeRulesTests
         Assert.False(change.Changed(UnitField.Speed));
         Assert.Equal(100.0, change.Game!.Cost);
     }
+
+    [Fact]
+    public void A_new_unit_takes_the_values_the_mod_gives_its_model_and_keeps_its_own()
+    {
+        var edit = new UnitEdit { Descriptor = Tank, Cost = 300, Speed = 80, Role = "armor" };
+        var made = new ModUnit { Descriptor = "Descriptor_Unit_EZ_New_US", MadeFrom = Tank, Name = "New", Cost = 250 };
+
+        made.TakeWhereKept(edit);
+
+        Assert.Equal(250, made.Cost);
+        Assert.Equal(80, made.Speed);
+        Assert.Equal("armor", made.Role);
+        Assert.Null(made.Strength);
+    }
 }

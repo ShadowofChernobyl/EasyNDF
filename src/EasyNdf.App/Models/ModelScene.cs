@@ -62,7 +62,7 @@ internal sealed class ModelScene
             }
         inverses = [.. mesh.Nodes.Select(node => Matrix4x4.Invert(node.World, out Matrix4x4 back) ? back : Matrix4x4.Identity)];
         Array.Fill(pose, Matrix4x4.Identity);
-        Turrets = [.. turrets.Select(each => TurretOf(each, flies, depiction)).OfType<ViewTurret>().OrderBy(turret => turret.Number)];
+        Turrets = [.. turrets.Select(each => TurretOf(each, flies, depiction)).OfType<ViewTurret>().OrderBy(turret => turret.Shown)];
         Centre = (mesh.Low + mesh.High) / 2;
         Radius = (mesh.High - mesh.Low).Length() / 2;
         FindWheels();
@@ -124,6 +124,8 @@ internal sealed class ModelScene
         List<int> firingPoints = [.. Enumerable.Range(0, mesh.Nodes.Count).Where(n => mesh.Nodes[n].Name.StartsWith($"fx_tourelle{number}_tir_", StringComparison.Ordinal))];
         if (centre < 0 && firingPoints.Count == 0 && turret.Mounts.Count > 0 && launchers.TryGetValue(turret.Mounts[0].WeaponNumber, out IReadOnlyList<int>? hung))
             firingPoints = [.. hung];
+        // a turret the Armory adds where the model has no part of its own fires from the point chosen for it
+        if (centre < 0 && firingPoints.Count == 0 && mesh.NodeNamed(turret.FiresFrom) is int chosen and >= 0) firingPoints = [chosen];
         if (centre < 0 && firingPoints.Count == 0) return null;
         TurretMotion? motion = turret.Motion;
         double turnLimit = Math.Min(180, Degrees(motion?.TurnLimit) ?? 180);
@@ -138,6 +140,7 @@ internal sealed class ModelScene
         return new ViewTurret
         {
             Number = number,
+            Shown = turret.Index + 1,
             Weapons = given.Weapons,
             FiringPoints = firingPoints,
             Centre = centre,
@@ -324,10 +327,18 @@ internal sealed class ModelScene
     /// <summary>Runs something this many seconds from now, as the scene's time goes (a shot of a salvo, a vehicle setting off once its engine runs).</summary>
     public void Later(double seconds, Action run) => timers.Add((clock + seconds, run));
 
+    /// <summary>A squad standing as in battle, whose soldiers move as their animations do; null for anything else.</summary>
+    public SquadScene? Squad { get; init; }
+
     /// <summary>Moves what is moving for this many seconds, and runs what is due; whether anything still moves or is due.</summary>
     public bool Step(double seconds)
     {
         clock += seconds;
+        if (Squad is not null)
+        {
+            Squad.Step(seconds);
+            return Squad.Moves;
+        }
         for (int i = 0; i < timers.Count; i++)
         {
             if (timers[i].At > clock) continue;
@@ -361,6 +372,11 @@ internal sealed class ModelScene
     /// </summary>
     public Matrix4x4[] Pose()
     {
+        if (Squad is not null)
+        {
+            Squad.Fill(pose);
+            return pose;
+        }
         var turns = new Dictionary<int, Matrix4x4>();
         void Add(int node, Matrix4x4 turn)
         {
