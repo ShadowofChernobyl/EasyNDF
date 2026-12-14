@@ -1,3 +1,4 @@
+using EasyNdf.Data.Game;
 using EasyNdf.Data.Units;
 using EasyNdf.Engine.Ndf;
 using EasyNdf.Engine.Rules;
@@ -61,6 +62,20 @@ public static class WeaponFileValues
         // where it is in the game's files
         "DescriptorId", "Name", "TypeCategoryName", "Caliber", "WeaponDescriptionToken",
     ];
+
+    /// <summary>The values WARNO v217301 took out of the ammunition: older WARNO files and Steel Division 2's still have them.</summary>
+    private static readonly string[] TakenOutOfWarno = ["AffecteParNombre", "MaxAccelerationGRU"];
+
+    /// <summary>
+    /// Whether the Weapon pane shows a value for a game: always for Steel Division 2, and for WARNO unless it is one its
+    /// newer files took out (<see cref="TakenOutOfWarno"/>) and none of the game's weapons has it, decided from the files
+    /// rather than a version number.
+    /// </summary>
+    /// <param name="field">The value's field.</param>
+    /// <param name="game">The game of the weapons.</param>
+    /// <param name="weapons">The game's weapons.</param>
+    public static bool IsShownIn(string field, GameTitle game, IEnumerable<Weapon> weapons) =>
+        game == GameTitle.SteelDivision2 || !TakenOutOfWarno.Contains(field) || weapons.Any(weapon => weapon.FileValue(field) is not null);
 
     /// <summary>Every value kept: the ammunition's own properties, then those that need a path.</summary>
     public static IEnumerable<string> Names => OwnNames.Concat([DamageFamily, AccuracyBase, AccuracyTargeted]);

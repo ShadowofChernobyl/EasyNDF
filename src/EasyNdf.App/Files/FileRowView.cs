@@ -27,7 +27,7 @@ public sealed class FileRowView : Decorator
         new PropertyMetadata(null, (view, _) => ((FileRowView)view).Build()));
 
     /// <summary>What the Remove button, Save anyway and the export folder's Browse button say they do, in their Tag.</summary>
-    public const string RemoveAction = "remove", SaveAnywayAction = "save", ChooseFolderAction = "dir", DetailsAction = "details";
+    public const string RemoveAction = "remove", SaveAnywayAction = "save", ChooseFolderAction = "dir", DetailsAction = "details", FixRemovedAction = "fixremoved";
 
     /// <summary>What an Armory column letter's Tag starts with, before the part it opens: "armory:Units".</summary>
     public const string ArmoryAction = "armory:";
@@ -244,8 +244,12 @@ public sealed class FileRowView : Decorator
     {
         var status = new TextBlock { Style = (Style)FindResource("FileStatusPlain") };
         status.SetBinding(TextBlock.TextProperty, nameof(FileRow.StatusText));
-        var link = new Button { Style = (Style)FindResource("FileStatusLink"), Tag = DetailsAction, ToolTip = Texts.Get("Files.Row.Details.Tip") };
-        return new Grid { Children = { status, link } };
+        var link = new Button { Style = (Style)FindResource("FileStatusLink"), Tag = DetailsAction };
+        link.SetBinding(ToolTipProperty, nameof(FileRow.StatusTip));
+        // Fix for This WARNO Version…, at the right of the status, where the run found names the game no longer has
+        var fix = new Button { Style = (Style)FindResource("FileFixLink"), Tag = FixRemovedAction, Content = Texts.Get("Files.Run.RemovedNames.Fix"), Margin = new Thickness(8, 0, 0, 0) };
+        DockPanel.SetDock(fix, Dock.Right);
+        return new DockPanel { LastChildFill = true, Children = { fix, new Grid { Children = { status, link } } } };
     }
 
     /// <summary>td.acts: "Save anyway" when the result was held back, then the × that removes the row, on the well colour.</summary>

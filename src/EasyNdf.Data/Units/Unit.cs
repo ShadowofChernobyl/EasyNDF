@@ -87,6 +87,9 @@ public sealed class Unit
     /// <summary>Its strength: how much damage it takes to destroy it.</summary>
     public double? Strength { get; init; }
 
+    /// <summary>A squad's soldiers (SoldierCount); null for a unit that is not a squad.</summary>
+    public int? Soldiers { get; init; }
+
     /// <summary>Its armour.</summary>
     public UnitArmor Armor { get; init; } = new(null, null, null, null);
 

@@ -219,7 +219,8 @@ public class SteelDivisionLoadoutTests
         Assert.Equal(4, own.MainSalvoCount);
         LoadoutMount added = own.Turrets[0].Mounts[2];
         Assert.Equal(("Ammo_Test_MG_30cal", 3, "weapon_effet_tag1"), (added.Ammunition, added.AmmoBox, added.EffectTag));
-        Assert.Empty(own.Turrets[1].Mounts);
+        // the turret left with no weapon is taken out, as a turret never stays with none
+        Assert.Single(own.Turrets);
         // as the game mounts the gun elsewhere: it fires only when stopped, and its box stays hidden in the interface
         Assert.Contains("SalvoStockIndex_ForInterface = -1", loadouts, StringComparison.Ordinal);
         Assert.Matches(@"SalvoStockIndex[ ]*=[ ]*3", loadouts);

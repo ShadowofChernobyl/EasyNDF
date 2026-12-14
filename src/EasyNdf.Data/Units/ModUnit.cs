@@ -81,6 +81,9 @@ public sealed class ModUnit : UnitValues
     /// <summary>The prefix when none is set.</summary>
     public const string DefaultNamePrefix = "EZ";
 
+    /// <summary>The prefix set now (<see cref="NamePrefixSetting"/>), which what the mod makes now keeps; the app gives it at start.</summary>
+    public static Func<string> PrefixForNew { get; set; } = () => DefaultNamePrefix;
+
     /// <summary>Whether a prefix can be used in names: 1 to 10 letters and digits (A-Z, 0-9, no spaces), starting with a letter.</summary>
     public static bool IsNamePrefix(string prefix) =>
         prefix.Length is >= 1 and <= 10 && char.IsAsciiLetter(prefix[0]) && prefix.All(char.IsAsciiLetterOrDigit);

@@ -41,6 +41,36 @@ public static class GameUpdateCheck
         return null;
     }
 
+    /// <summary>
+    /// The folders the game's mod scripts write directly into a mod folder that hold game files, not the mod's own: the
+    /// unpacked base files (GenerateMod, UpdateMod), and the older base files and backups an update leaves when it fails.
+    /// </summary>
+    private static readonly HashSet<string> GameCopyFolders = new(StringComparer.OrdinalIgnoreCase)
+        { "base", "oldbase", "GameData_backup", "CommonData_backup" };
+
+    /// <summary>Whether a folder is a game mod folder itself: it has a base.zip, and the Mods folder it is in has ModData\base.zip.</summary>
+    private static bool IsModFolder(string folder) =>
+        File.Exists(Path.Combine(folder, BaseFile)) && Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(folder)) is string mods
+        && File.Exists(Path.Combine(mods, "ModData", BaseFile));
+
+    /// <summary>
+    /// Every file in a folder and the folders under it, leaving out the game's copies of its own files directly under any
+    /// game mod folder found there (<see cref="GameCopyFolders"/>), so a mod folder's files are not listed twice.
+    /// </summary>
+    public static IEnumerable<string> FilesLeavingOutGameCopies(string folder)
+    {
+        var folders = new Queue<string>();
+        folders.Enqueue(folder);
+        while (folders.Count > 0)
+        {
+            string at = folders.Dequeue();
+            foreach (string file in Directory.EnumerateFiles(at)) yield return file;
+            bool modFolder = IsModFolder(at);
+            foreach (string under in Directory.EnumerateDirectories(at))
+                if (!(modFolder && GameCopyFolders.Contains(Path.GetFileName(under)))) folders.Enqueue(under);
+        }
+    }
+
     /// <summary>The folder's state when it is a game mod folder whose base files are not the game's current ones; null otherwise.</summary>
     public static OutOfDate? Check(string exportFolder)
     {
@@ -117,5 +147,65 @@ public static class GameUpdateCheck
             return value != "" && value.All(char.IsAsciiDigit) ? value : null;
         }
         return null;
+    }
+
+    /// <summary>A file the game's UpdateMod.bat could not merge, and the first line in it where a change was left unmerged.</summary>
+    /// <param name="File">The file's path from the mod folder, such as <c>GameData\Generated\Gameplay\Decks\DeckSerializer.ndf</c>.</param>
+    /// <param name="Line">The line number of the first marker, counted from 1.</param>
+    public sealed record Unmerged(string File, int Line);
+
+    /// <summary>
+    /// The lines UpdateMod.bat's three-way merge writes around a change it could not merge, each alone on its line:
+    /// its "&lt;&lt;&lt;&lt;&lt;&lt;&lt;", "=======" and "&gt;&gt;&gt;&gt;&gt;&gt;&gt;".
+    /// </summary>
+    private static readonly string[] MergeMarkers = ["<<<<<<<", "=======", ">>>>>>>"];
+
+    /// <summary>
+    /// The .ndf files in a mod folder's GameData and CommonData that still hold the marks UpdateMod.bat leaves around
+    /// changes it could not merge, each with its first marked line. Only the first marker of a file is looked for, so a
+    /// file is read no further than that.
+    /// </summary>
+    public static List<Unmerged> UnmergedFiles(string modFolder)
+    {
+        var found = new List<Unmerged>();
+        foreach (string part in new[] { "GameData", "CommonData" })
+        {
+            string folder = Path.Combine(modFolder, part);
+            if (!Directory.Exists(folder)) continue;
+            foreach (string file in Directory.EnumerateFiles(folder, "*.ndf", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    int number = 0;
+                    foreach (string line in File.ReadLines(file))
+                    {
+                        number++;
+                        if (line.Length != 7 || !MergeMarkers.Contains(line)) continue;
+                        found.Add(new Unmerged(Path.GetRelativePath(modFolder, file), number));
+                        break;
+                    }
+                }
+                catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// Whether the last run of UpdateMod.bat in a mod folder did not finish: it leaves the older base files in
+    /// <c>oldbase</c> and removes them only once the update is done. Running it again backs up the current files over
+    /// the backup it made before (<c>GameData_backup</c>).
+    /// </summary>
+    public static bool LastUpdateUnfinished(string modFolder) => Directory.Exists(Path.Combine(modFolder, "oldbase"));
+
+    /// <summary>Whether a mod folder's base.zip is read-only, so UpdateMod.bat cannot replace it at its end.</summary>
+    public static bool BaseIsReadOnly(string modFolder)
+    {
+        try
+        {
+            var info = new FileInfo(Path.Combine(modFolder, BaseFile));
+            return info.Exists && info.IsReadOnly;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { return false; }
     }
 }

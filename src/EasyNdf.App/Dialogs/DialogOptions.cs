@@ -21,6 +21,13 @@ public sealed record DialogOptions
     /// </summary>
     public bool AlternativeIsDefault { get; init; }
 
+    /// <summary>
+    /// Whether the last button (Cancel) is the default instead of the first: drawn bold, with the keyboard focus, so Enter
+    /// presses it, as Escape does. For a question whose first button can lose work, such as running an update again over a
+    /// failed one, or whose safe answer is No.
+    /// </summary>
+    public bool CancelIsDefault { get; init; }
+
     /// <summary>Tooltips that say what the first, middle and last buttons do; the general ones when null.</summary>
     public string? OkTip { get; init; }
 

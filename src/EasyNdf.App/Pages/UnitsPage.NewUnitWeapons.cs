@@ -18,6 +18,10 @@ public partial class UnitsPage : INewUnitWeapons
         model.WeaponSet is string loadout ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(loadout) : null;
 
     /// <inheritdoc/>
+    public IReadOnlyList<LoadoutChange> ModChangesOf(Unit model) =>
+        UnitEdit.Of(OpenMod, model.Descriptor) is UnitEdit edit && (edit.LoadoutFrom ?? model.WeaponSet) == model.WeaponSet ? edit.LoadoutChanges : [];
+
+    /// <inheritdoc/>
     public FrameworkElement? WeaponsEditorFor(Unit model, PendingLoadout pending, Action changed)
     {
         if (LoadoutOfModel(model) is not Loadout original) return null;
@@ -25,11 +29,12 @@ public partial class UnitsPage : INewUnitWeapons
     }
 
     /// <inheritdoc/>
-    public FrameworkElement? WeaponChecksFor(Unit model, PendingLoadout pending)
+    public FrameworkElement? WeaponChecksFor(Unit model, PendingLoadout pending, Action changed)
     {
         if (LoadoutOfModel(model) is not Loadout original) return null;
-        string ownLoadout = LoadoutRules.OwnLoadoutName(pending.UnitDescriptor);
-        return LoadoutEditor.Checks(original, pending.Changes, WeaponsWithPending(pending), LoadoutFactsFor(model, original, isNewUnit: true, model.File, ownLoadout, pending));
+        string ownLoadout = LoadoutRules.OwnLoadoutName(pending.UnitDescriptor, AppData.Current.NamePrefix);
+        return LoadoutEditor.Checks(original, pending.Changes, WeaponsWithPending(pending), LoadoutFactsFor(model, original, isNewUnit: true, model.File, ownLoadout, pending),
+            change => new NewUnitLoadoutActions(this, model, original, pending, changed).TakeBack(change));
     }
 
     /// <summary>The weapons as the Armory shows them, with the copies pending, each as its original under its own name.</summary>
@@ -85,7 +90,7 @@ public partial class UnitsPage : INewUnitWeapons
         {
             string weaponName = page.WeaponsWithPending(pending).GetValueOrDefault(mount.Ammunition)?.Name ?? Weapon.NameOf(mount.Ammunition);
             string unitName = pending.UnitName.Trim() == "" ? Texts.Get("Units.New.Title") : pending.UnitName.Trim();
-            if (!await MainView.Of(page).Messages.Confirm(Texts.Get("Weapons.Loadout.RemoveAsk", ("weapon", weaponName), ("unit", unitName)), Texts.Get("Weapons.Loadout.RemoveOk"), DialogIcon.Question)) return;
+            if (!await ConfirmRemove(MainView.Of(page).Messages, original, pending.Changes, mount, weaponName, unitName)) return;
             if (await page.MountTextOf(original, mount) is not string text) return;
             pending.Changes.Add(new LoadoutChange(LoadoutChange.Remove, mount.Turret, mount.Index, MountText: text));
             changed();
@@ -93,7 +98,7 @@ public partial class UnitsPage : INewUnitWeapons
 
         public void TakeBack(LoadoutChange change)
         {
-            pending.Changes.Remove(change);
+            LoadoutRules.TakeBack(pending.Changes, change);
             pending.LetGoOfUnusedCopies();
             changed();
         }

@@ -73,6 +73,9 @@ public interface IWeaponActions
     /// </summary>
     IReadOnlyList<string> ChoicesFor(Weapon weapon, string field);
 
+    /// <summary>Whether the Weapon pane shows a value at all for the game's weapons (<see cref="WeaponFileValues.IsShownIn"/>).</summary>
+    bool ShowsValue(string field);
+
     /// <summary>Every weapon picture the game lists: its file, by texture name, for the Weapon pane's ✎.</summary>
     IReadOnlyDictionary<string, string> WeaponPictures { get; }
 

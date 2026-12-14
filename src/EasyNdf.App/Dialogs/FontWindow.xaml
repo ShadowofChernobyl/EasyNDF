@@ -70,7 +70,7 @@
     </UserControl.Resources>
 
     <!-- the dimmed backdrop; a click on it closes the window without changing anything -->
-    <Grid x:Name="Backdrop" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
+    <Grid x:Name="Backdrop" controls:BackdropClicks.Guard="True" Background="#80000000" MouseLeftButtonDown="BackdropPressed">
         <!--
           660 wide, or narrower in a small app window, and never taller than it: the two lists give up their height
           first, and the buttons always show

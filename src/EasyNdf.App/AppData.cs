@@ -18,6 +18,9 @@ public sealed class AppData
     /// <summary>The app's data, for every part of the app to use.</summary>
     public static AppData Current { get; private set; } = InMemory();
 
+    // what a mod makes keeps the prefix set when it is made (Settings › Armory)
+    static AppData() => Data.Units.ModUnit.PrefixForNew = () => Current.NamePrefix;
+
     /// <summary>The settings, with the HTML app's keys (see <see cref="SettingsStore.DefaultSettings"/>).</summary>
     public JsonObject Settings { get; }
 

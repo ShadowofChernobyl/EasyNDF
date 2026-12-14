@@ -94,6 +94,22 @@ public static class ClickToChange
     }
 
     /// <summary>
+    /// A click on another part of the value's row, such as its name, opens the value as a click on the value does, so
+    /// the whole row takes the click.
+    /// </summary>
+    public static void AlsoOpenedBy(Bevel other, Bevel cell)
+    {
+        other.Background ??= Brushes.Transparent;
+        other.Cursor = Cursors.IBeam;
+        other.MouseLeftButtonUp += (_, e) =>
+        {
+            if (cell.Child is not TextBlock) return;
+            e.Handled = true;
+            cell.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        };
+    }
+
+    /// <summary>
     /// A click on the cell puts the control made in place of its text, focused; when the control loses the focus (or
     /// says it is done), the text is put back. The pane is drawn again once the change is saved, so the text then shows
     /// the value as changed.

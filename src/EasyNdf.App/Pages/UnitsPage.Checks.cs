@@ -234,6 +234,7 @@ public partial class UnitsPage
         ModUnit copy = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.Copy() ?? new ModUnit { MadeFrom = unit.Descriptor, IsDuplicate = true };
         copy.Name = name;
         copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix, ModUnit.KindOf(copy.MadeFrom));
+        copy.Prefix = UnitValues.Kept(AppData.Current.NamePrefix);
         MakeUnit(copy, []);
     }
 

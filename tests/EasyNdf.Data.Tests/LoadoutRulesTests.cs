@@ -289,6 +289,30 @@ public class LoadoutRulesTests
     }
 
     [Fact]
+    public void A_copy_of_a_unit_the_mod_gives_its_own_weapons_gets_a_loadout_of_its_own_too()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        UnitCatalog game = Read(zip);
+        var mod = new Mod { Name = "My mod" };
+        var edit = new UnitEdit { Descriptor = Tank };
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Swap, 0, 0, "Ammo_Canon_HE_120mm"));
+        mod.UnitEdits.Add(edit);
+        // Duplicate Unit... on the changed tank: the copy starts with the tank's changes
+        ModUnit copy = ModUnit.FromJson(edit.ToJson());
+        (copy.Descriptor, copy.MadeFrom, copy.IsDuplicate, copy.Name, copy.DeckNumber) = ("Descriptor_Unit_EZ_Hunter_US", Tank, true, "HUNTER", 5);
+        mod.Units.Add(copy);
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts);
+        UnitCatalog exported = Read(zip, RunOnEachFile(rules, Files()));
+
+        Assert.Equal("WeaponDescriptor_EZ_Tank_US", exported.Units.Single(unit => unit.Descriptor == Tank).WeaponSet);
+        Assert.Equal("WeaponDescriptor_EZ_Hunter_US", exported.Units.Single(unit => unit.Descriptor == copy.Descriptor).WeaponSet);
+        Assert.Equal(WeaponsOf(exported, Tank), WeaponsOf(exported, copy.Descriptor));
+    }
+
+    [Fact]
     public void A_boxs_salvos_and_a_weapons_number_are_changed_in_the_units_own_loadout_after_a_weapon_taken_off_before_it()
     {
         using var temp = new TemporaryFolder();
@@ -438,6 +462,83 @@ public class LoadoutRulesTests
         Assert.Equal(own.Turrets.Select(each => (each.Tag, each.Type)), shown.Turrets.Select(each => (each.Tag, each.Type)));
         Assert.Equal(own.Mounts.Select(mount => (mount.Turret, mount.Ammunition, mount.AmmoBox, mount.WeaponNumber)), shown.Mounts.Select(mount => (mount.Turret, mount.Ammunition, mount.AmmoBox, mount.WeaponNumber)));
         Assert.Equal(WeaponsOf(game, OtherTank), WeaponsOf(exported, OtherTank));
+    }
+
+    [Fact]
+    public void A_turret_added_with_no_weapons_is_not_written_as_mod_generation_crashes_on_it()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        UnitCatalog game = Read(zip);
+        var mod = new Mod { Name = "My mod" };
+        var edit = new UnitEdit { Descriptor = Tank };
+        Loadout start = game.Loadouts![Loadout];
+        string empty = LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, LoadoutRules.NextTurretNumber(start, edit.LoadoutChanges), Math.PI / 6);
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.NewTurret, 2, 0, MountText: empty));
+        string armed = LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, LoadoutRules.NextTurretNumber(start, edit.LoadoutChanges), Math.PI / 6);
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.NewTurret, 3, 0, MountText: armed, FiresFrom: "fx_tourelle1_tir_01"));
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Add, 3, 0, "Ammo_HMG_M2HB", LoadoutRules.NewMountText("Ammo_HMG_M2HB", "FireEffect_HMG_M2HB"), Number: 20));
+        mod.UnitEdits.Add(edit);
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts);
+        UnitCatalog exported = Read(zip, RunOnEachFile(rules, Files()));
+
+        Loadout own = exported.Loadouts!["WeaponDescriptor_EZ_Tank_US"];
+        Assert.Equal(["tourelle1", "tourelle2", "tourelle4"], own.Turrets.Select(each => each.Tag));
+        Assert.Equal("Ammo_HMG_M2HB", own.Turrets[2].Mounts.Single().Ammunition);
+        Assert.DoesNotContain(LoadoutRules.ActionsFor(start, [edit.LoadoutChanges[0]]), action => action.Target == "TurretDescriptorList");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_turret_whose_last_weapon_is_taken_off_is_taken_out_as_mod_generation_crashes_on_it(bool tagged)
+    {
+        // untagged, as a squad's turrets: found by their part of the model instead
+        Dictionary<string, string> files = Files();
+        if (!tagged)
+            files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"] = Loadouts.Replace("Tag = \"tourelle1\"", "YulBoneOrdinal = 1").Replace("Tag = \"tourelle2\"", "YulBoneOrdinal = 2");
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Loadout start = game.Loadouts![Loadout];
+        var mod = new Mod { Name = "My mod" };
+        var edit = new UnitEdit { Descriptor = Tank };
+        string hmg = LoadoutRules.MountText(new StringReader(files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"]), Loadout, 1, 0)!;
+        Assert.False(LoadoutRules.EmptiesTurret(start, edit.LoadoutChanges, start.Turrets[0].Mounts[0]));
+        Assert.True(LoadoutRules.EmptiesTurret(start, edit.LoadoutChanges, start.Turrets[1].Mounts[0]));
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Remove, 1, 0, MountText: hmg));
+        // a weapon added to the turret before it, and a turret added after, keep their places
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Add, 0, 2, "Ammo_Autocanon_M230", LoadoutRules.NewMountText("Ammo_Autocanon_M230", "FireEffect_Autocanon_M230"), Number: 150));
+        string added = LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, LoadoutRules.NextTurretNumber(start, edit.LoadoutChanges), Math.PI / 6);
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.NewTurret, 2, 0, MountText: added, FiresFrom: "fx_tourelle1_tir_01"));
+        edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Add, 2, 0, "Ammo_HMG_M2HB", LoadoutRules.NewMountText("Ammo_HMG_M2HB", "FireEffect_HMG_M2HB"), Number: 20));
+        mod.UnitEdits.Add(edit);
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts);
+        UnitCatalog exported = Read(zip, RunOnEachFile(rules, files));
+
+        Loadout own = exported.Loadouts!["WeaponDescriptor_EZ_Tank_US"];
+        Assert.Equal(2, own.Turrets.Count);
+        Assert.Equal(["Ammo_Canon_AP_120mm", "Ammo_Canon_HE_120mm", "Ammo_Autocanon_M230"], own.Turrets[0].Mounts.Select(mount => mount.Ammunition));
+        Assert.Equal("tourelle3", own.Turrets[1].Tag);
+        Assert.Equal("Ammo_HMG_M2HB", own.Turrets[1].Mounts.Single().Ammunition);
+        Assert.Equal(WeaponsOf(game, OtherTank), WeaponsOf(exported, OtherTank));
+    }
+
+    [Fact]
+    public void Taking_away_the_last_weapon_added_to_a_turret_added_takes_the_turret_away_too()
+    {
+        string turret = LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, 3);
+        LoadoutChange first = new(LoadoutChange.Add, 2, 0, "Ammo_HMG_M2HB", "", Number: 20), second = first with { Mount = 1, Ammunition = "Ammo_Autocanon_M230" };
+        List<LoadoutChange> changes = [new(LoadoutChange.NewTurret, 2, 0, MountText: turret), first, second];
+
+        LoadoutRules.TakeBack(changes, first);
+        Assert.Equal([LoadoutChange.NewTurret, LoadoutChange.Add], changes.Select(change => change.Kind));
+        LoadoutRules.TakeBack(changes, second);
+        Assert.Empty(changes);
     }
 
     [Fact]

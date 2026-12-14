@@ -33,13 +33,16 @@ public sealed record ModChange(string Mod, string Rule, int RuleIndex, string Ol
     /// <summary>Whether the change is made from the value before it (a Scale, Formula, Multiply…), so the mod before still counts.</summary>
     public bool BuildsOn { get; init; }
 
+    /// <summary>Whether the change only added an item to a list, keeping what was there (<see cref="EditLogEntry.AddsOnly"/>).</summary>
+    public bool AddsOnly { get; init; }
+
     /// <summary>Whether another mod's change leaves the same value: <see cref="New"/> holds only a part of a long value, cut around what that mod changed.</summary>
     public bool LeavesSameValueAs(ModChange other) => NewPrint != 0 && other.NewPrint != 0 ? NewPrint == other.NewPrint : New == other.New;
 }
 
 /// <summary>
 /// A value more than one mod changes in a file, each mod's change in the order they ran, for the Mod Conflicts window.
-/// Values the mods all set the same are not conflicts, as nothing is lost.
+/// Values the mods all set the same, and lists the mods only add items to, are not conflicts, as nothing is lost.
 /// </summary>
 /// <param name="File">The file's name, such as "Ammunition.ndf".</param>
 /// <param name="Descriptor">The descriptor the value is in.</param>
@@ -95,7 +98,7 @@ public static class ModConflictFinder
                 if (entry.IsNote) continue;
                 var value = (entry.Descriptor, entry.Target);
                 if (!changedBy.TryGetValue(value, out List<ModChange>? changes)) changedBy[value] = changes = [];
-                var change = new ModChange(mod, rule, ruleIndex, entry.Old, entry.New) { NewPrint = entry.NewPrint, BuildsOn = entry.BuildsOn };
+                var change = new ModChange(mod, rule, ruleIndex, entry.Old, entry.New) { NewPrint = entry.NewPrint, BuildsOn = entry.BuildsOn, AddsOnly = entry.AddsOnly };
                 int mine = changes.FindIndex(other => other.Mod == mod);
                 if (mine >= 0) changes[mine] = change;
                 else changes.Add(change);
@@ -110,6 +113,8 @@ public static class ModConflictFinder
             List<ModChange> counted = isNameClash ? [.. changes.SkipWhile(IsRefused)] : changes;
             if (counted.Count < 2) continue;
             if (!isNameClash && counted.All(change => change.LeavesSameValueAs(counted[0]))) continue;
+            // mods that each only add items to one list lose nothing: every mod's items are kept
+            if (!isNameClash && counted.All(change => change.AddsOnly)) continue;
             found.Add(new ConflictedValue(file, descriptor, target, isNameClash, counted));
         }
         return found;

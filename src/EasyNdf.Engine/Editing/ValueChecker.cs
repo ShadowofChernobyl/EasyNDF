@@ -75,6 +75,19 @@ public enum ValueProblemKind
     /// abc". A warning, as the word may be declared in a file not read. Expected is the kind the name takes.
     /// </summary>
     UnknownName,
+
+    /// <summary>
+    /// A number that must be 0 while a True/False of the same object is False, or above 0 while it is True, as tests and
+    /// mods showed: NbSalvosShootOnPosition with CanShootOnPosition ("failed condition 'FNbSalvosShootOnPosition == 0'").
+    /// OtherValue is the True/False's name, Key what it is written as.
+    /// </summary>
+    BrokenWhileFlag,
+
+    /// <summary>
+    /// A key given twice in a MAP the game reads into a lookup: two squads with one showroom key in UnitMimetics
+    /// ("Duplicated key 'squad_EZ_…'"). Name is the MAP, Value the key.
+    /// </summary>
+    KeyGivenTwice,
 }
 
 /// <summary>A value the File Editor marks, and what is wrong with it.</summary>
@@ -271,6 +284,8 @@ public static partial class ValueChecker
         CheckComparisons(item.TypeName, firstSet, marked, guide, shift, problems);
         CheckArrays(item.TypeName, firstSet, guide, shift, problems);
         CheckNumbersGivenOnce(item.TypeName, firstSet, shift, problems);
+        CheckKeysGivenOnce(item.TypeName, firstSet, shift, problems);
+        CheckWhileFlags(item.TypeName, firstSet, marked, shift, problems);
         // WARNO v210942 on: a mounted weapon carries its weapon's name, and the game refuses one without ("Property
         // 'Name' must be defined"); marked on its type name, where its other values were written in the older way
         if (context.MountsNamed && item.TypeName == "TMountedWeaponDescriptor" && !firstSet.ContainsKey("Name") && item.Start is int at)
@@ -300,6 +315,45 @@ public static partial class ValueChecker
                 else if (number.Start is int start && number.End is int end)
                     problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.NumberGivenTwice, name, number.Text) { OtherValue = first, Key = key.Text });
             }
+        }
+    }
+
+    /// <summary>The MAPs whose keys the game reads into a lookup, by their object's type: a key given twice stops mod generation.</summary>
+    private static readonly Dictionary<string, string> MapsWithOneOfEachKey = new(StringComparer.Ordinal)
+    {
+        ["TUnitMimeticRegistration"] = "UnitMimetics",
+    };
+
+    /// <summary>Each key of <see cref="MapsWithOneOfEachKey"/> given a second time, marked where it is given again.</summary>
+    private static void CheckKeysGivenOnce(string type, Dictionary<string, NdfValue> firstSet, int shift, List<ValueProblem> problems)
+    {
+        if (!MapsWithOneOfEachKey.TryGetValue(type, out string? name) || !firstSet.TryGetValue(name, out NdfValue? value) || value is not ListValue map) return;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (NdfValue entry in map.Items)
+            if (entry is PairValue { First: ScalarValue key } && !seen.Add(key.Text) && key.Start is int start && key.End is int end)
+                problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.KeyGivenTwice, name, key.Text));
+    }
+
+    /// <summary>
+    /// Numbers whose limit depends on a True/False of the same object (type, number, the True/False): 0 while it is
+    /// False, above 0 while it is True. Both halves stopped mod generation in tests.
+    /// </summary>
+    private static readonly (string Type, string Name, string Flag)[] LimitsWhileFlag =
+    [
+        ("TAmmunitionDescriptor", "NbSalvosShootOnPosition", "CanShootOnPosition"),
+    ];
+
+    /// <summary>Checks <see cref="LimitsWhileFlag"/> when the True/False is written; a value already marked is not marked again.</summary>
+    private static void CheckWhileFlags(string type, Dictionary<string, NdfValue> firstSet, HashSet<NdfValue> marked, int shift, List<ValueProblem> problems)
+    {
+        foreach ((string owner, string name, string flag) in LimitsWhileFlag)
+        {
+            if (owner != type || !firstSet.TryGetValue(name, out NdfValue? value) || marked.Contains(value) || NumberOf(value) is not double number
+                || !firstSet.TryGetValue(flag, out NdfValue? flagValue) || flagValue is not ScalarValue { Kind: ScalarKind.Identifier } written || !IsBoolean(written.Text)
+                || value.Start is not int start || value.End is not int end) continue;
+            bool on = written.Text.Equals("True", StringComparison.OrdinalIgnoreCase);
+            if (on ? number > 0 : number == 0) continue;
+            problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.BrokenWhileFlag, name, ((ScalarValue)value).Text) { OtherValue = flag, Key = on ? "True" : "False" });
         }
     }
 

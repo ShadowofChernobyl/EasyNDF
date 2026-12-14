@@ -658,6 +658,10 @@ public class SteelDivisionUnitChangesTests
         Assert.Contains("Name = '" + UnitChangeRules.NameToken(Bunker) + "'", game0, StringComparison.Ordinal);
         Assert.Contains("Vignette = '" + UnitChangeRules.EditedPictureTexture(Bunker) + "'", game0, StringComparison.Ordinal);
         Assert.DoesNotContain("UnitName", defences, StringComparison.Ordinal);
+        // both names' texts go into MODDING.csv
+        Assert.Contains(rules, DivisionExtras.NeedsNamesFile);
+        Assert.Contains(DivisionExtras.ArmoryTextsOf(rules), text => text.Token == UnitChangeRules.NameToken(Bunker) && text.Text == "OLD BUNKER");
+        Assert.Contains(DivisionExtras.ArmoryTextsOf(rules), text => text.Token == UnitChangeRules.NameToken(descriptor) && text.Text == "BIG BUNKER");
         // listed with the game's defences, shown as its model, numbered for deck codes
         Assert.Contains("~/" + descriptor, Run("AllDefenses.ndf", AllDefences), StringComparison.Ordinal);
         Assert.Contains("( ~/" + descriptor + ", ~/Descriptor_ShowRoomUnit_Test_Bunker )", Run("ShowRoomEquivalence.ndf", ShowRoomEquivalence), StringComparison.Ordinal);

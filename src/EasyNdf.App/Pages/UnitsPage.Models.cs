@@ -37,14 +37,63 @@ public partial class UnitsPage
     public void ShowModel(Unit unit)
     {
         if (loaded is null || WhyNoModel(unit) is not null) return;
-        Loadout? loadout = WeaponSetShown(unit) is string set
-            ? loaded.Catalog.Loadouts?.GetValueOrDefault(set) ?? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set)
-            : null;
+        // weapons changed in the Armory: its own loadout as the Unit pane shows it (the copy it gets, EZ_..., is not in
+        // the units read until the rules run again)
+        Loadout? loadout = CanChangeUnit(unit) && LoadoutChangesOf(unit) is { Count: > 0 } changes && OriginalLoadoutOf(unit) is Loadout changedFrom
+            ? LoadoutRules.Changed(changedFrom, changes, unit.WeaponSet ?? changedFrom.Descriptor)
+            : WeaponSetShown(unit) is string set
+                ? loaded.Catalog.Loadouts?.GetValueOrDefault(set) ?? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set)
+                : null;
         Unit? original = gameUnits?.Catalog.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor);
         Loadout? originalLoadout = original is not null && WeaponSetShown(original) is string originalSet ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(originalSet) : null;
         var originalWeapons = new Dictionary<string, Weapon>(StringComparer.Ordinal);
         foreach (Weapon weapon in gameUnits?.Catalog.Weapons ?? []) originalWeapons.TryAdd(weapon.Descriptor, weapon);
-        MainView.Of(this).ModelViewer.OpenUnit(unit, original, loaded.Source, loadout, originalLoadout, WeaponsShown(), originalWeapons);
+        MainView.Of(this).ModelViewer.OpenUnit(unit, original, loaded.Source, loadout, originalLoadout, WeaponsShown(), originalWeapons,
+            HeldBySoldier(unit, loadout), original is null ? null : HeldBySoldier(original, originalLoadout),
+            UnitValues.PrefixOf(OpenMod, unit.Descriptor, ModUnit.DefaultNamePrefix));
+    }
+
+    /// <summary>
+    /// The model of the weapon each soldier of a squad holds ("Modele_M16A2"), a soldier for each of a mount's weapons
+    /// (NbWeapons), mount by mount: the squad's own for a weapon it has, else as the game's squads hold it, else as the
+    /// weapon whose place it took (as the game shows a weapon no squad holds); null for a unit that is no squad. A squad
+    /// has as many soldiers as its strength: weapons past them (a launcher) are carried on the first soldiers' backs.
+    /// </summary>
+    private List<ModelViewer.HeldWeapon>? HeldBySoldier(Unit unit, Loadout? loadout)
+    {
+        Unit game = GameUnitOf(unit);
+        if (loadout is null) return null;
+        Data.Units.WeaponLooks? looks = gameUnits?.Catalog.Looks;
+        Data.Units.WeaponLooks.Squad? squad = looks?.SquadOf(game.Look?.Depiction);
+        Loadout? own = game.WeaponSet is string set ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set) : null;
+        // a squad a mod adds is only in the files the mod changes: its look and its own weapons are read there
+        if (squad is null && loaded?.Catalog.Looks?.SquadOf(game.Look?.Depiction) is Data.Units.WeaponLooks.Squad added)
+        {
+            looks = loaded.Catalog.Looks;
+            squad = added;
+            own = game.WeaponSet is string addedSet ? loaded.Catalog.Loadouts?.GetValueOrDefault(addedSet) : null;
+        }
+        if (looks is null || squad is null) return null;
+        var soldiers = new List<ModelViewer.HeldWeapon>();
+        foreach (LoadoutMount mount in loadout.Turrets.SelectMany(turret => turret.Mounts))
+        {
+            string ammunition = mount.Ammunition;
+            for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
+            bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
+            Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
+                ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);
+            if (held is null) continue;
+            var weapon = new ModelViewer.HeldWeapon(held.Model[(held.Model.LastIndexOf('/') + 1)..], held.Pose);
+            for (int soldier = 0; soldier < Math.Max(1, mount.Count); soldier++) soldiers.Add(weapon);
+        }
+        if (unit.Strength is double strength && strength >= 1 && soldiers.Count > (int)strength)
+        {
+            int count = (int)strength;
+            for (int extra = count; extra < soldiers.Count && extra - count < count; extra++)
+                soldiers[extra - count] = soldiers[extra - count] with { Back = soldiers[extra].Model };
+            soldiers.RemoveRange(count, soldiers.Count - count);
+        }
+        return soldiers;
     }
 
     /// <summary>A unit's weapons (WeaponDescriptor_...): its own, or those of the unit a Steel Division 2 defence puts down, which has the same name.</summary>

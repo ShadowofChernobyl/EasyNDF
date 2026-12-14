@@ -84,6 +84,25 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- "Fix for This WARNO Version…" at the right of the status, where the run found names the game no longer has -->
+        <Style x:Key="FileFixLink" TargetType="Button">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <TextBlock Text="{TemplateBinding Content}" Foreground="{DynamicResource accent}" FontWeight="Bold" TextDecorations="Underline" Background="Transparent" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasRemovedNames}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <!-- td.acts: the row's buttons, on the well colour (the selection colour when selected), 2 pixels in on the left -->
         <Style x:Key="FileButtonsCell" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource well}" />

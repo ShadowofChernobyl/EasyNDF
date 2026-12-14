@@ -153,7 +153,7 @@ public static class DivisionExtras
     /// </summary>
     public static bool NeedsNamesFile(JsonNode? rule) =>
         (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ShowsKey] == "Name"
-        || (rule?["Actions"] as JsonArray ?? []).Any(action => IsTextTarget((string?)action?["Target"]))
+        || (rule?["Actions"] as JsonArray ?? []).Any(action => IsTextTarget((string?)action?["Target"]) || SetsKeptToken(rule, action))
         || (KeepsItsTexts(rule) && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 })
         || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => !InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
@@ -162,6 +162,14 @@ public static class DivisionExtras
     /// Division 2's division description (DivisionDescription, its SummaryTextToken).
     /// </summary>
     private static bool IsTextTarget(string? target) => target is "SummaryTextToken" or "HistoryTextToken" or "DeckName" or "NameToken" or SteelDivisionDivisions.SummaryProperty;
+
+    /// <summary>
+    /// Whether an action sets a token the rule keeps a text for, whatever it targets: a Steel Division 2 defense's name
+    /// is its interface module's Name.
+    /// </summary>
+    private static bool SetsKeptToken(JsonNode? rule, JsonNode? action) =>
+        rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject kept
+        && ((string?)action?["Value"] ?? "").Trim('\'', '"', ' ') is { Length: > 0 } token && kept.ContainsKey(token);
 
     /// <summary>Whether a rule adds a descriptor: its texts are kept by token, as it has no action to name them.</summary>
     private static bool IsAddRule(JsonNode? rule) => (string?)rule?["Kind"] == "Add";
@@ -327,7 +335,7 @@ public static class DivisionExtras
                     if (names.All(name => name.Token != token)) names.Add(new DictionaryText(token, (string?)text ?? ""));
             foreach (JsonNode? action in rule["Actions"] as JsonArray ?? [])
             {
-                if (!IsTextTarget((string?)action?["Target"])) continue;
+                if (!IsTextTarget((string?)action?["Target"]) && !SetsKeptToken(rule, action)) continue;
                 string token = ((string?)action?["Value"] ?? "").Trim('\'', '"', ' ');
                 if (token != "" && names.All(name => name.Token != token)) names.Add(new DictionaryText(token, (string?)kept[token] ?? ""));
             }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -197,7 +198,7 @@ public partial class EditorPage
     /// a unit's own loadout, a weapon of the mod's own) is only there.
     /// </param>
     /// <param name="OnlyInExport">Whether it is looked for only once the export's own descriptors are listed, not in the file's, read first.</param>
-    private sealed record Wanted(string Name, int Offset, int RowIndex, bool Quiet, bool InExport = false, bool OnlyInExport = false);
+    private sealed record Wanted(string Name, int Offset, int RowIndex, bool Quiet, bool InExport = false, bool OnlyInExport = false, string? Property = null, bool Caret = false);
     private Wanted? wanted;
 
     /// <summary>The descriptor asked for will not be shown: it is forgotten, and a loading card kept for it goes.</summary>
@@ -423,13 +424,15 @@ public partial class EditorPage
                 {
                     // the card kept for the descriptor goes before another file's card, or a message, takes its place
                     EndFinding();
-                    if (want.InExport && await LookInExport(want.Name)) return;
+                    if (want.InExport && await LookInExport(want.Name, want.Property)) return;
                     if (!want.Quiet && shown?.Entry is FileEntry opened) await TellNotInFile(want.Name, opened);
                     return;
                 }
                 otherDescriptor = null;
                 await SelectDescriptor(found, reveal: false, keepClosed: false);
-                if (!want.Quiet) RevealAt(outline[found].Start + want.Offset);
+                int offset = outline[found].Start + (want.Property is string property ? OffsetOfProperty(found, property) : want.Offset);
+                if (!want.Quiet) RevealAt(offset);
+                if (want.Caret) PutCaret(offset);
                 if (want.RowIndex >= 0) ShowPropertyRow(want.RowIndex);
                 ShowTree();
             }
@@ -1408,7 +1411,10 @@ public partial class EditorPage
     /// Editor tab comes to the front with the file open, the descriptor selected in the Descriptor Tree and shown in
     /// the text.
     /// </summary>
-    public async Task ShowDescriptor(FileEntry entry, string name)
+    /// <param name="entry">The file.</param>
+    /// <param name="name">The descriptor's name.</param>
+    /// <param name="property">The value to show in it, as the edit log names it ("A > B"); null for the descriptor's first line.</param>
+    public async Task ShowDescriptor(FileEntry entry, string name, string? property = null)
     {
         MainView view = MainView.Of(this);
         view.ShowTab(view.EditorTabItem);
@@ -1418,7 +1424,7 @@ public partial class EditorPage
         {
             Bring(away);
             noOldPlace.Add(away);
-            wanted = new Wanted(name, 0, -1, Quiet: false, InExport: true);
+            wanted = new Wanted(name, 0, -1, Quiet: false, InExport: true, Property: property, Caret: true);
             await BringBack(away);
             if (shown?.Entry != entry) ForgetWanted();
             return;
@@ -1428,16 +1434,19 @@ public partial class EditorPage
             int index = IndexOfDescriptor(name);
             if (index < 0)
             {
-                if (!await LookInExport(name)) await TellNotInFile(name, entry);
+                if (!await LookInExport(name, property)) await TellNotInFile(name, entry);
                 return;
             }
             otherDescriptor = null;
-            await SelectDescriptor(index, reveal: true, keepClosed: false);
+            await SelectDescriptor(index, reveal: property is null, keepClosed: false);
+            int offset = outline[index].Start + (property is null ? 0 : OffsetOfProperty(index, property));
+            if (property is not null) RevealAt(offset);
+            PutCaret(offset);
             ShowTree();
             return;
         }
         // shown once the file is open and its descriptors are listed
-        wanted = new Wanted(name, 0, -1, Quiet: false, InExport: true);
+        wanted = new Wanted(name, 0, -1, Quiet: false, InExport: true, Property: property, Caret: true);
         await Open(entry);
         if (shown?.Entry != entry) ForgetWanted();
     }
@@ -1447,7 +1456,10 @@ public partial class EditorPage
     /// Editor tab comes to the front with the export open and the descriptor shown. A file whose export cannot be
     /// shown, as its rules no longer run on it, shows as it is.
     /// </summary>
-    public async Task ShowDescriptorInExport(FileEntry entry, string name)
+    /// <param name="entry">The file.</param>
+    /// <param name="name">The descriptor's name.</param>
+    /// <param name="property">The value changed, as the edit log names it ("A > B"), whose line is shown; null for the descriptor's first line.</param>
+    public async Task ShowDescriptorInExport(FileEntry entry, string name, string? property = null)
     {
         MainView view = MainView.Of(this);
         view.ShowTab(view.EditorTabItem);
@@ -1458,12 +1470,98 @@ public partial class EditorPage
         }
         if (shown is { IsExport: false } && FileRunner.RulesToRun(entry).Count > 0)
         {
-            wanted = new Wanted(name, 0, -1, Quiet: false, OnlyInExport: true);
+            wanted = new Wanted(name, 0, -1, Quiet: false, OnlyInExport: true, Property: property, Caret: true);
             await ShowExportOrSource();
             if (shown is { IsExport: true }) return;
             ForgetWanted();
         }
-        await ShowDescriptor(entry, name);
+        await ShowDescriptor(entry, name, property);
+    }
+
+    /// <summary>
+    /// Where a value is inside a descriptor, from its start: each part of the edit log's path ("ModulesDescriptors >
+    /// TUnitUIModuleDescriptor > NameToken") looked for after the one before, as far as they are found; 0 when the first is not.
+    /// </summary>
+    private int OffsetOfProperty(int index, string property)
+    {
+        OutlineEntry descriptor = outline[index];
+        string text = OutlineText(descriptor.Start, descriptor.End);
+        int at = 0;
+        foreach (string part in property.Split('>'))
+        {
+            // "Index2": the third item of the list the path is at
+            Match place = Regex.Match(part.Trim(), @"\AIndex(\d+)\z");
+            if (place.Success)
+            {
+                if (ItemStart(text, at, int.Parse(place.Groups[1].Value)) is not int item) break;
+                at = item;
+                continue;
+            }
+            Match word = Regex.Match(part.Trim(), @"\A[A-Za-z_]\w*");
+            if (!word.Success) continue;
+            Match found = Regex.Match(text[at..], @"\b" + Regex.Escape(word.Value) + @"\b");
+            if (!found.Success) break;
+            at += found.Index;
+        }
+        return at;
+    }
+
+    /// <summary>
+    /// Where an item of the list after <paramref name="from"/> starts, by its place in the list; null when the list has
+    /// fewer items. Brackets and quoted text inside the items are stepped over.
+    /// </summary>
+    private static int? ItemStart(string text, int from, int number)
+    {
+        int at = text.IndexOf('[', from);
+        if (at < 0) return null;
+        at++;
+        int depth = 0;
+        for (int item = 0; ; at++)
+        {
+            while (at < text.Length && char.IsWhiteSpace(text[at])) at++;
+            if (at >= text.Length || text[at] == ']') return null;
+            if (item == number) return at;
+            // on to the comma that ends this item
+            for (; at < text.Length; at++)
+            {
+                char letter = text[at];
+                if (letter is '"' or '\'')
+                {
+                    int end = text.IndexOf(letter, at + 1);
+                    if (end < 0) return null;
+                    at = end;
+                }
+                else if (letter is '(' or '[' or '{') depth++;
+                else if (letter is ')' or ']' or '}')
+                {
+                    if (depth == 0) return null;
+                    depth--;
+                }
+                else if (letter == ',' && depth == 0) break;
+            }
+            item++;
+        }
+    }
+
+    /// <summary>
+    /// The cursor on a line shown for another tab (Show in File Editor), at its first word, and the keys in the text, so
+    /// the arrow keys move from there at once.
+    /// </summary>
+    private void PutCaret(int offset)
+    {
+        if (shown is null) return;
+        TextDocument document = shown.Document;
+        DocumentLine line = document.GetLineByOffset(Math.Clamp(offset, 0, document.TextLength));
+        int first = line.Offset;
+        while (first < line.EndOffset && document.GetCharAt(first) is ' ' or '\t') first++;
+        Text.TextArea.ClearSelection();
+        Text.TextArea.Caret.Offset = first;
+        // after the tab has come to the front, which moves the keys itself
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+        {
+            Text.TextArea.Focus();
+            Keyboard.Focus(Text.TextArea);
+        });
     }
 
     /// <summary>
@@ -1483,11 +1581,11 @@ public partial class EditorPage
     /// A descriptor not in the file shown, looked for in its export (Show export): one the Armory adds, such as a new
     /// unit, is only there. False when the file is shown as exported already, or its export runs no rule.
     /// </summary>
-    private async Task<bool> LookInExport(string name)
+    private async Task<bool> LookInExport(string name, string? property = null)
     {
         if (shown is not { IsExport: false, Entry: FileEntry entry } || FileRunner.RulesToRun(entry).Count == 0) return false;
         // found once the export's descriptors are listed; not found there, the user is told
-        wanted = new Wanted(name, 0, -1, Quiet: false);
+        wanted = new Wanted(name, 0, -1, Quiet: false, Property: property, Caret: true);
         await ShowExportOrSource();
         if (shown is not { IsExport: true }) wanted = null;
         return true;

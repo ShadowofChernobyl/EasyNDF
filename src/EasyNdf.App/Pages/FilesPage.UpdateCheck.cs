@@ -80,6 +80,17 @@ public partial class FilesPage
             await Messages.Tell(Texts.Get("Files.UpdateCheck.NoScript", ("folder", found.ModFolder)), DialogIcon.Error);
             return false;
         }
+        // an earlier run that did not finish: a new one backs up the current files over that run's backup
+        if (GameUpdateCheck.LastUpdateUnfinished(found.ModFolder))
+        {
+            DialogAnswer again = await Messages.Ask(Texts.Get("Files.UpdateCheck.Unfinished"), new DialogOptions
+            {
+                Icon = DialogIcon.Warning,
+                Ok = Texts.Get("Files.UpdateCheck.UpdateAnyway"),
+                CancelIsDefault = true,
+            });
+            if (again.Choice != DialogChoice.Ok) return false;
+        }
         Model.Say(Texts.Get("Files.UpdateCheck.Running"));
         try
         {
@@ -96,12 +107,34 @@ public partial class FilesPage
             await Messages.Tell(Texts.Get("Files.UpdateCheck.NotRun", ("reason", problem.Message)), DialogIcon.Error);
             return false;
         }
+        // changes the update could not merge stay in the files, marked; the game stops on them when generating
+        List<GameUpdateCheck.Unmerged> unmerged = await Task.Run(() => GameUpdateCheck.UnmergedFiles(found.ModFolder));
+        if (unmerged.Count > 0)
+        {
+            await Messages.Tell(UnmergedMessage(unmerged), DialogIcon.Error);
+            return false;
+        }
         if (await Task.Run(() => GameUpdateCheck.Check(found.ModFolder)) is null)
         {
             Model.Say(Texts.Get("Files.UpdateCheck.Updated"));
             return true;
         }
-        await Messages.Tell(Texts.Get("Files.UpdateCheck.StillOld"), DialogIcon.Error);
+        await Messages.Tell(Texts.Get(GameUpdateCheck.BaseIsReadOnly(found.ModFolder) ? "Files.UpdateCheck.ReadOnlyBase" : "Files.UpdateCheck.StillOld"),
+            DialogIcon.Error);
         return false;
+    }
+
+    /// <summary>How many of the files listed under the unmerged-changes message; the rest are counted.</summary>
+    private const int UnmergedShown = 12;
+
+    /// <summary>The unmerged-changes message: the count, then each file with its first marked line, in code boxes.</summary>
+    private static string UnmergedMessage(List<GameUpdateCheck.Unmerged> unmerged)
+    {
+        var text = new System.Text.StringBuilder(Texts.Get("Files.UpdateCheck.Unmerged", ("files", FileListModel.Files(unmerged.Count))));
+        foreach (GameUpdateCheck.Unmerged file in unmerged.Take(UnmergedShown))
+            text.Append("\n`").Append(Texts.Get("Files.UpdateCheck.UnmergedAt", ("file", file.File), ("line", file.Line))).Append('`');
+        if (unmerged.Count > UnmergedShown)
+            text.Append('\n').Append(Texts.Get("Files.UpdateCheck.UnmergedMore", ("files", FileListModel.Files(unmerged.Count - UnmergedShown))));
+        return text.ToString();
     }
 }

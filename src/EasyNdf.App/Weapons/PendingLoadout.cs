@@ -46,8 +46,11 @@ public interface INewUnitWeapons
     FrameworkElement? WeaponsEditorFor(Unit model, PendingLoadout pending, Action changed);
 
     /// <summary>The Checks beside the editor (<see cref="LoadoutEditor.Checks"/>); null when the model's loadout is not known.</summary>
-    FrameworkElement? WeaponChecksFor(Unit model, PendingLoadout pending);
+    FrameworkElement? WeaponChecksFor(Unit model, PendingLoadout pending, Action changed);
 
     /// <summary>The loadout the model unit has, which the changes' places are in; null when not known.</summary>
     Loadout? LoadoutOfModel(Unit model);
+
+    /// <summary>The open mod's changes to the model unit's weapons, which a new unit made from it starts with; none when it has none.</summary>
+    IReadOnlyList<LoadoutChange> ModChangesOf(Unit model);
 }

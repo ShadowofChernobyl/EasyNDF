@@ -131,10 +131,12 @@ public sealed class WeaponChangeRules
             bool onMounts = gameWeapon.ShownOnMount && (edit.Picture is not null || edit.Traits is not null);
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
             bool onAmmunition = writer.ValueActions(edit, gameWeapon).Count > 0;
-            if (!onAmmunition && !onMounts) continue;
+            bool onMissile = writer.MissileActions(edit, gameWeapon).Count > 0;
+            if (!onAmmunition && !onMounts && !onMissile) continue;
             writer.Group(gameWeapon.Name);
             if (onAmmunition) writer.EditRule(edit, gameWeapon);
             if (onMounts) writer.MountRules(edit.Descriptor, edit.Descriptor, edit.Picture, edit.Traits, EditRuleName(gameWeapon, texts), EditChange);
+            if (onMissile) writer.MissileRule(edit, gameWeapon);
         }
         if (!AddsWeapons(mod.Game)) return writer.rules;
         // a copy may be made from an earlier copy, which is made by then
@@ -292,6 +294,28 @@ public sealed class WeaponChangeRules
     }, gameWeapon.File, edit.Descriptor, "Edit", EditChange);
 
     /// <summary>
+    /// A change to the speed or acceleration of one of the game's weapons that keeps them in its missile
+    /// (<see cref="Weapon.SpeedInMissile"/>): an Edit rule on its missile in MissileDescriptors.ndf, on DefaultConfig only.
+    /// </summary>
+    private void MissileRule(WeaponEdit edit, Weapon gameWeapon) => Rule(new JsonObject
+    {
+        ["Name"] = EditRuleName(gameWeapon, texts),
+        ["Kind"] = "Edit",
+        ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, MissileSpeeds.DescriptorOf(gameWeapon.Missile!))),
+        ["Actions"] = MissileActions(edit, gameWeapon),
+    }, MissileSpeeds.File, edit.Descriptor, "Edit", EditChange);
+
+    /// <summary>The actions on a weapon's missile for the speed and acceleration given; none when it keeps them in its ammunition.</summary>
+    private JsonArray MissileActions(WeaponValues values, Weapon gameWeapon)
+    {
+        var actions = new JsonArray();
+        if (game == GameTitle.SteelDivision2 || !gameWeapon.SpeedInMissile || gameWeapon.Missile is null) return actions;
+        foreach (string field in MissileSpeeds.Fields)
+            if (values.Given(field) is double value) actions.Add(Action(MissileSpeeds.Target(field), SetValue, MissileSpeeds.Written(value)));
+        return actions;
+    }
+
+    /// <summary>
     /// The copy's ammunition: a copy of its original, with new GUIDs (Steel Division 2's hit roll has its own too), given
     /// its own values in the game's forms. Nothing else is touched: it keeps its original's picture, flash, sound,
     /// missile and the rest.
@@ -302,7 +326,7 @@ public sealed class WeaponChangeRules
         ["Name"] = CopyRuleName(weapon, madeFromName, texts),
         ["Kind"] = "Clone",
         ["Params"] = new JsonObject { ["Source"] = weapon.MadeFrom, ["NewName"] = weapon.Descriptor },
-        ["Actions"] = game == GameTitle.SteelDivision2 && gameWeapon is not null ? SteelDivisionValueActions(weapon, gameWeapon) : WarnoValueActions(weapon, gameWeapon?.ShownOnMount == true),
+        ["Actions"] = game == GameTitle.SteelDivision2 && gameWeapon is not null ? SteelDivisionValueActions(weapon, gameWeapon) : WarnoValueActions(weapon, gameWeapon?.ShownOnMount == true, gameWeapon?.SpeedInMissile == true),
     }, weapon.File, weapon.Descriptor, "Clone", NewChange);
 
     /// <summary>
@@ -327,14 +351,15 @@ public sealed class WeaponChangeRules
     /// <param name="values">The values given.</param>
     /// <param name="gameWeapon">The weapon they are given to, as the game has it: its scale, and its kind of damage.</param>
     private JsonArray ValueActions(WeaponValues values, Weapon gameWeapon) =>
-        game == GameTitle.SteelDivision2 ? SteelDivisionValueActions(values, gameWeapon) : WarnoValueActions(values, gameWeapon.ShownOnMount);
+        game == GameTitle.SteelDivision2 ? SteelDivisionValueActions(values, gameWeapon) : WarnoValueActions(values, gameWeapon.ShownOnMount, gameWeapon.SpeedInMissile);
 
     /// <summary>
     /// WARNO's actions for the values given, on its ammunition's properties, written as WARNO writes them. A weapon shown
     /// on its mounts (<paramref name="shownOnMount"/>, WARNO v210942 on) has its picture and traits there instead
-    /// (<see cref="MountRules"/>), so they are left out here.
+    /// (<see cref="MountRules"/>), so they are left out here; so are a speed and acceleration kept in its missile
+    /// (<paramref name="speedInMissile"/>, <see cref="MissileRule"/>).
     /// </summary>
-    private static JsonArray WarnoValueActions(WeaponValues values, bool shownOnMount = false)
+    private static JsonArray WarnoValueActions(WeaponValues values, bool shownOnMount = false, bool speedInMissile = false)
     {
         var actions = new JsonArray();
         if (!shownOnMount && values.Picture is string picture) actions.Add(Action("InterfaceWeaponTexture", SetValue, "\"" + picture + "\""));
@@ -342,7 +367,8 @@ public sealed class WeaponChangeRules
         if (!shownOnMount && values.Traits is IReadOnlyList<string> traits)
             actions.Add(Action("TraitsToken", SetList, "[" + string.Join(", ", traits.Select(token => "'" + token + "'")) + "]"));
         foreach (WeaponStat stat in WeaponStat.All)
-            if (values.Given(stat.Field) is double value) actions.Add(Action(stat.Target, SetValue, stat.Written(value)));
+            if (values.Given(stat.Field) is double value && !(speedInMissile && MissileSpeeds.IsField(stat.Field)))
+                actions.Add(Action(stat.Target, SetValue, stat.Written(value)));
         foreach (WeaponChoice choice in WeaponChoice.All)
             if (values.Chosen(choice.Field) is string written) actions.Add(Action(choice.Field, SetValue, written));
         return actions;

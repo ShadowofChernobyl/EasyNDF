@@ -111,6 +111,51 @@ public class MapEntryPathTests
         else Assert.Contains(entry, result.Text!, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("UnitMimetics", "('squad_EZ_Alfa_SOV', ~/Depiction_EZ_Alfa_SOV)", 0)] // there already, as an earlier export left it
+    [InlineData("UnitMimetics", "('squad_EZ_Beta_SOV', ~/Depiction_EZ_Beta_SOV)", 1)]
+    [InlineData("Entries", "TTransportedInfantryEntry ( Identifier = 'EZ_Alfa_SOV' Count = 5 )", 0)]
+    [InlineData("Entries", "TTransportedInfantryEntry ( Identifier = 'EZ_Beta_SOV' Count = 5 )", 1)]
+    public void A_squad_look_already_in_the_file_is_not_added_again(string list, string entry, int edits)
+    {
+        const string infantry = "unnamed TTransportedInfantryCatalogEntries\n(\n    Entries =\n    [\n        TTransportedInfantryEntry ( Identifier = 'EZ_Alfa_SOV' Count = 5 ),\n    ]\n)\n"
+            + "unnamed TUnitMimeticRegistration\n(\n    UnitMimetics = MAP\n    [\n        ('squad_EZ_Alfa_SOV', ~/Depiction_EZ_Alfa_SOV),\n    ]\n)\n";
+        var rule = new Rule
+        {
+            Name = "squad look",
+            Kind = "Edit",
+            LogicGate = "All",
+            Params = new() { ["Scope"] = "type", ["ScopeType"] = list == "Entries" ? "TTransportedInfantryCatalogEntries" : "TUnitMimeticRegistration" },
+            Actions = [new RuleAction { Target = list, Operator = "Insert [array]", Value = "LastIndex: " + entry }],
+        };
+
+        RunResult result = Run(infantry, rule);
+
+        Assert.Equal(edits, result.Edits);
+        if (edits == 0) Assert.Equal(infantry, result.Text);
+    }
+
+    [Fact]
+    public void A_later_mods_look_for_a_squad_takes_the_place_of_the_earlier_one()
+    {
+        const string infantry = "unnamed TTransportedInfantryCatalogEntries\n(\n    Entries =\n    [\n        TTransportedInfantryEntry ( Identifier = 'EZ_Alfa_SOV' Count = 5 ),\n        TTransportedInfantryEntry ( Identifier = 'EZ_Beta_SOV' Count = 5 ),\n    ]\n)\n";
+        var rule = new Rule
+        {
+            Name = "squad look",
+            Kind = "Edit",
+            LogicGate = "All",
+            Params = new() { ["Scope"] = "type", ["ScopeType"] = "TTransportedInfantryCatalogEntries" },
+            Actions = [new RuleAction { Target = "Entries", Operator = "Insert [array]", Value = "LastIndex: TTransportedInfantryEntry ( Identifier = 'EZ_Alfa_SOV' Count = 3 )" }],
+        };
+
+        RunResult result = Run(infantry, rule);
+
+        Assert.Equal(1, result.Edits);
+        Assert.Contains("Identifier = 'EZ_Alfa_SOV' Count = 3", result.Text!, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result.Text!, "EZ_Alfa_SOV"));
+        Assert.True(result.Text!.IndexOf("EZ_Alfa_SOV", StringComparison.Ordinal) < result.Text!.IndexOf("EZ_Beta_SOV", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_unit_is_added_to_one_division_of_the_map_only()
     {

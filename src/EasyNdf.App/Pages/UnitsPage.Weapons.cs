@@ -55,6 +55,8 @@ public partial class UnitsPage : IWeaponActions
     {
         if (!WeaponChangeRules.Writes(Game, field)) return Texts.Get("Weapons.Pane.Off.NotInGame", ("game", Game.Name));
         if (!WeaponChangeRules.Writes(Game, field, weapon)) return Texts.Get("Weapons.Pane.Off.NoLevel", ("game", Game.Name));
+        // a speed kept in the missile is changed there, which every weapon firing that missile shares
+        if (MissileSpeeds.WhyNotChanged(weapon, field, IsCopy(weapon), GameWeapons) is string key) return Texts.Get(key);
         return null;
     }
 
@@ -174,6 +176,9 @@ public partial class UnitsPage : IWeaponActions
     /// <inheritdoc/>
     public IReadOnlyList<string> ChoicesFor(Weapon weapon, string field) =>
         WeaponChoice.Of(field)?.Offered(weapon, GameWeapons, DamageLevels) ?? [];
+
+    /// <inheritdoc/>
+    public bool ShowsValue(string field) => WeaponFileValues.IsShownIn(field, Game, GameWeapons);
 
     /// <inheritdoc/>
     public string SavedInLine => OtherGameReason is null

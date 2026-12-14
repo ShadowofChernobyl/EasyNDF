@@ -140,6 +140,7 @@ public static class DivisionChanges
         {
             Descriptor = ModDivision.NewDescriptor(name, taken),
             IsNew = true,
+            Prefix = Units.UnitValues.Kept(Units.ModUnit.PrefixForNew()),
             StartsFrom = startsFrom.Descriptor,
             Name = name.Trim(),
             KeepsUnits = false,
@@ -282,6 +283,7 @@ public static class DivisionChanges
         ModDivision copy = entry?.Copy() ?? new ModDivision { StartsFrom = descriptor };
         copy.Descriptor = ModDivision.NewDescriptor(name, taken);
         copy.IsNew = true;
+        copy.Prefix = Units.UnitValues.Kept(Units.ModUnit.PrefixForNew());
         copy.IsRemoved = false;
         copy.AsGame.Clear();
         // a deck number of its own, as two divisions cannot share one in deck codes
@@ -398,7 +400,7 @@ public static class DivisionChanges
     /// <summary>The mod's change to a game division, made empty and added to the mod.</summary>
     private static ModDivision AddChange(Mod mod, string descriptor)
     {
-        var change = new ModDivision { Descriptor = descriptor, StartsFrom = descriptor };
+        var change = new ModDivision { Descriptor = descriptor, StartsFrom = descriptor, Prefix = Units.UnitValues.Kept(Units.ModUnit.PrefixForNew()) };
         mod.Divisions.Add(change);
         return change;
     }

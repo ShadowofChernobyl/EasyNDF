@@ -170,9 +170,16 @@ public sealed class FileEntry
     /// <summary>Whether any rules run on the file: a mod that is on has rule sets or Armory changes for it. "Has rules" and "No rules" on the Files tab go by this.</summary>
     public bool HasRules => ModsOnFile.Count > 0;
 
+    /// <summary>
+    /// The names the game no longer has that the last WARNO run found the file writing (Fix for This WARNO Version);
+    /// null when it found none.
+    /// </summary>
+    public IReadOnlyList<EasyNdf.Engine.Editing.RemovedName>? RemovedNames { get; set; }
+
     /// <summary>Forgets what the last action said (the HTML app's <c>clearMsg</c>).</summary>
     public void ClearMessage()
     {
+        RemovedNames = null;
         Message = "";
         IsError = false;
         Done = false;

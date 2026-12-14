@@ -123,6 +123,7 @@
   "Divisions.Pane.History.Tip": "The longer text the game's armory shows about the division",
   "Divisions.Pane.Characters": "{count} character|{count} characters",
   "Divisions.Pane.Text.Empty": "Empty: click to write",
+  "Divisions.Pane.Text.EmptyReadOnly": "Empty",
   "Divisions.Check.NoCards": "{division}: {type} has units but no cards to take them with.",
   "Divisions.Check.NoWayToTake": "{division}: {unit} has no transport and cannot be taken without one.",
   "Divisions.Check.TransportNotAccepted": "{division}: {unit} has the {transport} as a transport, which the game does not accept for it.",

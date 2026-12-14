@@ -226,6 +226,63 @@ public static class ArmoryPresets
         }
     }
 
+    /// <summary>A division moved to a free number for deck codes, as another division had its number.</summary>
+    public sealed record DivisionNumberMoved(Mod Mod, ModDivision Division, int Was, int Now, string Other);
+
+    /// <summary>
+    /// The new divisions of the mods given (in their order) whose number for deck codes another division has too, as
+    /// the game file's DivisionIds have them or an earlier division of these mods: each gets the next free number from
+    /// <see cref="NewDivisionStart.FirstDeckNumber"/> on, and the rule that writes it to DeckSerializer.ndf writes that
+    /// one. A game update gives its new divisions numbers a mod's division took before, and mod generation stops on two
+    /// divisions with one number.
+    /// </summary>
+    /// <param name="gameNumbers">The game's divisions by their number (DeckSerializer.ndf's DivisionIds).</param>
+    public static List<DivisionNumberMoved> MoveClashingDivisionNumbers(IReadOnlyDictionary<int, string> gameNumbers, IEnumerable<Mod> mods, TextCatalog texts)
+    {
+        List<Mod> all = [.. mods];
+        var takenBy = new Dictionary<int, string>(gameNumbers);
+        HashSet<int> inUse = [.. gameNumbers.Keys, .. all.SelectMany(mod => mod.Divisions.Select(division => division.DeckNumber ?? 0))];
+        int next = Units.ModUnit.CountFrom(inUse, NewDivisionStart.FirstDeckNumber, Units.ModUnit.MostDeckNumber);
+        var moved = new List<DivisionNumberMoved>();
+        foreach (Mod mod in all)
+            foreach (ModDivision own in mod.Divisions.Where(division => division.IsNew && !division.IsRemoved).OrderBy(division => division.Descriptor, StringComparer.Ordinal))
+            {
+                if (own.DeckNumber is not int was) continue;
+                if (!takenBy.TryGetValue(was, out string? other) || other == own.Descriptor) { takenBy.TryAdd(was, own.Descriptor); continue; }
+                do next++; while (inUse.Contains(next));
+                inUse.Add(next);
+                MoveNewDivisionDeckNumber(mod, own, next, texts);
+                takenBy[next] = own.Descriptor;
+                moved.Add(new DivisionNumberMoved(mod, own, was, next, other));
+            }
+        return moved;
+    }
+
+    /// <summary>
+    /// A new division gets another number for deck codes: the division keeps it, and the rule that writes it to
+    /// DeckSerializer.ndf writes it from now on. The Armory writes the same rule the next time it saves.
+    /// </summary>
+    public static void MoveNewDivisionDeckNumber(Mod mod, ModDivision division, int number, TextCatalog texts)
+    {
+        int? was = division.DeckNumber;
+        division.DeckNumber = number;
+        if (was is null) return;
+        string old = "(" + division.Descriptor + ", " + was.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+        foreach (ModPreset preset in mod.Presets.Where(preset => preset.ArmoryPart is not null)) Renumber(preset.Rules);
+
+        void Renumber(JsonArray rules)
+        {
+            foreach (JsonNode? rule in rules)
+            {
+                if (rule?["Rules"] is JsonArray inside) Renumber(inside);
+                if (rule?["Actions"] is not JsonArray actions || actions.Count != 1 || (string?)actions[0]?["Target"] != "DivisionIds"
+                    || (string?)actions[0]?["Value"] is not string value || !value.EndsWith(old, StringComparison.Ordinal)) continue;
+                actions[0]!["Value"] = value[..^old.Length] + "(" + division.Descriptor + ", " + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+                rule!["Name"] = (division.Name != "" ? division.Name : division.Descriptor) + ": " + texts.Get("Divisions.Rule.DeckNumber", ("number", number));
+            }
+        }
+    }
+
     /// <summary>
     /// A unit the mod adds gets another number for deck codes: the unit keeps it, and the rule that writes it to
     /// DeckSerializer.ndf writes it from now on. The Armory writes the same rule the next time it saves.

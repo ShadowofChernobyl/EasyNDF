@@ -23,7 +23,8 @@ public sealed record NoticeAction(string Label, Action Act);
 /// <param name="Kind">What kind it is.</param>
 /// <param name="At">When it was said.</param>
 /// <param name="Action">A button under the words; null for none.</param>
-public sealed record Notice(string Text, NoticeKind Kind, DateTime At, NoticeAction? Action = null);
+/// <param name="Second">A second button beside the first; null for none.</param>
+public sealed record Notice(string Text, NoticeKind Kind, DateTime At, NoticeAction? Action = null, NoticeAction? Second = null);
 
 /// <summary>
 /// The notifications of this session: what the last action did, shown as a popup that fades away. The recent ones are kept
@@ -48,10 +49,10 @@ public static class Notices
     }
 
     /// <summary>Says something, with a button for what to do next when given. Nothing to say ends the work under way, if any.</summary>
-    public static void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null)
+    public static void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null, NoticeAction? second = null)
     {
         if (message == "") { WorkEnded?.Invoke(); return; }
-        var notice = new Notice(message, kind, DateTime.Now, action);
+        var notice = new Notice(message, kind, DateTime.Now, action, second);
         if (kind != NoticeKind.Working)
         {
             lock (recent)

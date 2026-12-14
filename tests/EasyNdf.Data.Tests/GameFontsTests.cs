@@ -74,4 +74,14 @@ public class GameFontsTests
         Assert.Null(GameFonts.UnitCountFontFile(other, cache, GameTitle.SteelDivision2, "5"));
         Assert.True(File.Exists(Path.Combine(cache, "Game fonts", GameTitle.SteelDivision2.Id + " 5", "none.txt")));
     }
+
+    [Theory]
+    [InlineData(@"C:\WARNO\Data\PC\201602\Maps\_3x3_Railway_Assets.dat", true)]
+    [InlineData(@"C:\WARNO\Data\PC\201602\Scenarios\z_tuto_camera_Assets.dat", true)]
+    [InlineData(@"C:\WARNO\Data\PC\210942\_2x2_Teufelsmoor_Definition.dat", true)]
+    [InlineData(@"C:\WARNO\Data\PC\193438\Data.dat", false)]
+    [InlineData(@"C:\WARNO\Data\PC\201602\210942\Game.dat", false)]
+    [InlineData(@"C:\WARNO\Data\PC\193438\DecorsSets\Fulda_Assets.dat", false)]
+    public void Maps_and_scenarios_archives_are_not_searched_for_fonts(string archive, bool skipped) =>
+        Assert.Equal(skipped, GameFonts.IsMapOrScenario(archive));
 }

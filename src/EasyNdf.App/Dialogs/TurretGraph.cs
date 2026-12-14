@@ -348,7 +348,8 @@ internal sealed class TurretGraph : FrameworkElement
                     Math.Abs(angle) == 90 ? 0 : 1, angle > 0 ? UpValue : DownValue, Math.Abs(angle));
         }
         Label(drawing, "0°", Board(x + radius + 8, y), 1, "muted", 0.85);
-        Label(drawing, Texts.Get("Weapons.AddTurret.Front") + " →", Board(BoardWidth - 6, y + 13), -1, "muted", 0.85);
+        // in the bottom right corner, clear of the rings, which can sit anywhere along the right edge
+        Label(drawing, Texts.Get("Weapons.AddTurret.Front") + " →", Board(BoardWidth - 6, y + radius - 4), -1, "muted", 0.85);
         DrawOutline(drawing);
         Brush? accent = Brush("accent");
         if (Bombs)

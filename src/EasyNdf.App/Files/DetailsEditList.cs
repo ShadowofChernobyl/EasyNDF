@@ -513,7 +513,9 @@ internal sealed class DetailsEditList : Bevel
 
     private void ShowInEditor(EditGroup group)
     {
-        if (row is not null && group.Name != "") _ = MainView.Of(this).EditorTab.ShowDescriptorInExport(row, group.Name);
+        // at the line of its first change, where there is one to look for
+        string? property = group.Rows.FirstOrDefault(edit => edit.Kind != EditRowKind.Note)?.Entry.Target;
+        if (row is not null && group.Name != "") _ = MainView.Of(this).EditorTab.ShowDescriptorInExport(row, group.Name, property);
     }
 
     /// <summary>A line with a faint line under it, lit under the mouse, which a double-click shows in the File Editor.</summary>

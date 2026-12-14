@@ -91,6 +91,9 @@ public sealed class WeaponChanges
             List<string> fields = FieldsChanged(before, weapon);
             if (fields.Count == 0) continue;
             List<RuleEdit> inIt = editsByDescriptor.GetValueOrDefault(weapon.Descriptor) ?? [];
+            // a speed kept in the missile (WARNO v217301 on) is changed by the edits in its missile
+            if (weapon.SpeedInMissile && weapon.Missile is string missile && editsByDescriptor.GetValueOrDefault(MissileSpeeds.DescriptorOf(missile)) is List<RuleEdit> inMissile)
+                inIt = [.. inIt, .. inMissile];
             var rules = new Dictionary<string, IReadOnlyList<RuleOfMod>>(StringComparer.Ordinal);
             foreach (string field in fields) rules[field] = RulesThatChanged(modName, field, inIt);
             found[weapon.Descriptor] = new WeaponChange(before, rules);
@@ -164,6 +167,7 @@ public sealed class WeaponChanges
             : field == WeaponField.Traits ? "TraitsToken"
             : WeaponStat.Of(field)?.Target ?? (WeaponFileValues.Names.Contains(field) ? field : null);
         if (warno is not null) properties.Add(warno.Split(ActionApplier.PathSeparator)[0]);
+        if (MissileSpeeds.IsField(field)) properties.Add(MissileSpeeds.Target(field).Split(ActionApplier.PathSeparator)[^1]);
         if (SteelDivisionAmmunition.Of(field) is SteelDivisionAmmunition.Property steelDivision) properties.Add(steelDivision.Name.Split(ActionApplier.PathSeparator)[0]);
         return properties;
     }

@@ -45,12 +45,16 @@
                         </controls:SnappedRow>
                         <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource muted}" />
                     </DockPanel>
-                    <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}">
-                        <!-- read-only text, so lines can be selected and copied; each line in its colour (OutputColours) -->
-                        <avalon:TextEditor x:Name="Output" IsReadOnly="True" WordWrap="True" Background="Transparent" Padding="8,4"
-                                           FontFamily="{DynamicResource mono}" FontSize="12" Foreground="{DynamicResource ink}"
-                                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
-                    </controls:Bevel>
+                    <Grid>
+                        <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}">
+                            <!-- read-only text, so lines can be selected and copied; each line in its colour (OutputColours) -->
+                            <avalon:TextEditor x:Name="Output" IsReadOnly="True" WordWrap="True" Background="Transparent" Padding="8,4"
+                                               FontFamily="{DynamicResource mono}" FontSize="12" Foreground="{DynamicResource ink}"
+                                               HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
+                        </controls:Bevel>
+                        <!-- the script's question (WARNO's "remove unmodified files?"), over the output -->
+                        <dialogs:MessageOverlay x:Name="Prompt" />
+                    </Grid>
                 </DockPanel>
             </DockPanel>
         </controls:Bevel>

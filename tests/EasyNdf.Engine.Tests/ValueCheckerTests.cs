@@ -67,6 +67,41 @@ public class ValueCheckerTests
         """;
 
     [Fact]
+    public void Salvos_on_position_must_be_0_while_shooting_on_position_is_off_and_above_0_while_on()
+    {
+        static List<ValueProblem> Ammo(string flag, string salvos) =>
+            ValueChecker.Check("Ammo_A is TAmmunitionDescriptor\n(\n    CanShootOnPosition = " + flag + "\n    NbSalvosShootOnPosition = " + salvos + "\n)\n", Guide);
+
+        ValueProblem off = Assert.Single(Ammo("False", "1"));
+        Assert.Equal((ValueProblemKind.BrokenWhileFlag, "NbSalvosShootOnPosition", "1", "CanShootOnPosition", "False"), (off.Kind, off.Name, off.Value, off.OtherValue, off.Key));
+        Assert.Equal("True", Assert.Single(Ammo("True", "0")).Key);
+        Assert.Empty(Ammo("False", "0"));
+        Assert.Empty(Ammo("True", "2"));
+        // not written: nothing to judge it by
+        Assert.Empty(ValueChecker.Check("Ammo_A is TAmmunitionDescriptor\n(\n    NbSalvosShootOnPosition = 1\n)\n", Guide));
+    }
+
+    [Fact]
+    public void A_squad_key_given_twice_in_UnitMimetics_is_marked_where_it_comes_again()
+    {
+        const string text = """
+            unnamed TUnitMimeticRegistration
+            (
+                UnitMimetics = MAP
+                [
+                    ('squad_A', TemplateInfantryDepictionSquad()),
+                    ('squad_B', TemplateInfantryDepictionSquad()),
+                    ('squad_A', TemplateInfantryDepictionSquad()),
+                ]
+            )
+
+            """;
+        ValueProblem problem = Assert.Single(ValueChecker.Check(text, Guide));
+        Assert.Equal((ValueProblemKind.KeyGivenTwice, "UnitMimetics", "'squad_A'"), (problem.Kind, problem.Name, problem.Value));
+        Assert.Equal(text.LastIndexOf("'squad_A'", StringComparison.Ordinal), problem.Position);
+    }
+
+    [Fact]
     public void A_deck_number_given_to_two_divisions_is_marked_with_both_names()
     {
         ValueProblem problem = Assert.Single(ValueChecker.Check(Serializer, Guide));

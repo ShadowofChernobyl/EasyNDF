@@ -975,13 +975,15 @@ public partial class NewUnitWindow : UserControl
         if (!ReferenceEquals(weaponsFor, modelUnit))
         {
             pendingWeapons.Clear();
+            // a unit the open mod changes: the new one starts with the mod's changes to its weapons
+            pendingWeapons.Changes.AddRange(weaponsSource.ModChangesOf(modelUnit));
             weaponsFor = modelUnit;
         }
         pendingWeapons.UnitName = ChosenName();
         pendingWeapons.UnitDescriptor = ModUnit.NewDescriptor(ChosenName(), ChosenNation() ?? modelUnit.Nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor));
         WeaponsPanel.Content = weaponsSource.WeaponsEditorFor(modelUnit, pendingWeapons, FillWeaponsStep)
             ?? (object)Units.UnitPane.Muted(Texts.Get("Units.New.Weapons.NotKnown", ("unit", modelUnit.Name)), new Thickness(0));
-        WeaponChecksPanel.Content = weaponsSource.WeaponChecksFor(modelUnit, pendingWeapons);
+        WeaponChecksPanel.Content = weaponsSource.WeaponChecksFor(modelUnit, pendingWeapons, FillWeaponsStep);
     }
 
     // ---- making it ----
@@ -999,6 +1001,7 @@ public partial class NewUnitWindow : UserControl
         var made = new ModUnit
         {
             Descriptor = ModUnit.NewDescriptor(name, nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor)),
+            Prefix = UnitValues.Kept(AppData.Current.NamePrefix),
             MadeFrom = modelUnit.Descriptor,
             Name = name,
             Nation = nation == modelUnit.Nation ? null : nation,
@@ -1034,6 +1037,12 @@ public partial class NewUnitWindow : UserControl
         {
             made.LoadoutChanges = [.. pendingWeapons.Changes];
             made.LoadoutFrom = weaponsSource?.LoadoutOfModel(modelUnit)?.Descriptor;
+        }
+        // the Weapons step not shown for it: the mod's changes to the model unit's weapons still come with it
+        else if (!ReferenceEquals(weaponsFor, modelUnit) && weaponsSource?.ModChangesOf(modelUnit) is { Count: > 0 } modChanges)
+        {
+            made.LoadoutChanges = [.. modChanges];
+            made.LoadoutFrom = weaponsSource.LoadoutOfModel(modelUnit)?.Descriptor;
         }
         List<ModWeapon> copies = ReferenceEquals(weaponsFor, modelUnit) ? [.. pendingWeapons.Copies] : [];
         if (create(made, copies)) Close();

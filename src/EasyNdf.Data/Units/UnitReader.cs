@@ -84,9 +84,15 @@ public static class UnitReader
     public static IReadOnlyList<string> FilesWithValues { get; } =
     [
         "UniteDescriptor.ndf", "TacticalUnits.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "WeaponDescriptor.ndf", "Ammunition.ndf", "AmmunitionMissiles.ndf", "DeckSerializer.ndf",
+        // where a guided missile's speed and acceleration are from WARNO v217301 on
+        MissileSpeeds.File,
         "Divisions.ndf", "DivisionList.ndf", "DivisionRules.ndf", "DivisionCostMatrix.ndf", "Decks.ndf", "DeckPacks.ndf",
         // where the units' pictures and the divisions' emblems are: a mod's new units and divisions name their own
         "ButtonTexturesUnites.ndf", "DefenseTextures.ndf", "DivisionTextures.ndf",
+        // where the weapons' pictures are: a mod's new weapon pictures are named there
+        "WeaponTextures.ndf",
+        // the squads' looks: the soldiers of a mod's new squad hold their weapons in the 3D viewer
+        WeaponLooks.InfantryFile,
         // the order of the Armory's tabs, as the game's armory screen lists them
         "UISpecificShowRoomArmoryComponent.ndf",
     ];
@@ -121,8 +127,8 @@ public static class UnitReader
         var problems = new List<string>();
         Dictionary<string, Loadout> loadouts = [];
         Dictionary<string, ObjectValue> firstMounts = new(StringComparer.Ordinal);
-        Dictionary<string, List<(string Ammunition, int Count)>> weaponSets = ReadWeaponSets(files, problems, loadouts, firstMounts);
         Dictionary<string, string> weaponPictures = ReadWeaponPictures(files);
+        Dictionary<string, List<(string Ammunition, int Count)>> weaponSets = ReadWeaponSets(files, problems, loadouts, firstMounts, weaponPictures);
         Scales scales = ReadScales(files);
         Dictionary<string, Weapon> ammunition = ReadAmmunition(files, problems, weaponPictures, scales, firstMounts);
         var battlegroupCards = new HashSet<string>(StringComparer.Ordinal);
@@ -187,6 +193,7 @@ public static class UnitReader
             Cost = CommandPoints(fields),
             UpgradesFrom = Text(fields.Find("UpgradeFromUnit")),
             Strength = Number(fields.Find("MaxPhysicalDamages")) ?? Number(fields.Find("MaxDamages")),
+            Soldiers = Number(fields.Find("SoldierCount")) is double soldiers ? (int)soldiers : null,
             Armor = ArmorOf(fields),
             ArmorFamilies = ArmorFamiliesOf(fields),
             Speed = speed.Shown,
@@ -533,12 +540,13 @@ public static class UnitReader
     /// picture and traits are written there, not in its ammunition.
     /// </summary>
     private static Dictionary<string, List<(string Ammunition, int Count)>> ReadWeaponSets(
-        GameDataFiles files, List<string> problems, Dictionary<string, Loadout> loadouts, Dictionary<string, ObjectValue> firstMounts)
+        GameDataFiles files, List<string> problems, Dictionary<string, Loadout> loadouts, Dictionary<string, ObjectValue> firstMounts,
+        IReadOnlyDictionary<string, string> pictures)
     {
         var sets = new Dictionary<string, List<(string, int)>>(StringComparer.Ordinal);
         foreach (Declaration declaration in Declarations(files, "Generated/Gameplay/Gfx/WeaponDescriptor.ndf", name => name.StartsWith("WeaponDescriptor_", StringComparison.Ordinal), problems))
         {
-            if (declaration.Value is ObjectValue manager && LoadoutOf(declaration.Name, manager) is Loadout loadout) loadouts[declaration.Name] = loadout;
+            if (declaration.Value is ObjectValue manager && LoadoutOf(declaration.Name, manager, pictures) is Loadout loadout) loadouts[declaration.Name] = loadout;
             var mounts = new List<(string, int)>();
             // each mounted weapon (TMountedWeaponDescriptor) names its Ammunition, and how many (NbWeapons, 1 when not given)
             foreach (ObjectValue weapon in AllObjects(declaration.Value))
@@ -557,7 +565,7 @@ public static class UnitReader
     /// A weapon set as a loadout: its ammo boxes (Salves), and each turret of TurretDescriptorList with the weapons of its
     /// MountedWeaponDescriptorList. Null when it has a mounted weapon outside them, which the editor could not place.
     /// </summary>
-    private static Loadout? LoadoutOf(string descriptor, ObjectValue manager)
+    private static Loadout? LoadoutOf(string descriptor, ObjectValue manager, IReadOnlyDictionary<string, string> pictures)
     {
         var turrets = new List<LoadoutTurret>();
         IReadOnlyList<NdfValue> turretList = ItemsOf(Own(manager, "TurretDescriptorList"));
@@ -578,9 +586,16 @@ public static class UnitReader
                     WeaponNumber: Text(Own(mount, "HandheldEquipmentKey")) is string key ? WeaponNumberOf(key) : EffectTagNumberOf(effectTag))
                 {
                     ShootNumber = ShootNumberOf(Own(mount, "WeaponShootDataPropertyName")),
+                    // WARNO v210942 on: the picture is the mount's own, so two units firing one ammunition can show different weapons
+                    PictureSource = Text(Own(mount, "InterfaceWeaponTexture")) is string texture ? pictures.GetValueOrDefault(texture) : null,
                 });
             }
-            turrets.Add(new LoadoutTurret(turretIndex, Text(Own(turret, "Tag")) ?? "", turret.TypeName ?? "", mounts) { Motion = MotionOf(turret) });
+            turrets.Add(new LoadoutTurret(turretIndex, Text(Own(turret, "Tag")) ?? "", turret.TypeName ?? "", mounts)
+            {
+                Motion = MotionOf(turret),
+                Bone = Number(Own(turret, "YulBoneOrdinal")) is double bone ? (int)bone : null,
+                TagText = Own(turret, "Tag") is ScalarValue tag ? tag.Text : null,
+            });
         }
         int mountsInTurrets = turrets.Sum(turret => turret.Mounts.Count);
         if (mountsInTurrets != AllObjects(manager).Count(each => Own(each, "Ammunition") is not null)) return null;
@@ -636,6 +651,13 @@ public static class UnitReader
                 if (declaration.Value is ObjectValue ammunition)
                     all[declaration.Name] = WeaponOf(declaration.Name, ammunition, file, pictures, scales, firstMounts.GetValueOrDefault(declaration.Name));
         }
+        // WARNO v217301 on: a guided missile's speed and acceleration are only in its missile; only those missiles are parsed
+        HashSet<string> wanted = [.. all.Values.Where(MissileSpeeds.NeedsMissile).Select(weapon => MissileSpeeds.DescriptorOf(weapon.Missile!))];
+        if (wanted.Count == 0) return all;
+        var missiles = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+        foreach (Declaration declaration in Declarations(files, "Generated/Gameplay/Gfx/" + MissileSpeeds.File, wanted.Contains, problems, mustExist: false))
+            if (declaration.Value is ObjectValue missile) missiles[declaration.Name] = MissileSpeeds.Read(missile);
+        foreach (string descriptor in all.Keys.ToList()) all[descriptor] = MissileSpeeds.WithMissileValues(all[descriptor], missiles);
         return all;
     }
 
@@ -715,6 +737,10 @@ public static class UnitReader
             Match file = Regex.Match(texture.Groups[2].Value, @"FileName\s*=\s*['""]([^'""]+)['""]");
             if (file.Success) sources[texture.Groups[1].Value] = GamePictures.Normalised(file.Groups[1].Value);
         }
+        // the bank's entries that give their texture in place, not by a name above (as mods add them):
+        // ("Texture_Interface_Weapon_X", MAP [(~/ComponentState/Normal, TUIResourceTexture(FileName = "GameData:/...png"))])
+        foreach (Match entry in Regex.Matches(text, @"\(\s*[""'](Texture_Interface_Weapon_[A-Za-z0-9_]+)[""']\s*,\s*MAP\s*\[\s*\(\s*~/ComponentState/Normal\s*,\s*[A-Za-z0-9_]+\s*\(\s*FileName\s*=\s*[""']([^""']+)[""']"))
+            sources.TryAdd(entry.Groups[1].Value, GamePictures.Normalised(entry.Groups[2].Value));
         return sources;
     }
 

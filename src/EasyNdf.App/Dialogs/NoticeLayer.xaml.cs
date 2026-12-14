@@ -105,7 +105,7 @@ public partial class NoticeLayer : UserControl
             time.SetResourceReference(TextBlock.ForegroundProperty, "muted");
             DockPanel.SetDock(time, Dock.Right);
             row.Children.Add(time);
-            FrameworkElement words = WithAction(new TextBlock { Text = notice.Text, TextWrapping = TextWrapping.Wrap }, notice.Action, CloseRecent);
+            FrameworkElement words = WithAction(new TextBlock { Text = notice.Text, TextWrapping = TextWrapping.Wrap }, notice.Action, CloseRecent, notice.Second);
             words.Margin = new Thickness(7, 0, 0, 0);
             row.Children.Add(words);
             var line = new Bevel { Edges = new Thickness(0, 0, 0, 1), Child = row };
@@ -114,18 +114,23 @@ public partial class NoticeLayer : UserControl
         }
     }
 
-    /// <summary>A notification's words, with its button under them when it has one; the button closes what it is on, then acts.</summary>
-    private static FrameworkElement WithAction(TextBlock words, NoticeAction? action, Action close)
+    /// <summary>A notification's words, with its buttons under them when it has any; a button closes what it is on, then acts.</summary>
+    private static FrameworkElement WithAction(TextBlock words, NoticeAction? action, Action close, NoticeAction? second = null)
     {
-        if (action is null) return words;
-        var button = new Button { Content = action.Label, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
-        button.SetResourceReference(StyleProperty, "SmallButton");
-        button.Click += (_, _) =>
+        if (action is null && second is null) return words;
+        var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
+        foreach (NoticeAction each in new[] { action, second }.OfType<NoticeAction>())
         {
-            close();
-            action.Act();
-        };
-        return new StackPanel { Children = { words, button } };
+            var button = new Button { Content = each.Label, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 6, 0) };
+            button.SetResourceReference(StyleProperty, "SmallButton");
+            button.Click += (_, _) =>
+            {
+                close();
+                each.Act();
+            };
+            buttons.Children.Add(button);
+        }
+        return new StackPanel { Children = { words, buttons } };
     }
 
     /// <summary>A notification's icon, drawn as the message window's are, in the theme's colours.</summary>
@@ -198,7 +203,7 @@ public partial class NoticeLayer : UserControl
             var parts = new DockPanel();
             parts.Children.Add(close);
             parts.Children.Add(icon);
-            parts.Children.Add(WithAction(words, notice.Action, Remove));
+            parts.Children.Add(WithAction(words, notice.Action, Remove, notice.Second));
             var box = new Bevel { Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 6, 0, 0), Child = parts, Tag = this };
             box.SetResourceReference(Bevel.TopLeftProperty, "hi");
             box.SetResourceReference(Bevel.BottomRightProperty, "lo");

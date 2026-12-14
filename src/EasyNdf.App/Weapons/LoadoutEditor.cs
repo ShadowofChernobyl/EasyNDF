@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -93,8 +93,9 @@ public interface ILoadoutActions
 /// <param name="LookFiles">The files the unit's look is copied into when a weapon is swapped or added (DepictionInfantry.ndf for a squad).</param>
 /// <param name="LookOnAddOnly">Whether the look is copied only for a weapon or turret added, not one swapped (a ground vehicle's).</param>
 /// <param name="ShowsOwn">Whether the unit shows a weapon as itself (<see cref="ILoadoutActions.ShowsOwn"/>).</param>
+/// <param name="Soldiers">A squad's soldiers, each of whom needs a weapon; null for a unit that is not a squad.</param>
 public sealed record LoadoutFacts(string ModelName, bool IsNewUnit, string GameLoadout, string OwnLoadout, IReadOnlyList<string> Files, IReadOnlyList<string> MissingFiles,
-    IReadOnlyList<string>? LookFiles = null, Func<Weapon, bool?>? ShowsOwn = null, bool LookOnAddOnly = false);
+    IReadOnlyList<string>? LookFiles = null, Func<Weapon, bool?>? ShowsOwn = null, bool LookOnAddOnly = false, int? Soldiers = null);
 
 /// <summary>
 /// The weapons editor: a unit's loadout turret by turret, as the game's files lay it out, in a raised box each. A
@@ -128,7 +129,10 @@ public static class LoadoutEditor
         var editor = new StackPanel();
         // the unit's turrets, then those the user added, each in an outline in the accent colour
         List<LoadoutChange> addedTurrets = [.. changes.Where(change => change.Kind == LoadoutChange.NewTurret)];
-        foreach (LoadoutTurret turret in original.Turrets.Concat(addedTurrets.Select(LoadoutRules.TurretOf)))
+        // a turret of the unit's own whose last weapon was taken off is gone; the Checks can put it back
+        HashSet<int> emptied = [.. LoadoutRules.EmptiedTurrets(original, changes).Select(turret => turret.Index)];
+        List<LoadoutTurret> shown = [.. original.Turrets.Where(turret => !emptied.Contains(turret.Index)).Concat(addedTurrets.Select(LoadoutRules.TurretOf))];
+        foreach (LoadoutTurret turret in shown)
         {
             LoadoutChange? added = addedTurrets.FirstOrDefault(change => change.Turret == turret.Index);
             var rows = new StackPanel { Children = { TurretHeading(turret, added, changes, actions) } };
@@ -144,7 +148,7 @@ public static class LoadoutEditor
             box.SetResourceReference(Bevel.BackgroundProperty, "panel");
             editor.Children.Add(box);
         }
-        if (original.Turrets.Count == 0 && addedTurrets.Count == 0) editor.Children.Add(UnitPane.Muted(Texts.Get("Weapons.Loadout.NoTurrets"), new Thickness(0)));
+        if (shown.Count == 0) editor.Children.Add(UnitPane.Muted(Texts.Get("Weapons.Loadout.NoTurrets"), new Thickness(0)));
         if (actions.CanChange && actions.CanAddTurret)
         {
             FrameworkElement addTurret = AddTurretSlot(Texts.Get("Weapons.Loadout.AddTurret"), Texts.Get("Weapons.Loadout.AddTurret.Tip"), actions.AddTurret);
@@ -247,7 +251,9 @@ public static class LoadoutEditor
             new MenuChoice(Texts.Get("Weapons.Loadout.TakeOff"), () => actions.Remove(mount), Tip: Texts.Get("Weapons.Loadout.Remove.Tip"), Symbol: "✕", SymbolColour: "warn"),
         ]));
         bool changed = swap is not null || count is not null || (salvos is not null && FirstInBox(original, mount));
-        return WithMenu(Row(Picture(weapon), name, sub, box, number, buttons, changed, gone: false), ammunition, actions);
+        // the mount's own picture while its weapon is the game's; a swapped-in weapon shows its own
+        FrameworkElement picture = swap is null && mount.PictureSource is string own ? Picture(own) : Picture(weapon);
+        return WithMenu(Row(picture, name, sub, box, number, buttons, changed, gone: false), ammunition, actions);
     }
 
     /// <summary>A weapon the user adds to a turret: its own ammo box and count, to type in, and ✕ to take it away again.</summary>
@@ -451,8 +457,11 @@ public static class LoadoutEditor
     }
 
     /// <summary>The weapon's picture, 96 pixels wide, in its sunken frame.</summary>
-    private static FrameworkElement Picture(Weapon? weapon) =>
-        new WeaponPicture { Source = weapon?.PictureSource, Width = PictureWidth, VerticalAlignment = VerticalAlignment.Center };
+    private static FrameworkElement Picture(Weapon? weapon) => Picture(weapon?.PictureSource);
+
+    /// <inheritdoc cref="Picture(Weapon?)"/>
+    private static FrameworkElement Picture(string? source) =>
+        new WeaponPicture { Source = source, Width = PictureWidth, VerticalAlignment = VerticalAlignment.Center };
 
     /// <summary>The buttons of a row, side by side.</summary>
     private static Panel Buttons(params Button[] buttons)
@@ -618,7 +627,9 @@ public static class LoadoutEditor
     /// The Checks beside the turrets: a line for each thing the changes do, ✓ when the game takes it, ⚠ for what works
     /// differently or leaves something to look out for, ✕ for what stops it; then how the changes are written.
     /// </summary>
-    public static FrameworkElement Checks(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, LoadoutFacts facts)
+    /// <param name="putBack">Puts a weapon taken off back: offered on the line of a turret taken out with its last weapon, which the turrets no longer show.</param>
+    public static FrameworkElement Checks(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, LoadoutFacts facts,
+        Action<LoadoutChange>? putBack = null)
     {
         var panel = new StackPanel { Children = { Heading(Texts.Get("Weapons.Checks")) } };
         Loadout changed = LoadoutRules.Changed(original, changes, facts.OwnLoadout);
@@ -652,11 +663,29 @@ public static class LoadoutEditor
         }
         foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add))
             panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Added", ("weapon", NameOf(add.Ammunition)), ("turret", add.Turret + 1), ("box", LoadoutRules.BoxOf(original, changes, add) + 1))));
+        HashSet<int> emptied = [.. LoadoutRules.EmptiedTurrets(original, changes).Select(turret => turret.Index)];
         foreach (LoadoutChange remove in changes.Where(change => change.Kind == LoadoutChange.Remove))
         {
             string ammunition = original.Mounts.FirstOrDefault(mount => mount.Turret == remove.Turret && mount.Index == remove.Mount)?.Ammunition ?? "";
-            panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Removed", ("weapon", NameOf(ammunition)), ("turret", remove.Turret + 1))));
+            if (!emptied.Contains(remove.Turret))
+            {
+                panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Removed", ("weapon", NameOf(ammunition)), ("turret", remove.Turret + 1))));
+                continue;
+            }
+            var line = (DockPanel)Check("⚠", "caution", Texts.Get("Weapons.Checks.TurretRemoved", ("weapon", NameOf(ammunition)), ("turret", remove.Turret + 1)));
+            if (putBack is not null)
+            {
+                Button back = SmallButton(Texts.Get("Weapons.Loadout.PutBack"), Texts.Get("Weapons.Loadout.PutBack.Tip"), () => putBack(remove));
+                back.Margin = new Thickness(6, 0, 0, 0);
+                back.VerticalAlignment = VerticalAlignment.Top;
+                DockPanel.SetDock(back, Dock.Right);
+                line.Children.Insert(1, back);
+            }
+            panel.Children.Add(line);
         }
+        // a squad needs a weapon for each soldier, or the game stops making the mod ("Too few weapons")
+        if (facts.Soldiers is int soldiers && soldiers > 0 && changes.Count > 0 && changed.Mounts.Sum(mount => mount.Count) is int carried && carried < soldiers)
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooFewWeapons", ("weapons", carried), ("soldiers", soldiers))));
         // a turret of the unit's own given another arc or aim
         static string Degrees(double? radians) => radians is double value ? Math.Min(180, Math.Round(Math.Abs(value) * 180 / Math.PI)).ToString(CultureInfo.CurrentCulture) + "°" : "–";
         foreach (int turret in changes.Where(change => change.Kind == LoadoutChange.Aim && change.Turret < changed.Turrets.Count).Select(change => change.Turret).Distinct())

@@ -4,14 +4,16 @@ namespace EasyNdf.Data;
 /// <param name="Name">The Name in its Config.ini.</param>
 /// <param name="Folder">Its folder.</param>
 /// <param name="Workshop">True when it came from the Steam Workshop downloads; false for the local mod folder.</param>
-/// <param name="MapCount">How many maps it holds (its Maps folder's *_Definition.dat files).</param>
-public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCount);
+/// <param name="MapCount">How many maps it holds (see <see cref="MapMods.MapCount"/>).</param>
+/// <param name="NeedsRegenerating">True when its maps were generated before game build 217301 (they have *_Definition.dat files): they must be generated again.</param>
+public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCount, bool NeedsRegenerating = false);
 
 /// <summary>
 /// The map mods WARNO's Mod Center would let the user tick beside a mod, from the local mod folder (Saved Games) and the
 /// Workshop downloads of the game's Steam library. A mod's Config.ini says what it is:
 /// <list type="bullet">
-/// <item>a map mod: TagList has Maps or Scenarios; with no tags at all, a Maps folder with map files (the Mod Center
+/// <item>a map mod: TagList has Maps or Scenarios; with no tags at all, a Maps folder with map files (*_asset.dat, or
+/// *_Definition.dat from before game build 217301; the Mod Center
 /// shows map icons for those too);</item>
 /// <item>up to date: every hash in its [Config] equals the game's own in ModRevisionList.ini; a mod with no hashes (most
 /// map mods) is greyed out by the Mod Center when built with an older ModGen (see <see cref="OldestModGen"/>);</item>
@@ -86,7 +88,7 @@ public static class MapMods
                 if (ModConfig.Read(Path.Combine(folder, "Config.ini")) is not ModConfig config || config.Name is not { Length: > 0 } name) continue;
                 int maps = MapCount(folder);
                 if (!IsMapMod(config, maps) || !IsUpToDate(config, gameHashes) || Clashes(config, modConfig) || !names.Add(name)) continue;
-                found.Add(new MapMod(name, folder, workshop, maps));
+                found.Add(new MapMod(name, folder, workshop, maps, IsBuiltBefore217301(folder)));
             }
         }
         return found;
@@ -106,15 +108,33 @@ public static class MapMods
     public static bool Clashes(ModConfig config, ModConfig? other) =>
         other is not null && config.Hashes.Keys.Any(key => other.Hashes.ContainsKey(key));
 
-    /// <summary>The maps in a mod's Maps folder: one *_Definition.dat each.</summary>
-    public static int MapCount(string folder)
+    /// <summary>
+    /// The maps in a mod's Maps folder, one per name: from game build 217301 a map is its *_asset.dat file (the
+    /// *_Definition.dat is merged into it); maps generated before have a *_Definition.dat beside their *_Assets.dat.
+    /// </summary>
+    public static int MapCount(string folder) =>
+        MapFiles(folder).Select(file => MapName(Path.GetFileName(file))).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+    /// <summary>Whether the mod's maps were generated before game build 217301: it has a *_Definition.dat in its Maps folder.</summary>
+    public static bool IsBuiltBefore217301(string folder) =>
+        MapFiles(folder).Any(file => Path.GetFileName(file).EndsWith(DefinitionEnd, StringComparison.OrdinalIgnoreCase));
+
+    private const string DefinitionEnd = "_Definition.dat";
+    private static readonly string[] MapEnds = [DefinitionEnd, "_asset.dat", "_assets.dat"];
+
+    /// <summary>A map file's map name ("_1x1_Plains" for "_1x1_Plains_Definition.dat"); null for other files.</summary>
+    private static string? MapName(string file) =>
+        MapEnds.FirstOrDefault(end => file.EndsWith(end, StringComparison.OrdinalIgnoreCase)) is string end ? file[..^end.Length] : null;
+
+    /// <summary>The .dat files in a mod's Maps folder; none when it is missing or can't be read.</summary>
+    private static List<string> MapFiles(string folder)
     {
         try
         {
             string maps = Path.Combine(folder, "Maps");
-            return Directory.Exists(maps) ? Directory.EnumerateFiles(maps, "*_Definition.dat", SearchOption.AllDirectories).Count() : 0;
+            return Directory.Exists(maps) ? [.. Directory.EnumerateFiles(maps, "*.dat", SearchOption.AllDirectories)] : [];
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return 0; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return []; }
     }
 }
 

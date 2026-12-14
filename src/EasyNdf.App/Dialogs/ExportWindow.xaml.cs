@@ -22,8 +22,10 @@ namespace EasyNdf.App.Dialogs;
 /// <param name="DevMode">"Dev mode": the game is started in dev mode.</param>
 /// <param name="SkipIntro">"Skip Intro": the game starts without its intro films.</param>
 /// <param name="Maps">The map mods ticked under "Maps...", started with the mod (by name).</param>
+/// <param name="SelectedFiles">"Selected": every selected file is written, edited or not, whatever scope is saved.</param>
 public sealed record ExportChoice(string? Folder, IReadOnlySet<FileEntry> LeftOut, bool OverwriteSource = false, string? Zip = null,
-    GameModFolder? Generate = null, bool Launch = false, bool DevMode = false, bool SkipIntro = false, IReadOnlyList<string>? Maps = null);
+    GameModFolder? Generate = null, bool Launch = false, bool DevMode = false, bool SkipIntro = false, IReadOnlyList<string>? Maps = null,
+    bool SelectedFiles = false);
 
 /// <summary>One line of the Export window's list.</summary>
 /// <param name="Entry">The file list's row it is written from; null for a file a File rule carries.</param>
@@ -380,7 +382,8 @@ public partial class ExportWindow : UserControl
         bool generate = GenerateTick.IsEnabled && GenerateTick.IsChecked == true && generateMod is not null;
         bool launch = generate && LaunchTick.IsEnabled && LaunchTick.IsChecked == true;
         Close(new ExportChoice(folder, leftOut, overSource > 0 && SourceOk.IsChecked == true, zip, generate ? generateMod : null, launch,
-            launch && DevTick.IsEnabled && DevTick.IsChecked == true, launch && SkipIntroTick.IsEnabled && SkipIntroTick.IsChecked == true, MapsToLaunch(launch)));
+            launch && DevTick.IsEnabled && DevTick.IsChecked == true, launch && SkipIntroTick.IsEnabled && SkipIntroTick.IsChecked == true, MapsToLaunch(launch),
+            ScopeSelected.IsChecked == true));
     }
 
     private void BrowseClicked(object sender, RoutedEventArgs e)

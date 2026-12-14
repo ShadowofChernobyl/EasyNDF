@@ -601,6 +601,23 @@ public class SteelDivisionDivisionUnitsTests
         Assert.Contains(DivisionChangeRules.OwnPackOf(changed, newcomer), after["Generated/Gameplay/Decks/DeckSerializer.ndf"], StringComparison.Ordinal);
     }
     [Fact]
+    public void A_division_changed_with_another_prefix_names_its_units_packs_with_it()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.AddUnits(mod, game, Armored, [Jeep]);
+        mod.Divisions.Single().Prefix = "LION";
+        Assert.Equal("LION", ModDivision.FromJson(mod.Divisions.Single().ToJson()).Prefix);
+
+        Dictionary<string, string> after = RunOnEachFile(DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit), Files());
+        Assert.Contains("(~/Descriptor_Deck_Pack_LION_US_Test_Armored_multi_Test_Jeep_US, ", after["Generated/Gameplay/Decks/Divisions.ndf"], StringComparison.Ordinal);
+        Assert.Contains("Descriptor_Deck_Pack_LION_US_Test_Armored_multi_Test_Jeep_US is", after["Generated/Gameplay/Decks/Packs.ndf"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_defences_pack_is_named_as_the_game_names_it_without_its_Production_prefix()
     {
         const string division = "Descriptor_Deck_Division_BUL_Sofia_Brigade_multi";

@@ -42,7 +42,9 @@ public static class GeneratedUnitLists
             if (!units.TryGetValue(division, out IReadOnlyList<DivisionUnit>? list)) continue;
             if (armory[DivisionChangeRules.GeneratedPartKey] is JsonNode part)
             {
-                FillSteelDivisionPart((JsonObject)rule, JsonValues.AsText(part), division, list, packNumbers);
+                // the division's own prefix, kept in its entry (<see cref="ModDivision.NamePrefix"/>)
+                string prefix = armory[DivisionChangeRules.GeneratedDivisionKey]?["Prefix"] is JsonNode kept ? JsonValues.AsText(kept) : Units.ModUnit.DefaultNamePrefix;
+                FillSteelDivisionPart((JsonObject)rule, JsonValues.AsText(part), division, list, packNumbers, prefix);
                 continue;
             }
             foreach (JsonObject action in (rule["Actions"] as JsonArray ?? []).OfType<JsonObject>())
@@ -55,9 +57,9 @@ public static class GeneratedUnitLists
     /// its entry of DivisionRules.ndf, with a cap for each transport (the highest the game gives it, else 1); its
     /// PackList, a card count for each unit's pack; a pack for each unit; and each pack's number for deck codes.
     /// </summary>
-    private static void FillSteelDivisionPart(JsonObject rule, string part, string division, IReadOnlyList<DivisionUnit> list, HashSet<int> packNumbers)
+    private static void FillSteelDivisionPart(JsonObject rule, string part, string division, IReadOnlyList<DivisionUnit> list, HashSet<int> packNumbers, string prefix)
     {
-        string PackOf(DivisionUnit unit) => DivisionChangeRules.OwnPackOf(division, unit.Unit);
+        string PackOf(DivisionUnit unit) => DivisionChangeRules.OwnPackOf(division, unit.Unit, prefix);
         switch (part)
         {
             case DivisionChangeRules.GeneratedParts.Entry:

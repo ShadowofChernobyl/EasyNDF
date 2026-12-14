@@ -519,6 +519,44 @@ public class WeaponLooksTests
     }
 
     [Fact]
+    public void A_weapon_taken_off_a_squad_leaves_its_look_so_no_soldier_holds_or_fires_it()
+    {
+        JsonArray rules = RulesFor(Rifles, new LoadoutChange(LoadoutChange.Remove, 1, 0, "Ammo_M60"));
+        string depictions = Run(rules, "DepictionInfantry.ndf");
+        int copy = depictions.IndexOf("AllWeaponAlternatives_EZ_Rifles_US is [", StringComparison.Ordinal);
+        Assert.True(copy > 0);
+        int soldier = depictions.IndexOf("TacticDepiction_EZ_Rifles_US_Soldier is", copy, StringComparison.Ordinal);
+        string own = depictions[copy..depictions.IndexOf("\n)", soldier, StringComparison.Ordinal)];
+        // the copy has the M16 only: no M60 model, firing or pose; its list still closes with the meshless entry
+        Assert.Contains("['WeaponAlternative_1'] MeshDescriptor = $/GFX/DepictionResources/Modele_M16A2", own);
+        Assert.DoesNotContain("['WeaponAlternative_2']", own);
+        Assert.DoesNotContain("FireEffect_MMG_M60", own);
+        Assert.DoesNotContain("'mmg'", own);
+        Assert.Contains("FireEffect_FM_M16", own);
+        Assert.Matches(@"AllWeaponAlternatives_EZ_Rifles_US is \[\n\s*TDepictionVisual\( SelectorId = \['WeaponAlternative_1'\][^\n]*\),\n\s*TMeshlessDepictionDescriptor", own.Replace("\r", "", StringComparison.Ordinal));
+        // the squad's own look, which other units share, is as it was
+        Assert.Contains("['WeaponAlternative_2'] MeshDescriptor = $/GFX/DepictionResources/Modele_M60", depictions[..copy]);
+        Assert.Contains("ConditionalTags = [ ('mmg', 'WeaponAlternative_2') ]", depictions[..copy]);
+    }
+
+    [Fact]
+    public void A_change_made_with_another_prefix_names_its_loadout_and_look_with_it()
+    {
+        var mod = new Mod();
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = Rifles, Prefix = "LION", LoadoutChanges = [new LoadoutChange(LoadoutChange.Remove, 1, 0, "Ammo_M60")] });
+        JsonArray rules = UnitChangeRules.For(mod, GameUnits, new TextCatalog(), Loadouts, null, null, Looks());
+        string all = rules.ToJsonString();
+        Assert.Contains("WeaponDescriptor_LION_Rifles_US", all);
+        Assert.Contains("AllWeaponAlternatives_LION_Rifles_US is [", Run(rules, "DepictionInfantry.ndf"));
+        Assert.DoesNotContain("_EZ_", all);
+        // kept in the mod file, and a change made with EZ (or before the prefix was kept) keeps no prefix there
+        Assert.Equal("LION", UnitEdit.FromJson(mod.UnitEdits[0].ToJson()).Prefix);
+        Assert.Null(new UnitEdit { Descriptor = Rifles, Prefix = UnitValues.Kept("EZ") }.ToJson()["Prefix"]);
+        Assert.Equal("WeaponDescriptor_LION_Hunter_US", LoadoutRules.OwnLoadoutName("Descriptor_Unit_LION_Hunter_US", "LION"));
+        Assert.Equal("WeaponDescriptor_LION2_Hunter_US", LoadoutRules.OwnLoadoutName("Descriptor_Unit_LION2_Hunter_US", "LION"));
+    }
+
+    [Fact]
     public void A_weapon_added_to_a_squad_gets_a_place_in_its_look()
     {
         JsonArray rules = RulesFor(Rifles, new LoadoutChange(LoadoutChange.Add, 1, 1, "Ammo_M249", LoadoutRules.NewMountText("Ammo_M249", "FireEffect_SAW_M249"), 1));
@@ -586,6 +624,28 @@ public class WeaponLooksTests
         Assert.Contains("BlackHoleKey = \"EZ_Jet_US\"", units);
         Assert.Contains("Connoisseur = $/GFX/Depiction/MissileCarriage_EZ_Jet_US", units);
         Assert.Contains("MimeticName = \"Jet_US\"", units);
+    }
+
+    [Fact]
+    public void A_bomb_swapped_for_one_dropping_fewer_a_salvo_hangs_as_many_as_it_carries()
+    {
+        // the game's Mk 82 drops 8 a salvo, the copy 4: the plane hangs 4, not the 8 its carriage had
+        var bomb = new Weapon
+        {
+            Descriptor = "Ammo_Mk82", File = "Ammunition.ndf", Name = "MK 82", ShotsPerSalvo = 8,
+            FileValues = new Dictionary<string, string>(StringComparer.Ordinal) { ["ProjectileType"] = "EProjectileType/Bombe" },
+        };
+        var mod = new Mod();
+        var copy = new ModWeapon { Descriptor = "Ammo_EZ_Mk82_x4", MadeFrom = "Ammo_Mk82", File = "Ammunition.ndf", Name = "MK 82 X4", Loadouts = ["WeaponDescriptor_Jet_US"] };
+        copy.Give(WeaponField.ShotsPerSalvo, 4);
+        mod.Weapons.Add(copy);
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = Jet, LoadoutChanges = [new LoadoutChange(LoadoutChange.Swap, 0, 0, "Ammo_EZ_Mk82_x4")] });
+        JsonArray rules = UnitChangeRules.For(mod, GameUnits, new TextCatalog(), Loadouts, null, [bomb], Looks());
+
+        Assert.Contains("TMissileCarriageWeaponInfo( MissileCount=4 MissileType=eAGM MountingType=eMountingBomb WeaponIndex=2 )", Run(rules, "MissileCarriage.ndf"));
+        string generators = Run(rules, "MissileCarriageDepiction.ndf");
+        string mine = generators[generators.IndexOf("SubGenerators_EZ_Jet_US", StringComparison.Ordinal)..];
+        Assert.Matches(@"MissileCount\s*=\s*4", mine);
     }
 
     [Fact]
