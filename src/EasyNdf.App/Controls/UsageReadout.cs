@@ -304,19 +304,25 @@ public sealed partial class UsageReadout : Bevel
             tipFooter.Visibility = footer == "" ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        /// <summary>The memory split by part: a bar of their shares, then a line each with its colour.</summary>
+        /// <summary>A part's least share of the memory for the bar to show it; the lines list every part.</summary>
+        private const double LeastShareOnBar = 0.05;
+
+        /// <summary>
+        /// The memory split by part: a bar of their shares (those of at least <see cref="LeastShareOnBar"/>), then a line
+        /// each with its colour, the largest first, as Task Manager lists. Each part keeps its own colour wherever it sorts.
+        /// </summary>
         private void ShowParts(List<MemoryPart> parts, long total)
         {
             tipSplit.Children.Clear();
             tipSplit.ColumnDefinitions.Clear();
             tipSplit.Visibility = tipParts.Visibility = parts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             var lines = new List<(UIElement, string)>();
-            for (int i = 0; i < parts.Count; i++)
+            foreach ((MemoryPart part, int at) in parts.Select((part, at) => (part, at)).OrderByDescending(each => each.part.Bytes))
             {
-                string colour = PartColours[Math.Min(i, PartColours.Length - 1)];
-                if (parts[i].Bytes > 0 && total > 0)
+                string colour = PartColours[Math.Min(at, PartColours.Length - 1)];
+                if (part.Bytes > 0 && total > 0 && part.Bytes >= total * LeastShareOnBar)
                 {
-                    tipSplit.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(parts[i].Bytes, GridUnitType.Star) });
+                    tipSplit.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(part.Bytes, GridUnitType.Star) });
                     var share = new Border();
                     share.SetResourceReference(Border.BackgroundProperty, colour);
                     Grid.SetColumn(share, tipSplit.ColumnDefinitions.Count - 1);
@@ -325,11 +331,11 @@ public sealed partial class UsageReadout : Bevel
                 var name = new TextBlock { Margin = new Thickness(0, 0, 12, 0) };
                 var square = new Run("■ ");
                 square.SetResourceReference(TextElement.ForegroundProperty, colour);
-                var words = new Run(parts[i].Name);
+                var words = new Run(part.Name);
                 words.SetResourceReference(TextElement.ForegroundProperty, "muted");
                 name.Inlines.Add(square);
                 name.Inlines.Add(words);
-                lines.Add((name, parts[i].Bytes > 0 ? parts[i].SizeText(Size) : Texts.Get("Main.Usage.Part.None")));
+                lines.Add((name, part.Bytes > 0 ? part.SizeText(Size) : Texts.Get("Main.Usage.Part.None")));
             }
             ShowRows(tipParts, lines);
         }

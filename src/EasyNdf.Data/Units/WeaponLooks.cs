@@ -53,7 +53,17 @@ public sealed partial class WeaponLooks
     /// Its squad's depiction in TUnitMimeticRegistration, the value of ('squad_' and its key, ...), which the unit's
     /// ShowRoomBlackHoleIdentifier names; null when it has none.
     /// </param>
-    public sealed record Squad(string Identifier, string Entry, Block Soldier, Block Weapons, Block Fire, Block? Backpack, string Ghost, string? Showroom = null);
+    public sealed record Squad(string Identifier, string Entry, Block Soldier, Block Weapons, Block Fire, Block? Backpack, string Ghost, string? Showroom = null)
+    {
+        /// <summary>The models its backpack depiction hangs on the back (its own Alternatives); null when it has none.</summary>
+        public Block? BackWeapons { get; init; }
+
+        /// <summary>
+        /// The bone its backpack depiction hangs them on: the template's arme_2, or the first of the Anchors a
+        /// depiction of a mod's own gives (a TSubDepiction on 'bip01 spine1' does not turn with the arm).
+        /// </summary>
+        public string BackAnchor { get; init; } = "arme_2";
+    }
 
     /// <summary>How soldiers hold and fire a weapon: its model's reference, its FireEffectTag and its pose tag ("mmg"); the last two null when none.</summary>
     public sealed record Held(string Model, string? Fire, string? Pose);
@@ -94,7 +104,7 @@ public sealed partial class WeaponLooks
     /// on the model's next free mounts (<paramref name="Mounts"/>: "as" or "aa") as another aircraft hangs it
     /// (<paramref name="Look"/>).
     /// </summary>
-    public sealed record AircraftAdded(int Number, string Effect, string? Anchor, int? Index = null, string? Mounts = null, Ordnance? Look = null);
+    public sealed record AircraftAdded(int Number, string Effect, string? Anchor, int? Index = null, string? Mounts = null, Ordnance? Look = null, int? Carried = null);
 
     /// <summary>How an aircraft shows a weapon: its fire effect, its carriage's weapon info, and its carriage depictions' entries (in game and in the showroom); each null when none.</summary>
     public sealed record Ordnance(string? Fire, string? Info, string? Hung, string? Shown);
@@ -218,15 +228,29 @@ public sealed partial class WeaponLooks
                     if (!named.TryGetValue(part.Value, out Block? depiction)) continue;
                     string head = FirstLine(depiction.Text);
                     if (head.Contains("TemplateAllSubWeaponDepiction", StringComparison.Ordinal)) fire ??= depiction;
-                    else if (head.Contains("TemplateAllSubBackpackWeaponDepiction", StringComparison.Ordinal)) backpack ??= depiction;
+                    else if (head.Contains("TemplateAllSubBackpackWeaponDepiction", StringComparison.Ordinal)
+                        // a mod's own backpack depiction: a plain sub-depiction with the backpack's selector (on another bone)
+                        || (head.Contains("TSubDepiction", StringComparison.Ordinal) && depiction.Text.Contains("BackpackWeapon", StringComparison.Ordinal)))
+                        backpack ??= depiction;
                 }
             if (fire is null || Field(fire.Text, "Alternatives") is not string weaponsName || !named.TryGetValue(weaponsName, out Block? weapons)) continue;
-            squads.TryAdd(identifier, new Squad(identifier, entry, soldier, weapons, fire, backpack, ghost ?? soldier.Name, showrooms.GetValueOrDefault(identifier)));
+            Block? backWeapons = backpack is not null && (Field(backpack.Text, "Alternatives") ?? Field(backpack.Text, "DepictionAlternatives")) is string backName
+                && named.TryGetValue(backName, out Block? onBack) ? onBack : null;
+            string backAnchor = backpack is not null && BackpackAnchor().Match(backpack.Text) is { Success: true } anchor ? anchor.Groups[1].Value : "arme_2";
+            squads.TryAdd(identifier, new Squad(identifier, entry, soldier, weapons, fire, backpack, ghost ?? soldier.Name, showrooms.GetValueOrDefault(identifier))
+            { BackWeapons = backWeapons, BackAnchor = backAnchor });
         }
     }
 
     /// <summary>How a squad holds its weapon of a number (its mount's WeaponAlternative_N); null when it has no model for it.</summary>
     public static Held? HeldBy(Squad squad, int number) => HeldIn(squad, number);
+
+    /// <summary>
+    /// The model a squad hangs on a soldier's back for its weapon of a number (its backpack's WeaponAlternative_N, which a
+    /// mod may point at a model of its own); null when its backpack has none for it.
+    /// </summary>
+    public static string? BackBy(Squad squad, int number) =>
+        squad.BackWeapons is Block back && HeldModel(number).Match(back.Text) is { Success: true } model ? model.Groups[1].Value : null;
 
     /// <summary>How a squad holds its weapon of a number; null when it has no model for it.</summary>
     private static Held? HeldIn(Squad squad, int number)
@@ -597,9 +621,9 @@ public sealed partial class WeaponLooks
 
     /// <summary>
     /// A weapon of an aircraft to show as another: its shoot number (the N of its WeaponShootData_0_N), how the other is
-    /// shown, and for a bomb, how many the aircraft carries (null to keep the count its carriage has).
+    /// shown, and how many the aircraft carries of it (null to keep the count its carriage has).
     /// </summary>
-    public sealed record AircraftWeapon(int Shoot, Ordnance Look, int? Bombs = null);
+    public sealed record AircraftWeapon(int Shoot, Ordnance Look, int? Carried = null);
 
     /// <summary>
     /// An aircraft's copy under a key of its own: what is added to each file (with the declaration it goes after, or
@@ -644,8 +668,9 @@ public sealed partial class WeaponLooks
             // the count it has, unless it is hung another way (bombs for rocket pods): then the other's, which its pods are sized by
             Match countOf = InfoCount().Match(InfoField(otherInfo, "MountingType") == InfoField(info.Value, "MountingType") ? info.Value : otherInfo);
             string count = countOf.Success ? countOf.Groups[1].Value : "1";
-            // bombs hang as many as the aircraft carries (Mk 84 x4: four), whatever its carriage hung before
-            if (weapon.Bombs is int bombs && InfoField(otherInfo, "MountingType") == "eMountingBomb") count = bombs.ToString(CultureInfo.InvariantCulture);
+            // bombs, rockets in pods and missiles hang as many as the aircraft carries (Mk 84 x4: four; Hydra x19 twice: 38),
+            // as every one of the game's carriages does, whatever its carriage hung before
+            if (weapon.Carried is int carried) count = carried.ToString(CultureInfo.InvariantCulture);
             string written = "TMissileCarriageWeaponInfo( MissileCount=" + count
                 + (InfoField(otherInfo, "MissileType") is string type ? " MissileType=" + type : "")
                 + (InfoField(otherInfo, "MountingType") is string mounting ? " MountingType=" + mounting : "")
@@ -676,7 +701,7 @@ public sealed partial class WeaponLooks
                 if (weapon.Mounts is string mounts && weapon.Look?.Info is string otherInfo)
                 {
                     Match countOf = InfoCount().Match(otherInfo);
-                    string count = countOf.Success ? countOf.Groups[1].Value : "1";
+                    string count = weapon.Carried is int carried ? carried.ToString(CultureInfo.InvariantCulture) : countOf.Success ? countOf.Groups[1].Value : "1";
                     // the way it hangs decides the mounts it takes: aa_ for air-to-air, as_ for others
                     string type = mounts == "aa" ? "eAAM" : InfoField(otherInfo, "MissileType") is string other && other != "eAAM" ? other : "eAGM";
                     string info = "TMissileCarriageWeaponInfo( MissileCount=" + count + " MissileType=" + type
@@ -922,6 +947,10 @@ public sealed partial class WeaponLooks
 
     [GeneratedRegex(@"(\bAlternatives\s*=\s*)(Alternatives_[A-Za-z0-9_]+)")]
     private static partial Regex AlternativesOf();
+
+    /// <summary>A sub-depiction's first anchor (Anchors = ['bip01 spine1']): the bone (group 1).</summary>
+    [GeneratedRegex(@"\bAnchors\s*=\s*\[\s*'([^']+)'")]
+    private static partial Regex BackpackAnchor();
 
     [GeneratedRegex(@"(\bBlackHoleKey\s*=\s*['""])([^'""]*)(['""])")]
     private static partial Regex BlackHoleKey();

@@ -191,7 +191,7 @@ public partial class SettingsPage : UserControl
                 toggle.IsChecked = IsOn((string)toggle.Tag);
             // greyed out until a Preview or Export has written one
             OpenExportLogButton.IsEnabled = Files.ExportLog.FilePath is string exportLog && System.IO.File.Exists(exportLog);
-            foreach (ComboBox choice in new[] { LineEndChoice, ScopeChoice, FolderChoice, DuplicateChoice, UndoChoice, ScaleChoice, UsageEveryChoice, LogKeepChoice })
+            foreach (ComboBox choice in new[] { LineEndChoice, ScopeChoice, FolderChoice, DuplicateChoice, RemoveUnmodifiedChoice, UndoChoice, ScaleChoice, UsageEveryChoice, LogKeepChoice })
             {
                 string current = (string?)Settings[(string)choice.Tag] ?? "";
                 choice.SelectedItem = choice.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? choice.Items[0];

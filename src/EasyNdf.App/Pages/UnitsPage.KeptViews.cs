@@ -30,6 +30,36 @@ public partial class UnitsPage
     /// <summary>Something the Armory shows changed: each view is drawn again when it is next shown.</summary>
     private void ShownThingsChanged() => changesShown++;
 
+    /// <summary>
+    /// While a filter alone is applied (<see cref="ShowFiltered"/>): what <see cref="changesShown"/> was before it, so
+    /// views the filters do not change can be kept; null otherwise.
+    /// </summary>
+    private int? changesBeforeFilter;
+
+    /// <summary>
+    /// Shows everything again after a filter changed (a type tab, the side, a nation, the role, the search, Only
+    /// modded): as <see cref="ShowAll()"/>, but the division list and the Unit pane, which no filter changes, are kept
+    /// when they were up to date.
+    /// </summary>
+    /// <remarks>Tuned for speed: drawing them again took about half of a type tab's click (some 50 ms).</remarks>
+    private void ShowFiltered()
+    {
+        changesBeforeFilter = changesShown;
+        try { ShowAll(); }
+        finally { changesBeforeFilter = null; }
+    }
+
+    /// <summary>
+    /// Whether a view needs no new drawing after a filter alone changed: it was drawn for what was shown just before,
+    /// and for the same division, sub-tab, unit and weapon as now. It is then marked as drawn for now.
+    /// </summary>
+    private bool StillRightAfterFilter(ref DrawnFor? drawnFor, DrawnFor now)
+    {
+        if (changesBeforeFilter is not int before || drawnFor is null || drawnFor != now with { Changes = before }) return false;
+        drawnFor = now;
+        return true;
+    }
+
     /// <summary>What a view would be drawn for now.</summary>
     private DrawnFor DrawnForNow() => new(changesShown, chosenDivision, part);
 

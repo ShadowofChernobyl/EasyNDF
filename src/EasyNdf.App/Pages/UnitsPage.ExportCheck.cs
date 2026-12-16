@@ -39,6 +39,7 @@ public partial class UnitsPage
         foreach (Mod mod in mods)
         {
             var warnings = new List<string>();
+            var notAccepted = new Dictionary<(string Unit, string Transport), List<string>>();
             WarnAboutArmor(mod, warnings);
             foreach (Division division in divisions.Where(division => ReferenceEquals(lastToChange.GetValueOrDefault(division.Descriptor), mod)))
             {
@@ -50,8 +51,9 @@ public partial class UnitsPage
                 WarnAboutCards(division, warnings);
                 WarnAboutBattlegroup(division, warnings);
                 bool generated = DivisionChanges.EntryOf(mod, division.Descriptor) is { IsGenerated: true };
-                foreach (DivisionUnit rule in UnitsSetByHand(mod, division)) WarnAboutTransports(division, rule, warnings, checkAccepted: !generated);
+                foreach (DivisionUnit rule in UnitsSetByHand(mod, division)) WarnAboutTransports(division, rule, warnings, generated ? null : notAccepted);
             }
+            WarnAboutTransportsNotAccepted(notAccepted, warnings);
             if (warnings.Count > 0) found.Add(new ModWarnings(mod.Name, warnings));
         }
         return found;
@@ -178,16 +180,40 @@ public partial class UnitsPage
     /// A unit that can ride in a transport but has none and cannot be taken without one, so it cannot be taken at all;
     /// and a transport the game does not accept for the unit.
     /// </summary>
-    /// <param name="checkAccepted">Whether its transports are checked against those the game accepts: not in a generated division.</param>
-    private void WarnAboutTransports(Division division, DivisionUnit rule, List<string> warnings, bool checkAccepted)
+    /// <param name="notAccepted">
+    /// Where a transport the game does not accept is noted, with the divisions it is in, to be said once for all of them
+    /// (<see cref="WarnAboutTransportsNotAccepted"/>); null when they are not checked: in a generated division.
+    /// </param>
+    private void WarnAboutTransports(Division division, DivisionUnit rule, List<string> warnings, Dictionary<(string Unit, string Transport), List<string>>? notAccepted)
     {
         if (!unitsByDescriptor.TryGetValue(rule.Unit, out Unit? unit) || unit.SeatsTaken is null) return;
         if (rule.Transports.Count == 0 && !rule.AvailableWithoutTransport)
             warnings.Add(Texts.Get("Divisions.Check.NoWayToTake", ("division", division.Name), ("unit", unit.Name)));
-        if (!checkAccepted) return;
+        if (notAccepted is null) return;
         HashSet<string> accepted = [.. TransportsFor(unit).Select(transport => transport.Descriptor)];
         foreach (string transport in rule.Transports.Where(transport => !accepted.Contains(transport)))
-            warnings.Add(Texts.Get("Divisions.Check.TransportNotAccepted", ("division", division.Name), ("unit", unit.Name),
-                ("transport", unitsByDescriptor.GetValueOrDefault(transport)?.Name ?? transport)));
+        {
+            (string, string) key = (unit.Name, unitsByDescriptor.GetValueOrDefault(transport)?.Name ?? transport);
+            if (!notAccepted.TryGetValue(key, out List<string>? inDivisions)) notAccepted[key] = inDivisions = [];
+            inDivisions.Add(division.Name);
+        }
+    }
+
+    /// <summary>The most divisions named in a transport's warning; the rest are counted ("and 10 more").</summary>
+    private const int DivisionsNamed = 3;
+
+    /// <summary>
+    /// A transport the game does not accept for a unit, said once for every division it is in: a unit added to many
+    /// divisions with the same transports would otherwise fill the list with the same line, once per division.
+    /// </summary>
+    public static void WarnAboutTransportsNotAccepted(Dictionary<(string Unit, string Transport), List<string>> notAccepted, List<string> warnings)
+    {
+        foreach (((string unit, string transport), List<string> inDivisions) in notAccepted)
+        {
+            string divisions = string.Join(", ", inDivisions.Take(DivisionsNamed));
+            if (inDivisions.Count > DivisionsNamed)
+                divisions = Texts.Get("Files.Conflicts.NamesAndMore", ("names", divisions), ("count", Texts.Number(inDivisions.Count - DivisionsNamed)));
+            warnings.Add(Texts.Get("Divisions.Check.TransportNotAccepted", ("division", divisions), ("unit", unit), ("transport", transport)));
+        }
     }
 }

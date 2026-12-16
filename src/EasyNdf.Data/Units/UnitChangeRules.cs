@@ -682,9 +682,16 @@ public sealed class UnitChangeRules
                 if (IsRemoved(changes, mount) || mount.ShootNumber <= 0) continue;
                 string ammunition = SwapAt(changes, mount)?.Ammunition ?? mount.Ammunition;
                 string? was = own!.Mounts.FirstOrDefault(each => each.ShootNumber == mount.ShootNumber)?.Ammunition;
-                if (was is null || was == ammunition) continue;
-                weapons.Add(new WeaponLooks.AircraftWeapon(mount.ShootNumber, looks.OrdnanceOf(OriginalOf(ammunition)) ?? new WeaponLooks.Ordnance(null, null, null, null),
-                    BombsShown(changed, mount.ShootNumber, ammunition)));
+                if (was is null) continue;
+                int? carried = CarriedShown(changed, mount.ShootNumber, ammunition);
+                if (was == ammunition)
+                {
+                    // the same weapon with more or fewer salvos: what hangs follows, as long as it is hung as the game hangs it
+                    if (carried is not null && carried != CarriedShown(own, mount.ShootNumber, ammunition) && looks.OrdnanceOf(OriginalOf(ammunition)) is WeaponLooks.Ordnance same)
+                        weapons.Add(new WeaponLooks.AircraftWeapon(mount.ShootNumber, same, carried));
+                    continue;
+                }
+                weapons.Add(new WeaponLooks.AircraftWeapon(mount.ShootNumber, looks.OrdnanceOf(OriginalOf(ammunition)) ?? new WeaponLooks.Ordnance(null, null, null, null), carried));
                 swapped[mount.ShootNumber] = (ammunition, was);
             }
             WeaponLooks.Aircraft? other = model?.Kind is OwnModel.HelicopterKind or OwnModel.PlaneKind && model.ModelOfMesh is not null ? looks.AircraftOf(model.ModelOfKey) : null;
@@ -759,7 +766,8 @@ public sealed class UnitChangeRules
             {
                 string from = turret.FiresFrom ?? "";
                 int? turretNumber = System.Text.RegularExpressions.Regex.Match(turret.MountText, @"\bTag\s*=\s*""tourelle(\d+)""") is { Success: true } tag ? int.Parse(tag.Groups[1].Value, CultureInfo.InvariantCulture) : null;
-                if (from is "as" or "aa" && turretNumber is int index && hung?.Info is not null) fired = new(number, effect, null, index, from, hung);
+                if (from is "as" or "aa" && turretNumber is int index && hung?.Info is not null)
+                    fired = new(number, effect, null, index, from, hung, CarriedShown(Weapons.LoadoutRules.Changed(start, changes, ""), number, add.Ammunition));
                 else if (from.StartsWith("fx_", StringComparison.Ordinal)) fired = new(number, effect, from);
                 else if (firstPoint is not null) fired = new(number, effect, firstPoint);
             }
@@ -814,12 +822,13 @@ public sealed class UnitChangeRules
     }
 
     /// <summary>
-    /// How many bombs a plane shows for a bomb it carries, as the game counts them: the salvos in its ammo box times the
-    /// bombs a salvo drops (Mk 82 x6: 1 x 6). Null for a weapon that is not a bomb, or when either is not known.
+    /// How many an aircraft shows hung of a weapon it carries, as every one of the game's carriages counts them (bombs,
+    /// rockets in pods, missiles): the salvos in its ammo box times the shots a salvo (Mk 82 x6: 1 x 6; Hydra x19: 2 x
+    /// 19). Null when either is not known.
     /// </summary>
-    private int? BombsShown(Weapons.Loadout? changed, int shoot, string ammunition)
+    private int? CarriedShown(Weapons.Loadout? changed, int shoot, string ammunition)
     {
-        if (changed is null || isBomb?.Invoke(ammunition) != true || shotsPerSalvo?.Invoke(ammunition) is not double perSalvo || perSalvo < 1) return null;
+        if (changed is null || shotsPerSalvo?.Invoke(ammunition) is not double perSalvo || perSalvo < 1) return null;
         if (changed.Mounts.FirstOrDefault(mount => mount.ShootNumber == shoot) is not Weapons.LoadoutMount mount || mount.AmmoBox < 0 || mount.AmmoBox >= changed.AmmoBoxes.Count) return null;
         int salvos = changed.AmmoBoxes[mount.AmmoBox];
         return salvos < 1 ? null : (int)Math.Round(salvos * perSalvo);
@@ -909,6 +918,8 @@ public sealed class UnitChangeRules
             string name = NameOf(key);
             foreach ((string file, string text, string? after) in plane.Added)
                 Rule(after is null ? AddRule(name, text) : AddAfterRule(name, text, after), file, descriptor, shows, change);
+            // the game draws the look its MimeticName names (BlackHoleKey is only the placement ghost's)
+            actions.Add(Action("MimeticName", SetValue, "\"" + key + "\""));
             actions.Add(Action("BlackHoleKey", SetValue, "\"" + key + "\""));
             if (model?.ModelOfMesh is string mesh) actions.Add(Action("ReferenceMesh", SetValue, mesh));
             if (plane.Carriage is string carriage) actions.Add(Action("Connoisseur", SetValue, "$/GFX/Depiction/" + carriage));
@@ -927,6 +938,8 @@ public sealed class UnitChangeRules
                     ["Params"] = new JsonObject { ["Scope"] = "type", ["ScopeType"] = "TTransportedInfantryCatalogEntries" },
                     ["Actions"] = new JsonArray(Action("Entries", "Insert [array]", "LastIndex: " + crew)),
                 }, WeaponLooks.HumansFile, descriptor, shows, change);
+            // the game draws the look its MimeticName names (BlackHoleKey is only the placement ghost's)
+            actions.Add(Action("MimeticName", SetValue, "\"" + key + "\""));
             actions.Add(Action("BlackHoleKey", SetValue, "\"" + key + "\""));
         }
         else return;

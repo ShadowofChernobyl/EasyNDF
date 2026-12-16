@@ -255,7 +255,7 @@ public partial class RulesPage
             if (control && e.Key == Key.Up) { e.Handled = true; MoveOpenMod(-1); }
             else if (control && e.Key == Key.Down) { e.Handled = true; MoveOpenMod(+1); }
             else if (plain && e.Key == Key.F2) { e.Handled = true; RenameModClicked(this, e); }
-            else if (plain && e.Key == Key.Delete) { e.Handled = true; DeleteModClicked(this, e); }
+            else if (e.Key == Key.Delete && KeyboardHelp.NoneOrShift()) { e.Handled = true; DeleteModClicked(this, e); }
         }
         // Escape: what was cut stays where it is
         if (plain && e.Key == Key.Escape && Model.CancelCut())
@@ -277,7 +277,7 @@ public partial class RulesPage
             else if (control && e.Key == Key.A && activeList == KeyList.Presets) { e.Handled = true; Model.SelectAllPresets(); }
             else if (control && e.Key == Key.C) { e.Handled = true; CopyPresets(); }
             else if (control && e.Key == Key.X) { e.Handled = true; _ = CutPresets(); }
-            else if (plain && e.Key == Key.Delete) { e.Handled = true; DeletePresetClicked(this, e); }
+            else if (e.Key == Key.Delete && KeyboardHelp.NoneOrShift()) { e.Handled = true; DeletePresetClicked(this, e); }
         }
         else if (activeList == KeyList.Rules)
         {
@@ -287,7 +287,7 @@ public partial class RulesPage
             else if (control && e.Key == Key.C) { e.Handled = true; CopyRules(); }
             else if (control && e.Key == Key.X) { e.Handled = true; _ = CutRules(); }
             else if (control && e.Key == Key.N) { e.Handled = true; AddRule("Edit"); }
-            else if (plain && e.Key == Key.Delete) { e.Handled = true; _ = DeleteSelectedRules(); }
+            else if (e.Key == Key.Delete && KeyboardHelp.NoneOrShift()) { e.Handled = true; _ = DeleteSelectedRules(); }
             else if (plain && e.Key == Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase)
             {
                 e.Handled = true;

@@ -54,8 +54,8 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// The model of the weapon each soldier of a squad holds ("Modele_M16A2"), a soldier for each of a mount's weapons
-    /// (NbWeapons), mount by mount: the squad's own for a weapon it has, else as the game's squads hold it, else as the
+    /// The model of the weapon each soldier of a squad holds ("Modele_M16A2"), turret by turret, a soldier for each
+    /// weapon of the turret's largest mount (NbWeapons; its other mounts are held by the same soldiers), its first mount's: the squad's own for a weapon it has, else as the game's squads hold it, else as the
     /// weapon whose place it took (as the game shows a weapon no squad holds); null for a unit that is no squad. A squad
     /// has as many soldiers as its strength: weapons past them (a launcher) are carried on the first soldiers' backs.
     /// </summary>
@@ -75,22 +75,38 @@ public partial class UnitsPage
         }
         if (looks is null || squad is null) return null;
         var soldiers = new List<ModelViewer.HeldWeapon>();
-        foreach (LoadoutMount mount in loadout.Turrets.SelectMany(turret => turret.Mounts))
+        // what each soldier's weapon looks like on a back: the backpack's own model for it, else the one held
+        var onBack = new List<string>();
+        // soldiers come turret by turret, as the game gives them: a turret's mounts are held by the same soldiers (a
+        // grenadier's carbine and its grenade launcher), so it has as many as its largest mount, not their sum
+        foreach (LoadoutTurret turret in loadout.Turrets)
         {
-            string ammunition = mount.Ammunition;
-            for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
-            bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
-            Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
-                ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);
-            if (held is null) continue;
-            var weapon = new ModelViewer.HeldWeapon(held.Model[(held.Model.LastIndexOf('/') + 1)..], held.Pose);
-            for (int soldier = 0; soldier < Math.Max(1, mount.Count); soldier++) soldiers.Add(weapon);
+            ModelViewer.HeldWeapon? weapon = null;
+            string? backModel = null;
+            foreach (LoadoutMount mount in turret.Mounts)
+            {
+                string ammunition = mount.Ammunition;
+                for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
+                bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
+                Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
+                    ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);
+                if (held is not null)
+                {
+                    weapon = new ModelViewer.HeldWeapon(held.Model[(held.Model.LastIndexOf('/') + 1)..], held.Pose);
+                    string? back = itsOwn ? Data.Units.WeaponLooks.BackBy(squad, mount.WeaponNumber) : null;
+                    backModel = back is null ? weapon.Model : back[(back.LastIndexOf('/') + 1)..];
+                    break;
+                }
+            }
+            if (weapon is null) continue;
+            int holding = Math.Max(1, turret.Mounts.Max(mount => mount.Count));
+            for (int soldier = 0; soldier < holding; soldier++) { soldiers.Add(weapon); onBack.Add(backModel!); }
         }
         if (unit.Strength is double strength && strength >= 1 && soldiers.Count > (int)strength)
         {
             int count = (int)strength;
             for (int extra = count; extra < soldiers.Count && extra - count < count; extra++)
-                soldiers[extra - count] = soldiers[extra - count] with { Back = soldiers[extra].Model };
+                soldiers[extra - count] = soldiers[extra - count] with { Back = onBack[extra], BackAnchor = squad.BackAnchor };
             soldiers.RemoveRange(count, soldiers.Count - count);
         }
         return soldiers;

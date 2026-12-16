@@ -44,6 +44,8 @@ public partial class MessageOverlay : UserControl
     /// </summary>
     public Task<DialogAnswer> Ask(string message, DialogOptions options)
     {
+        // an action started with Shift held goes ahead without asking, as the user expects from many apps
+        if (IsShiftSkip(options)) return Task.FromResult(new DialogAnswer(DialogChoice.Ok, false));
         ShowMessage(message);
         TitleText.Text = options.Title ?? "";
         TitleText.Visibility = options.Title is null ? Visibility.Collapsed : Visibility.Visible;
@@ -159,6 +161,20 @@ public partial class MessageOverlay : UserControl
 
     /// <summary>The first button is off while the text box is empty, for a question that needs an answer typed.</summary>
     private void ShowOkButtonState() => OkButton.IsEnabled = !needsInput || Input.Text.Trim() != "";
+
+    /// <summary>
+    /// Whether the question is skipped as answered with its first button: Shift is held (the click or key that asked
+    /// it was made with Shift) and the question is a plain confirmation, with only its first button and Cancel. Messages
+    /// that tell something, report an error, or want a choice, a tick or a typed answer always show, and so do those
+    /// whose Cancel is the default button, as going ahead is the unusual answer there.
+    /// </summary>
+    private static bool IsShiftSkip(DialogOptions options) =>
+        (Keyboard.Modifiers & ModifierKeys.Shift) != 0
+        && !options.InfoOnly && options.Icon != DialogIcon.Error && !options.CancelIsDefault
+        && options.Alternative is null && options.Stop is null
+        && options.Input is null && options.CheckText is null && options.BesideButtons is null
+        // a line of text under the question is fine; a control to pick something in is not
+        && options.Extra is null or TextBlock && options.UnderInput is null;
 
     /// <summary>Asks a yes-or-no question: whether the first button was pressed.</summary>
     public async Task<bool> Confirm(string message, string okText, DialogIcon icon)

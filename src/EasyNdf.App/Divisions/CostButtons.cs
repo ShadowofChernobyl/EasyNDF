@@ -135,13 +135,38 @@ public static class CostButtons
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.Escape) return;
-            e.Handled = true;
-            popup.IsOpen = false;
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                return;
+            }
+            // number keys: 1 to 4 pick that cost, 5 (the one after the highest offered) removes the card's cost
+            if (Keyboard.Modifiers != ModifierKeys.None || DigitOf(e.Key) is not int digit) return;
+            if (digit >= 1 && digit <= HighestOffered)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                if (digit != current) editing.ChangeCost(factory, card, digit);
+            }
+            else if (digit == HighestOffered + 1)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                editing.RemoveCost(factory, card);
+            }
         };
         popup.Child = box;
         // the keyboard goes to the current cost, so Esc works at once
         popup.Opened += (_, _) => currentButton?.Focus();
         popup.IsOpen = true;
     }
+
+    /// <summary>The number a key types, from the row above the letters or the number pad; null for any other key.</summary>
+    private static int? DigitOf(Key key) => key switch
+    {
+        >= Key.D0 and <= Key.D9 => key - Key.D0,
+        >= Key.NumPad0 and <= Key.NumPad9 => key - Key.NumPad0,
+        _ => null,
+    };
 }

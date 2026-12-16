@@ -304,7 +304,7 @@ public partial class UnitsPage : IDivisionEditing
     /// </summary>
     private void DeleteKey(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || part == Data.ArmoryPart.Weapons) return;
+        if (e.Key != Key.Delete || !KeyboardHelp.NoneOrShift() || part == Data.ArmoryPart.Weapons) return;
         if (Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
         if (chosenDivision is Division division)
         {

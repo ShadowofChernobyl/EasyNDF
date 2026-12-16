@@ -766,7 +766,7 @@ public partial class FilesPage : UserControl
             e.Handled = true;
             if (Model.HasFiles) Model.SelectAllShown();
         }
-        else if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.Delete && KeyboardHelp.NoneOrShift())
         {
             e.Handled = true;
             if (Model.HasSelection) RemoveClicked(this, e);

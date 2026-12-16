@@ -108,6 +108,13 @@
                         <controls:SettingRow Label="{t:Text Settings.GenerateAfterExport}" Note="{t:Text Settings.GenerateAfterExport.Note}">
                             <CheckBox x:Name="GenerateSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="generateAfterExport" />
                         </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.RemoveUnmodified}" Note="{t:Text Settings.RemoveUnmodified.Note}">
+                            <ComboBox x:Name="RemoveUnmodifiedChoice" MinWidth="144" SelectionChanged="ChoiceChanged" Tag="removeUnmodified">
+                                <ComboBoxItem Content="{t:Text Settings.Ask}" Tag="ask" />
+                                <ComboBoxItem Content="{t:Text Settings.RemoveUnmodified.Yes}" Tag="yes" />
+                                <ComboBoxItem Content="{t:Text Settings.RemoveUnmodified.No}" Tag="no" />
+                            </ComboBox>
+                        </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.LaunchAfterGenerate}" Note="{t:Text Settings.LaunchAfterGenerate.Note}">
                             <CheckBox x:Name="LaunchSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="launchAfterGenerate" />
                         </controls:SettingRow>

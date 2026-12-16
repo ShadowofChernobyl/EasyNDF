@@ -362,7 +362,7 @@ public partial class UnitsPage : UserControl
             {
                 filter.Side = side;
                 FillSideChoices();
-                ShowAll();
+                ShowFiltered();
             };
             SideChoices.Children.Add(button);
         }
@@ -407,7 +407,7 @@ public partial class UnitsPage : UserControl
             {
                 searchPause.Stop();
                 filter.Text = SearchBox.Text.Trim();
-                if (loaded is not null) ShowAll();
+                if (loaded is not null) ShowFiltered();
             };
         }
         searchPause.Stop();
@@ -418,27 +418,27 @@ public partial class UnitsPage : UserControl
     {
         if (fillingLists || RoleChoice.SelectedItem is not ComboBoxItem { Tag: string role }) return;
         filter.Role = role;
-        ShowAll();
+        ShowFiltered();
     }
 
     private void OnlyInDivisionClicked(object sender, RoutedEventArgs e)
     {
         filter.OnlyInDivision = OnlyInDivision.IsChecked == true;
-        if (loaded is not null) ShowAll();
+        if (loaded is not null) ShowFiltered();
     }
 
     /// <summary>"Only modded units": the units vanilla WARNO does not have, those the open mod adds among them.</summary>
     private void OnlyModdedClicked(object sender, RoutedEventArgs e)
     {
         filter.OnlyModded = OnlyModded.IsChecked == true;
-        if (loaded is not null) ShowAll();
+        if (loaded is not null) ShowFiltered();
     }
 
     /// <summary>"All": no nation ticked, which shows every nation.</summary>
     private void AllNationsClicked(object sender, RoutedEventArgs e)
     {
         filter.Nations.Clear();
-        if (loaded is not null) ShowAll();
+        if (loaded is not null) ShowFiltered();
     }
 
     /// <summary>
@@ -498,7 +498,7 @@ public partial class UnitsPage : UserControl
         void Tick()
         {
             if (!filter.Nations.Remove(nation)) filter.Nations.Add(nation);
-            ShowAll();
+            ShowFiltered();
         }
         row.MouseLeftButtonUp += (_, _) => Tick();
         // Tab, the arrows and Space tick nations as clicks do
@@ -540,7 +540,7 @@ public partial class UnitsPage : UserControl
         tab.Click += (_, _) =>
         {
             filter.Factory = factory;
-            ShowAll();
+            ShowFiltered();
         };
         return tab;
     }
@@ -629,7 +629,8 @@ public partial class UnitsPage : UserControl
         else if (view == UnitView.Table) ShowTable();
         else ShowCompare();
         if (onlyPartChanged) ShowUnitPaneUnlessDrawn();
-        else ShowUnitPane();
+        // a filter leaves the unit selected as it is drawn, unless it hid that unit
+        else if (!StillRightAfterFilter(ref unitPaneDrawnFor, UnitPaneDrawnForNow())) ShowUnitPane();
         ShowDivisionPane(mayKeep: onlyPartChanged);
         ShowFootnote();
         CountText.Text = battlegroup ? BattlegroupCountText()
