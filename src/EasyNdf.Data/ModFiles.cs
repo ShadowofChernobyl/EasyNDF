@@ -93,6 +93,7 @@ public static partial class ModFiles
                 if (i == 0 && mod.UnitEdits.Count > 0) entry["UnitEdits"] = UnitEditsToJson(mod);
                 if (i == 0 && mod.Tabs.Count > 0) entry["Tabs"] = TabsToJson(mod);
                 if (i == 0 && mod.TabOrder is { Count: > 0 }) entry["TabOrder"] = TabOrderToJson(mod);
+                if (i == 0 && mod.Nations.Count > 0) entry["Nations"] = NationsToJson(mod);
                 if (i == 0 && mod.WeaponEdits.Count > 0) entry["WeaponEdits"] = WeaponEditsToJson(mod);
                 if (i == 0 && mod.Weapons.Count > 0) entry["Weapons"] = WeaponsToJson(mod);
                 if (i == 0 && mod.UnitDeckNumbers.Count > 0) entry["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -175,6 +176,7 @@ public static partial class ModFiles
         mod.UnitEdits = UnitEditsFromJson(modFile["UnitEdits"]);
         mod.Tabs = TabsFromJson(modFile["Tabs"]);
         mod.TabOrder = TabOrderFromJson(modFile["TabOrder"]);
+        mod.Nations = NationsFromJson(modFile["Nations"]);
         mod.WeaponEdits = WeaponEditsFromJson(modFile["WeaponEdits"]);
         mod.Weapons = WeaponsFromJson(modFile["Weapons"]);
         mod.UnitDeckNumbers = DeckNumbersFromJson(modFile["DeckNumbers"]);
@@ -215,6 +217,8 @@ public static partial class ModFiles
             if (withTabs is not null) mod.Tabs = TabsFromJson(withTabs["Tabs"]);
             JsonObject? withTabOrder = byMod[name].FirstOrDefault(e => e["TabOrder"] is JsonArray);
             if (withTabOrder is not null) mod.TabOrder = TabOrderFromJson(withTabOrder["TabOrder"]);
+            JsonObject? withNations = byMod[name].FirstOrDefault(e => e["Nations"] is JsonArray);
+            if (withNations is not null) mod.Nations = NationsFromJson(withNations["Nations"]);
             JsonObject? withWeaponEdits = byMod[name].FirstOrDefault(e => e["WeaponEdits"] is JsonArray);
             if (withWeaponEdits is not null) mod.WeaponEdits = WeaponEditsFromJson(withWeaponEdits["WeaponEdits"]);
             JsonObject? withWeapons = byMod[name].FirstOrDefault(e => e["Weapons"] is JsonArray);
@@ -290,6 +294,7 @@ public static partial class ModFiles
         if (mod.UnitEdits.Count > 0) json["UnitEdits"] = UnitEditsToJson(mod);
         if (mod.Tabs.Count > 0) json["Tabs"] = TabsToJson(mod);
         if (mod.TabOrder is { Count: > 0 }) json["TabOrder"] = TabOrderToJson(mod);
+        if (mod.Nations.Count > 0) json["Nations"] = NationsToJson(mod);
         if (mod.WeaponEdits.Count > 0) json["WeaponEdits"] = WeaponEditsToJson(mod);
         if (mod.Weapons.Count > 0) json["Weapons"] = WeaponsToJson(mod);
         if (mod.UnitDeckNumbers.Count > 0) json["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -382,6 +387,11 @@ public static partial class ModFiles
 
     private static List<Divisions.ModTab> TabsFromJson(JsonNode? tabs) =>
         [.. (tabs as JsonArray ?? []).OfType<JsonObject>().Select(Divisions.ModTab.FromJson).Where(tab => tab.Factory != "")];
+
+    private static JsonArray NationsToJson(Mod mod) => new([.. mod.Nations.Select(nation => (JsonNode)nation.ToJson())]);
+
+    private static List<Divisions.ModNation> NationsFromJson(JsonNode? nations) =>
+        [.. (nations as JsonArray ?? []).OfType<JsonObject>().Select(Divisions.ModNation.FromJson).Where(nation => Divisions.ModNation.IsCode(nation.Code))];
 
     private static JsonArray TabOrderToJson(Mod mod) => new([.. (mod.TabOrder ?? []).Select(tab => (JsonNode)tab)]);
 

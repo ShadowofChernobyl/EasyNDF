@@ -155,6 +155,12 @@ public sealed class Unit
     /// <summary>Its fuel.</summary>
     public double? Fuel { get; init; }
 
+    /// <summary>
+    /// Its ECM: a guided missile's chance to hit it is multiplied by (1 + ECM), so -0.3 leaves 70% of it; WARNO's
+    /// HitRollECM, in Steel Division 2 too. 0 for most units; null where a unit has none.
+    /// </summary>
+    public double? Ecm { get; init; }
+
     /// <summary>Its specialties, as the game names them.</summary>
     public IReadOnlyList<string> Specialties { get; init; } = [];
 
@@ -233,7 +239,9 @@ public sealed class Unit
     /// How the game names its 3D model, for the model viewer; null for a unit that names none. A unit made from another
     /// keeps its model unit's, as it keeps its model.
     /// </summary>
-    public UnitLook? Look { get; init; }
+    public UnitLook? Look { get => look; init => look = value; }
+
+    private UnitLook? look;
 
     /// <summary>
     /// A plane's ways to attack, by priority (AttackStrategiesDescriptorsSortedByPriority), such as
@@ -248,6 +256,14 @@ public sealed class Unit
     /// </summary>
     /// <param name="shownName">Its name.</param>
     /// <param name="picture">Its picture's file; null to keep its own.</param>
+    /// <summary>A copy of it with another look (the model it is shown with).</summary>
+    public Unit WithLook(UnitLook? look)
+    {
+        var copy = (Unit)MemberwiseClone();
+        copy.look = look;
+        return copy;
+    }
+
     public Unit WithNameAndPicture(string shownName, string? picture)
     {
         var copy = (Unit)MemberwiseClone();
@@ -303,6 +319,9 @@ public sealed record UnitCatalog(
 
     /// <summary>How Steel Division 2 shows the weapons its vehicles and aircraft fire (null for another game, or when not read).</summary>
     public SteelDivisionLooks? SteelDivisionLooks { get; init; }
+
+    /// <summary>The unit specialties the game describes (UnitSpecialties.ndf), in its order; empty for none (Steel Division 2).</summary>
+    public IReadOnlyList<UnitSpecialty> Specialties { get; init; } = [];
 }
 
 /// <summary>

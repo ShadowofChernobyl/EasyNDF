@@ -772,7 +772,7 @@
     },
     "Divisions.Pane.Battlegroup.Link.Tip": {
       "english": "Opens it on the Battlegroups sub-tab",
-      "text": "Öffnet dies auf der Unterregisterkarte „Battlegroups“",
+      "text": "Öffnet dies auf der Unterregisterkarte „Kampfgruppen“",
       "machine": true
     },
     "Divisions.Pane.Battlegroup.None": {
@@ -1144,6 +1144,11 @@
       "text": "{division}: {unit} verfügt über den {transport} als Transportmittel, was das Spiel hierfür nicht akzeptiert.",
       "machine": true
     },
+    "Divisions.Check.UnitOfModOff": {
+      "english": "{division}: {unit} is made by {mod}, which is off, so the game will stop on it. Switch {mod} on, or take {unit} out.",
+      "text": "{division}: {unit} wird von {mod} erstellt, das ausgeschaltet ist, daher bricht das Spiel daran ab. Schalten Sie {mod} ein oder nehmen Sie {unit} heraus.",
+      "machine": true
+    },
     "Divisions.Transports.GiveAll": {
       "english": "Give Every Unit All Its Transports",
       "text": "Jeder Einheit alle ihre Transportmittel zuweisen",
@@ -1318,6 +1323,11 @@
       "english": "Copy Cards and Veterancy",
       "text": "Karten und Erfahrung kopieren",
       "machine": true
+    },
+    "Divisions.Menu.CardsGroup": {
+      "english": "Cards and Veterancy",
+      "text": "Karten und Erfahrung",
+      "machine": false
     },
     "Divisions.Menu.PasteCards": {
       "english": "Paste Cards and Veterancy",
@@ -1512,6 +1522,31 @@
     "Divisions.Menu.Rename": {
       "english": "Rename…",
       "text": "Umbenennen…",
+      "machine": true
+    },
+    "Divisions.Sort": {
+      "english": "Sort Divisions",
+      "text": "Divisionen sortieren",
+      "machine": true
+    },
+    "Divisions.Sort.Tip": {
+      "english": "Sort the divisions: drag one up or down, or press Ctrl+Up/Down on the one chosen. Changes their place in list.",
+      "text": "Divisionen sortieren: eine nach oben oder unten ziehen, oder Strg+Pfeil hoch/runter auf der gewählten drücken. Ändert ihren Platz in der Liste.",
+      "machine": true
+    },
+    "Divisions.Menu.Move": {
+      "english": "Move",
+      "text": "Verschieben",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Up": {
+      "english": "Up",
+      "text": "Nach oben",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Down": {
+      "english": "Down",
+      "text": "Nach unten",
       "machine": true
     },
     "Divisions.Menu.Duplicate": {
@@ -1843,6 +1878,26 @@
       "english": "{tab}: cost row",
       "text": "{tab}: Kostenzeile",
       "machine": true
+    },
+    "Divisions.Nations.Group": {
+      "english": "Nations",
+      "text": "Nationen",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Nation": {
+      "english": "{nation}: nation",
+      "text": "{nation}: Nation",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Flag": {
+      "english": "{nation}: flag",
+      "text": "{nation}: Flagge",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Icon": {
+      "english": "{nation}: flag in texts",
+      "text": "{nation}: Flagge in Texten",
+      "machine": false
     },
     "Divisions.Rule.TakenOutOfList": {
       "english": "taken out of the list",
@@ -3721,33 +3776,9 @@
       "english": "{changes}: {hand}",
       "text": "{changes}: {hand}"
     },
-    "Editor.Note.ChangesOnly": {
-      "english": "{file}: {changes}. Removed lines are marked −, added lines +. \"Changes Only\" goes back to the whole export.",
-      "text": "{file}: {changes}. Entfernte Zeilen sind mit − gekennzeichnet, hinzugefügte Zeilen mit +. „Nur Änderungen“ kehrt zum gesamten Export zurück.",
-      "machine": true
-    },
     "Editor.Note.Lines": {
       "english": "{count} line|{count} lines",
       "text": "{count} Zeile|{count} Zeilen",
-      "machine": true
-    },
-    "Editor.Note.Export": {
-      "english": "{file}, {how}: {length}. Read-only. \"Show Source\" goes back to the file.",
-      "text": "{file}, {how}: {length}. Schreibgeschützt. „Quelltext anzeigen“ kehrt zur Datei zurück.",
-      "machine": true
-    },
-    "Editor.Note.File": {
-      "english": "{file}: {length}. ",
-      "text": "{file}: {length}. "
-    },
-    "Editor.Note.Editable": {
-      "english": "Editable.",
-      "text": "Bearbeitbar.",
-      "machine": true
-    },
-    "Editor.Note.Edited": {
-      "english": "Edited, not saved.",
-      "text": "Bearbeitet, aber nicht gespeichert.",
       "machine": true
     },
     "Editor.Note.EditedHow": {
@@ -5036,7 +5067,7 @@
     },
     "Files.AddFiles": {
       "english": "Add Files…",
-      "text": "Dateien hinzufügen…",
+      "text": "Dateien…",
       "machine": true
     },
     "Files.AddFiles.Tip": {
@@ -5046,7 +5077,7 @@
     },
     "Files.AddFolder": {
       "english": "Add Folder…",
-      "text": "Ordner hinzufügen…",
+      "text": "Ordner…",
       "machine": true
     },
     "Files.AddFolder.Tip": {
@@ -5056,7 +5087,7 @@
     },
     "Files.SelectAll": {
       "english": "Select All",
-      "text": "Alle auswählen",
+      "text": "Alle wählen",
       "machine": true
     },
     "Files.SelectAll.Tip": {
@@ -5086,7 +5117,7 @@
     },
     "Files.RemoveAll": {
       "english": "Remove All",
-      "text": "Alle entfernen",
+      "text": "Leeren",
       "machine": true
     },
     "Files.RemoveAll.Tip": {
@@ -5116,7 +5147,7 @@
     },
     "Files.SaveAsZip": {
       "english": "Save as Zip…",
-      "text": "Als ZIP speichern…",
+      "text": "Als ZIP…",
       "machine": true
     },
     "Files.SaveZip.Tip": {
@@ -5231,7 +5262,7 @@
     },
     "Files.FileList": {
       "english": "File List",
-      "text": "Dateiliste",
+      "text": "Liste",
       "machine": true
     },
     "Files.SwitchEveryFileIn.Tip": {
@@ -5346,7 +5377,7 @@
     },
     "Files.Game.OtherLeftOut": {
       "english": "Left out {count} {other} file: the list holds {game} files, one game at a time. Remove All to work on {other}.|Left out {count} {other} files: the list holds {game} files, one game at a time. Remove All to work on {other}.",
-      "text": "{count} {other}-Datei ausgelassen: Die Liste enthält {game}-Dateien, jeweils ein Spiel. Alle entfernen, um an {other} zu arbeiten.|{count} {other}-Dateien ausgelassen: Die Liste enthält {game}-Dateien, jeweils ein Spiel. Alle entfernen, um an {other} zu arbeiten.",
+      "text": "{count} {other}-Datei ausgelassen: Die Liste enthält {game}-Dateien, jeweils ein Spiel. „Leeren“, um an {other} zu arbeiten.|{count} {other}-Dateien ausgelassen: Die Liste enthält {game}-Dateien, jeweils ein Spiel. „Leeren“, um an {other} zu arbeiten.",
       "machine": true
     },
     "Files.Game.Add": {
@@ -6448,11 +6479,6 @@
       "text": "Speichern Sie die Datei, bei der die Prüfung fehlgeschlagen ist, um sie anzusehen",
       "machine": true
     },
-    "Files.Row.Remove.Tip": {
-      "english": "Remove row",
-      "text": "Zeile entfernen",
-      "machine": true
-    },
     "Files.Compare.AlreadyListed": {
       "english": "Already listed",
       "text": "Bereits aufgeführt",
@@ -6546,11 +6572,6 @@
     "Files.Source.AddItsFiles.Tip": {
       "english": "List the source's .ndf files: a mod's own GameData, or the game's clean files from its base.zip",
       "text": ".ndf-Dateien der Quelle auflisten: die eigenen GameData-Dateien eines Mods oder die sauberen Dateien des Spiels aus der „base.zip“-Datei",
-      "machine": true
-    },
-    "Files.Source.Listed": {
-      "english": "✓ {count} of its files listed|✓ {count} of its files listed",
-      "text": "✓ {count} der Dateien ist aufgelistet|✓ {count} der Dateien sind aufgelistet",
       "machine": true
     },
     "Files.Source.NotRead": {
@@ -7353,6 +7374,11 @@
       "english": "Its maps must be regenerated for this WARNO version.",
       "text": "Seine Karten müssen für diese WARNO-Version neu generiert werden.",
       "machine": false
+    },
+    "Files.Export.Maps.LoosePatterns": {
+      "english": "Patterns saved under the game's decor set {sets} stop map packing since game update 217301. Move them to a decor set of your own that includes {sets}.",
+      "text": "Muster, die unter dem Dekor-Set {sets} des Spiels gespeichert sind, stoppen seit dem Spielupdate 217301 das Packen der Karten. Verschiebe sie in ein eigenes Dekor-Set, das {sets} einbindet.",
+      "machine": true
     },
     "Files.Export.Maps.Summary": {
       "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
@@ -8221,18 +8247,223 @@
     },
     "Main.Redo.Rules": {
       "english": "Redone: a change on the Mods tab.",
-      "text": "Erledigt: Eine Änderung auf der Registerkarte „Mods“.",
-      "machine": true
+      "text": "Wiederhergestellt: Eine Änderung auf der Registerkarte „Mods“.",
+      "machine": false
     },
     "Main.Redo.Files": {
       "english": "Redone: a change to the file list.",
-      "text": "Erledigt: eine Änderung an der Dateiliste.",
-      "machine": true
+      "text": "Wiederhergestellt: eine Änderung an der Dateiliste.",
+      "machine": false
     },
     "Main.Redo.Armory": {
       "english": "Redone: a change in the Armory.",
-      "text": "Erledigt: eine Änderung in der „Rüstkammer“.",
-      "machine": true
+      "text": "Wiederhergestellt: eine Änderung in der „Rüstkammer“.",
+      "machine": false
+    },
+    "Main.Undo.Named": {
+      "english": "Undone: {what}.",
+      "text": "Rückgängig gemacht: {what}.",
+      "machine": false
+    },
+    "Main.Undo.NamedMore1": {
+      "english": "Undone: {what} (and 1 more change).",
+      "text": "Rückgängig gemacht: {what} (und 1 weitere Änderung).",
+      "machine": false
+    },
+    "Main.Undo.NamedMore": {
+      "english": "Undone: {what} (and {count} more changes).",
+      "text": "Rückgängig gemacht: {what} (und {count} weitere Änderungen).",
+      "machine": false
+    },
+    "Main.Redo.Named": {
+      "english": "Redone: {what}.",
+      "text": "Wiederhergestellt: {what}.",
+      "machine": false
+    },
+    "Main.Redo.NamedMore1": {
+      "english": "Redone: {what} (and 1 more change).",
+      "text": "Wiederhergestellt: {what} (und 1 weitere Änderung).",
+      "machine": false
+    },
+    "Main.Redo.NamedMore": {
+      "english": "Redone: {what} (and {count} more changes).",
+      "text": "Wiederhergestellt: {what} (und {count} weitere Änderungen).",
+      "machine": false
+    },
+    "Main.Change.Added": {
+      "english": "{name} added",
+      "text": "{name} hinzugefügt",
+      "machine": false
+    },
+    "Main.Change.TakenOut": {
+      "english": "{name} taken out",
+      "text": "{name} entfernt",
+      "machine": false
+    },
+    "Main.Change.Deleted": {
+      "english": "{name} deleted",
+      "text": "{name} gelöscht",
+      "machine": false
+    },
+    "Main.Change.Renamed": {
+      "english": "{old} renamed to {new}",
+      "text": "{old} umbenannt in {new}",
+      "machine": false
+    },
+    "Main.Change.Value": {
+      "english": "{name}'s {field}",
+      "text": "{field} von {name}",
+      "machine": false
+    },
+    "Main.Change.Changed": {
+      "english": "{name} changed",
+      "text": "{name} geändert",
+      "machine": false
+    },
+    "Main.Change.Field.Name": {
+      "english": "name",
+      "text": "Name",
+      "machine": false
+    },
+    "Main.Change.Field.Picture": {
+      "english": "picture",
+      "text": "Bild",
+      "machine": false
+    },
+    "Main.Change.Field.Model": {
+      "english": "3D model",
+      "text": "3D-Modell",
+      "machine": false
+    },
+    "Main.Change.Field.Turrets": {
+      "english": "turrets",
+      "text": "Türme",
+      "machine": false
+    },
+    "Main.Change.Field.Traits": {
+      "english": "traits",
+      "text": "Eigenschaften",
+      "machine": false
+    },
+    "Main.Change.Field.Units": {
+      "english": "units",
+      "text": "Einheiten",
+      "machine": false
+    },
+    "Main.Change.Field.Emblem": {
+      "english": "emblem",
+      "text": "Emblem",
+      "machine": false
+    },
+    "Main.Change.Field.Slots": {
+      "english": "card costs",
+      "text": "Kartenkosten",
+      "machine": false
+    },
+    "Main.Change.Field.Battlegroup": {
+      "english": "battlegroup",
+      "text": "Kampfgruppe",
+      "machine": false
+    },
+    "Main.Change.Field.Values": {
+      "english": "values",
+      "text": "Werte",
+      "machine": false
+    },
+    "Main.Change.Field.InSection": {
+      "english": "{name} ({section})",
+      "text": "{name} ({section})",
+      "machine": false
+    },
+    "Main.Change.SwitchedOn": {
+      "english": "{name} switched on",
+      "text": "{name} eingeschaltet",
+      "machine": false
+    },
+    "Main.Change.SwitchedOff": {
+      "english": "{name} switched off",
+      "text": "{name} ausgeschaltet",
+      "machine": false
+    },
+    "Main.Change.ModsOrder": {
+      "english": "the mods' order",
+      "text": "die Reihenfolge der Mods",
+      "machine": false
+    },
+    "Main.Change.ModsGroups": {
+      "english": "the mods' groups",
+      "text": "die Gruppen der Mods",
+      "machine": false
+    },
+    "Main.Change.RuleSetAdded": {
+      "english": "rule set {set} added to {mod}",
+      "text": "Regelsatz {set} zu {mod} hinzugefügt",
+      "machine": false
+    },
+    "Main.Change.RuleSetDeleted": {
+      "english": "rule set {set} deleted from {mod}",
+      "text": "Regelsatz {set} aus {mod} gelöscht",
+      "machine": false
+    },
+    "Main.Change.RuleSetChanged": {
+      "english": "a change to the rule set {set} in {mod}",
+      "text": "eine Änderung am Regelsatz {set} in {mod}",
+      "machine": false
+    },
+    "Main.Change.RuleSetsOrder": {
+      "english": "the order of the rule sets in {mod}",
+      "text": "die Reihenfolge der Regelsätze in {mod}",
+      "machine": false
+    },
+    "Main.Change.Rule": {
+      "english": "a rule in {mod}",
+      "text": "eine Regel in {mod}",
+      "machine": false
+    },
+    "Main.Change.FilesOrder": {
+      "english": "the files' order",
+      "text": "die Reihenfolge der Dateien",
+      "machine": false
+    },
+    "Main.Change.OnTick": {
+      "english": "{name}'s On tick",
+      "text": "Haken „Ein“ von {name}",
+      "machine": false
+    },
+    "Main.Change.ExportFolder": {
+      "english": "{name}'s export folder",
+      "text": "Exportordner von {name}",
+      "machine": false
+    },
+    "Main.Change.FileRuleSet": {
+      "english": "{name}'s rule set",
+      "text": "Regelsatz von {name}",
+      "machine": false
+    },
+    "Main.Change.FilesAdded": {
+      "english": "{count} files added",
+      "text": "{count} Dateien hinzugefügt",
+      "machine": false
+    },
+    "Main.Change.FilesTakenOut": {
+      "english": "{count} files taken out",
+      "text": "{count} Dateien entfernt",
+      "machine": false
+    },
+    "Main.Change.OnTicks": {
+      "english": "the On tick of {count} files",
+      "text": "Haken „Ein“ von {count} Dateien",
+      "machine": false
+    },
+    "Main.Change.ExportFolders": {
+      "english": "the export folder of {count} files",
+      "text": "Exportordner von {count} Dateien",
+      "machine": false
+    },
+    "Main.Change.FileRuleSets": {
+      "english": "the rule set of {count} files",
+      "text": "Regelsatz von {count} Dateien",
+      "machine": false
     },
     "Main.Usage.Cpu": {
       "english": "CPU",
@@ -8291,7 +8522,7 @@
     },
     "Main.Usage.UiDelay.What": {
       "english": "The longest a click or a key waited before the app got to it. It turns yellow above 100 ms, the aim, and red above 250 ms. Each wait over 100 ms is listed under Slow Moments.",
-      "text": "Die längste Wartezeit, die ein Klick oder ein Tastendruck hatte, bevor die App darauf reagierte. Ab 100 ms wird der Wert gelb angezeigt – dies ist der Zielwert –, und ab 250 ms wird er rot dargestellt. Jede Wartezeit von mehr als 100 ms wird unter „Slow Moments“ aufgeführt.",
+      "text": "Die längste Wartezeit, die ein Klick oder ein Tastendruck hatte, bevor die App darauf reagierte. Ab 100 ms wird der Wert gelb angezeigt – dies ist der Zielwert –, und ab 250 ms wird er rot dargestellt. Jede Wartezeit von mehr als 100 ms wird unter „Langsame Momente“ aufgeführt.",
       "machine": true
     },
     "Main.Usage.Now": {
@@ -8857,7 +9088,7 @@
     },
     "Rules.ModConflicts.Click": {
       "english": "Click to see them side by side in the Mod Conflicts popup.",
-      "text": "Klicken Sie hier, um sie nebeneinander im Popup „Mod Conflicts“ anzuzeigen.",
+      "text": "Klicken Sie hier, um sie nebeneinander im Popup „Mod-Konflikte“ anzuzeigen.",
       "machine": true
     },
     "Rules.ModConflicts.More": {
@@ -9495,6 +9726,41 @@
       "text": "Übernimmt Eigenschaftsnamen aus demselben Deskriptor, Zahlen sowie die Rechenzeichen +, -, *, / und Klammern. `value` ist der aktuelle Wert des Ziels. Ein Name mit einem Schrägstrich wird in eckige Klammern gesetzt: `[EVisionRange/Standard]`. Funktionen: min, max, abs, floor, ceil, round(x), round(x, step). Ein Deskriptor wird übersprungen, wenn eine Eigenschaft fehlt oder kein Zahlenwert ist.",
       "machine": true
     },
+    "Rules.Editor.Formula.Problem.CannotRead": {
+      "english": "The formula cannot be read at “{text}”.",
+      "text": "Die Formel kann bei „{text}“ nicht gelesen werden.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Empty": {
+      "english": "The formula is empty.",
+      "text": "Die Formel ist leer.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.TextAtEnd": {
+      "english": "The formula has text left over at the end.",
+      "text": "Am Ende der Formel steht überzähliger Text.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.EndsEarly": {
+      "english": "The formula ends too early.",
+      "text": "Die Formel endet zu früh.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.MissingBracket": {
+      "english": "A “)” is missing in the formula.",
+      "text": "In der Formel fehlt eine „)“.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Unexpected": {
+      "english": "“{text}” is out of place in the formula.",
+      "text": "„{text}“ steht in der Formel an falscher Stelle.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.UnknownFunction": {
+      "english": "“{text}” is not a known function. Functions: min, max, abs, floor, ceil, round.",
+      "text": "„{text}“ ist keine bekannte Funktion. Funktionen: min, max, abs, floor, ceil, round.",
+      "machine": false
+    },
     "Rules.Editor.Table.Note": {
       "english": "Paste from a spreadsheet, or type text separated by commas, semicolons or tabs. First row: property names. First column: descriptor names. Empty cells are skipped. Rows for descriptors not in the file are listed under Skipped.",
       "text": "Fügen Sie den Text aus einer Tabellenkalkulation ein oder geben Sie ihn durch Kommas, Semikolons oder Tabulatoren getrennt ein. Erste Zeile: Eigenschaftsnamen. Erste Spalte: Deskriptornamen. Leere Zellen werden übersprungen. Zeilen für Deskriptoren, die nicht in der Datei enthalten sind, werden unter „Übersprungen“ aufgeführt.",
@@ -9803,6 +10069,16 @@
     "Rules.Mod.Exported": {
       "english": "Exported \"{mod}\": {presets}.",
       "text": "„{mod}“ exportiert: {presets}.",
+      "machine": true
+    },
+    "Rules.Mod.HoldsWithArmory": {
+      "english": "{presets} and its Armory changes",
+      "text": "{presets} und seine Rüstkammer-Änderungen",
+      "machine": true
+    },
+    "Rules.Mod.HoldsArmory": {
+      "english": "its Armory changes",
+      "text": "seine Rüstkammer-Änderungen",
       "machine": true
     },
     "Rules.ClipboardBusy": {
@@ -11624,6 +11900,16 @@
       "text": "Zeilennummern neben dem Text anzeigen",
       "machine": true
     },
+    "Settings.Minimap": {
+      "english": "Minimap",
+      "text": "Minimap",
+      "machine": false
+    },
+    "Settings.MinimapSwitch.Tip": {
+      "english": "Show the text drawn small at the right of the file in use, to see and jump around the whole file",
+      "text": "Den Text verkleinert rechts neben der aktiven Datei zeigen, um die ganze Datei zu überblicken und darin zu springen",
+      "machine": false
+    },
     "Settings.WordWrap": {
       "english": "Word wrap",
       "text": "Zeilenumbruch",
@@ -12544,8 +12830,8 @@
       "machine": true
     },
     "Settings.UsageReadout.Note": {
-      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on.",
-      "text": "Eine Leiste am unteren Rand des Fensters: CPU, Arbeitsspeicher, Grafikkarte, Festplatte und Reaktionsgeschwindigkeit der App – wird während der Arbeit in Echtzeit aktualisiert. Die Messung erfolgt nur, solange die App aktiv ist.",
+      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on. Ctrl+Shift+U switches it too.",
+      "text": "Eine Leiste am unteren Rand des Fensters: CPU, Arbeitsspeicher, Grafikkarte, Festplatte und Reaktionsgeschwindigkeit der App – wird während der Arbeit in Echtzeit aktualisiert. Sie misst nur, solange sie eingeschaltet ist. Strg+Umschalt+U schaltet sie ebenfalls ein und aus.",
       "machine": true
     },
     "Settings.UsageEvery": {
@@ -12953,15 +13239,175 @@
       "text": "Nationen",
       "machine": true
     },
-    "Units.AllNations": {
-      "english": "All",
-      "text": "Alle",
-      "machine": true
+    "Units.Nation.New.Tip": {
+      "english": "New Nation",
+      "text": "Neue Nation",
+      "machine": false
     },
-    "Units.AllNations.Tip": {
-      "english": "Show every nation",
-      "text": "Alle Nationen anzeigen",
-      "machine": true
+    "Units.Nation.New.Title": {
+      "english": "New Nation",
+      "text": "Neue Nation",
+      "machine": false
+    },
+    "Units.Nation.Edit.Title": {
+      "english": "Edit Nation",
+      "text": "Nation bearbeiten",
+      "machine": false
+    },
+    "Units.Nation.Name": {
+      "english": "Name",
+      "text": "Name",
+      "machine": false
+    },
+    "Units.Nation.Name.Tip": {
+      "english": "The nation's name, the same in every language",
+      "text": "Name der Nation, in jeder Sprache gleich",
+      "machine": false
+    },
+    "Units.Nation.Code": {
+      "english": "Code",
+      "text": "Code",
+      "machine": false
+    },
+    "Units.Nation.Code.Tip": {
+      "english": "2 to 4 capital letters, such as AUT. Units and divisions name the nation by it.",
+      "text": "2 bis 4 Großbuchstaben, z. B. AUT. Einheiten und Divisionen nennen die Nation damit.",
+      "machine": false
+    },
+    "Units.Nation.Code.Locked": {
+      "english": "Locked once created",
+      "text": "Nach dem Erstellen fest",
+      "machine": false
+    },
+    "Units.Nation.Code.Kept.Tip": {
+      "english": "Units and divisions name the nation by its code, so it stays as it was made.",
+      "text": "Einheiten und Divisionen nennen die Nation mit ihrem Code, daher bleibt er unverändert.",
+      "machine": false
+    },
+    "Units.Nation.Side": {
+      "english": "Side",
+      "text": "Seite",
+      "machine": false
+    },
+    "Units.Nation.Flag": {
+      "english": "Flag",
+      "text": "Flagge",
+      "machine": false
+    },
+    "Units.Nation.Flag.None": {
+      "english": "None",
+      "text": "Keine",
+      "machine": false
+    },
+    "Units.Nation.Flag.Tip": {
+      "english": "Drop a picture here. It is made {width} × {height}, as the game's flags.",
+      "text": "Bild hierher ziehen. Es wird auf {width} × {height} gebracht, wie die Flaggen des Spiels.",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose": {
+      "english": "Import…",
+      "text": "Importieren…",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Tip": {
+      "english": "A picture of your own for the flag",
+      "text": "Ein eigenes Bild für die Flagge",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Title": {
+      "english": "Choose a Flag Picture",
+      "text": "Flaggenbild auswählen",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game": {
+      "english": "Game Flag",
+      "text": "Flagge aus dem Spiel",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game.Tip": {
+      "english": "Use a game nation's flag",
+      "text": "Die Flagge einer Nation des Spiels verwenden",
+      "machine": false
+    },
+    "Units.Nation.Create": {
+      "english": "Create",
+      "text": "Erstellen",
+      "machine": false
+    },
+    "Units.Nation.Done": {
+      "english": "Done",
+      "text": "Fertig",
+      "machine": false
+    },
+    "Units.Nation.Problem.Name": {
+      "english": "Type a name.",
+      "text": "Geben Sie einen Namen ein.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Code": {
+      "english": "The code must be 2 to 4 capital letters.",
+      "text": "Der Code muss aus 2 bis 4 Großbuchstaben bestehen.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} ist schon vergeben.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Flag": {
+      "english": "Choose a flag.",
+      "text": "Wählen Sie eine Flagge.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Picture": {
+      "english": "That picture can't be read.",
+      "text": "Dieses Bild kann nicht gelesen werden.",
+      "machine": false
+    },
+    "Units.Nation.Menu.Edit": {
+      "english": "Edit Nation…",
+      "text": "Nation bearbeiten…",
+      "machine": false
+    },
+    "Units.Nation.Menu.Delete": {
+      "english": "Delete Nation…",
+      "text": "Nation löschen…",
+      "machine": false
+    },
+    "Units.Nation.Menu.CopyCode": {
+      "english": "Copy Code",
+      "text": "Code kopieren",
+      "machine": false
+    },
+    "Units.Nation.Delete.InUse": {
+      "english": "{nation} can't be deleted while units or divisions of this mod are in it ({what}). Move them to another nation first.",
+      "text": "{nation} kann nicht gelöscht werden, solange Einheiten oder Divisionen dieser Mod dazugehören ({what}). Verschieben Sie sie zuerst zu einer anderen Nation.",
+      "machine": false
+    },
+    "Units.Nation.Delete.Units": {
+      "english": "{count} unit|{count} units",
+      "text": "{count} Einheit|{count} Einheiten",
+      "machine": false
+    },
+    "Units.Nation.Delete.Divisions": {
+      "english": "{count} division|{count} divisions",
+      "text": "{count} Division|{count} Divisionen",
+      "machine": false
+    },
+    "Units.Nation.Delete.ShowThem": {
+      "english": "Show Them",
+      "text": "Anzeigen",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ask": {
+      "english": "Delete {nation} from this mod?",
+      "text": "{nation} aus dieser Mod löschen?",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ok": {
+      "english": "Delete",
+      "text": "Löschen",
+      "machine": false
     },
     "Units.AddUnits": {
       "english": "+ Add Units…",
@@ -13303,6 +13749,131 @@
       "text": "Spezialgebiete",
       "machine": true
     },
+    "Units.Specialties.None": {
+      "english": "None",
+      "text": "Keine",
+      "machine": false
+    },
+    "Units.Specialties.Button": {
+      "english": "Specialties…",
+      "text": "Spezialgebiete…",
+      "machine": false
+    },
+    "Units.Specialties.Button.Tip": {
+      "english": "Tick this unit's specialties, from the game and the mods that are on",
+      "text": "Spezialgebiete dieser Einheit ankreuzen, aus dem Spiel und den aktiven Mods",
+      "machine": false
+    },
+    "Units.Specialties.Menu": {
+      "english": "This Unit…",
+      "text": "Diese Einheit…",
+      "machine": false
+    },
+    "Units.Specialties.Menu.Tip": {
+      "english": "Tick this unit's specialties",
+      "text": "Spezialgebiete dieser Einheit ankreuzen",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown": {
+      "english": "Units Shown…",
+      "text": "Angezeigte Einheiten…",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown.Tip": {
+      "english": "Give or take specialties for every unit shown",
+      "text": "Spezialgebiete allen angezeigten Einheiten geben oder nehmen",
+      "machine": false
+    },
+    "Units.Specialties.UnitsShown": {
+      "english": "{count} unit shown|{count} units shown",
+      "text": "{count} Einheit angezeigt|{count} Einheiten angezeigt",
+      "machine": false
+    },
+    "Units.Specialties.Search.Hint": {
+      "english": "Find a specialty",
+      "text": "Spezialgebiet suchen",
+      "machine": false
+    },
+    "Units.Specialties.Search.Tip": {
+      "english": "Finds specialties by name or file name",
+      "text": "Sucht Spezialgebiete nach Name oder Dateiname",
+      "machine": false
+    },
+    "Units.Specialties.AllSources": {
+      "english": "All Sources",
+      "text": "Alle Quellen",
+      "machine": false
+    },
+    "Units.Specialties.Game": {
+      "english": "Game",
+      "text": "Spiel",
+      "machine": false
+    },
+    "Units.Specialties.Sources.Tip": {
+      "english": "Show the game's specialties, or one mod's",
+      "text": "Die Spezialgebiete des Spiels oder eines Mods zeigen",
+      "machine": false
+    },
+    "Units.Specialties.Order.Game": {
+      "english": "Game's order",
+      "text": "Reihenfolge des Spiels",
+      "machine": false
+    },
+    "Units.Specialties.Order.Name": {
+      "english": "A to Z",
+      "text": "A bis Z",
+      "machine": false
+    },
+    "Units.Specialties.Order.Tip": {
+      "english": "The order of the list",
+      "text": "Die Reihenfolge der Liste",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "Nur angekreuzte",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly.Tip": {
+      "english": "Show only the specialties ticked",
+      "text": "Nur die angekreuzten Spezialgebiete zeigen",
+      "machine": false
+    },
+    "Units.Specialties.Group.Trait": {
+      "english": "Traits",
+      "text": "Eigenschaften",
+      "machine": false
+    },
+    "Units.Specialties.Group.Role": {
+      "english": "Roles",
+      "text": "Rollen",
+      "machine": false
+    },
+    "Units.Specialties.Group.Grade": {
+      "english": "Grades",
+      "text": "Klassen",
+      "machine": false
+    },
+    "Units.Specialties.HaveIt": {
+      "english": "{count} of {total}",
+      "text": "{count} von {total}",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave": {
+      "english": "Ticked for some:",
+      "text": "Bei einigen:",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave.Tip": {
+      "english": "Some of the units have it. A click gives it to all of them; a second click takes it from all. Specialties not clicked stay as each unit has them.",
+      "text": "Einige der Einheiten haben es. Ein Klick gibt es allen, ein zweiter nimmt es allen. Nicht angeklickte Spezialgebiete bleiben, wie jede Einheit sie hat.",
+      "machine": false
+    },
+    "Units.Specialties.NoneFound": {
+      "english": "No specialty matches.",
+      "text": "Kein Spezialgebiet passt.",
+      "machine": false
+    },
     "Units.Pane.Divisions": {
       "english": "Divisions",
       "text": "Divisionen",
@@ -13331,6 +13902,11 @@
       "english": "Strength",
       "text": "Stärke",
       "machine": true
+    },
+    "Units.Stat.Soldiers": {
+      "english": "Soldiers",
+      "text": "Soldaten",
+      "machine": false
     },
     "Units.Stat.FrontArmor": {
       "english": "Front armor",
@@ -13370,6 +13946,11 @@
     "Units.Stat.Stealth": {
       "english": "Stealth",
       "text": "Tarnung",
+      "machine": true
+    },
+    "Units.Stat.Ecm": {
+      "english": "ECM",
+      "text": "ECM",
       "machine": true
     },
     "Units.Stat.LongestRange": {
@@ -13628,6 +14209,11 @@
       "english": "Show Ammunition in File Editor",
       "text": "Munition im Datei-Editor anzeigen",
       "machine": true
+    },
+    "Units.Menu.AmmunitionGroup": {
+      "english": "Ammunition",
+      "text": "Munition",
+      "machine": false
     },
     "Units.Menu.ShowMissile": {
       "english": "Show Missile in File Editor",
@@ -14344,6 +14930,11 @@
       "text": "Die Ausrüstung dieser Einheit enthält keine Türme.",
       "machine": true
     },
+    "Weapons.Loadout.OtherMod": {
+      "english": "{mod} changes these weapons, so only {mod} can change them. Choose {mod} under Mod Being Edited.",
+      "text": "{mod} ändert diese Waffen, daher kann nur {mod} sie ändern. Wähle {mod} unter „Bearbeiteter Mod“.",
+      "machine": true
+    },
     "Weapons.Loadout.Add.Note": {
       "english": "an ammo box of its own",
       "text": "eine eigene Munitionskiste",
@@ -14630,8 +15221,8 @@
       "machine": true
     },
     "Weapons.Checks.TurretNoPart": {
-      "english": "{unit}'s model has no turret {number} part: turret {number} stays fixed and fires from {point}.",
-      "text": "Das Modell von {unit} hat kein Teil für Turm {number}: Turm {number} bleibt fest und feuert von {point}.",
+      "english": "{unit}'s model has no turret {part} part: turret {number} stays fixed and fires from {point}.",
+      "text": "Das Modell von {unit} hat kein Teil für Turm {part}: Turm {number} bleibt fest und feuert von {point}.",
       "machine": true
     },
     "Weapons.AddTurret.Title": {
@@ -16846,6 +17437,191 @@
       "text": "Detailstufen angegeben.",
       "machine": true
     },
+    "Units.OwnModel.Squad.ModelsTab": {
+      "english": "Models",
+      "text": "Modelle",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Before": {
+      "english": "First",
+      "text": "Die ersten",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.After": {
+      "english": "soldiers keep a unique model",
+      "text": "Soldaten mit eigenem Modell",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Tip": {
+      "english": "Unique Count: soldier 1 always uses model 1, soldier 2 model 2, and so on. The other soldiers share the models after these.",
+      "text": "Unique Count: Soldat 1 verwendet immer Modell 1, Soldat 2 Modell 2 und so weiter. Die übrigen Soldaten teilen sich die Modelle danach.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.List.Tip": {
+      "english": "Drag a model, or press Ctrl+Up or Ctrl+Down, to change its place. Right-click a model to make it the far-away model.",
+      "text": "Ziehen Sie ein Modell oder drücken Sie Strg+Hoch oder Strg+Runter, um seinen Platz zu ändern. Rechtsklick auf ein Modell macht es zum Modell aus der Ferne.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add": {
+      "english": "← Add",
+      "text": "← Hinzufügen",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add.Tip": {
+      "english": "Adds the selected model to this squad. You can also drag it onto the list on the left.",
+      "text": "Fügt das ausgewählte Modell diesem Trupp hinzu. Sie können es auch auf die Liste links ziehen.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.AddOne.Tip": {
+      "english": "Add to this squad",
+      "text": "Diesem Trupp hinzufügen",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove.Tip": {
+      "english": "Remove from this squad",
+      "text": "Aus diesem Trupp entfernen",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SetLow": {
+      "english": "Set as Low",
+      "text": "Als Low festlegen",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove": {
+      "english": "Remove",
+      "text": "Entfernen",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View": {
+      "english": "Squad",
+      "text": "Trupp",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View.Tip": {
+      "english": "Shows the squad's models standing together.",
+      "text": "Zeigt die Modelle des Trupps zusammen.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Model": {
+      "english": "Model {number}",
+      "text": "Modell {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.From": {
+      "english": "from {unit}",
+      "text": "von {unit}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low": {
+      "english": "Far away",
+      "text": "Aus der Ferne",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.LowTag": {
+      "english": "Low",
+      "text": "Low",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low.Tip": {
+      "english": "The model drawn when the squad is far away. Right-click another model and choose Set as Low to use it instead.",
+      "text": "Das Modell, das gezeigt wird, wenn der Trupp weit entfernt ist. Rechtsklick auf ein anderes Modell und Als Low festlegen, um es zu verwenden.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SourceTitle": {
+      "english": "Models in {unit}",
+      "text": "Modelle in {unit}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.PickUnit": {
+      "english": "Click a unit above to see its models.",
+      "text": "Klicken Sie oben auf eine Einheit, um ihre Modelle zu sehen.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.NoList": {
+      "english": "This unit has no list of models of its own.",
+      "text": "Diese Einheit hat keine eigene Modellliste.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Model": {
+      "english": "{squad} · Model {number}, {model}",
+      "text": "{squad} · Modell {number}, {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Low": {
+      "english": "{squad} · Far away, {model}",
+      "text": "{squad} · Aus der Ferne, {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Preview": {
+      "english": "Preview: from {unit} · {model}",
+      "text": "Vorschau: von {unit} · {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Squad": {
+      "english": "{squad} · Squad, 1 soldier|{squad} · Squad, {count} soldiers",
+      "text": "{squad} · Trupp, 1 Soldat|{squad} · Trupp, {count} Soldaten",
+      "machine": true
+    },
+    "Units.OwnModel.Hint.SquadList": {
+      "english": "Uses this squad's own list of models.",
+      "text": "Verwendet die eigene Modellliste dieses Trupps.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.UniqueTooMany": {
+      "english": "The first {unique} soldiers each need a model, but the squad has {count}.",
+      "text": "Die ersten {unique} Soldaten brauchen je ein Modell, aber der Trupp hat {count}.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.NoShared": {
+      "english": "Every model is kept by one soldier, so soldiers after soldier {unique} have no model to share.",
+      "text": "Jedes Modell gehört einem Soldaten, daher haben Soldaten nach Soldat {unique} kein Modell zum Teilen.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unique": {
+      "english": "Soldiers 1 to {unique} keep their own model; the others share the rest.",
+      "text": "Soldaten 1 bis {unique} behalten ihr eigenes Modell; die übrigen teilen sich den Rest.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllShare": {
+      "english": "All soldiers share the {count} models.",
+      "text": "Alle Soldaten teilen sich die {count} Modelle.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Riding": {
+      "english": "Riding in a vehicle, the squad shows the same models.",
+      "text": "Im Fahrzeug zeigt der Trupp dieselben Modelle.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.TooMany": {
+      "english": "At most 10 models: the game picks soldiers' models from up to 10.",
+      "text": "Höchstens 10 Modelle: Die Modelle der Soldaten werden aus bis zu 10 gewählt.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.MissingPart": {
+      "english": "Model {number} has no {part}: the soldier can't hold that weapon.",
+      "text": "Modell {number} hat kein {part}: Der Soldat kann diese Waffe nicht halten.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllParts": {
+      "english": "Every model has the weapon points.",
+      "text": "Jedes Modell hat die Waffenpunkte.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowHeavy": {
+      "english": "The far-away model has more triangles ({low}) than Model {number} ({high}).",
+      "text": "Das Modell aus der Ferne hat mehr Dreiecke ({low}) als Modell {number} ({high}).",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowLight": {
+      "english": "The far-away model has fewer triangles than every model.",
+      "text": "Das Modell aus der Ferne hat weniger Dreiecke als jedes Modell.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unreadable": {
+      "english": "Model {number} ({model}) can't be read.",
+      "text": "Modell {number} ({model}) kann nicht gelesen werden.",
+      "machine": true
+    },
     "Units.OwnModel.Size": {
       "english": "{length} × {width} × {height} m",
       "text": "{length} × {width} × {height} m",
@@ -16889,6 +17665,11 @@
     "Units.OwnModel.Menu.ModRules.Tip": {
       "english": "Made by a mod's own rules: change its model in those rules",
       "text": "Von den eigenen Regeln eines Mods erstellt: Ändern Sie sein Modell in diesen Regeln",
+      "machine": true
+    },
+    "Units.OwnModel.Menu.OtherMod.Tip": {
+      "english": "Made by {mod} in the Armory: choose {mod} under Mod Being Edited to change its model",
+      "text": "Von {mod} in der Rüstkammer erstellt: Wähle {mod} unter „Bearbeiteter Mod“, um das Modell zu ändern",
       "machine": true
     },
     "Units.OwnModel.Menu.NoModel.Tip": {
@@ -17187,8 +17968,8 @@
       "machine": true
     },
     "Units.New.Hint.StatWrong": {
-      "english": "{stat}: {takes}. Create waits until it is changed.",
-      "text": "{stat}: {takes}. „Create“ wartet, bis der Wert geändert wird.",
+      "english": "{stat}: {takes}. Next waits until it is changed.",
+      "text": "{stat}: {takes}. „Weiter“ wartet, bis der Wert geändert wird.",
       "machine": true
     },
     "Units.New.Takes.Armor": {
@@ -17205,6 +17986,16 @@
       "english": "a number, 0 or more",
       "text": "eine Zahl, 0 oder mehr",
       "machine": true
+    },
+    "Units.New.Takes.Percent": {
+      "english": "a percentage from -100% to 100%",
+      "text": "ein Prozentwert von -100 % bis 100 %",
+      "machine": true
+    },
+    "Units.New.Takes.OneOrMore": {
+      "english": "a whole number, 1 or more",
+      "text": "eine ganze Zahl, 1 oder mehr",
+      "machine": false
     },
     "Units.New.Hint.Stats": {
       "english": "An empty box keeps {unit}'s value.",
@@ -17290,6 +18081,16 @@
       "english": "A number, 0 or more; empty keeps the base unit's value",
       "text": "Eine Zahl, 0 oder mehr; bei leerem Feld wird der Wert der Basiseinheit beibehalten",
       "machine": true
+    },
+    "Units.New.Stat.Percent.Tip": {
+      "english": "A percentage from -100% to 100%; empty keeps the base unit's value",
+      "text": "Ein Prozentwert von -100 % bis 100 %; bei leerem Feld wird der Wert der Basiseinheit beibehalten",
+      "machine": true
+    },
+    "Units.New.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more; empty keeps the base unit's value",
+      "text": "Eine ganze Zahl, 1 oder mehr; wenn das Feld leer ist, wird der Wert der Basiseinheit beibehalten",
+      "machine": false
     },
     "Units.Edit.UnitMissing": {
       "english": "Your mod changes {unit}, which the Armory's source doesn't have, so its rules can't be made again. Choose the source the mod was made with.",
@@ -17460,6 +18261,21 @@
       "english": "{family} armor: a whole number from {lowest} to {highest}, the levels the game's files give it",
       "text": "{family}-Panzerung: eine ganze Zahl zwischen {lowest} und {highest}, die Werte, die in den Spieldateien angegeben sind",
       "machine": true
+    },
+    "Units.Pane.Stat.Range.Tip": {
+      "english": "A number from {lowest} to {highest}",
+      "text": "Eine Zahl von {lowest} bis {highest}",
+      "machine": true
+    },
+    "Units.Pane.Stat.Percent.Tip": {
+      "english": "A percentage from {lowest}% to {highest}%",
+      "text": "Ein Prozentwert von {lowest} % bis {highest} %",
+      "machine": true
+    },
+    "Units.Pane.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more",
+      "text": "Eine ganze Zahl, 1 oder mehr",
+      "machine": false
     },
     "Units.Pane.Picture.Game": {
       "english": "The game's picture",
@@ -17827,7 +18643,7 @@
     },
     "Units.Model.Volume.Tip": {
       "english": "How loud the sounds play, kept for next time; Sound switches them off",
-      "text": "Lautstärke der Sounds, wird für das nächste Mal gespeichert; „Sound“ schaltet sie aus",
+      "text": "Lautstärke der Sounds, wird für das nächste Mal gespeichert; „Ton“ schaltet sie aus",
       "machine": true
     },
     "Units.Model.VolumeLevel": {
@@ -17931,7 +18747,7 @@
     },
     "Units.Model.Wireframe": {
       "english": "Wireframe",
-      "text": "Drahtgittermodell",
+      "text": "Drahtgitter",
       "machine": true
     },
     "Units.Model.Wireframe.Tip": {
@@ -18131,7 +18947,7 @@
     },
     "Tour.Files.Add": {
       "english": "[[Add Files…]] and [[Add Folder…]] add .ndf files from anywhere.",
-      "text": "Mit [[Dateien hinzufügen…]] und [[Ordner hinzufügen…]] können Sie .ndf-Dateien von beliebigen Speicherorten hinzufügen.",
+      "text": "Mit [[Dateien…]] und [[Ordner…]] können Sie .ndf-Dateien von beliebigen Speicherorten hinzufügen.",
       "machine": true
     },
     "Tour.Files.Sample": {
@@ -18511,7 +19327,7 @@
     },
     "Help.Page.start.Html": {
       "english": "<p class=\"wklead\"><b>EasyNDF changes numbers in WARNO and Steel Division 2 game files,</b> like a weapon's range or reload time.</p><p>Each change is a <a href=\"#\" data-p=\"rules\">rule</a>. EasyNDF runs your rules on the files you add and gives you edited copies. Your files are never changed, and nothing leaves your computer.</p><h3>Four Steps</h3><ol class=\"wksteps\"><li><b>Pick rules.</b> Mods tab: click a mod. <i>WARNO Tactical Overhaul</i> is a ready-made example; drop a shared mod file on the list to load it.</li><li><b>Add files.</b> Files tab: pick the game under <b>Source</b>, and its clean files are listed. <b>Add folder...</b> adds a folder of your own, ideally <a href=\"#\" data-p=\"mod-find\">the game's clean files</a>.</li><li><b>Preview.</b> Nothing is saved. Click a file to see its changes in <b>Details</b>.</li><li><b>Export.</b> Pick a folder for the edited files, or your mod's folder to <a href=\"#\" data-p=\"mod-find\">write straight into your mod</a>.</li></ol><div class=\"wkcall\"><b>Note</b><span>Use clean files. Rules run on whatever you add, so an exported file gets them twice: \"multiply by 2\" becomes \"by 4\". Export asks first when a file was exported by EasyNDF before.</span></div><p>New words? See the <a href=\"#\" data-p=\"words\">Glossary</a>.</p><h3>Your First Mod</h3><p><a href=\"#\" data-p=\"mod-find\">WARNO Modding</a> covers the game's side: making a mod folder, building it, turning it on.</p><div class=\"wkcall\"><b>Tip</b><span>Every popup has a <b>?</b> button. The search box on the left finds any page.</span></div><h3>Tutorial</h3><p><b>Start the Tutorial</b> in the welcome popup (Help tab: <b>Welcome Popup</b>) makes a small mod with you, in six chapters: <b>Files</b>, <b>Mods</b>, <b>Rules</b>, <b>Preview and Export</b>, <b>The Editor</b> and <b>The Armory</b>. It works on a sample Ammunition.ndf it adds for you, and nothing is exported. The Help tab's <b>Tutorials</b> button starts at any chapter.</p><ul><li>Each step asks for one thing, shown in bold, inside the outline; it goes on once it is done.</li><li>A step with a dashed outline is only to look at: press <b>Next</b>.</li><li>Only the outlined part responds to clicks, so you can't get lost.</li><li><b>Back</b>, <b>Skip Step</b>, or the Left and Right arrow keys move through it.</li><li><b>Skip Step</b> is grayed on a step the rest of the tutorial needs, such as making the rule.</li><li><b>End Tour</b> stops it any time. <kbd>Escape</kbd> doesn't: it closes the popups the tour opens.</li></ul>",
-      "text": "<p class=\"wklead\"><b>EasyNDF ändert Zahlen in den Spiel-Dateien von WARNO und Steel Division 2,</b> wie beispielsweise die Reichweite einer Waffe oder die Nachladezeit.</p><p>Jede Änderung ist eine <a href=\"#\" data-p=\"rules\">Regel</a>. EasyNDF wendet Ihre Regeln auf die von Ihnen hinzugefügten Dateien an und liefert Ihnen bearbeitete Kopien. Ihre Dateien werden dabei niemals verändert, und es verlassen keine Daten Ihren Computer.</p><h3>Vier Schritte</h3><ol class=\"wksteps\"><li><b>Wählen Sie Regeln aus.</b> Registerkarte „Mods“: Klicken Sie auf einen Mod. <i>WARNO Tactical Overhaul</i> ist ein vorgefertigtes Beispiel; ziehen Sie eine geteilte Mod-Datei auf die Liste, um sie zu laden.</li><li><b>Fügen Sie Dateien hinzu.</b> Registerkarte „Dateien“: Wählen Sie unter <b>Quelle</b> das Spiel aus, und seine unberührten Dateien werden aufgelistet. <b>Ordner hinzufügen…</b> fügt einen eigenen Ordner hinzu, idealerweise <a href=\"#\" data-p=\"mod-find\">die unberührten Dateien des Spiels</a>.</li><li><b>Vorschau.</b> Es wird nichts gespeichert. Klicken Sie auf eine Datei, um die Änderungen unter <b>Details</b> anzuzeigen.</li><li><b>Exportieren.</b> Wählen Sie einen Ordner für die bearbeiteten Dateien oder den Ordner Ihres Mods aus, um die Änderungen <a href=\"#\" data-p=\"mod-find\">direkt in Ihren Mod zu schreiben</a>.</li></ol><div class=\"wkcall\"><b>Hinweis</b><span>Verwenden Sie saubere Dateien. Die Regeln werden auf alle hinzugefügten Dateien angewendet, sodass eine exportierte Datei diese doppelt erhält: „mit 2 multiplizieren“ wird zu „mit 4“. Beim Export werden Sie zunächst gefragt, ob eine Datei zuvor bereits von EasyNDF exportiert wurde.</span></div><p>Neue Begriffe? Schauen Sie im <a href=\"#\" data-p=\"words\">Glossar</a> nach.</p><h3>Ihr erster Mod</h3><p><a href=\"#\" data-p=\"mod-find\">WARNUNG: Das Modding</a> umfasst die spielseitigen Aspekte: das Erstellen eines Mod-Ordners, das Kompilieren und das Aktivieren.</p><div class=\"wkcall\"><b>Tipp</b><span>Jedes Popup verfügt über eine <b>?</b>-Schaltfläche. Über das Suchfeld auf der linken Seite können Sie jede Seite finden.</span></div><h3>Tutorial</h3><p><b>Wenn Sie das Tutorial</b> im Begrüßungs-Popup <b>starten</b> (Registerkarte „Hilfe“: <b>Begrüßungs-Popup</b>), erstellen Sie gemeinsam mit dem Programm in sechs Kapiteln eine kleine Mod: <b>Dateien</b>, <b>Mods</b>, <b>Regeln</b>, <b>Vorschau und Export</b>, <b>Der Editor</b> und <b>Die Rüstkammer</b>. Dabei wird eine Beispieldatei namens „Ammunition.ndf“ verwendet, die das Programm für Sie hinzufügt, und es wird nichts exportiert. Über die Schaltfläche <b>Tutorials</b> auf der Registerkarte „Hilfe“ können Sie bei jedem Kapitel einsteigen.</p><ul><li>Jeder Schritt fordert Sie zu einer bestimmten Aktion auf, die innerhalb der Gliederung fett hervorgehoben ist; der nächste Schritt folgt, sobald diese erledigt ist.</li><li>Ein Schritt mit einer gestrichelten Umrandung dient nur zur Ansicht: Klicken Sie auf <b>Weiter</b>.</li><li>Nur der umrandete Bereich reagiert auf Klicks, sodass Sie sich nicht verirren können.</li><li><b>Mit Zurück</b>, <b>Schritt überspringen</b> oder den Pfeiltasten nach links und rechts können Sie durch die Anleitung navigieren.</li><li><b>Schritt überspringen</b> ist bei einem Schritt ausgegraut, den der Rest des Tutorials braucht, etwa beim Erstellen der Regel.</li><li><b>Mit Tour beenden</b> können Sie die Tour jederzeit beenden. <kbd>Escape</kbd> tut dies nicht: Es schließt die Popups, die die Tour geöffnet hat.</li></ul>",
+      "text": "<p class=\"wklead\"><b>EasyNDF ändert Zahlen in den Spiel-Dateien von WARNO und Steel Division 2,</b> wie beispielsweise die Reichweite einer Waffe oder die Nachladezeit.</p><p>Jede Änderung ist eine <a href=\"#\" data-p=\"rules\">Regel</a>. EasyNDF wendet Ihre Regeln auf die von Ihnen hinzugefügten Dateien an und liefert Ihnen bearbeitete Kopien. Ihre Dateien werden dabei niemals verändert, und es verlassen keine Daten Ihren Computer.</p><h3>Vier Schritte</h3><ol class=\"wksteps\"><li><b>Wählen Sie Regeln aus.</b> Registerkarte „Mods“: Klicken Sie auf einen Mod. <i>WARNO Tactical Overhaul</i> ist ein vorgefertigtes Beispiel; ziehen Sie eine geteilte Mod-Datei auf die Liste, um sie zu laden.</li><li><b>Fügen Sie Dateien hinzu.</b> Registerkarte „Dateien“: Wählen Sie unter <b>Quelle</b> das Spiel aus, und seine unberührten Dateien werden aufgelistet. <b>Ordner…</b> fügt einen eigenen Ordner hinzu, idealerweise <a href=\"#\" data-p=\"mod-find\">die unberührten Dateien des Spiels</a>.</li><li><b>Vorschau.</b> Es wird nichts gespeichert. Klicken Sie auf eine Datei, um die Änderungen unter <b>Details</b> anzuzeigen.</li><li><b>Exportieren.</b> Wählen Sie einen Ordner für die bearbeiteten Dateien oder den Ordner Ihres Mods aus, um die Änderungen <a href=\"#\" data-p=\"mod-find\">direkt in Ihren Mod zu schreiben</a>.</li></ol><div class=\"wkcall\"><b>Hinweis</b><span>Verwenden Sie saubere Dateien. Die Regeln werden auf alle hinzugefügten Dateien angewendet, sodass eine exportierte Datei diese doppelt erhält: „mit 2 multiplizieren“ wird zu „mit 4“. Beim Export werden Sie zunächst gefragt, ob eine Datei zuvor bereits von EasyNDF exportiert wurde.</span></div><p>Neue Begriffe? Schauen Sie im <a href=\"#\" data-p=\"words\">Glossar</a> nach.</p><h3>Ihr erster Mod</h3><p><a href=\"#\" data-p=\"mod-find\">WARNUNG: Das Modding</a> umfasst die spielseitigen Aspekte: das Erstellen eines Mod-Ordners, das Kompilieren und das Aktivieren.</p><div class=\"wkcall\"><b>Tipp</b><span>Jedes Popup verfügt über eine <b>?</b>-Schaltfläche. Über das Suchfeld auf der linken Seite können Sie jede Seite finden.</span></div><h3>Tutorial</h3><p><b>Wenn Sie das Tutorial</b> im Begrüßungs-Popup <b>starten</b> (Registerkarte „Hilfe“: <b>Begrüßungs-Popup</b>), erstellen Sie gemeinsam mit dem Programm in sechs Kapiteln eine kleine Mod: <b>Dateien</b>, <b>Mods</b>, <b>Regeln</b>, <b>Vorschau und Export</b>, <b>Der Editor</b> und <b>Die Rüstkammer</b>. Dabei wird eine Beispieldatei namens „Ammunition.ndf“ verwendet, die das Programm für Sie hinzufügt, und es wird nichts exportiert. Über die Schaltfläche <b>Tutorials</b> auf der Registerkarte „Hilfe“ können Sie bei jedem Kapitel einsteigen.</p><ul><li>Jeder Schritt fordert Sie zu einer bestimmten Aktion auf, die innerhalb der Gliederung fett hervorgehoben ist; der nächste Schritt folgt, sobald diese erledigt ist.</li><li>Ein Schritt mit einer gestrichelten Umrandung dient nur zur Ansicht: Klicken Sie auf <b>Weiter</b>.</li><li>Nur der umrandete Bereich reagiert auf Klicks, sodass Sie sich nicht verirren können.</li><li><b>Mit Zurück</b>, <b>Schritt überspringen</b> oder den Pfeiltasten nach links und rechts können Sie durch die Anleitung navigieren.</li><li><b>Schritt überspringen</b> ist bei einem Schritt ausgegraut, den der Rest des Tutorials braucht, etwa beim Erstellen der Regel.</li><li><b>Mit Tour beenden</b> können Sie die Tour jederzeit beenden. <kbd>Escape</kbd> tut dies nicht: Es schließt die Popups, die die Tour geöffnet hat.</li></ul>",
       "machine": true
     },
     "Help.Page.words.Title": {
@@ -18566,7 +19382,7 @@
     },
     "Help.Page.mod-find.Html": {
       "english": "<p class=\"wklead\">The game's own mod tools, start to finish. Full details: the game's <span class=\"mono\">Mods\\ReadMe.txt</span> and modding manual.</p><h3>1. Find the Mods Folder</h3><p>Steam: right-click <b>WARNO</b> &gt; <b>Manage</b> &gt; <b>Browse local files</b>, then open <span class=\"mono\">Mods</span>.</p><p>Steel Division 2 works the same way: same <span class=\"mono\">.bat</span> files and a <span class=\"mono\">ModData\\base.zip</span>. Read <i>WARNO</i> as <i>Steel Division 2</i> here.</p><h3>2. Create Your Mod</h3><p>Once per mod.</p><ol class=\"wksteps\"><li>In the <span class=\"mono\">Mods</span> folder, click the address bar, type <span class=\"mono\">cmd</span> and press Enter. A black window opens.</li><li>Type <span class=\"mono\">CreateNewMod.bat MyMod</span> (your own name) and press Enter. Quote names with spaces: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>You now have <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Its <span class=\"mono\">GameData</span> holds the game's files; leave the other files as they are.</p><h3>3. Get Clean Files</h3><p>The game keeps its untouched files zipped in <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, kept current by Steam.</p><p>Files tab: pick <b>WARNO</b> under <b>Source</b>. EasyNDF reads <span class=\"mono\">base.zip</span> as it is and lists its files; nothing needs unzipping.</p><div class=\"wkcall wkwarn\"><b>Careful</b><span>Always use <b>these</b> files on the Files tab, never your mod's own GameData: your mod gets the edited files, and running your rules on them again applies them twice.</span></div><h3>4. Export Into Your Mod</h3><ol class=\"wksteps\"><li>Files tab: <b>Export</b>.</li><li>In the Export popup, set <b>Export to:</b> to <span class=\"mono\">WARNO\\Mods\\MyMod</span> itself, not its GameData.</li></ol><p>Exports now write straight into your mod, replacing what they wrote before. <b>Back up overwritten files</b> in Settings keeps the old ones as .bak.</p><p>Or press <b>Save as zip...</b> after an export and unzip it into <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Build and Play</h3><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">GenerateMod.bat</span> in <span class=\"mono\">WARNO\\Mods\\MyMod</span> and wait for it to finish. Do this after every export.</li><li>Start WARNO, open the <b>Mod Center</b>, and turn your mod on.</li></ol><h3>6. Share</h3><ul><li><span class=\"mono\">UploadMod.bat</span>, in your mod's folder, publishes it to the Steam Workshop and the Eugen Mod Server. Use it rather than SteamCMD: see <a href=\"#\" data-p=\"mod-steamcmd\">Uploading with SteamCMD</a>.</li><li>Changed gameplay? Raise <b>Version</b> in your mod's <span class=\"mono\">Config.ini</span> before uploading, or players on different versions can't play together. It's in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Want your name in the files? See <a href=\"#\" data-p=\"watermark\">Watermark</a>.</li></ul><h3>7. After a Game Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> won't build your mod until the mod is updated too.</p><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">UpdateMod.bat</span> in your mod's folder to bring it to the new version. If it lists files to fix by hand, skip the ones EasyNDF exports: press Enter, and your next export replaces them.</li><li>Unzip the new <span class=\"mono\">base.zip</span> for fresh clean files.</li><li>Add them in EasyNDF, export into your mod, and run <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Your rules work on the new files as they are.</p><p>If a rule now changes nothing, the game probably renamed what it looked for; <a href=\"#\" data-p=\"details\">Details</a> shows which rule.</p>",
-      "text": "<p class=\"wklead\">Die spielseigenen Mod-Tools, von Anfang bis Ende. Ausführliche Informationen: die <span class=\"mono\">Mods\\ReadMe.txt</span>-Datei des Spiels und das Modding-Handbuch.</p><h3>1. Suchen Sie den Mods-Ordner</h3><p>Steam: Rechtsklick auf <b>WARNO</b> &gt; <b>Verwalten</b> &gt; <b>Lokale Dateien durchsuchen</b>, dann <span class=\"mono\">Mods</span> öffnen.</p><p>„Steel Division 2“ funktioniert auf dieselbe Weise: dieselben <span class=\"mono\">.bat</span>-Dateien und eine <span class=\"mono\">ModData\\base.zip</span>. Ersetzen Sie hier <i>WARNO</i> durch <i>Steel Division 2</i>.</p><h3>2. Erstellen Sie Ihren Mod</h3><p>Einmal pro Mod.</p><ol class=\"wksteps\"><li>Klicken Sie im Ordner <span class=\"mono\">Mods</span> auf die Adressleiste, geben Sie <span class=\"mono\">cmd</span> ein und drücken Sie die Eingabetaste. Es öffnet sich ein schwarzes Fenster.</li><li>Geben Sie <span class=\"mono\">CreateNewMod.bat MyMod</span> (Ihren eigenen Namen) ein und drücken Sie die Eingabetaste. Setzen Sie Namen mit Leerzeichen in Anführungszeichen: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>Sie haben nun <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Darin <span class=\"mono\">GameData</span> befinden sich die Spiel-Dateien; lassen Sie die übrigen Dateien unverändert.</p><h3>3. Saubere Dateien beschaffen</h3><p>Das Spiel speichert seine unveränderten Dateien komprimiert im Ordner <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, der von Steam auf dem neuesten Stand gehalten wird.</p><p>Registerkarte „Dateien“: Wählen Sie unter <b>Quelle</b> <b>WARNO</b> aus. EasyNDF liest <span class=\"mono\">base.zip</span> direkt und listet die Dateien auf; es muss nichts entpackt werden.</p><div class=\"wkcall wkwarn\"><b>Achtung</b><span>Verwenden Sie auf der Registerkarte „Dateien“ stets <b>diese</b> Dateien, niemals den GameData-Ordner Ihres Mods: Ihr Mod erhält die bearbeiteten Dateien, und wenn Sie Ihre Regeln erneut auf diese anwenden, werden sie doppelt angewendet.</span></div><h3>4. In Ihrem Mod exportieren</h3><ol class=\"wksteps\"><li>Registerkarte „Dateien“: <b>Exportieren</b>.</li><li>Stellen Sie im Export-Popup <b>Exportieren nach</b> auf <span class=\"mono\">WARNO\\Mods\\MyMod</span> selbst ein, nicht auf dessen GameData-Ordner.</li></ol><p>Exporte werden nun direkt in Ihren Mod geschrieben und ersetzen dabei die zuvor geschriebenen Dateien. <b>Wenn Sie überschriebene Dateien</b> in den Einstellungen <b>sichern</b>, werden die alten Dateien als .bak beibehalten.</p><p>Oder klicken Sie nach einem Export auf<b> Als ZIP speichern…</b> und entpacken Sie die Datei in <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Erstellen und spielen</h3><ol class=\"wksteps\"><li>Doppelklicken Sie in <span class=\"mono\">WARNO\\Mods\\MyMod</span> auf <span class=\"mono\">GenerateMod.bat</span> und warten Sie, bis der Vorgang abgeschlossen ist. Führen Sie dies nach jedem Export durch.</li><li>Starten Sie WARNO, öffnen Sie das <b>Mod-Center</b> und aktivieren Sie Ihre Mod.</li></ol><h3>6. Teilen</h3><ul><li><span class=\"mono\">UploadMod.bat</span> im Ordner Ihres Mods veröffentlicht diesen im Steam Workshop und auf dem Eugen-Mod-Server. Verwenden Sie dieses Tool anstelle von SteamCMD: siehe <a href=\"#\" data-p=\"mod-steamcmd\">Hochladen mit SteamCMD</a>.</li><li>Haben Sie das Gameplay geändert? Erhöhen Sie vor dem Hochladen <b>die Versionsnummer</b> in der Datei <span class=\"mono\">Config.ini</span> Ihres Mods, da Spieler mit unterschiedlichen Versionen sonst nicht zusammen spielen können. Diese befindet sich in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Möchten Sie Ihren Namen in den Dateien angeben? Siehe <a href=\"#\" data-p=\"watermark\">Wasserzeichen</a>.</li></ul><h3>7. Nach einem Spiel-Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> erstellt Ihre Mod erst, wenn auch die Mod aktualisiert wurde.</p><ol class=\"wksteps\"><li>Doppelklicken Sie im Ordner Ihrer Mod auf <span class=\"mono\">UpdateMod.bat</span>, um sie auf die neue Version zu aktualisieren. Falls Dateien aufgelistet werden, die manuell korrigiert werden müssen, überspringen Sie diejenigen, die EasyNDF exportiert: Drücken Sie die Eingabetaste, und Ihr nächster Export ersetzt diese Dateien.</li><li>Entpacken Sie das neue <span class=\"mono\">base.zip</span>, um neue, fehlerfreie Dateien zu erhalten.</li><li>Fügen Sie diese in EasyNDF hinzu, exportieren Sie sie in Ihren Mod und führen Sie <span class=\"mono\">GenerateMod.bat</span> aus.</li></ol><p>Ihre Regeln funktionieren mit den neuen Dateien unverändert.</p><p>Sollte eine Regel nun keine Auswirkungen mehr haben, hat das Spiel wahrscheinlich den Namen des gesuchten Elements geändert; unter <a href=\"#\" data-p=\"details\">Details</a> wird angezeigt, um welche Regel es sich handelt.</p>",
+      "text": "<p class=\"wklead\">Die spielseigenen Mod-Tools, von Anfang bis Ende. Ausführliche Informationen: die <span class=\"mono\">Mods\\ReadMe.txt</span>-Datei des Spiels und das Modding-Handbuch.</p><h3>1. Suchen Sie den Mods-Ordner</h3><p>Steam: Rechtsklick auf <b>WARNO</b> &gt; <b>Verwalten</b> &gt; <b>Lokale Dateien durchsuchen</b>, dann <span class=\"mono\">Mods</span> öffnen.</p><p>„Steel Division 2“ funktioniert auf dieselbe Weise: dieselben <span class=\"mono\">.bat</span>-Dateien und eine <span class=\"mono\">ModData\\base.zip</span>. Ersetzen Sie hier <i>WARNO</i> durch <i>Steel Division 2</i>.</p><h3>2. Erstellen Sie Ihren Mod</h3><p>Einmal pro Mod.</p><ol class=\"wksteps\"><li>Klicken Sie im Ordner <span class=\"mono\">Mods</span> auf die Adressleiste, geben Sie <span class=\"mono\">cmd</span> ein und drücken Sie die Eingabetaste. Es öffnet sich ein schwarzes Fenster.</li><li>Geben Sie <span class=\"mono\">CreateNewMod.bat MyMod</span> (Ihren eigenen Namen) ein und drücken Sie die Eingabetaste. Setzen Sie Namen mit Leerzeichen in Anführungszeichen: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>Sie haben nun <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Darin <span class=\"mono\">GameData</span> befinden sich die Spiel-Dateien; lassen Sie die übrigen Dateien unverändert.</p><h3>3. Saubere Dateien beschaffen</h3><p>Das Spiel speichert seine unveränderten Dateien komprimiert im Ordner <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, der von Steam auf dem neuesten Stand gehalten wird.</p><p>Registerkarte „Dateien“: Wählen Sie unter <b>Quelle</b> <b>WARNO</b> aus. EasyNDF liest <span class=\"mono\">base.zip</span> direkt und listet die Dateien auf; es muss nichts entpackt werden.</p><div class=\"wkcall wkwarn\"><b>Achtung</b><span>Verwenden Sie auf der Registerkarte „Dateien“ stets <b>diese</b> Dateien, niemals den GameData-Ordner Ihres Mods: Ihr Mod erhält die bearbeiteten Dateien, und wenn Sie Ihre Regeln erneut auf diese anwenden, werden sie doppelt angewendet.</span></div><h3>4. In Ihrem Mod exportieren</h3><ol class=\"wksteps\"><li>Registerkarte „Dateien“: <b>Exportieren</b>.</li><li>Stellen Sie im Export-Popup <b>Exportieren nach</b> auf <span class=\"mono\">WARNO\\Mods\\MyMod</span> selbst ein, nicht auf dessen GameData-Ordner.</li></ol><p>Exporte werden nun direkt in Ihren Mod geschrieben und ersetzen dabei die zuvor geschriebenen Dateien. <b>Wenn Sie überschriebene Dateien</b> in den Einstellungen <b>sichern</b>, werden die alten Dateien als .bak beibehalten.</p><p>Oder klicken Sie nach einem Export auf<b> Als ZIP…</b> und entpacken Sie die Datei in <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Erstellen und spielen</h3><ol class=\"wksteps\"><li>Doppelklicken Sie in <span class=\"mono\">WARNO\\Mods\\MyMod</span> auf <span class=\"mono\">GenerateMod.bat</span> und warten Sie, bis der Vorgang abgeschlossen ist. Führen Sie dies nach jedem Export durch.</li><li>Starten Sie WARNO, öffnen Sie das <b>Mod-Center</b> und aktivieren Sie Ihre Mod.</li></ol><h3>6. Teilen</h3><ul><li><span class=\"mono\">UploadMod.bat</span> im Ordner Ihres Mods veröffentlicht diesen im Steam Workshop und auf dem Eugen-Mod-Server. Verwenden Sie dieses Tool anstelle von SteamCMD: siehe <a href=\"#\" data-p=\"mod-steamcmd\">Hochladen mit SteamCMD</a>.</li><li>Haben Sie das Gameplay geändert? Erhöhen Sie vor dem Hochladen <b>die Versionsnummer</b> in der Datei <span class=\"mono\">Config.ini</span> Ihres Mods, da Spieler mit unterschiedlichen Versionen sonst nicht zusammen spielen können. Diese befindet sich in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Möchten Sie Ihren Namen in den Dateien angeben? Siehe <a href=\"#\" data-p=\"watermark\">Wasserzeichen</a>.</li></ul><h3>7. Nach einem Spiel-Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> erstellt Ihre Mod erst, wenn auch die Mod aktualisiert wurde.</p><ol class=\"wksteps\"><li>Doppelklicken Sie im Ordner Ihrer Mod auf <span class=\"mono\">UpdateMod.bat</span>, um sie auf die neue Version zu aktualisieren. Falls Dateien aufgelistet werden, die manuell korrigiert werden müssen, überspringen Sie diejenigen, die EasyNDF exportiert: Drücken Sie die Eingabetaste, und Ihr nächster Export ersetzt diese Dateien.</li><li>Entpacken Sie das neue <span class=\"mono\">base.zip</span>, um neue, fehlerfreie Dateien zu erhalten.</li><li>Fügen Sie diese in EasyNDF hinzu, exportieren Sie sie in Ihren Mod und führen Sie <span class=\"mono\">GenerateMod.bat</span> aus.</li></ol><p>Ihre Regeln funktionieren mit den neuen Dateien unverändert.</p><p>Sollte eine Regel nun keine Auswirkungen mehr haben, hat das Spiel wahrscheinlich den Namen des gesuchten Elements geändert; unter <a href=\"#\" data-p=\"details\">Details</a> wird angezeigt, um welche Regel es sich handelt.</p>",
       "machine": true
     },
     "Help.Page.mod-steamcmd.Title": {
@@ -18601,7 +19417,7 @@
     },
     "Help.Page.files-add.Html": {
       "english": "<ul><li>Choosing a <b>Source</b> lists all its files. Choosing another swaps them for the new source's; files you added yourself stay. With <b>Add the source's files</b> off in Settings, <b>Add Its Files</b>, beside the Source, lists them instead.</li><li><b>Add folder...</b> adds every .ndf file in a folder and its subfolders. Dragging a folder onto the window works too.</li><li><b>Add files...</b> adds single files. A .zip or .rar, added or dropped, is opened and its .ndf files added.</li><li>Only .ndf files are added; the app says what it skipped.</li><li>Over 150 .ndf files in a folder? You're asked: add all, or only files your mod has rules for.</li><li>Each file shows the folder it came from, in small text under its name.</li><li>Each file belongs to one game, and only that game's mods run on it. The Source's files take the Source's game; other files take the game of the game folder they're in, or of a folder named after a game. If that's unclear and you have mods for more than one game, you're asked once.</li><li>Adding a file that's already listed asks: replace, keep both, or skip.</li><li>With <b>Reopen the last files</b> on in Settings, the list comes back at start-up, minus files that have moved.</li></ul><h3>More</h3><ul><li>Dragging files over any tab switches to the Files tab.</li><li>The folder under a file starts at the folder you added.</li><li>Files with rules from a mod that's on are read at once. Others say <b>not read yet</b> and are read when needed: when a rule set applies to them, when they run, or when picked under Property scan.</li><li>The duplicate question shows how the two files differ. To stop being asked, pick an answer under <b>Duplicate files</b> in Settings.</li></ul>",
-      "text": "<ul><li>Die Wahl einer <b>Quelle</b> listet alle ihre Dateien auf. Wird eine andere gewählt, treten deren Dateien an ihre Stelle; von Ihnen selbst hinzugefügte Dateien bleiben. Ist <b>Dateien der Quelle hinzufügen</b> in den Einstellungen aus, listet stattdessen <b>Dateien hinzufügen</b> neben der Quelle sie auf.</li><li><b>Ordner hinzufügen…</b> fügt alle .ndf-Dateien aus einem Ordner und dessen Unterordnern hinzu. Das Ziehen eines Ordners auf das Fenster funktioniert ebenfalls.</li><li><b>Dateien hinzufügen…</b> fügt einzelne Dateien hinzu. Eine .zip- oder .rar-Datei, die hinzugefügt oder per Drag &amp; Drop verschoben wird, wird geöffnet und ihre .ndf-Dateien werden hinzugefügt.</li><li>Es werden ausschließlich .ndf-Dateien hinzugefügt; die App gibt an, welche Dateien übersprungen wurden.</li><li>Mehr als 150 .ndf-Dateien in einem Ordner? Sie werden gefragt: Alle hinzufügen oder nur Dateien, für die Ihr Mod Regeln enthält.</li><li>Jede Datei zeigt den Ordner an, aus dem sie stammt, in kleiner Schrift unter ihrem Namen.</li><li>Jede Datei gehört zu einem Spiel, und nur die Mods dieses Spiels können darauf ausgeführt werden. Die Dateien der Quelle übernehmen das Spiel der Quelle; andere Dateien übernehmen das Spiel aus dem Spielordner, in dem sie sich befinden, oder aus einem Ordner, der nach einem Spiel benannt ist. Sollte dies unklar sein und Sie Mods für mehr als ein Spiel besitzen, werden Sie einmal dazu befragt.</li><li>Beim Hinzufügen einer bereits aufgeführten Datei werden Sie gefragt: „Ersetzen“, „Beide behalten“ oder „Überspringen“.</li><li>Wenn in den Einstellungen die Option <b>Die zuletzt geöffneten Dateien erneut öffnen</b> aktiviert ist, wird die Liste beim Start wieder angezeigt, abzüglich der Dateien, die verschoben wurden.</li></ul><h3>Mehr</h3><ul><li>Wenn Sie Dateien auf einen beliebigen Reiter ziehen, wechselt die Ansicht zum Reiter „Dateien“.</li><li>Der Ordner unter einer Datei beginnt mit dem Ordner, den Sie hinzugefügt haben.</li><li>Dateien, für die Regeln eines aktivierten Mods gelten, werden sofort gelesen. Bei anderen wird <b>Noch nicht gelesen</b> angezeigt; sie werden bei Bedarf gelesen: wenn ein Regelsatz auf sie zutrifft, wenn sie ausgeführt werden oder wenn sie unter „Eigenschaftsscan“ ausgewählt werden.</li><li>Die Frage zu Duplikaten zeigt an, wie sich die beiden Dateien unterscheiden. Um diese Abfrage zu unterbinden, wählen Sie in den Einstellungen unter <b>Doppelte Dateien</b> eine Antwort aus.</li></ul>",
+      "text": "<ul><li>Die Wahl einer <b>Quelle</b> listet alle ihre Dateien auf. Wird eine andere gewählt, treten deren Dateien an ihre Stelle; von Ihnen selbst hinzugefügte Dateien bleiben. Ist <b>Dateien der Quelle hinzufügen</b> in den Einstellungen aus, listet stattdessen <b>Dateien hinzufügen</b> neben der Quelle sie auf.</li><li><b>Ordner…</b> fügt alle .ndf-Dateien aus einem Ordner und dessen Unterordnern hinzu. Das Ziehen eines Ordners auf das Fenster funktioniert ebenfalls.</li><li><b>Dateien…</b> fügt einzelne Dateien hinzu. Eine .zip- oder .rar-Datei, die hinzugefügt oder per Drag &amp; Drop verschoben wird, wird geöffnet und ihre .ndf-Dateien werden hinzugefügt.</li><li>Es werden ausschließlich .ndf-Dateien hinzugefügt; die App gibt an, welche Dateien übersprungen wurden.</li><li>Mehr als 150 .ndf-Dateien in einem Ordner? Sie werden gefragt: Alle hinzufügen oder nur Dateien, für die Ihr Mod Regeln enthält.</li><li>Jede Datei zeigt den Ordner an, aus dem sie stammt, in kleiner Schrift unter ihrem Namen.</li><li>Jede Datei gehört zu einem Spiel, und nur die Mods dieses Spiels können darauf ausgeführt werden. Die Dateien der Quelle übernehmen das Spiel der Quelle; andere Dateien übernehmen das Spiel aus dem Spielordner, in dem sie sich befinden, oder aus einem Ordner, der nach einem Spiel benannt ist. Sollte dies unklar sein und Sie Mods für mehr als ein Spiel besitzen, werden Sie einmal dazu befragt.</li><li>Beim Hinzufügen einer bereits aufgeführten Datei werden Sie gefragt: „Ersetzen“, „Beide behalten“ oder „Überspringen“.</li><li>Wenn in den Einstellungen die Option <b>Die zuletzt geöffneten Dateien erneut öffnen</b> aktiviert ist, wird die Liste beim Start wieder angezeigt, abzüglich der Dateien, die verschoben wurden.</li></ul><h3>Mehr</h3><ul><li>Wenn Sie Dateien auf einen beliebigen Reiter ziehen, wechselt die Ansicht zum Reiter „Dateien“.</li><li>Der Ordner unter einer Datei beginnt mit dem Ordner, den Sie hinzugefügt haben.</li><li>Dateien, für die Regeln eines aktivierten Mods gelten, werden sofort gelesen. Bei anderen wird <b>Noch nicht gelesen</b> angezeigt; sie werden bei Bedarf gelesen: wenn ein Regelsatz auf sie zutrifft, wenn sie ausgeführt werden oder wenn sie unter „Eigenschaftsscan“ ausgewählt werden.</li><li>Die Frage zu Duplikaten zeigt an, wie sich die beiden Dateien unterscheiden. Um diese Abfrage zu unterbinden, wählen Sie in den Einstellungen unter <b>Doppelte Dateien</b> eine Antwort aus.</li></ul>",
       "machine": true
     },
     "Help.Page.files-list.Title": {
@@ -18611,7 +19427,7 @@
     },
     "Help.Page.files-list.Html": {
       "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>On</td><td>Whether Preview and Export include the file.</td></tr><tr><td>Source file</td><td>Name, with its folder underneath.</td></tr><tr><td>Armory</td><td>Armory parts with changes for the file: <b>D</b>ivisions, <b>B</b>attlegroups, <b>U</b>nits, <b>W</b>eapons. A lit letter runs its rules before its mod's rule sets; the tooltip gives the count. Click a letter to open that part on the Mods tab.</td></tr><tr><td>Mods</td><td>Mods that run on the file, in order. Overflow shows as <b>2 more</b>; click for the full numbered list with each mod's rule sets. <b>⚠</b> marks a mod changing a value another mod also changes.</td></tr><tr><td>Status</td><td>The last run. Green: done. Yellow: done, worth a look. Red: failed.</td></tr><tr><td>&times;</td><td>Removes the file from the list. A file the safety check held back also gets <b>Save anyway</b>.</td></tr><tr><td>Size, Lines, Date modified, Export folder</td><td>Extra details, some hidden at first: turn them on under <b>Columns</b>.</td></tr></tbody></table></div><h3>Using the List</h3><ul><li>Click selects a row; Ctrl-click adds or removes one; Shift-click selects a range.</li><li>Click the <b>File list</b> heading to collapse or expand it.</li><li><b>Remove</b> takes files off the list. Files on your computer are never touched.</li><li>Click a column heading to sort; click again to reverse.</li><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes list changes.</li></ul><h3>More Columns</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Column</th><th>Shows</th></tr></thead><tbody><tr><td>#</td><td>Row number as shown. Click to sort by the order files were added.</td></tr><tr><td>Lines</td><td>Blank until the file is read.</td></tr></tbody></table></div><h3>Selecting</h3><ul><li><b>Select all</b> or <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every visible row; again to select none.</li><li>Delete removes the selected rows, after asking. <b>Remove all</b> clears the list.</li><li><b>Export folder...</b> sets where the selected rows are written.</li><li>Right-click a row to open it in the Editor, set its export folder, or remove it.</li></ul><h3>Sorting and Layout</h3><ul><li>An arrow marks the sorted column.</li><li>Status sorts by urgency: errors, warnings, rules that changed nothing, no rules, ready, done, then files switched off.</li><li>Drag a column heading onto another to move it.</li><li><b>Reset columns</b>, in the Columns list, restores the original columns, order, sort and widths.</li><li>Columns size to fit. Drag a heading's edge to set a width; double-click the edge for automatic again.</li><li>Drag the bar between the list and Details to resize them; double-click it to reset.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Undo brings back a removed file with its results.</span></div>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Spalte</th><th>Zeigt</th></tr></thead><tbody><tr><td>Bei</td><td>Gibt an, ob die Datei in der Vorschau und beim Export berücksichtigt wird.</td></tr><tr><td>Quelldatei</td><td>Name, mit dem zugehörigen Ordner darunter.</td></tr><tr><td>Rüstkammer</td><td>Rüstkammer-Teile mit Änderungen für die Datei: <b>D</b>ivisionen, Kampfgruppen, <b>Einheiten</b>, <b>W</b>affen. Ein beleuchteter Buchstabe wendet seine Regeln vor den Regelsätzen des Mods an; der Tooltip gibt die Anzahl an. Klicken Sie auf einen Buchstaben, um diesen Teil auf der Registerkarte „Mods“ zu öffnen.</td></tr><tr><td>Mods</td><td>Mods, die auf die Datei angewendet werden, in der Reihenfolge ihrer Ausführung. Bei Überlauf werden <b>2 weitere</b> angezeigt; klicken Sie hier, um die vollständige nummerierte Liste mit den Regelsätzen der einzelnen Mods anzuzeigen. ⚠ kennzeichnet einen Mod, der einen Wert ändert, den auch ein anderer Mod ändert.</td></tr><tr><td>Status</td><td>Der letzte Durchlauf. Grün: abgeschlossen. Gelb: abgeschlossen, einen Blick wert. Rot: fehlgeschlagen.</td></tr><tr><td>×</td><td>Entfernt die Datei aus der Liste. Eine Datei, die von der Sicherheitsprüfung zurückgehalten wurde, erhält ebenfalls die Option <b>Trotzdem speichern</b>.</td></tr><tr><td>Größe, Zeilen, Änderungsdatum, Exportordner</td><td>Zusätzliche Details, von denen einige zunächst ausgeblendet sind: Aktivieren Sie diese unter <b>Spalten</b>.</td></tr></tbody></table></div><h3>Verwendung der Liste</h3><ul><li>Durch Klicken wählen Sie eine Zeile aus; mit Strg-Klick fügen Sie eine Zeile hinzu oder entfernen sie; mit Umschalt-Klick wählen Sie einen Bereich aus.</li><li>Klicken Sie auf die Überschrift <b>der Dateiliste,</b> um diese ein- oder auszublenden.</li><li><b>Mit Entfernen</b> werden Dateien aus der Liste gelöscht. Die Dateien auf Ihrem Computer bleiben dabei unberührt.</li><li>Klicken Sie auf eine Spaltenüberschrift, um zu sortieren; klicken Sie erneut, um die Sortierreihenfolge umzukehren.</li><li><kbd>Strg</kbd>+<kbd>Z</kbd> macht Änderungen an der Liste rückgängig.</li></ul><h3>Weitere Spalten</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Spalte</th><th>Zeigt</th></tr></thead><tbody><tr><td>#</td><td>Die Zeilennummer wie angezeigt. Klicken Sie hier, um nach der Reihenfolge zu sortieren, in der die Dateien hinzugefügt wurden.</td></tr><tr><td>Zeilen</td><td>Bleibt leer, bis die Datei gelesen wurde.</td></tr></tbody></table></div><h3>Auswahl</h3><ul><li><b>Mit Alle auswählen</b> oder <kbd>Strg</kbd>+<kbd>A</kbd> werden alle sichtbaren Zeilen ausgewählt; durch erneutes Klicken wird die Auswahl aufgehoben.</li><li>„Löschen“ entfernt die ausgewählten Zeilen, nachdem Sie dazu aufgefordert wurden. <b>Alle entfernen</b> löscht die Liste.</li><li><b>Ordner exportieren…</b> legt fest, wohin die ausgewählten Zeilen geschrieben werden.</li><li>Klicken Sie mit der rechten Maustaste auf eine Zeile, um sie im Editor zu öffnen, ihren Exportordner festzulegen oder sie zu entfernen.</li></ul><h3>Sortierung und Layout</h3><ul><li>Ein Pfeil kennzeichnet die sortierte Spalte.</li><li>„Status“ sortiert nach Dringlichkeit: Fehler, Warnungen, Regeln, die keine Auswirkungen hatten, keine Regeln, bereit, erledigt, dann deaktivierte Dateien.</li><li>Ziehen Sie eine Spaltenüberschrift auf eine andere, um sie zu verschieben.</li><li>Mit<b> Spalten zurücksetzen</b> in der Spaltenliste werden die ursprünglichen Spalten, die Reihenfolge, die Sortierung und die Breiten wiederhergestellt.</li><li>Spaltengröße anpassen. Ziehen Sie den Rand einer Überschrift, um die Breite festzulegen; doppelklicken Sie auf den Rand, um die automatische Anpassung wiederherzustellen.</li><li>Ziehen Sie den Trennbalken zwischen der Liste und den Details, um deren Größe anzupassen; doppelklicken Sie darauf, um die Standardeinstellung wiederherzustellen.</li></ul><div class=\"wkcall\"><b>Tipp</b><span>Mit Rückgängig wird eine entfernte Datei mit ihren Ergebnissen wiederhergestellt.</span></div>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Spalte</th><th>Zeigt</th></tr></thead><tbody><tr><td>Bei</td><td>Gibt an, ob die Datei in der Vorschau und beim Export berücksichtigt wird.</td></tr><tr><td>Quelldatei</td><td>Name, mit dem zugehörigen Ordner darunter.</td></tr><tr><td>Rüstkammer</td><td>Rüstkammer-Teile mit Änderungen für die Datei: <b>D</b>ivisionen, Kampfgruppen, <b>Einheiten</b>, <b>W</b>affen. Ein beleuchteter Buchstabe wendet seine Regeln vor den Regelsätzen des Mods an; der Tooltip gibt die Anzahl an. Klicken Sie auf einen Buchstaben, um diesen Teil auf der Registerkarte „Mods“ zu öffnen.</td></tr><tr><td>Mods</td><td>Mods, die auf die Datei angewendet werden, in der Reihenfolge ihrer Ausführung. Bei Überlauf werden <b>2 weitere</b> angezeigt; klicken Sie hier, um die vollständige nummerierte Liste mit den Regelsätzen der einzelnen Mods anzuzeigen. ⚠ kennzeichnet einen Mod, der einen Wert ändert, den auch ein anderer Mod ändert.</td></tr><tr><td>Status</td><td>Der letzte Durchlauf. Grün: abgeschlossen. Gelb: abgeschlossen, einen Blick wert. Rot: fehlgeschlagen.</td></tr><tr><td>×</td><td>Entfernt die Datei aus der Liste. Eine Datei, die von der Sicherheitsprüfung zurückgehalten wurde, erhält ebenfalls die Option <b>Trotzdem speichern</b>.</td></tr><tr><td>Größe, Zeilen, Änderungsdatum, Exportordner</td><td>Zusätzliche Details, von denen einige zunächst ausgeblendet sind: Aktivieren Sie diese unter <b>Spalten</b>.</td></tr></tbody></table></div><h3>Verwendung der Liste</h3><ul><li>Durch Klicken wählen Sie eine Zeile aus; mit Strg-Klick fügen Sie eine Zeile hinzu oder entfernen sie; mit Umschalt-Klick wählen Sie einen Bereich aus.</li><li>Klicken Sie auf die Überschrift <b>der Dateiliste,</b> um diese ein- oder auszublenden.</li><li><b>Mit Entfernen</b> werden Dateien aus der Liste gelöscht. Die Dateien auf Ihrem Computer bleiben dabei unberührt.</li><li>Klicken Sie auf eine Spaltenüberschrift, um zu sortieren; klicken Sie erneut, um die Sortierreihenfolge umzukehren.</li><li><kbd>Strg</kbd>+<kbd>Z</kbd> macht Änderungen an der Liste rückgängig.</li></ul><h3>Weitere Spalten</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Spalte</th><th>Zeigt</th></tr></thead><tbody><tr><td>#</td><td>Die Zeilennummer wie angezeigt. Klicken Sie hier, um nach der Reihenfolge zu sortieren, in der die Dateien hinzugefügt wurden.</td></tr><tr><td>Zeilen</td><td>Bleibt leer, bis die Datei gelesen wurde.</td></tr></tbody></table></div><h3>Auswahl</h3><ul><li><b>Mit Alle wählen</b> oder <kbd>Strg</kbd>+<kbd>A</kbd> werden alle sichtbaren Zeilen ausgewählt; durch erneutes Klicken wird die Auswahl aufgehoben.</li><li>„Löschen“ entfernt die ausgewählten Zeilen, nachdem Sie dazu aufgefordert wurden. <b>Leeren</b> löscht die Liste.</li><li><b>Ordner exportieren…</b> legt fest, wohin die ausgewählten Zeilen geschrieben werden.</li><li>Klicken Sie mit der rechten Maustaste auf eine Zeile, um sie im Editor zu öffnen, ihren Exportordner festzulegen oder sie zu entfernen.</li></ul><h3>Sortierung und Layout</h3><ul><li>Ein Pfeil kennzeichnet die sortierte Spalte.</li><li>„Status“ sortiert nach Dringlichkeit: Fehler, Warnungen, Regeln, die keine Auswirkungen hatten, keine Regeln, bereit, erledigt, dann deaktivierte Dateien.</li><li>Ziehen Sie eine Spaltenüberschrift auf eine andere, um sie zu verschieben.</li><li>Mit<b> Spalten zurücksetzen</b> in der Spaltenliste werden die ursprünglichen Spalten, die Reihenfolge, die Sortierung und die Breiten wiederhergestellt.</li><li>Spaltengröße anpassen. Ziehen Sie den Rand einer Überschrift, um die Breite festzulegen; doppelklicken Sie auf den Rand, um die automatische Anpassung wiederherzustellen.</li><li>Ziehen Sie den Trennbalken zwischen der Liste und den Details, um deren Größe anzupassen; doppelklicken Sie darauf, um die Standardeinstellung wiederherzustellen.</li></ul><div class=\"wkcall\"><b>Tipp</b><span>Mit Rückgängig wird eine entfernte Datei mit ihren Ergebnissen wiederhergestellt.</span></div>",
       "machine": true
     },
     "Help.Page.files-search.Title": {
@@ -18631,7 +19447,7 @@
     },
     "Help.Page.export.Html": {
       "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. Any key, a click or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li><b>Maps...</b>, beside the launch options, picks map mods to start with the mod; it offers only those that are up to date and change nothing the mod changes. Not with <b>Dev mode</b>: the game starts only one mod in it.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p>",
-      "text": "<h3>Vorschau</h3><p>Führt Ihre Regeln aus und zeigt an, was sich ändern würde. Es wird nichts gespeichert.</p><h3>Export</h3><ul><li>Führt Ihre Regeln aus und schreibt die bearbeiteten Dateien. <b>Exportieren</b> öffnet zunächst das Export-Popup.</li><li><b>Exportieren nach:</b> Geben Sie einen Ordner ein, <b>wählen Sie Durchsuchen…</b> oder klicken Sie auf einen kürzlich verwendeten Ordner.</li><li><b>Unter Was wird geschrieben?</b> werden alle Dateien aufgelistet, einschließlich der in den Dateiregeln angegebenen Dateien, die <b>neu</b> hinzugefügt oder <b>ersetzt werden</b>. Filtern Sie nach Namen oder zeigen Sie nur neue oder zu ersetzende Dateien an. Die Filter-Schaltfläche neben dem Suchfeld funktioniert wie im Datei-Editor.</li><li>Eine rote Warnung wird angezeigt, wenn Dateien die Dateien überschreiben würden, aus denen sie hinzugefügt wurden. Aktivieren Sie das Kontrollkästchen, um dies zuzulassen.</li><li><b>Als ZIP speichern…</b> packt die Dateien des letzten Exports in eine ZIP-Datei, wobei die Ordner erhalten bleiben.</li></ul><h3>Exportoptionen</h3><p>Legen Sie diese im Export-Popup fest; die meisten gibt es auch auf der Registerkarte „Einstellungen“. Das Popup behält Ihre Einstellungen bei.</p><ul><li><b>Nur geänderte</b>, <b>Alle vorhandenen</b> oder <b>Ausgewählte</b>: Welche Dateien werden geschrieben?</li><li><b>Ordnerstruktur beibehalten:</b> Deaktiviert, werden alle Dateien direkt in den Ordner kopiert.</li><li><b>In eine ZIP-Datei packen:</b> Es wird eine datierte ZIP-Datei in den Ordner geschrieben, anstatt einzelne Dateien.</li><li><b>Dateien zurückhalten, die die Sicherheitsprüfung nicht bestehen:</b> Aus – sie werden trotzdem gespeichert, ihre Zeilen bleiben rot.</li><li><b>Wasserzeichen zuerst aktualisieren:</b> Fragt bei jeder Mod mit Wasserzeichen nach, nicht nur bei denjenigen, für die dies eingestellt ist.</li><li><b>Diesen Ordner für jede Datei verwenden:</b> deaktiviert; Dateien mit eigenem Exportordner behalten diesen bei.</li><li><b>Diesen Ordner für diese Dateien beibehalten:</b> deaktiviert; Dateien behalten den Ordner, in dem sie sich zuvor befanden.</li><li><b>Jedes Mal nach dem Exportordner fragen</b> (Einstellungen): Jeder Export fragt, wohin geschrieben werden soll, beginnend mit dem zuletzt verwendeten Ordner.</li><li>Außerdem: Quellkommentare und Zeilenenden beibehalten, überschriebene Dateien sichern, den Kommentar „Bearbeitet mit EasyNDF“ hinzufügen, den Ordner nach dem Export öffnen.</li></ul><h3>Generieren und Starten</h3><ul><li><b>Mod nach dem Export generieren:</b> Sobald die Dateien in einen Mod im Mods-Ordner des Spiels geschrieben sind, läuft dessen GenerateMod.bat und zeigt seine Ausgabe in einem eigenen Fenster. Eine beliebige Taste, ein Klick oder <b>Schließen</b> schließt es, wenn es fertig ist.</li><li>Das Generieren startet das Spiel, daher wird ein offenes Spiel zuerst zum Schließen gefragt.</li><li><b>Spiel nach dem Generieren starten:</b> startet das Spiel mit aktivem Mod. <b>Dev-Modus</b> oder <b>Intro überspringen</b> nach Wunsch ankreuzen. Es nennt das Spiel der aktiven Mods und ist aus, wenn Mods zweier Spiele aktiv sind.</li><li><b>Karten...</b> neben den Startoptionen wählt Karten-Mods, die mit dem Mod starten; angeboten werden nur aktuelle, die nichts ändern, was der Mod ändert. Nicht mit <b>Dev-Modus</b>: Darin startet das Spiel nur einen Mod.</li><li>Nicht mit <b>In eine einzige .zip-Datei packen</b> und nicht, wenn die Dateien in mehrere Mods gehen.</li><li>Dieselben Einstellungen gibt es im Tab Einstellungen.</li></ul><h3>Exportordner</h3><p>Wählen Sie Dateien aus und klicken Sie auf<b> Ordner exportieren…</b>, oder klicken Sie mit der rechten Maustaste auf eine Zeile &gt; <b>Exportordner auswählen…</b>. EasyNDF überschreibt die gelesene Datei nur, wenn Sie das Kontrollkästchen der Warnmeldung aktivieren.</p><h3>Sicherheitsprüfung</h3><p>Jede bearbeitete Datei wird vor dem Speichern überprüft. Sollte eine Änderung zu einem Fehler führen, wird die Zeile rot markiert und die Datei zurückgehalten, es sei denn, die Option <b>Dateien zurückhalten, die die Sicherheitsprüfung nicht bestehen</b> ist deaktiviert. Mit<b> Trotzdem speichern</b> können Sie die Datei überprüfen.</p><p>Eine Decknummer, die in <span class=\"mono\">DeckSerializer.ndf</span> zwei Divisionen oder Einheiten zugewiesen ist, wird ebenfalls gemeldet: Jede braucht ihre eigene.</p><h3>Während der Ausführung</h3><ul><li>Jede Zeile zeigt ihren Status an: „Warten“, „In Bearbeitung“ und anschließend das Ergebnis, z. B. <i>„Exportiert nach ‚MyMod‘: 12 Änderungen</i>“.</li><li>Ein Balken unter den Schaltflächen zeigt die aktuelle Datei und den Fortschritt an. <b>Mit Abbrechen</b> wird der Vorgang nach dieser Datei beendet; bereits geschriebene Dateien bleiben erhalten.</li><li>Dateien werden entweder vollständig oder gar nicht geschrieben, sodass ein Absturz oder das Schließen der App niemals eine unvollständige Datei hinterlässt. Beim Schließen während eines Exports werden Sie zunächst gefragt.</li></ul><h3>Wohin die Dateien gelangen</h3><ul><li>Dateien behalten die Unterordner bei, die sie hatten, als ihr Ordner hinzugefügt wurde; der Export in einen Mod-Ordner sorgt also dafür, dass alles an seinem Platz bleibt.</li><li>Wenn <b>Zu exportierende Dateien</b> auf „Alle Dateien“ eingestellt ist, werden unveränderte Dateien und Dateien ohne Regeln unverändert kopiert.</li></ul><h3>Warnungen</h3><ul><li>Eine unlesbare Zahl, eine fehlgeschlagene Regel oder eine Regel, die keine Änderung bewirkt hat, färbt den Status gelb ein; unter „Details“ finden Sie Erläuterungen. Der Export wird dennoch durchgeführt, außer die fehlgeschlagene Prüfregel hat <b>Export anhalten</b> angehakt: Dann wird keine Datei geschrieben.</li><li>Eine Änderung ohne Auswirkung, wie beispielsweise 0 × 2 oder das Festlegen eines bereits vorhandenen Werts, wird weder gezählt noch kommentiert.</li></ul><div class=\"wkcall\"><b>Hinweis</b><span>Regeln werden auf alles angewendet, was Sie hinzufügen. Bei einem früheren Export werden sie zweimal angewendet: ×2 wird zu ×4.</span></div><h3>Warnungen zu Registerkarten</h3><p>Nach Vorschau oder Export nennt eine Warnung jede Division, die Einheiten in einer Registerkarte der Rüstkammer anbietet, für die ihre Kostenmatrix keine Zeile hat, und jedes fertige Deck, das mehr Pakete einer Registerkarte enthält, als die Division Plätze hat. Das Spiel würde beim Erzeugen eines solchen Mods anhalten. Der Registerkarte eine Zeile oder mehr Plätze geben: in der Rüstkammer Rechtsklick auf die Registerkarte &gt; <b>Reiter bearbeiten…</b> &gt; <b>Plätze in einer Division</b>, oder <span class=\"mono\">DivisionCostMatrix.ndf</span> bearbeiten.</p>",
+      "text": "<h3>Vorschau</h3><p>Führt Ihre Regeln aus und zeigt an, was sich ändern würde. Es wird nichts gespeichert.</p><h3>Export</h3><ul><li>Führt Ihre Regeln aus und schreibt die bearbeiteten Dateien. <b>Exportieren</b> öffnet zunächst das Export-Popup.</li><li><b>Exportieren nach:</b> Geben Sie einen Ordner ein, <b>wählen Sie Durchsuchen…</b> oder klicken Sie auf einen kürzlich verwendeten Ordner.</li><li><b>Unter Was wird geschrieben?</b> werden alle Dateien aufgelistet, einschließlich der in den Dateiregeln angegebenen Dateien, die <b>neu</b> hinzugefügt oder <b>ersetzt werden</b>. Filtern Sie nach Namen oder zeigen Sie nur neue oder zu ersetzende Dateien an. Die Filter-Schaltfläche neben dem Suchfeld funktioniert wie im Datei-Editor.</li><li>Eine rote Warnung wird angezeigt, wenn Dateien die Dateien überschreiben würden, aus denen sie hinzugefügt wurden. Aktivieren Sie das Kontrollkästchen, um dies zuzulassen.</li><li><b>Als ZIP…</b> packt die Dateien des letzten Exports in eine ZIP-Datei, wobei die Ordner erhalten bleiben.</li></ul><h3>Exportoptionen</h3><p>Legen Sie diese im Export-Popup fest; die meisten gibt es auch auf der Registerkarte „Einstellungen“. Das Popup behält Ihre Einstellungen bei.</p><ul><li><b>Nur geänderte</b>, <b>Alle vorhandenen</b> oder <b>Ausgewählte</b>: Welche Dateien werden geschrieben?</li><li><b>Ordnerstruktur beibehalten:</b> Deaktiviert, werden alle Dateien direkt in den Ordner kopiert.</li><li><b>In eine ZIP-Datei packen:</b> Es wird eine datierte ZIP-Datei in den Ordner geschrieben, anstatt einzelne Dateien.</li><li><b>Dateien zurückhalten, die die Sicherheitsprüfung nicht bestehen:</b> Aus – sie werden trotzdem gespeichert, ihre Zeilen bleiben rot.</li><li><b>Wasserzeichen zuerst aktualisieren:</b> Fragt bei jeder Mod mit Wasserzeichen nach, nicht nur bei denjenigen, für die dies eingestellt ist.</li><li><b>Diesen Ordner für jede Datei verwenden:</b> deaktiviert; Dateien mit eigenem Exportordner behalten diesen bei.</li><li><b>Diesen Ordner für diese Dateien beibehalten:</b> deaktiviert; Dateien behalten den Ordner, in dem sie sich zuvor befanden.</li><li><b>Jedes Mal nach dem Exportordner fragen</b> (Einstellungen): Jeder Export fragt, wohin geschrieben werden soll, beginnend mit dem zuletzt verwendeten Ordner.</li><li>Außerdem: Quellkommentare und Zeilenenden beibehalten, überschriebene Dateien sichern, den Kommentar „Bearbeitet mit EasyNDF“ hinzufügen, den Ordner nach dem Export öffnen.</li></ul><h3>Generieren und Starten</h3><ul><li><b>Mod nach dem Export generieren:</b> Sobald die Dateien in einen Mod im Mods-Ordner des Spiels geschrieben sind, läuft dessen GenerateMod.bat und zeigt seine Ausgabe in einem eigenen Fenster. Eine beliebige Taste, ein Klick oder <b>Schließen</b> schließt es, wenn es fertig ist.</li><li>Das Generieren startet das Spiel, daher wird ein offenes Spiel zuerst zum Schließen gefragt.</li><li><b>Spiel nach dem Generieren starten:</b> startet das Spiel mit aktivem Mod. <b>Dev-Modus</b> oder <b>Intro überspringen</b> nach Wunsch ankreuzen. Es nennt das Spiel der aktiven Mods und ist aus, wenn Mods zweier Spiele aktiv sind.</li><li><b>Karten...</b> neben den Startoptionen wählt Karten-Mods, die mit dem Mod starten; angeboten werden nur aktuelle, die nichts ändern, was der Mod ändert. Nicht mit <b>Dev-Modus</b>: Darin startet das Spiel nur einen Mod.</li><li>Nicht mit <b>In eine einzige .zip-Datei packen</b> und nicht, wenn die Dateien in mehrere Mods gehen.</li><li>Dieselben Einstellungen gibt es im Tab Einstellungen.</li></ul><h3>Exportordner</h3><p>Wählen Sie Dateien aus und klicken Sie auf<b> Ordner exportieren…</b>, oder klicken Sie mit der rechten Maustaste auf eine Zeile &gt; <b>Exportordner auswählen…</b>. EasyNDF überschreibt die gelesene Datei nur, wenn Sie das Kontrollkästchen der Warnmeldung aktivieren.</p><h3>Sicherheitsprüfung</h3><p>Jede bearbeitete Datei wird vor dem Speichern überprüft. Sollte eine Änderung zu einem Fehler führen, wird die Zeile rot markiert und die Datei zurückgehalten, es sei denn, die Option <b>Dateien zurückhalten, die die Sicherheitsprüfung nicht bestehen</b> ist deaktiviert. Mit<b> Trotzdem speichern</b> können Sie die Datei überprüfen.</p><p>Eine Decknummer, die in <span class=\"mono\">DeckSerializer.ndf</span> zwei Divisionen oder Einheiten zugewiesen ist, wird ebenfalls gemeldet: Jede braucht ihre eigene.</p><h3>Während der Ausführung</h3><ul><li>Jede Zeile zeigt ihren Status an: „Warten“, „In Bearbeitung“ und anschließend das Ergebnis, z. B. <i>„Exportiert nach ‚MyMod‘: 12 Änderungen</i>“.</li><li>Ein Balken unter den Schaltflächen zeigt die aktuelle Datei und den Fortschritt an. <b>Mit Abbrechen</b> wird der Vorgang nach dieser Datei beendet; bereits geschriebene Dateien bleiben erhalten.</li><li>Dateien werden entweder vollständig oder gar nicht geschrieben, sodass ein Absturz oder das Schließen der App niemals eine unvollständige Datei hinterlässt. Beim Schließen während eines Exports werden Sie zunächst gefragt.</li></ul><h3>Wohin die Dateien gelangen</h3><ul><li>Dateien behalten die Unterordner bei, die sie hatten, als ihr Ordner hinzugefügt wurde; der Export in einen Mod-Ordner sorgt also dafür, dass alles an seinem Platz bleibt.</li><li>Wenn <b>Zu exportierende Dateien</b> auf „Alle Dateien“ eingestellt ist, werden unveränderte Dateien und Dateien ohne Regeln unverändert kopiert.</li></ul><h3>Warnungen</h3><ul><li>Eine unlesbare Zahl, eine fehlgeschlagene Regel oder eine Regel, die keine Änderung bewirkt hat, färbt den Status gelb ein; unter „Details“ finden Sie Erläuterungen. Der Export wird dennoch durchgeführt, außer die fehlgeschlagene Prüfregel hat <b>Export anhalten</b> angehakt: Dann wird keine Datei geschrieben.</li><li>Eine Änderung ohne Auswirkung, wie beispielsweise 0 × 2 oder das Festlegen eines bereits vorhandenen Werts, wird weder gezählt noch kommentiert.</li></ul><div class=\"wkcall\"><b>Hinweis</b><span>Regeln werden auf alles angewendet, was Sie hinzufügen. Bei einem früheren Export werden sie zweimal angewendet: ×2 wird zu ×4.</span></div><h3>Warnungen zu Registerkarten</h3><p>Nach Vorschau oder Export nennt eine Warnung jede Division, die Einheiten in einer Registerkarte der Rüstkammer anbietet, für die ihre Kostenmatrix keine Zeile hat, und jedes fertige Deck, das mehr Pakete einer Registerkarte enthält, als die Division Plätze hat. Das Spiel würde beim Erzeugen eines solchen Mods anhalten. Der Registerkarte eine Zeile oder mehr Plätze geben: in der Rüstkammer Rechtsklick auf die Registerkarte &gt; <b>Reiter bearbeiten…</b> &gt; <b>Plätze in einer Division</b>, oder <span class=\"mono\">DivisionCostMatrix.ndf</span> bearbeiten.</p>",
       "machine": true
     },
     "Help.Page.export-look.Title": {
@@ -18736,7 +19552,7 @@
     },
     "Help.Page.conditions.Html": {
       "english": "<p class=\"wklead\">Conditions pick which descriptors a rule changes.</p><h3>The Three Boxes</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Box</th><th>Holds</th><th>Example</th></tr></thead><tbody><tr><td>Operand</td><td>What to look at: name, type, all text, or a property.</td><td>Descriptor Title</td></tr><tr><td>Operator</td><td>The test.</td><td>Starts With</td></tr><tr><td>Value</td><td>What to test against.</td><td><span class=\"mono\">Ammo_Canon</span></td></tr></tbody></table></div><h3>Tests</h3><ul><li><b>Text:</b> Starts With, Ends With, Contains, Does Not Contain, Is Equal To, Is Not Equal To.</li><li><b>Numbers:</b> Is Less Than, Is Greater Than, and their \"Or Equal To\" forms.</li><li><b>Lists:</b> Contains Any Of, Contains All Of; separate values with commas.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>\"Does Not Contain\" and \"Is Not Equal To\" are also true when the descriptor lacks the property.</span></div><h3>Several Conditions</h3><p><b>Any</b>: one must match. <b>All</b>: every one must. Set it beside the <b>Conditions</b> heading. With no conditions, an Edit rule set to <b>Any</b> matches nothing. Tick <b>Must be true</b> on a condition and it must match even with <b>Any</b>.</p><h3>Shortcuts</h3><ul><li><kbd>Enter</kbd> or double-click opens the selected condition.</li><li><kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy it to another rule.</li><li><kbd>Ctrl</kbd>+<kbd>&uarr;</kbd>/<kbd>&darr;</kbd> move it.</li></ul><h3>One List Item</h3><p>Tick <b>Custom</b> and write the list name with the item in square brackets: <span class=\"mono\">Salves[0]</span> (from 0), <span class=\"mono\">Salves[FirstIndex]</span>, <span class=\"mono\">Salves[LastIndex]</span> or <span class=\"mono\">Salves[LastIndex-1]</span>.</p><h3>Good to Know</h3><ul><li>Properties are found at any depth in the descriptor.</li><li>To test one property among several of the same name, write a path, as for an action's target: <span class=\"mono\">Damage &gt; Index</span>, or <span class=\"mono\">&gt; Squad &gt; Index</span> for the descriptor's own property. Tick <b>Custom</b> to type it.</li><li>Quoted values match with or without quotes.</li><li>Conditions read values in one fixed layout, whatever the spacing, and never see comments.</li><li>Hover an operand for its full name.</li><li>A variable in reach, <span class=\"mono\">{Name}</span>, can be the <b>Operand</b>: the condition tests its value.</li></ul>",
-      "text": "<p class=\"wklead\">Bedingungen legen fest, welche Deskriptoren eine Regel verändert.</p><h3>Die drei Felder</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Feld</th><th>Enthält</th><th>Beispiel</th></tr></thead><tbody><tr><td>Operand</td><td>Was zu beachten ist: Name, Typ, gesamter Text oder eine Eigenschaft.</td><td>Deskriptor-Titel</td></tr><tr><td>Operator</td><td>Der Test.</td><td>Beginnt mit</td></tr><tr><td>Wert</td><td>Womit geprüft werden soll.</td><td><span class=\"mono\">Ammo_Canon</span></td></tr></tbody></table></div><h3>Prüfungen</h3><ul><li><b>Text:</b> Beginnt mit, Endet mit, Enthält, Enthält nicht, Ist gleich, Ist nicht gleich.</li><li><b>Zahlen:</b> Ist kleiner als, ist größer als und deren „oder gleich“-Varianten.</li><li><b>Listen:</b> Enthält eines der Elemente, enthält alle Elemente; trennen Sie die Werte durch Kommas.</li></ul><div class=\"wkcall wkwarn\"><b>Bitte beachten Sie</b><span>„Enthält nicht“ und „Ist ungleich“ gelten auch dann, wenn die Eigenschaft im Deskriptor fehlt.</span></div><h3>Mehrere Bedingungen</h3><p><b>Beliebig</b>: Eine muss zutreffen. <b>Alle</b>: Jede muss zutreffen. Stellen Sie dies neben die Überschrift <b>Bedingungen</b>. Ohne Bedingungen trifft eine Regel vom Typ „Regel bearbeiten“ mit <b>Beliebig</b> auf nichts zu. Ist bei einer Bedingung <b>Muss zutreffen</b> angehakt, muss sie auch bei <b>Beliebig</b> zutreffen.</p><h3>Tastenkombinationen</h3><ul><li><kbd>Enter</kbd> oder ein Doppelklick öffnet die ausgewählte Bedingung.</li><li><kbd>Strg</kbd> + <kbd>C</kbd> / <kbd>V</kbd> kopieren Sie sie in eine andere Regel.</li><li><kbd>Strg</kbd> + <kbd>&uarr;</kbd> / <kbd>&darr;</kbd>: Verschieben.</li></ul><h3>Ein Listenelement</h3><p>Aktivieren Sie <b>Benutzerdefiniert</b> und geben Sie den Listennamen mit dem Eintrag in eckigen Klammern ein: <span class=\"mono\">Salves[0]</span> (ab 0), <span class=\"mono\">Salves[FirstIndex]</span>, <span class=\"mono\">Salves[LastIndex]</span> oder <span class=\"mono\">Salves[LastIndex-1]</span>.</p><h3>Gut zu wissen</h3><ul><li>Eigenschaften befinden sich auf beliebiger Ebene im Deskriptor.</li><li>Um eine von mehreren gleichnamigen Eigenschaften zu prüfen, schreiben Sie einen Pfad wie beim Ziel einer Aktion: <span class=\"mono\">Damage &gt; Index</span>, oder <span class=\"mono\">&gt; Squad &gt; Index</span> für die eigene Eigenschaft des Deskriptors. Haken Sie <b>Benutzerdefiniert</b> an, um ihn einzugeben.</li><li>Werte in Anführungszeichen werden mit oder ohne Anführungszeichen abgeglichen.</li><li>Bedingungen lesen Werte in einem festen Layout aus, unabhängig vom Abstand, und berücksichtigen keine Kommentare.</li><li>Bewegen Sie den Mauszeiger über einen Operanden, um dessen vollständigen Namen anzuzeigen.</li><li>Eine erreichbare Variable, <span class=\"mono\">{Name}</span>, kann der <b>Operand</b> sein: Die Bedingung prüft ihren Wert.</li></ul>",
+      "text": "<p class=\"wklead\">Bedingungen legen fest, welche Deskriptoren eine Regel verändert.</p><h3>Die drei Felder</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Feld</th><th>Enthält</th><th>Beispiel</th></tr></thead><tbody><tr><td>Operand</td><td>Was zu beachten ist: Name, Typ, gesamter Text oder eine Eigenschaft.</td><td>Deskriptor-Titel</td></tr><tr><td>Operator</td><td>Der Test.</td><td>Beginnt mit</td></tr><tr><td>Wert</td><td>Womit geprüft werden soll.</td><td><span class=\"mono\">Ammo_Canon</span></td></tr></tbody></table></div><h3>Prüfungen</h3><ul><li><b>Text:</b> Beginnt mit, Endet mit, Enthält, Enthält nicht, Ist gleich, Ist nicht gleich.</li><li><b>Zahlen:</b> Ist kleiner als, ist größer als und deren „oder gleich“-Varianten.</li><li><b>Listen:</b> Enthält eines der Elemente, enthält alle Elemente; trennen Sie die Werte durch Kommas.</li></ul><div class=\"wkcall wkwarn\"><b>Bitte beachten Sie</b><span>„Enthält nicht“ und „Ist ungleich“ gelten auch dann, wenn die Eigenschaft im Deskriptor fehlt.</span></div><h3>Mehrere Bedingungen</h3><p><b>Beliebig</b>: Eine muss zutreffen. <b>Alle</b>: Jede muss zutreffen. Die Auswahl steht neben der Überschrift <b>Bedingungen</b>. Ohne Bedingungen trifft eine Regel vom Typ „Regel bearbeiten“ mit <b>Beliebig</b> auf nichts zu. Ist bei einer Bedingung <b>Muss zutreffen</b> angehakt, muss sie auch bei <b>Beliebig</b> zutreffen.</p><h3>Tastenkombinationen</h3><ul><li><kbd>Enter</kbd> oder ein Doppelklick öffnet die ausgewählte Bedingung.</li><li><kbd>Strg</kbd> + <kbd>C</kbd> / <kbd>V</kbd> kopieren Sie sie in eine andere Regel.</li><li><kbd>Strg</kbd> + <kbd>&uarr;</kbd> / <kbd>&darr;</kbd>: Verschieben.</li></ul><h3>Ein Listenelement</h3><p>Aktivieren Sie <b>Benutzerdefiniert</b> und geben Sie den Listennamen mit dem Eintrag in eckigen Klammern ein: <span class=\"mono\">Salves[0]</span> (ab 0), <span class=\"mono\">Salves[FirstIndex]</span>, <span class=\"mono\">Salves[LastIndex]</span> oder <span class=\"mono\">Salves[LastIndex-1]</span>.</p><h3>Gut zu wissen</h3><ul><li>Eigenschaften befinden sich auf beliebiger Ebene im Deskriptor.</li><li>Um eine von mehreren gleichnamigen Eigenschaften zu prüfen, schreiben Sie einen Pfad wie beim Ziel einer Aktion: <span class=\"mono\">Damage &gt; Index</span>, oder <span class=\"mono\">&gt; Squad &gt; Index</span> für die eigene Eigenschaft des Deskriptors. Haken Sie <b>Benutzerdefiniert</b> an, um ihn einzugeben.</li><li>Werte in Anführungszeichen werden mit oder ohne Anführungszeichen abgeglichen.</li><li>Bedingungen lesen Werte in einem festen Layout aus, unabhängig vom Abstand, und berücksichtigen keine Kommentare.</li><li>Bewegen Sie den Mauszeiger über einen Operanden, um dessen vollständigen Namen anzuzeigen.</li><li>Eine erreichbare Variable, <span class=\"mono\">{Name}</span>, kann der <b>Operand</b> sein: Die Bedingung prüft ihren Wert.</li></ul>",
       "machine": true
     },
     "Help.Page.actions.Title": {
@@ -18746,7 +19562,7 @@
     },
     "Help.Page.actions.Html": {
       "english": "<p class=\"wklead\">Actions make the changes.</p><ul><li><b>Target</b>: the property to change.</li><li><b>Add, Subtract, Multiply, Divide</b> change a number; <b>Set To</b> replaces the value.</li><li><b>Append, Prepend, Remove</b> change text.</li><li><b>Set To [list, object]</b> replaces a whole list or object with the typed value.</li><li><b>Add Property</b> adds a property the descriptor lacks; <b>Remove Property</b> deletes one with its line. Comments above it stay.</li><li>On a list, <b>Insert</b> and <b>Replace</b> take <span class=\"mono\">index:value</span>, from 0.</li><li><b>Comment</b> writes a note beside each changed value.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Write numbers plainly: <span class=\"mono\">1.5</span>, not <span class=\"mono\">1,5</span> or <span class=\"mono\">2x</span>.</span></div><h3>Targets</h3><ul><li>Found at any depth in the descriptor.</li><li>Can be the key of a MAP pair: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>To limit it to one property, write a path: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>A path starting with <span class=\"mono\">&gt;</span> starts at the descriptor's own properties, one level per part: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> ignores any ComponentFrame nested deeper.</li><li>Not listed? Tick <b>Custom</b> and type it.</li></ul><h3>Operators</h3><ul><li>A value with a decimal point keeps one after Add, Subtract, Multiply or Divide.</li><li>Append, Prepend and Remove work inside a quoted value's quotes, and on Descriptor Title and Descriptor Type.</li><li>Insert and Replace take a number, FirstIndex, LastIndex or something like LastIndex-1.</li><li>Insert also takes <span class=\"mono\">Before X</span> or <span class=\"mono\">After X</span>: beside the first item holding X, like <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; at the end if none does.</li><li>A list set with <b>Set To [list, object]</b> can be added to by later actions and rules.</li><li>Remove on a list takes the item to remove. To remove an object from a list by type, like a unit's module, use <b>Remove descriptors</b> with <b>Applies to</b> set to that type.</li><li>A list or object typed over several lines takes its line's indentation.</li></ul><h3>Comments</h3><ul><li>Left empty, the comment says what the action did, like \"Multiplied by 2\"; your text replaces it.</li><li><b>Edited by</b> adds the mod name, with its watermark version if set. Off by default.</li><li><b>Original value</b> adds the old value; <b>Timestamp</b> the date.</li><li>A <span class=\"mono\">//</span> note moves to the end of its line, so it can't hide what follows.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Type <span class=\"mono\">\\n</span> for a line break. A badly written number is refused with a warning, leaving the value alone.</span></div>",
-      "text": "<p class=\"wklead\">Aktionen bewirken die Änderungen.</p><ul><li><b>Ziel</b>: Die zu ändernde Eigenschaft.</li><li><b>Addieren, Subtrahieren, Multiplizieren und Dividieren</b> ändern einen Zahlenwert; <b>Setzen auf</b> ersetzt den Wert.</li><li><b>Anhängen, Voranstellen und Entfernen</b> ändern Text.</li><li><b>Auf [Liste, Objekt] setzen</b> ersetzt eine gesamte Liste oder ein Objekt durch den eingegebenen Wert.</li><li><b>Eigenschaft hinzufügen</b> fügt eine Eigenschaft hinzu, die im Deskriptor fehlt; <b>Eigenschaft entfernen</b> löscht eine Eigenschaft samt ihrer Zeile. Kommentare darüber bleiben erhalten.</li><li>Bei einer Liste akzeptieren <b>Einfügen</b> und <b>Ersetzen </b><span class=\"mono\">index:value</span> ab 0.</li><li><b>Kommentar</b> fügt neben jedem geänderten Wert eine Anmerkung ein.</li></ul><div class=\"wkcall wkwarn\"><b>Achtung</b><span>Geben Sie Zahlen eindeutig ein: <span class=\"mono\">1.5</span>, nicht <span class=\"mono\">1,5</span> oder <span class=\"mono\">2x</span>.</span></div><h3>Ziele</h3><ul><li>Können in beliebiger Tiefe in den Deskriptoren vorkommen.</li><li>Kann der Schlüssel eines MAP-Paares sein: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>Um die Auswahl auf eine Eigenschaft zu beschränken, geben Sie einen Pfad an: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>Ein Pfad, der mit <span class=\"mono\">&gt;</span> beginnt, startet bei den eigenen Eigenschaften des Deskriptors, wobei jede Ebene einen Teil darstellt: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> ignoriert alle tiefer verschachtelten ComponentFrames.</li><li>Nicht aufgeführt? Aktivieren Sie <b>Benutzerdefiniert</b> und geben Sie den Begriff ein.</li></ul><h3>Operatoren</h3><ul><li>Ein Wert mit Dezimalpunkt behält diesen nach „Add“, „Subtract“, „Multiply“ oder „Divide“ bei.</li><li>„Anhängen“, „Voranstellen“ und „Entfernen“ funktionieren innerhalb der Anführungszeichen eines in Anführungszeichen gesetzten Werts sowie bei „Deskriptortitel“ und „Deskriptortyp“.</li><li>„Insert“ und „Replace“ akzeptieren eine Zahl, „FirstIndex“, „LastIndex“ oder einen Wert wie „LastIndex-1“.</li><li>„Einfügen“ akzeptiert zudem <span class=\"mono\">Before X</span> oder <span class=\"mono\">After X</span>: neben dem ersten Element, das X enthält, wie z. B. <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; andernfalls am Ende.</li><li>Eine mit <b>Set To [Liste, Objekt]</b> festgelegte Liste kann durch spätere Aktionen und Regeln ergänzt werden.</li><li>„Entfernen“ in einer Liste akzeptiert das zu entfernende Element. Um ein Objekt anhand seines Typs aus einer Liste zu entfernen, wie beispielsweise das Modul einer Einheit, verwenden Sie <b>die Deskriptoren Entfernen</b> mit <b>Gilt für, um</b> diesen Typ festzulegen.</li><li>Eine Liste oder ein Objekt, das über mehrere Zeilen erstreckt, übernimmt die Einrückung der jeweiligen Zeile.</li></ul><h3>Kommentare</h3><ul><li>Wird das Feld leer gelassen, gibt der Kommentar an, was die Aktion bewirkt hat, z. B. „Mit 2 multipliziert“; Ihr Text ersetzt diesen Eintrag.</li><li><b>Bearbeitet von</b> fügt den Mod-Namen hinzu, gegebenenfalls mit der Version des Wasserzeichens, sofern diese festgelegt ist. Standardmäßig deaktiviert.</li><li><b>Originalwert</b> fügt den alten Wert hinzu; <b>Zeitstempel</b> das Datum.</li><li>Eine <span class=\"mono\">//</span>-Anmerkung wird an das Ende der Zeile verschoben, damit sie den nachfolgenden Text nicht verdeckt.</li></ul><div class=\"wkcall\"><b>Tipp</b><span>Geben Sie <span class=\"mono\">\\n</span> ein, um einen Zeilenumbruch zu erzeugen. Eine falsch eingegebene Zahl wird mit einer Warnung abgelehnt, wobei der Wert unverändert bleibt.</span></div>",
+      "text": "<p class=\"wklead\">Aktionen bewirken die Änderungen.</p><ul><li><b>Ziel</b>: Die zu ändernde Eigenschaft.</li><li><b>Addieren, Subtrahieren, Multiplizieren und Dividieren</b> ändern einen Zahlenwert; <b>Setzen auf</b> ersetzt den Wert.</li><li><b>Anhängen, Voranstellen und Entfernen</b> ändern Text.</li><li><b>Auf [Liste, Objekt] setzen</b> ersetzt eine gesamte Liste oder ein Objekt durch den eingegebenen Wert.</li><li><b>Eigenschaft hinzufügen</b> fügt eine Eigenschaft hinzu, die im Deskriptor fehlt; <b>Eigenschaft entfernen</b> löscht eine Eigenschaft samt ihrer Zeile. Kommentare darüber bleiben erhalten.</li><li>Bei einer Liste akzeptieren <b>Einfügen</b> und <b>Ersetzen </b><span class=\"mono\">index:value</span> ab 0.</li><li><b>Kommentar</b> fügt neben jedem geänderten Wert eine Anmerkung ein.</li></ul><div class=\"wkcall wkwarn\"><b>Achtung</b><span>Geben Sie Zahlen eindeutig ein: <span class=\"mono\">1.5</span>, nicht <span class=\"mono\">1,5</span> oder <span class=\"mono\">2x</span>.</span></div><h3>Ziele</h3><ul><li>Können in beliebiger Tiefe in den Deskriptoren vorkommen.</li><li>Kann der Schlüssel eines MAP-Paares sein: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>Um die Auswahl auf eine Eigenschaft zu beschränken, geben Sie einen Pfad an: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>Ein Pfad, der mit <span class=\"mono\">&gt;</span> beginnt, startet bei den eigenen Eigenschaften des Deskriptors, wobei jede Ebene einen Teil darstellt: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> ignoriert alle tiefer verschachtelten ComponentFrames.</li><li>Nicht aufgeführt? Aktivieren Sie <b>Benutzerdefiniert</b> und geben Sie den Begriff ein.</li></ul><h3>Operatoren</h3><ul><li>Ein Wert mit Dezimalpunkt behält diesen nach „Addieren“, „Subtrahieren“, „Multiplizieren“ oder „Dividieren“ bei.</li><li>„Anhängen“, „Voranstellen“ und „Entfernen“ funktionieren innerhalb der Anführungszeichen eines in Anführungszeichen gesetzten Werts sowie bei „Deskriptortitel“ und „Deskriptortyp“.</li><li>„Einfügen“ und „Ersetzen“ akzeptieren eine Zahl, „FirstIndex“, „LastIndex“ oder einen Wert wie „LastIndex-1“.</li><li>„Einfügen“ akzeptiert zudem <span class=\"mono\">Before X</span> oder <span class=\"mono\">After X</span>: neben dem ersten Element, das X enthält, wie z. B. <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; andernfalls am Ende.</li><li>Eine mit <b>Set To [Liste, Objekt]</b> festgelegte Liste kann durch spätere Aktionen und Regeln ergänzt werden.</li><li>„Entfernen“ in einer Liste akzeptiert das zu entfernende Element. Um ein Objekt anhand seines Typs aus einer Liste zu entfernen, wie beispielsweise das Modul einer Einheit, verwenden Sie <b>die Deskriptoren Entfernen</b> mit <b>Gilt für, um</b> diesen Typ festzulegen.</li><li>Eine Liste oder ein Objekt, das über mehrere Zeilen erstreckt, übernimmt die Einrückung der jeweiligen Zeile.</li></ul><h3>Kommentare</h3><ul><li>Wird das Feld leer gelassen, gibt der Kommentar an, was die Aktion bewirkt hat, z. B. „Mit 2 multipliziert“; Ihr Text ersetzt diesen Eintrag.</li><li><b>Bearbeitet von</b> fügt den Mod-Namen hinzu, gegebenenfalls mit der Version des Wasserzeichens, sofern diese festgelegt ist. Standardmäßig deaktiviert.</li><li><b>Originalwert</b> fügt den alten Wert hinzu; <b>Zeitstempel</b> das Datum.</li><li>Eine <span class=\"mono\">//</span>-Anmerkung wird an das Ende der Zeile verschoben, damit sie den nachfolgenden Text nicht verdeckt.</li></ul><div class=\"wkcall\"><b>Tipp</b><span>Geben Sie <span class=\"mono\">\\n</span> ein, um einen Zeilenumbruch zu erzeugen. Eine falsch eingegebene Zahl wird mit einer Warnung abgelehnt, wobei der Wert unverändert bleibt.</span></div>",
       "machine": true
     },
     "Help.Page.variables.Title": {
@@ -18990,8 +19806,8 @@
       "machine": true
     },
     "Help.Page.keys.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Strg</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Eine Zeile auswählen; eine Zeile hinzufügen oder entfernen; einen Bereich auswählen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>A</kbd></td><td>Wählt alle Elemente in der Liste aus.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Z</kbd>, <kbd>Strg</kbd>+<kbd>Y</kbd></td><td>Rückgängig, Wiederherstellen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>C</kbd>, <kbd>Strg</kbd>+<kbd>X</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd></td><td>Regelsätze, Regeln, Bedingungen und Aktionen kopieren, ausschneiden und einfügen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>↑</kbd>, <kbd>Strg</kbd>+<kbd>↓</kbd></td><td>Ausgewählte Mods, Regeln, Bedingungen oder Aktionen verschieben.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>N</kbd></td><td>Registerkarte „Mods“: Fügen Sie eine Regel zum Bearbeiten hinzu.</td></tr><tr><td><kbd>Delete</kbd></td><td>Entfernen Sie ausgewählte Dateien aus der Liste oder löschen Sie ausgewählte Regeln.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Ohne die OK/Abbrechen-Frage fortfahren; Fragen mit Auswahl oder Häkchen erscheinen weiterhin.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Rüstkammer, Kostenfenster einer Karte: diese Kosten wählen; die Kosten der Karte entfernen.</td></tr><tr><td><kbd>Enter</kbd> oder <kbd class=\"mouse double\"></kbd></td><td>Öffnen Sie die ausgewählte Datei, Regel, Bedingung oder Aktion.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>F</kbd>, <kbd>Strg</kbd>+<kbd>H</kbd>, <kbd>Strg</kbd>+<kbd>G</kbd></td><td>Editor: Suchen, Ersetzen, Zur Zeile springen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: Alle Dateien durchsuchen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>W</kbd></td><td>Editor: die Datei schließen.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: nächste, vorherige Übereinstimmung.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Suche im Editor: Groß-/Kleinschreibung beachten, Ganzes Wort, Regulärer Ausdruck, In der Auswahl.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: Hilfe zum Namen an der Einfügemarke.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Scroll</kbd></td><td>Textgröße im Editor.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Space</kbd></td><td>Regelfelder: Vorschläge anzeigen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Alle erweitern oder reduzieren: Gruppen (Registerkarte „Mods“), Ordner (Registerkarte „Dateien“), Einheitentypen in Karten (Rüstkammer).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Navigieren Sie durch die Steuerelemente der Registerkarte; ein hervorgehobener Umriss kennzeichnet das aktuell aktive Element.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Tab</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Nächster oder vorheriger Reiter.</td></tr><tr><td><kbd>Escape</kbd></td><td>Ein Menü, ein Popup oder die Suchleiste des Editors schließen.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Hinweis</b><span>Die meisten Tastenkombinationen funktionieren nicht, während Sie in ein Feld tippen; die des Editors schon.</span></div><h3>Mehr</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Vollbild, oder zurück.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>„Wiederholen“, wie <kbd>Strg</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Regel-Popup: Wählen Sie eine andere Bedingung oder Aktion aus; mit Umschalt können Sie mehrere auswählen.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Popup „Bedingung“ oder „Aktion“: Schließen Sie es; fügen Sie im Feld „Wert“ einen Zeilenumbruch ein.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Suchfeld im Editor: Nächstes bzw. vorheriges Trefferergebnis.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>+</kbd>, <kbd>Strg</kbd>+<kbd>−</kbd>, <kbd>Strg</kbd>+<kbd>0</kbd></td><td>Textgröße im Editor während der Eingabe: größer, kleiner, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Zeigen Sie einen Deskriptor im Text des Editors an.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Beschreibungsliste im Editor: verschieben, öffnen, schließen.</td></tr></tbody></table></div><h3>Datei-Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Datei als neue Datei speichern.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>O</kbd></td><td>Datei öffnen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>P</kbd></td><td>Eine Datei der Registerkarte „Dateien“ wählen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Page Down</kbd>, <kbd>Strg</kbd>+<kbd>Page Up</kbd></td><td>Nächste, vorherige geöffnete Datei.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Zuletzt geschlossene Datei wieder öffnen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>E</kbd></td><td>Export anzeigen oder zurück zur Quelle.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Nur Änderungen.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Zeilen nach oben oder unten verschieben.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Zeilen nach oben oder unten kopieren.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Zeilen löschen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>/</kbd></td><td>Zeilen auskommentieren oder Kommentar entfernen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Neue Zeile darunter, darüber.</td></tr><tr><td><kbd>F12</kbd></td><td>Zum Deskriptor gehen, dessen Name an der Einfügemarke steht.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Zurück, vorwärts durch die Stellen, von denen gesprungen wurde.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Zur passenden Klammer gehen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Einen Deskriptor in der Liste suchen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>M</kbd></td><td>Block an der Einfügemarke ein- oder ausklappen.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Zeilenumbruch ein oder aus.</td></tr></tbody></table></div><h3>Maustasten Zurück und Vorwärts</h3><p>Die Maustasten Zurück und Vorwärts blättern durch die geöffneten Hilfeseiten. Im Datei-Editor gehen sie durch die Stellen, von denen gesprungen wurde, wie <kbd>Alt</kbd>+<kbd>←</kbd> und <kbd>Alt</kbd>+<kbd>→</kbd>. Sonst wechseln sie durch die zuletzt geöffneten Registerkarten. Sie tun nichts, solange eine Frage oder eine Regel über der Registerkarte geöffnet ist.</p>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Usage readout on or off.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Strg</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Eine Zeile auswählen; eine Zeile hinzufügen oder entfernen; einen Bereich auswählen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>A</kbd></td><td>Wählt alle Elemente in der Liste aus.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Z</kbd>, <kbd>Strg</kbd>+<kbd>Y</kbd></td><td>Rückgängig, Wiederherstellen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>C</kbd>, <kbd>Strg</kbd>+<kbd>X</kbd>, <kbd>Strg</kbd>+<kbd>V</kbd></td><td>Regelsätze, Regeln, Bedingungen und Aktionen kopieren, ausschneiden und einfügen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>↑</kbd>, <kbd>Strg</kbd>+<kbd>↓</kbd></td><td>Ausgewählte Mods, Regeln, Bedingungen oder Aktionen verschieben.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>N</kbd></td><td>Registerkarte „Mods“: Fügen Sie eine Regel zum Bearbeiten hinzu.</td></tr><tr><td><kbd>Delete</kbd></td><td>Entfernen Sie ausgewählte Dateien aus der Liste oder löschen Sie ausgewählte Regeln.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Ohne die OK/Abbrechen-Frage fortfahren; Fragen mit Auswahl oder Häkchen erscheinen weiterhin.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Rüstkammer, Kostenfenster einer Karte: diese Kosten wählen; die Kosten der Karte entfernen.</td></tr><tr><td><kbd>Enter</kbd> oder <kbd class=\"mouse double\"></kbd></td><td>Öffnen Sie die ausgewählte Datei, Regel, Bedingung oder Aktion.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>F</kbd>, <kbd>Strg</kbd>+<kbd>H</kbd>, <kbd>Strg</kbd>+<kbd>G</kbd></td><td>Editor: Suchen, Ersetzen, Zur Zeile springen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: Alle Dateien durchsuchen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>W</kbd></td><td>Editor: die Datei schließen.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: nächste, vorherige Übereinstimmung.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Suche im Editor: Groß-/Kleinschreibung beachten, Ganzes Wort, Regulärer Ausdruck, In der Auswahl.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: Hilfe zum Namen an der Einfügemarke.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Scroll</kbd></td><td>Textgröße im Editor.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Space</kbd></td><td>Regelfelder: Vorschläge anzeigen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Alle erweitern oder reduzieren: Gruppen (Registerkarte „Mods“), Ordner (Registerkarte „Dateien“), Einheitentypen in Karten (Rüstkammer).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Navigieren Sie durch die Steuerelemente der Registerkarte; ein hervorgehobener Umriss kennzeichnet das aktuell aktive Element.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Tab</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Nächster oder vorheriger Reiter.</td></tr><tr><td><kbd>Escape</kbd></td><td>Ein Menü, ein Popup oder die Suchleiste des Editors schließen.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Hinweis</b><span>Die meisten Tastenkombinationen funktionieren nicht, während Sie in ein Feld tippen; die des Editors schon.</span></div><h3>Mehr</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Vollbild, oder zurück.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Verwendungsübersicht ein oder aus.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>„Wiederholen“, wie <kbd>Strg</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Regel-Popup: Wählen Sie eine andere Bedingung oder Aktion aus; mit Umschalt können Sie mehrere auswählen.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Popup „Bedingung“ oder „Aktion“: Schließen Sie es; fügen Sie im Feld „Wert“ einen Zeilenumbruch ein.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Suchfeld im Editor: Nächstes bzw. vorheriges Trefferergebnis.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>+</kbd>, <kbd>Strg</kbd>+<kbd>−</kbd>, <kbd>Strg</kbd>+<kbd>0</kbd></td><td>Textgröße im Editor während der Eingabe: größer, kleiner, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Zeigen Sie einen Deskriptor im Text des Editors an.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Beschreibungsliste im Editor: verschieben, öffnen, schließen.</td></tr></tbody></table></div><h3>Datei-Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Tasten</th><th>Wirkung</th></tr></thead><tbody><tr><td><kbd>Strg</kbd>+<kbd>S</kbd></td><td>Datei als neue Datei speichern.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>O</kbd></td><td>Datei öffnen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>P</kbd></td><td>Eine Datei der Registerkarte „Dateien“ wählen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Page Down</kbd>, <kbd>Strg</kbd>+<kbd>Page Up</kbd></td><td>Nächste, vorherige geöffnete Datei.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Zuletzt geschlossene Datei wieder öffnen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>E</kbd></td><td>Export anzeigen oder zurück zur Quelle.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Nur Änderungen.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Zeilen nach oben oder unten verschieben.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Zeilen nach oben oder unten kopieren.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Zeilen löschen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>/</kbd></td><td>Zeilen auskommentieren oder Kommentar entfernen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Neue Zeile darunter, darüber.</td></tr><tr><td><kbd>F12</kbd></td><td>Zum Deskriptor gehen, dessen Name an der Einfügemarke steht.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Zurück, vorwärts durch die Stellen, von denen gesprungen wurde.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Zur passenden Klammer gehen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Einen Deskriptor in der Liste suchen.</td></tr><tr><td><kbd>Strg</kbd>+<kbd>M</kbd></td><td>Block an der Einfügemarke ein- oder ausklappen.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Zeilenumbruch ein oder aus.</td></tr></tbody></table></div><h3>Maustasten Zurück und Vorwärts</h3><p>Die Maustasten Zurück und Vorwärts blättern durch die geöffneten Hilfeseiten. Im Datei-Editor gehen sie durch die Stellen, von denen gesprungen wurde, wie <kbd>Alt</kbd>+<kbd>←</kbd> und <kbd>Alt</kbd>+<kbd>→</kbd>. Sonst wechseln sie durch die zuletzt geöffneten Registerkarten. Sie tun nichts, solange eine Frage oder eine Regel über der Registerkarte geöffnet ist.</p>",
       "machine": true
     },
     "Help.Page.limits.Title": {
@@ -20654,10 +21470,50 @@
       "text": "Die Mod-Generierung wird bei {count} Waffenproblem abbrechen: {first}|Die Mod-Generierung wird bei {count} Waffenproblemen abbrechen. Das erste: {first}",
       "machine": false
     },
+    "Files.Run.GenerationStops.Ask": {
+      "english": "Mod generation would stop on {count} problem: {first}|Mod generation would stop on {count} problems. The first: {first}",
+      "text": "Die Mod-Generierung würde bei {count} Problem abbrechen: {first}|Die Mod-Generierung würde bei {count} Problemen abbrechen. Das erste: {first}",
+      "machine": false
+    },
+    "Files.Run.GenerationStops.NotGenerated": {
+      "english": "The mod was not generated. Fix this first, then export again.",
+      "text": "Die Mod wurde nicht erstellt. Behebe das zuerst und exportiere dann erneut.",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.Preview": {
       "english": "Mod generation would stop on {count} weapon problem: {first}|Mod generation would stop on {count} weapon problems. The first: {first}",
       "text": "Die Mod-Generierung würde bei {count} Waffenproblem abbrechen: {first}|Die Mod-Generierung würde bei {count} Waffenproblemen abbrechen. Das erste: {first}",
       "machine": false
+    },
+    "Files.Run.DamageTable.SameNumber": {
+      "english": "{first} and {second} are both number {number}.",
+      "text": "{first} und {second} haben beide die Nummer {number}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.NotItsPlace": {
+      "english": "{name} is number {number}, but its place in the list makes it {place}.",
+      "text": "{name} hat die Nummer {number}, aber sein Platz in der Liste ergibt {place}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowLength": {
+      "english": "{row} has {has} values; the resistance families need {need}.",
+      "text": "{row} hat {has} Werte; die Resistenzfamilien brauchen {need}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowCount": {
+      "english": "The damage table has {has} rows; the damage families need {need}.",
+      "text": "Die Schadenstabelle hat {has} Zeilen; die Schadensfamilien brauchen {need}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Exported": {
+      "english": "Mod generation will stop on {count} damage table problem: {first}|Mod generation will stop on {count} damage table problems. The first: {first}",
+      "text": "Die Mod-Generierung wird bei {count} Problem der Schadenstabelle abbrechen: {first}|Die Mod-Generierung wird bei {count} Problemen der Schadenstabelle abbrechen. Das erste: {first}",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Preview": {
+      "english": "Mod generation would stop on {count} damage table problem: {first}|Mod generation would stop on {count} damage table problems. The first: {first}",
+      "text": "Die Mod-Generierung würde bei {count} Problem der Schadenstabelle abbrechen: {first}|Die Mod-Generierung würde bei {count} Problemen der Schadenstabelle abbrechen. Das erste: {first}",
+      "machine": true
     },
     "Weapons.Checks.TooFewWeapons": {
       "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
@@ -20685,8 +21541,8 @@
       "machine": false
     },
     "Units.Model.TPose.Tip": {
-      "english": "Soldiers stand straight with arms out; off: they move as in the game",
-      "text": "Die Soldaten stehen aufrecht mit ausgestreckten Armen; aus: Sie bewegen sich wie im Spiel",
+      "english": "Soldiers stand straight with arms out, without weapons",
+      "text": "Die Soldaten stehen aufrecht mit ausgestreckten Armen, ohne Waffen",
       "machine": false
     },
     "Files.Run.DivisionNumbersMoved": {
@@ -20843,6 +21699,36 @@
       "english": "Could not undo: {reason}",
       "text": "Rückgängig machen nicht möglich: {reason}",
       "machine": false
+    },
+    "Editor.Strip.Editable": {
+      "english": "Editable",
+      "text": "Bearbeitbar",
+      "machine": true
+    },
+    "Editor.Strip.ReadOnly": {
+      "english": "Read-only",
+      "text": "Schreibgeschützt",
+      "machine": true
+    },
+    "Editor.Strip.Edited": {
+      "english": "Edited, not saved",
+      "text": "Bearbeitet, nicht gespeichert",
+      "machine": true
+    },
+    "Editor.Strip.NotValid": {
+      "english": "Not valid NDF",
+      "text": "Kein gültiges NDF",
+      "machine": true
+    },
+    "Editor.Strip.ExportTip": {
+      "english": "{file}, {how}.\n\"Show Source\" goes back to the file.",
+      "text": "{file}, {how}.\n„Quelltext anzeigen“ kehrt zur Datei zurück.",
+      "machine": true
+    },
+    "Editor.Strip.ChangesTip": {
+      "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
+      "text": "Entfernte Zeilen sind mit − markiert, hinzugefügte mit +.\n„Nur Änderungen“ kehrt zum ganzen Export zurück.",
+      "machine": true
     }
   }
 }

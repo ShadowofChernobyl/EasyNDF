@@ -37,6 +37,8 @@ public partial class FilesPage : UserControl
     public FilesPage()
     {
         InitializeComponent();
+        // Ctrl+wheel zooms the list, headings and all, so they stay in line; Ctrl+middle button puts it back
+        ListZoom.Attach(Rows, "filesListZoom", scale => Rows.LayoutTransform = ListZoom.Scale(scale));
         // the Conflicts button shows what the last run found
         Mods.ModConflictList.Changed += ShowConflictsButton;
         Texts.LanguageChanged += ShowConflictsButton;
@@ -81,7 +83,7 @@ public partial class FilesPage : UserControl
         Model.FilterChanged += ShowFilter;
         AppData.Current.ModsChanged += FollowMods;
         // once a burst: reading a thousand files tells of a thousand changes
-        var showState = new RunOnceSoon(() => { ShowListState(); ShowSourceCount(); });
+        var showState = new RunOnceSoon(ShowListState);
         Model.PropertyChanged += (_, _) => showState.Ask();
         // Add Its Files waits for a run, as Add files does
         Model.PropertyChanged += (_, e) =>
@@ -148,7 +150,7 @@ public partial class FilesPage : UserControl
         if (chosen is not null && SourceBar.Selection?.Chosen?.Key == chosen.Key && sourceListed == chosen.Key)
         {
             (sourceListed, sourceListedStart) = (null, null);
-            await FollowSource();
+            await FollowSource(onlyMissing: true);
         }
     }
 
@@ -418,7 +420,6 @@ public partial class FilesPage : UserControl
     public void UseSources(Units.SourceSelection sources)
     {
         SourceBar.Selection = sources;
-        sources.Changed += ShowSourceCount;
         sources.Changed += () => _ = FollowSource();
         sources.RefreshAsked += () => _ = ReadSourceAgain();
     }
@@ -442,7 +443,6 @@ public partial class FilesPage : UserControl
         foreach (FileEntry entry in Model.Entries.ToList())
             if (entry.Scanned && entry.ArchivedContent is null && entry.Source is string path && path.StartsWith(start, StringComparison.OrdinalIgnoreCase))
                 await ReadInBackground(entry);
-        ShowSourceCount();
     }
 
     /// <summary>A mod source's .ndf files: those of its GameData folder, each of the source's game.</summary>
@@ -478,7 +478,7 @@ public partial class FilesPage : UserControl
     /// taken, without asking which: what a user needs of a source is theirs to say, and the list's filter shows the
     /// files with rules first. Waits for a run to finish.
     /// </summary>
-    private async Task FollowSource()
+    private async Task FollowSource(bool onlyMissing = false)
     {
         if (!AddsSourceFiles || followingSource || Model.IsBusy) return;
         if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source || source.Key == sourceListed) return;
@@ -498,6 +498,12 @@ public partial class FilesPage : UserControl
                 Model.RemoveWhere(entry => entry.Source?.StartsWith(before, StringComparison.OrdinalIgnoreCase) == true);
             sourceListed = source.Key;
             sourceListedStart = StartOf(source);
+            // after Reopen Last List: only the files the list lacks, without "4,966 duplicates skipped" for those it holds
+            if (onlyMissing)
+            {
+                HashSet<string> listed = [.. Model.Entries.Select(entry => entry.Key)];
+                files = [.. files.Where(file => !listed.Contains(EasyNdf.Engine.Export.FileReferences.Key(file.Folder, file.Name)))];
+            }
             IReadOnlyList<FileEntry> toRead = await Model.AddFiles(files, fromFolder: true, (_, _) => Task.FromResult(new DuplicateAnswer(DuplicateChoice.Skip, true)));
             await ReadAll(toRead);
         }
@@ -523,18 +529,6 @@ public partial class FilesPage : UserControl
     private static string StartOf(Data.Units.UnitSource source) => source.Mod is not null
         ? Path.GetFullPath(source.Mod.Folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar
         : Path.GetFullPath(Data.Game.GameInstall.BaseZipOf(source.GameFolder)) + " > ";
-
-    /// <summary>"✓ 17 of its files listed": how many rows hold a file from the source chosen.</summary>
-    private void ShowSourceCount()
-    {
-        if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source)
-        {
-            SourceBar.ShowListedCount(0);
-            return;
-        }
-        string start = StartOf(source);
-        SourceBar.ShowListedCount(Model.Entries.Count(entry => entry.Source?.StartsWith(start, StringComparison.OrdinalIgnoreCase) == true));
-    }
 
     private async void AddFolderClicked(object sender, RoutedEventArgs e)
     {
@@ -1016,7 +1010,7 @@ public partial class FilesPage : UserControl
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
             // names the game no longer has stop mod generation: the run asked about them, and the mod is not generated
-            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 })) GenerateIfAsked(choice);
+            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 }) && await GenerationGoesAhead(choice, runner)) GenerateIfAsked(choice);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -1031,6 +1025,25 @@ public partial class FilesPage : UserControl
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
             }
         }
+    }
+
+    /// <summary>
+    /// Before "Generate the mod after export": what the export found that stops the game's mod generation (too few
+    /// weapons for a squad's soldiers, and the like) is said in a popup, and the mod is not generated.
+    /// </summary>
+    private async Task<bool> GenerationGoesAhead(ExportChoice choice, FileRunner runner)
+    {
+        if (choice.Generate is null || choice.Zip is not null || runner.StopsGeneration.Count == 0) return true;
+        int count = runner.StopsGeneration.Count;
+        await Messages.Ask(Texts.Count("Files.Run.GenerationStops.Ask", count, ("count", FileStatus.Count(count)), ("first", runner.StopsGeneration[0]))
+            + "\n\n" + Texts.Get("Files.Run.GenerationStops.NotGenerated"), new DialogOptions
+        {
+            Icon = DialogIcon.Error,
+            Title = Texts.Get("Files.Run.RemovedNames.Title"),
+            Ok = Texts.Get("Files.Run.RemovedNames.Close"),
+            InfoOnly = true,
+        });
+        return false;
     }
 
     /// <summary>
@@ -1454,9 +1467,6 @@ public partial class FilesPage : UserControl
         e.Handled = true;
         switch (action)
         {
-            case FileRowView.RemoveAction:
-                Model.Remove(row);
-                break;
             case FileRowView.DetailsAction:
                 // the row chosen, Details opened on it when it was folded away, and on the rules its status is about
                 Model.Click(row, control: false, shift: false);

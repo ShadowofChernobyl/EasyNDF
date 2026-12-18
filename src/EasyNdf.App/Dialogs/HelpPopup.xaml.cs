@@ -40,7 +40,8 @@ public partial class HelpPopup : UserControl
     /// </summary>
     /// <param name="button">The ? button.</param>
     /// <param name="id">The id of the Help page about its tab or window.</param>
-    public void Open(Button button, string id)
+    /// <param name="first">Shown above the page, such as how the open rule's kind works; null for none.</param>
+    public void Open(Button button, string id, FrameworkElement? first = null)
     {
         if (IsOpen && ReferenceEquals(openedBy, button))
         {
@@ -52,6 +53,14 @@ public partial class HelpPopup : UserControl
         openedBy = button;
         Title.Text = page.Title;
         (FrameworkElement body, _, double bottom) = renderer.Render(page.Html);
+        if (first is not null)
+        {
+            var both = new StackPanel();
+            first.Margin = new Thickness(0, 0, 0, 6);
+            both.Children.Add(first);
+            both.Children.Add(body);
+            body = both;
+        }
         Body.Content = body;
         // See more is 8 pixels under the text, or more when the last block wants more
         MoreButton.Margin = new Thickness(0, Math.Max(8, bottom), 0, 0);

@@ -78,6 +78,7 @@ public sealed class DivisionTransportPopup
         parts.Children.Add(Filters());
         parts.Children.Add(Tools());
         var scroller = new ScrollViewer { Content = list, MaxHeight = ListHeight, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        ListZoom.Attach(scroller, "transportsZoom", scale => list.LayoutTransform = ListZoom.Scale(scale));
         var well = new Bevel { Child = scroller };
         well.SetResourceReference(Bevel.TopLeftProperty, "lo");
         well.SetResourceReference(Bevel.BottomRightProperty, "hi");
@@ -215,7 +216,7 @@ public sealed class DivisionTransportPopup
         bool isFolded = folded.Contains(kind);
         var fold = new Button
         {
-            Content = isFolded ? "▸" : "▾", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18,
+            Content = isFolded ? "▸" : "▾", Style = (Style)Application.Current.FindResource("IconButton"),
             ToolTip = Texts.Get(isFolded ? "Divisions.Heading.Unfold.Tip" : "Divisions.Heading.Fold.Tip"),
         };
         System.Windows.Automation.AutomationProperties.SetName(fold, (string)fold.ToolTip);

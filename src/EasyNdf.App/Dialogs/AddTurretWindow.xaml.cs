@@ -366,6 +366,9 @@ public partial class AddTurretWindow : UserControl
 
     private void CancelClicked(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Whether the window is open.</summary>
+    public bool IsOpen => Visibility == Visibility.Visible;
+
     private void Close()
     {
         opened++;

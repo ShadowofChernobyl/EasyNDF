@@ -200,6 +200,7 @@
                     <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Common.Cancel}" AutomationProperties.Name="{t:Text Common.Cancel}" Click="MapsCancelClicked" />
                     <TextBlock Text="{t:Text Files.Export.Maps.Title}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource accent}" VerticalAlignment="Center" />
                 </DockPanel>
+                <TextBlock x:Name="MapsPatternsWarning" DockPanel.Dock="Top" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource warn}" Visibility="Collapsed" />
                 <DockPanel DockPanel.Dock="Top" Margin="0,10,0,6">
                     <Button x:Name="MapsAllButton" DockPanel.Dock="Right" Margin="6,0,0,0" Click="MapsAllClicked" />
                     <TextBox x:Name="MapsSearch" Tag="{t:Text Files.Export.Maps.Search.Hint}" ToolTip="{t:Text Files.Export.Maps.Search.Tip}" TextChanged="MapsSearchChanged" />

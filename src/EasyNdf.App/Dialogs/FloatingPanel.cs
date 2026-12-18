@@ -24,6 +24,11 @@ public sealed class FloatingPanel : Grid
     /// <summary>What to do when the panel closes, whether by its own Done or a click outside it.</summary>
     private Action? closed;
 
+    /// <summary>When the panel was shown (Environment.TickCount64): a click outside it in the first 0.4 s is ignored, as
+    /// on a popup's backdrop (<see cref="Controls.BackdropClicks"/>), so the second click of a quick double click on its
+    /// button does not close it at once.</summary>
+    private long shownAt;
+
     /// <summary>Builds the layer, closed: see-through, it takes the clicks outside the panel.</summary>
     public FloatingPanel()
     {
@@ -34,6 +39,7 @@ public sealed class FloatingPanel : Grid
         {
             if (panel is not null && panel.IsMouseOver) return;
             e.Handled = true;
+            if (Environment.TickCount64 - shownAt < 400) return;
             Close();
         };
     }
@@ -55,6 +61,7 @@ public sealed class FloatingPanel : Grid
         closed = whenClosed;
         layer.Children.Add(content);
         Visibility = Visibility.Visible;
+        shownAt = Environment.TickCount64;
         UpdateLayout();
         content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Size size = content.DesiredSize;

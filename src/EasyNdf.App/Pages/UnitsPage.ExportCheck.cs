@@ -52,11 +52,28 @@ public partial class UnitsPage
                 WarnAboutBattlegroup(division, warnings);
                 bool generated = DivisionChanges.EntryOf(mod, division.Descriptor) is { IsGenerated: true };
                 foreach (DivisionUnit rule in UnitsSetByHand(mod, division)) WarnAboutTransports(division, rule, warnings, generated ? null : notAccepted);
+                WarnAboutUnitsOfModsOff(mod, division, mods, warnings);
             }
             WarnAboutTransportsNotAccepted(notAccepted, warnings);
             if (warnings.Count > 0) found.Add(new ModWarnings(mod.Name, warnings));
         }
         return found;
+    }
+
+    /// <summary>
+    /// A unit the mod put in the division that another mod makes in the Armory, while that mod is off: the division
+    /// names a unit nothing makes, and mod generation stops on it.
+    /// </summary>
+    private void WarnAboutUnitsOfModsOff(Mod mod, Division division, IReadOnlyList<Mod> running, List<string> warnings)
+    {
+        if (DivisionChanges.EntryOf(mod, division.Descriptor) is not ModDivision entry) return;
+        foreach (string unit in entry.Added.Select(rule => rule.Unit).Distinct(StringComparer.Ordinal))
+        {
+            if (GameUnits.Any(game => game.Descriptor == unit) || running.Any(other => other.Units.Any(made => made.Descriptor == unit))) continue;
+            if (ModStack.Ordered.FirstOrDefault(other => !running.Contains(other) && other.Units.Any(made => made.Descriptor == unit)) is not Mod maker) continue;
+            string name = maker.Units.First(made => made.Descriptor == unit).Name;
+            warnings.Add(Texts.Get("Divisions.Check.UnitOfModOff", ("division", division.Name), ("unit", name), ("mod", maker.Name)));
+        }
     }
 
     /// <summary>

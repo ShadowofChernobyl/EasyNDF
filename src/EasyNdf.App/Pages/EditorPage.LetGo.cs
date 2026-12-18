@@ -112,7 +112,6 @@ public partial class EditorPage
             return;
         }
         int loads = v.Loads;
-        if (v == view) Note.Text = Texts.Get("Editor.Viewer.ReadingFile", ("file", kept.Entry.Name));
         try
         {
             string text = await Task.Run(() => FileContent.Text(kept.Entry));

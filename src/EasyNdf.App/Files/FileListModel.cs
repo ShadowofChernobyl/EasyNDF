@@ -903,14 +903,6 @@ public sealed class FileListModel : INotifyPropertyChanged
     /// <summary>"1 file", "3 files".</summary>
     public static string Files(int count) => Texts.Count("Files.FileCount", count, ("count", FileStatus.Count(count)));
 
-    /// <summary>The × button on a row: takes that row out of the list.</summary>
-    public void Remove(FileRow row)
-    {
-        entries.Remove(row.Entry);
-        Refilter();
-        FilesChanged?.Invoke();
-    }
-
     /// <summary>
     /// Fits the columns to what is in them (the HTML app's <c>applyJobCols</c>).
     /// </summary>

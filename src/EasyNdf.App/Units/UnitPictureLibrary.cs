@@ -74,6 +74,13 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
     public bool UseModPictures(ModPictureSources mods)
     {
         if (mods.SameAs(modPictures)) return false;
+        // a picture a mod now finds in another file (a nation's flag chosen again) is read again
+        foreach (var key in kept.Keys.Where(key => key.Item1.StartsWith("GameData:/", StringComparison.OrdinalIgnoreCase)
+                     && mods.FileFor(key.Item1["GameData:/".Length..]) != modPictures.FileFor(key.Item1["GameData:/".Length..])).ToList())
+        {
+            kept.Remove(key);
+            lastUsed.Remove(key);
+        }
         modPictures = mods;
         modFlags = mods.Flags;
         store.ModPictures = mods.FileFor;

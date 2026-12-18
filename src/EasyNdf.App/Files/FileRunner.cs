@@ -31,6 +31,13 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>"Show Them" on the notice of files with values that would stop mod generation: shows them, the first one given.</summary>
     public Action<FileEntry>? ShowFilesWithErrors { get; init; }
 
+    /// <summary>
+    /// What an export found that stops the game's mod generation (too few weapons for a squad's soldiers, weapons sharing
+    /// an ammo box with different shots a salvo, a damage table out of step), each said in a line: the Files tab then
+    /// does not generate the mod it was asked to, and says why in a popup.
+    /// </summary>
+    public List<string> StopsGeneration { get; } = [];
+
     /// <summary>The popup about names the game no longer has, opened once a run finds some (<see cref="RemovedNamesFix.AskAfterRun"/>).</summary>
     public Func<Task>? AskRemovedNames { get; init; }
 
@@ -211,8 +218,12 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         // last, so the export's other notices do not push it out of sight
         SayValueErrors(finished, write);
         await SayTabRowProblems(finished);
-        CheckDeckNames(finished, write);
-        CheckWeaponFiles(finished, write);
+        // Tuned for speed: these read whole game files (about a second on a plain list, more with big mods), so they run
+        // off the window's thread while the removed-names popup above is open; only their notices come back to it
+        HashSet<string> onList = new(model.Entries.Where(entry => entry.On).Select(entry => entry.Name), StringComparer.OrdinalIgnoreCase);
+        await CheckDeckNames(finished, write, onList);
+        await CheckWeaponFiles(finished, write, onList);
+        await CheckDamageTable(finished, write, onList);
         if (asking is not null) await asking;
     }
 
@@ -371,10 +382,11 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>The file that maps the impacts, whose name is all the run needs of its place.</summary>
     private static readonly string FxImpactsFile = Path.GetFileName(Data.Effects.FxImpacts.ImpactsFile);
 
-    /// <summary>DeckSerializer.ndf, the files the divisions and units it names are made in, and the impacts' file, which this run makes before the ammunition is checked.</summary>
+    /// <summary>DeckSerializer.ndf, the files the divisions and units it names are made in, the impacts' file, which this run makes before the ammunition is checked, and the weapon and damage table files the checks after a run read.</summary>
     private static readonly HashSet<string> DeckNameFiles = new(StringComparer.OrdinalIgnoreCase)
         { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "Packs.ndf", FxImpactsFile,
-          WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf" };
+          WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf",
+          Data.Weapons.DamageTableChecks.FamiliesFile, Data.Weapons.DamageTableChecks.ListsFile, Data.Weapons.DamageTableChecks.TableFile };
 
     /// <summary>WARNO's weapon sets, which <see cref="CheckWeaponFiles"/> reads with the ammunition and units files.</summary>
     private const string WeaponsFile = "WeaponDescriptor.ndf";
@@ -383,29 +395,18 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// After a WARNO run that made WeaponDescriptor.ndf, Ammunition.ndf, AmmunitionMissiles.ndf or TacticalUnits.ndf:
     /// weapons on one ammo box must fire the same shots a salvo, and a squad needs a weapon for each soldier, or mod
     /// generation stops (<see cref="Data.Weapons.GenerationChecks"/>). The files not in this run are read as the game has
-    /// them. Said on the row of the file to change and in a notice.
+    /// them; one on the list but not in this run (a Preview of one file, a run cancelled before it) leaves out the
+    /// checks that need it, as the game's own text would be judged with the mods' others. Said on the row of the file
+    /// to change and in a notice.
     /// </summary>
-    private void CheckWeaponFiles(List<FileEntry> finished, bool write)
+    private async Task CheckWeaponFiles(List<FileEntry> finished, bool write, IReadOnlySet<string> onList)
     {
         string[] files = [WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf", "TacticalUnits.ndf"];
         List<FileEntry> made = [.. finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno && files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))];
         if (made.Count == 0) return;
-        string? TextOf(string file)
-        {
-            lock (madeTexts) if (madeTexts.TryGetValue(file, out string? text)) return text;
-            return GameFileText(file, made[0]);
-        }
-        if (TextOf(WeaponsFile) is not string weapons) return;
-        var problems = new List<(string File, string Line)>();
-        Dictionary<string, double> shots = Data.Weapons.GenerationChecks.ShotsPerSalvo(new[] { "Ammunition.ndf", "AmmunitionMissiles.ndf" }.Select(TextOf).OfType<string>());
-        foreach (Data.Weapons.MixedShotsBox box in Data.Weapons.GenerationChecks.MixedShots(weapons, shots))
-            problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.MixedShots", ("loadout", box.Loadout), ("box", box.Box + 1),
-                ("shots", string.Join(", ", box.Shots.Select(each => each.Ammunition + " (" + Units.UnitNumbers.Of(each.Shots) + ")"))))));
-        if (TextOf("TacticalUnits.ndf") is string units)
-            foreach (Data.Weapons.ShortSquad squad in Data.Weapons.GenerationChecks.TooFewWeapons(units, Data.Weapons.GenerationChecks.WeaponCounts(weapons)))
-                problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.TooFewWeapons", ("unit", squad.Unit), ("loadout", squad.Loadout),
-                    ("weapons", squad.Weapons), ("soldiers", squad.Soldiers))));
+        List<(string File, string Line)> problems = await Task.Run(() => WeaponFileProblems(made[0], onList));
         if (problems.Count == 0) return;
+        if (write) StopsGeneration.AddRange(problems.Select(problem => problem.Line));
         // the row of the file the first problem is in when it was run, else the weapons file's, else the first of the others
         FileEntry row = made.FirstOrDefault(entry => entry.Name.Equals(problems[0].File, StringComparison.OrdinalIgnoreCase))
             ?? made.FirstOrDefault(entry => entry.Name.Equals(WeaponsFile, StringComparison.OrdinalIgnoreCase)) ?? made[0];
@@ -415,6 +416,75 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         model.RowChanged(row);
         model.Say(Texts.Count(write ? "Files.Run.WeaponChecks.Exported" : "Files.Run.WeaponChecks.Preview", problems.Count, ("count", FileStatus.Count(problems.Count)),
             ("first", problems[0].Line)), NoticeKind.Problem,
+            ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(row)) : null);
+    }
+
+    /// <summary>The part of <see cref="CheckWeaponFiles"/> that reads the files, off the window's thread.</summary>
+    private List<(string File, string Line)> WeaponFileProblems(FileEntry near, IReadOnlySet<string> onList)
+    {
+        string? TextOf(string file)
+        {
+            lock (madeTexts) if (madeTexts.TryGetValue(file, out string? text)) return text;
+            // on the list but not run: what it would make isn't known
+            if (onList.Contains(file)) return null;
+            return GameFileText(file, near);
+        }
+        var problems = new List<(string File, string Line)>();
+        if (TextOf(WeaponsFile) is not string weapons) return problems;
+        List<string?> ammunition = [.. new[] { "Ammunition.ndf", "AmmunitionMissiles.ndf" }.Select(TextOf)];
+        // the shots a salvo of each ammunition need both its files
+        if (ammunition.All(text => text is not null))
+        {
+            Dictionary<string, double> shots = Data.Weapons.GenerationChecks.ShotsPerSalvo(ammunition.OfType<string>());
+            foreach (Data.Weapons.MixedShotsBox box in Data.Weapons.GenerationChecks.MixedShots(weapons, shots))
+                problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.MixedShots", ("loadout", box.Loadout), ("box", box.Box + 1),
+                    ("shots", string.Join(", ", box.Shots.Select(each => each.Ammunition + " (" + Units.UnitNumbers.Of(each.Shots) + ")"))))));
+        }
+        if (TextOf("TacticalUnits.ndf") is string units)
+            foreach (Data.Weapons.ShortSquad squad in Data.Weapons.GenerationChecks.TooFewWeapons(units, Data.Weapons.GenerationChecks.WeaponCounts(weapons)))
+                problems.Add((WeaponsFile, Texts.Get("Files.Run.WeaponChecks.TooFewWeapons", ("unit", squad.Unit), ("loadout", squad.Loadout),
+                    ("weapons", squad.Weapons), ("soldiers", squad.Soldiers))));
+        return problems;
+    }
+
+    /// <summary>
+    /// After a WARNO run that made one of the damage table's files: each resistance and damage family's number must be
+    /// its own and its place in its list, and DamageResistance.ndf needs one row per damage family level with one value
+    /// per resistance family level, or mod generation stops (<see cref="Data.Weapons.DamageTableChecks"/>), as when two
+    /// mods each add a resistance family. A file not in this run is read as the game has it; one on the list but not in
+    /// this run (a Preview of one file) leaves out the checks that need it. Said on the row of the file to change and in
+    /// a notice.
+    /// </summary>
+    private async Task CheckDamageTable(List<FileEntry> finished, bool write, IReadOnlySet<string> onList)
+    {
+        string[] files = [Data.Weapons.DamageTableChecks.FamiliesFile, Data.Weapons.DamageTableChecks.ListsFile, Data.Weapons.DamageTableChecks.TableFile];
+        List<FileEntry> made = [.. finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno && files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))];
+        if (made.Count == 0) return;
+        string? TextOf(string file)
+        {
+            lock (madeTexts) if (madeTexts.TryGetValue(file, out string? text)) return text;
+            // on the list but not run: what it would make isn't known
+            if (onList.Contains(file)) return null;
+            return GameFileText(file, made[0]);
+        }
+        List<Data.Weapons.DamageTableProblem> found = await Task.Run(() => Data.Weapons.DamageTableChecks.Find(TextOf(files[0]), TextOf(files[1]), TextOf(files[2])));
+        if (found.Count == 0) return;
+        List<string> lines = [.. found.Select(problem => problem.Kind switch
+        {
+            Data.Weapons.DamageTableProblemKind.SameNumber => Texts.Get("Files.Run.DamageTable.SameNumber", ("first", problem.First), ("second", problem.Second), ("number", problem.Number)),
+            Data.Weapons.DamageTableProblemKind.NotItsPlace => Texts.Get("Files.Run.DamageTable.NotItsPlace", ("name", problem.First), ("number", problem.Number), ("place", problem.Place)),
+            Data.Weapons.DamageTableProblemKind.RowLength => Texts.Get("Files.Run.DamageTable.RowLength", ("row", problem.First), ("has", problem.Has), ("need", problem.Need)),
+            _ => Texts.Get("Files.Run.DamageTable.RowCount", ("has", problem.Has), ("need", problem.Need)),
+        })];
+        if (write) StopsGeneration.AddRange(lines);
+        // the row of the file the first problem is in when it was run, else the first of the others
+        string firstFile = found[0].Kind is Data.Weapons.DamageTableProblemKind.SameNumber or Data.Weapons.DamageTableProblemKind.NotItsPlace ? files[0] : files[2];
+        FileEntry row = made.FirstOrDefault(entry => entry.Name.Equals(firstFile, StringComparison.OrdinalIgnoreCase)) ?? made[0];
+        row.IsError = true;
+        row.Message = string.Join(" ", lines.Take(3)) + (lines.Count > 3 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", lines.Count - 3)) : "");
+        model.RowChanged(row);
+        model.Say(Texts.Count(write ? "Files.Run.DamageTable.Exported" : "Files.Run.DamageTable.Preview", lines.Count, ("count", FileStatus.Count(lines.Count)),
+            ("first", lines[0])), NoticeKind.Problem,
             ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(row)) : null);
     }
 
@@ -435,7 +505,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// not in this run are read as the game has them (Steel Division 2's, as its mod has them). Said on
     /// DeckSerializer's row and in a notice; on Export the files are written already.
     /// </summary>
-    private void CheckDeckNames(List<FileEntry> finished, bool write)
+    private async Task CheckDeckNames(List<FileEntry> finished, bool write, IReadOnlySet<string> onList)
     {
         FileEntry? deck = finished.FirstOrDefault(entry => entry.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase));
         string? deckText;
@@ -445,7 +515,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         bool Unknown(string file)
         {
             lock (madeTexts) if (madeTexts.ContainsKey(file)) return false;
-            return model.Entries.Any(entry => entry.On && entry.Name.Equals(file, StringComparison.OrdinalIgnoreCase));
+            return onList.Contains(file);
         }
         bool steelDivision = deck.Game == Data.Game.GameTitle.SteelDivision2;
         string? TextOf(string file)
@@ -453,6 +523,19 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             lock (madeTexts) if (madeTexts.TryGetValue(file, out string? made)) return made;
             return steelDivision ? SteelDivisionFileText(file, deck) : GameFileText(file, deck);
         }
+        List<string> missing = await Task.Run(() => MissingDeckNames(deckText, steelDivision, Unknown, TextOf));
+        if (missing.Count == 0) return;
+        string names = string.Join(", ", missing.Take(5)) + (missing.Count > 5 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", missing.Count - 5)) : "");
+        deck.IsError = true;
+        deck.Message = Texts.Count("Files.Run.DeckNames.Row", missing.Count, ("count", FileStatus.Count(missing.Count)), ("names", names));
+        model.RowChanged(deck);
+        model.Say(Texts.Count(write ? "Files.Run.DeckNames.Exported" : "Files.Run.DeckNames.Preview", missing.Count, ("count", FileStatus.Count(missing.Count))), NoticeKind.Problem,
+            ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(deck)) : null);
+    }
+
+    /// <summary>The part of <see cref="CheckDeckNames"/> that reads the files, off the window's thread.</summary>
+    private static List<string> MissingDeckNames(string deckText, bool steelDivision, Func<string, bool> unknown, Func<string, string?> textOf)
+    {
         var missing = new List<string>();
         (string, string[])[] lists = steelDivision
             ? [("DivisionIds", ["Divisions.ndf"]), ("PackIds", ["Packs.ndf"]), ("UnitIds", ["UniteDescriptor.ndf", "DefenseProductionsDescriptors.ndf"])]
@@ -461,19 +544,13 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         {
             List<string> named = DeckNames.Keys(deckText, list);
             // a list whose files can't all be known is not checked, rather than judged on some of them
-            if (named.Count == 0 || files.Any(Unknown)) continue;
-            List<string?> texts = [.. files.Select(TextOf)];
+            if (named.Count == 0 || files.Any(unknown)) continue;
+            List<string?> texts = [.. files.Select(textOf)];
             if (texts.All(text => text is null)) continue;
             var made = new HashSet<string>(texts.OfType<string>().SelectMany(DeckNames.Declared), StringComparer.Ordinal);
             missing.AddRange(named.Where(name => !made.Contains(name)));
         }
-        if (missing.Count == 0) return;
-        string names = string.Join(", ", missing.Take(5)) + (missing.Count > 5 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", missing.Count - 5)) : "");
-        deck.IsError = true;
-        deck.Message = Texts.Count("Files.Run.DeckNames.Row", missing.Count, ("count", FileStatus.Count(missing.Count)), ("names", names));
-        model.RowChanged(deck);
-        model.Say(Texts.Count(write ? "Files.Run.DeckNames.Exported" : "Files.Run.DeckNames.Preview", missing.Count, ("count", FileStatus.Count(missing.Count))), NoticeKind.Problem,
-            ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(deck)) : null);
+        return missing;
     }
 
     /// <summary>
@@ -1093,6 +1170,14 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             FileAndTextRules.Outcome outcome = FileAndTextRules.WriteFiles(notYetWritten, modFolder, AppData.Current.ModFileStore,
                 Texts.Get("Files.Run.ModFiles.BadPlace"), Texts.Get("Files.Run.ModFiles.Missing"));
             lock (modFileProblems) modFileProblems.AddRange(outcome.Problems);
+            // a WARNO division emblem is made square, as the pictures' own copying does (DivisionExtras.Outcome.WarnoEmblems)
+            if (entry.Game == Data.Game.GameTitle.Warno)
+                foreach (FileAndTextRules.CarriedFile file in notYetWritten)
+                    if (file.Destination.Replace('\\', '/').StartsWith("GameData/" + DivisionChangeRules.EmblemFolder, StringComparison.OrdinalIgnoreCase)
+                        && file.Destination.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                        && Path.Combine(modFolder, file.Destination) is var emblem && File.Exists(emblem)
+                        && !Divisions.GameReadyPicture.MakeSquare(emblem))
+                        lock (modFileProblems) modFileProblems.Add(Texts.Get("Files.Run.Divisions.PictureNotReady", ("file", emblem)));
             if (outcome.Problems.Count > 0)
                 lock (modFilesWritten) modFilesWritten.ExceptWith(notYetWritten.Select(file => Path.Combine(modFolder, file.Destination.Replace('\\', '/'))));
         }
@@ -1387,6 +1472,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         {
             DivisionExtras.Outcome outcome = DivisionExtras.CopyPictures(armoryRules, exported.ExportedPath!, PictureFolders,
                 Texts.Get("Files.Run.Divisions.NoGameData"), Texts.Get("Files.Run.Divisions.PictureMissing"));
+            foreach (string emblem in outcome.WarnoEmblems)
+                if (!Divisions.GameReadyPicture.MakeSquare(emblem)) model.Warn(Texts.Get("Files.Run.Divisions.PictureNotReady", ("file", emblem)));
             if (outcome.Problem != "") model.Warn(outcome.Problem);
             else if (outcome.Pictures > 0 || outcome.ModelFiles > 0) model.Say(PicturesCopied(outcome.Emblems, outcome.Pictures - outcome.Emblems, outcome.ModelFiles));
         }

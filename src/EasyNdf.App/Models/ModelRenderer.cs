@@ -112,9 +112,16 @@ internal sealed class ModelRenderer : IDisposable
     private ID3D11RenderTargetView? distanceView;
     private ID3D11DepthStencilView? distanceDepthView;
 
-    private ModelRenderer(ID3D11Device device, bool isSoftware)
+    /// <summary>
+    /// Whether it draws only for <see cref="Snapshot"/>, never for WPF to show: it makes no WPF picture, so it can draw
+    /// on a thread of its own (the Change 3D Model window's small pictures of soldiers).
+    /// </summary>
+    private readonly bool offscreen;
+
+    private ModelRenderer(ID3D11Device device, bool isSoftware, bool offscreen = false)
     {
         this.device = device;
+        this.offscreen = offscreen;
         context = device.ImmediateContext;
         IsSoftware = isSoftware;
         string source = ShaderSource();
@@ -193,7 +200,7 @@ internal sealed class ModelRenderer : IDisposable
         // four samples a pixel smooth the model's edges
         samples = device.CheckMultisampleQualityLevels(LightFormat, 4) > 0 ? 4u : 1u;
         // the picture is shared with WPF only when both draw on the graphics card
-        if (!isSoftware && RenderCapability.Tier >> 16 >= 2)
+        if (!offscreen && !isSoftware && RenderCapability.Tier >> 16 >= 2)
         {
             D9.IDirect3D9Ex? nine = null;
             try
@@ -274,7 +281,9 @@ internal sealed class ModelRenderer : IDisposable
     /// A renderer on the graphics card, or on Windows' software renderer when the card cannot be used; null, with what
     /// went wrong, when neither can be.
     /// </summary>
-    public static ModelRenderer? Create(out string? problem)
+    /// <param name="problem">Why none can be made.</param>
+    /// <param name="offscreen">Draws only for <see cref="Snapshot"/>, on any one thread (see <see cref="offscreen"/>).</param>
+    public static ModelRenderer? Create(out string? problem, bool offscreen = false)
     {
         problem = null;
         FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
@@ -283,7 +292,7 @@ internal sealed class ModelRenderer : IDisposable
             try
             {
                 if (D3D11.D3D11CreateDevice(null, driver, DeviceCreationFlags.BgraSupport, levels, out ID3D11Device? device).Failure || device is null) continue;
-                return new ModelRenderer(device, driver == DriverType.Warp);
+                return new ModelRenderer(device, driver == DriverType.Warp, offscreen);
             }
             catch (Exception failure) when (failure is SharpGen.Runtime.SharpGenException or DllNotFoundException or InvalidOperationException)
             {
@@ -301,9 +310,51 @@ internal sealed class ModelRenderer : IDisposable
         return reader.ReadToEnd();
     }
 
-    /// <summary>Compiles one of the shaders.</summary>
+    /// <summary>
+    /// Compiles one of the shaders, once for the app's run. Tuned for speed: compiling them all took the window's thread
+    /// 0.6 s each time a 3D view first opened; <see cref="Warm"/> compiles them in the background beforehand.
+    /// </summary>
     public static ReadOnlyMemory<byte> Compile(string source, string entry, string profile) =>
-        Compiler.Compile(source, entry, "ModelShaders.hlsl", profile, ShaderFlags.OptimizationLevel3, EffectFlags.None);
+        Compiled.GetOrAdd((entry, profile), _ => new Lazy<ReadOnlyMemory<byte>>(() =>
+            Compiler.Compile(source, entry, "ModelShaders.hlsl", profile, ShaderFlags.OptimizationLevel3, EffectFlags.None))).Value;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, string), Lazy<ReadOnlyMemory<byte>>> Compiled = new();
+
+    /// <summary>Every shader the renderers use (EffectRenderer's too), for <see cref="Warm"/>.</summary>
+    private static readonly (string Entry, string Profile)[] Shaders =
+    [
+        ("ModelVertex", "vs_5_0"),
+        ("BackdropVertex", "vs_5_0"),
+        ("ModelPixel", "ps_5_0"),
+        ("DistancePixel", "ps_5_0"),
+        ("BackdropPixel", "ps_5_0"),
+        ("ScreenPixel", "ps_5_0"),
+        ("FloorVertex", "vs_5_0"),
+        ("FloorPixel", "ps_5_0"),
+        ("ShadowPixel", "ps_5_0"),
+        ("GridVertex", "vs_5_0"),
+        ("GridPixel", "ps_5_0"),
+        ("WireVertex", "vs_5_0"),
+        ("WirePixel", "ps_5_0"),
+        ("ParticleVertex", "vs_5_0"),
+        ("ParticlePixelShader", "ps_5_0"),
+    ];
+
+    private static Task? warming;
+
+    /// <summary>Compiles every shader in the background, so a 3D view about to open makes its renderer at once.</summary>
+    public static void Warm() => warming ??= Task.Run(() =>
+    {
+        try
+        {
+            string source = ShaderSource();
+            foreach ((string entry, string profile) in Shaders) Compile(source, entry, profile);
+        }
+        catch (Exception problem) when (problem is SharpGen.Runtime.SharpGenException or DllNotFoundException or InvalidOperationException)
+        {
+            // made again, and said, when a view makes its renderer
+        }
+    });
 
     // ---- the model ----
 
@@ -408,7 +459,7 @@ internal sealed class ModelRenderer : IDisposable
     {
         pixelWidth = Math.Max(16, pixelWidth);
         pixelHeight = Math.Max(16, pixelHeight);
-        if (pixelWidth == width && pixelHeight == height && Picture is not null) return;
+        if (pixelWidth == width && pixelHeight == height && (Picture is not null || offscreen)) return;
         width = pixelWidth;
         height = pixelHeight;
         DisposeTargets();
@@ -429,7 +480,7 @@ internal sealed class ModelRenderer : IDisposable
         distanceStaging = device.CreateTexture2D(new Texture2DDescription(Format.R32_Float, (uint)halfWidth, (uint)halfHeight, 1, 1, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read, 1, 0, ResourceOptionFlags.None));
         distanceView = device.CreateRenderTargetView(distance, null);
         distanceDepthView = device.CreateDepthStencilView(distanceDepth, null);
-        bitmap = ShareWithWpf() ? null : new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+        bitmap = offscreen || ShareWithWpf() ? null : new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
     }
 
     /// <summary>
@@ -520,7 +571,7 @@ internal sealed class ModelRenderer : IDisposable
     /// <param name="drawEffects">Draws the effects (driving dust) over the model, before the frame is shown; null for none.</param>
     public void Draw(in FrameView view, Matrix4x4[] pose, Action<ID3D11DeviceContext>? drawEffects = null)
     {
-        if (Picture is null || colourView is null || depthView is null) return;
+        if ((Picture is null && !offscreen) || colourView is null || depthView is null) return;
         // the floor is seen only from above: from under it, it would hide the model
         bool floor = ShowsFloor && vertices is not null && view.Eye.Z > low.Z + view.Moved.Z;
         FloorConstants ground = FloorOf(view.Moved);
@@ -549,6 +600,8 @@ internal sealed class ModelRenderer : IDisposable
         context.PSSetShaderResource(0, resolvedView!);
         context.Draw(3, 0);
         context.PSSetShaderResource(0, null!);
+        // kept on the card for Snapshot to read back
+        if (offscreen) return;
         // Tuned for speed: WPF shows the shared picture straight from the graphics card, so nothing is copied back; the
         // lock waits only for WPF to finish showing the last frame (3.4 ms on the VM's card)
         if (image is not null)

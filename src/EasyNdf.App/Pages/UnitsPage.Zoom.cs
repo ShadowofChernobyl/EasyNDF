@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using EasyNdf.App.Controls;
 using EasyNdf.App.Units;
 
 namespace EasyNdf.App.Pages;
@@ -46,8 +47,12 @@ public partial class UnitsPage
         // heard by the page, before any scrolling box in it: a box hears the wheel first and takes it for scrolling
         // (see SmoothScrolling), and a division's cards are themselves in one
         PreviewMouseWheel += WheelTurnedOverList;
+        PreviewMouseDown += ResetPressedOverList;
+        // the Nations list has a zoom of its own
+        ListZoom.Attach((UIElement)NationList.Parent, "nationsZoom", scale => NationList.LayoutTransform = ListZoom.Scale(scale));
         ApplyZoom(UnitView.Cards);
         ApplyZoom(UnitView.Table);
+        ApplyDivisionZoom();
     }
 
     /// <summary>
@@ -95,9 +100,31 @@ public partial class UnitsPage
     private void WheelTurnedOverList(object sender, MouseWheelEventArgs e)
     {
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
+        // the division list has a zoom of its own (UnitsPage.DivisionSort.cs)
+        if (IsOverDivisionList(e.OriginalSource as DependencyObject))
+        {
+            e.Handled = true;
+            StepDivisionZoom(e.Delta > 0 ? 1 : -1);
+            return;
+        }
         if (!IsOverList(e.OriginalSource as DependencyObject)) return;
         e.Handled = true;
         StepZoom(e.Delta > 0 ? 1 : -1);
+    }
+
+    /// <summary>Ctrl and the middle button over Cards, Table or the division list: back to 100%.</summary>
+    private void ResetPressedOverList(object sender, MouseButtonEventArgs e)
+    {
+        if (!ListZoom.IsReset(e)) return;
+        if (IsOverDivisionList(e.OriginalSource as DependencyObject))
+        {
+            e.Handled = true;
+            StepDivisionZoom(0, UsualZoom);
+            return;
+        }
+        if (!IsOverList(e.OriginalSource as DependencyObject)) return;
+        e.Handled = true;
+        SetZoom(UsualZoom);
     }
 
     /// <summary>Whether an element is in the cards (all units', a division's or a battlegroup's) or the table.</summary>

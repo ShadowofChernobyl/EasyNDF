@@ -49,7 +49,8 @@ public partial class UnitsPage
             }
         }
         MainView.Of(this).NewUnit.Open(ModelUnits(), Game, TakenUnitDescriptors(), ChooseUnitPicture, MakeUnit, gameUnits?.Catalog.ArmorLevels, this,
-            Models.ModelViewer.CanShow(Game) ? ShowModel : null, loaded.Source, Models.ModelViewer.CanShow(Game) ? KeepModelFile : null);
+            Models.ModelViewer.CanShow(Game) ? ShowModel : null, loaded.Source, Models.ModelViewer.CanShow(Game) ? KeepModelFile : null,
+            unit => HeldBySoldier(unit, LoadoutShownOf(unit)));
     }
 
     /// <summary>

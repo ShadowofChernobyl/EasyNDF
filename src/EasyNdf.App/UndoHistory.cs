@@ -19,7 +19,7 @@ namespace EasyNdf.App;
 /// back as it was. The open mod and the watermarks are not part of the state, as in the HTML app. The division changes
 /// are: the Armory presets' rules are made from them, so putting back one without the other would part the two.
 /// </summary>
-public sealed class UndoHistory
+public sealed partial class UndoHistory
 {
     /// <summary>How many changes can be undone ("Undo steps", 60 unless set); older ones are forgotten.</summary>
     public static int MaximumSteps => int.TryParse(AppData.Current.Settings["undoSteps"]?.ToString(), out int steps) && steps > 0 ? steps : 60;
@@ -165,13 +165,13 @@ public sealed class UndoHistory
         undoSteps.RemoveAt(undoSteps.Count - 1);
         PutBack(now);
         OpenModChanged(was, now);
-        // the message names where the change was, since Undo on one tab can take back a change made on the other
-        string undone = WhereChanged(was, now) switch
+        // the message names the change, or where it was, since Undo on one tab can take back a change made on the other
+        string undone = MessageFor(now, was, isUndo: true, WhereChanged(was, now) switch
         {
             ChangePlace.Armory => Texts.Get("Main.Undo.Armory"),
             ChangePlace.Rules => Texts.Get("Main.Undo.Rules"),
             _ => Texts.Get("Main.Undo.Files"),
-        };
+        });
         SessionLog.Write("Undo", undone);
         return new UndoResult(undone, IsDone: true);
     }
@@ -188,12 +188,12 @@ public sealed class UndoHistory
         redoSteps.RemoveAt(redoSteps.Count - 1);
         PutBack(now);
         OpenModChanged(was, now);
-        string redone = WhereChanged(was, now) switch
+        string redone = MessageFor(was, now, isUndo: false, WhereChanged(was, now) switch
         {
             ChangePlace.Armory => Texts.Get("Main.Redo.Armory"),
             ChangePlace.Rules => Texts.Get("Main.Redo.Rules"),
             _ => Texts.Get("Main.Redo.Files"),
-        };
+        });
         SessionLog.Write("Redo", redone);
         return new UndoResult(redone, IsDone: true);
     }

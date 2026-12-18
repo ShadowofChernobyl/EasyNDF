@@ -17,19 +17,22 @@ namespace EasyNdf.App.Pages;
 public partial class UnitsPage : IUnitActions
 {
     /// <summary>
-    /// A unit's menu: show it or its weapon set in the File Editor; on Compare, pin it; compare it; new rules for it or
-    /// for the units shown; copy its name; duplicate it, or delete it when the mod adds it; take it out of the division
-    /// chosen, or add it to a division.
+    /// A unit's menu, kept short by nesting related choices: File Editor (the unit, its weapon set), 3D Model (show,
+    /// change), Specialties (this unit, the units shown); on Compare, pin it; compare it; new rules for it or for the
+    /// units shown; copy its name; duplicate it, or delete it when the mod adds it; take it out of the division chosen,
+    /// or add it to a division; Cards and Veterancy (copy and paste them, and the transports).
     /// </summary>
     public ContextMenu OpenUnitMenu(Unit unit, FrameworkElement at)
     {
         bool onCompare = view == UnitView.Compare;
+        // the 3D views' shaders, made while the user reads the menu (Show 3D Model…, Change 3D Model…)
+        if (Models.ModelViewer.CanShow(Game)) Models.ModelRenderer.Warm();
         MenuChoice?[] items =
         [
             Menus.Heading(unit.Name),
-            .. ShowInEditorChoices(unit),
-            ShowModelChoice(unit),
-            ChangeModelChoice(unit),
+            Nest(Texts.Get("Editor.FileEditor"), ShowInEditorChoices(unit)),
+            Nest(Texts.Get("Units.OwnModel.Heading"), [ShowModelChoice(unit), ChangeModelChoice(unit)]),
+            Nest(Texts.Get("Units.Pane.Specialties"), SpecialtiesChoices(unit, at), keepOneNested: true),
             Menus.Line,
             onCompare && compared.Contains(unit) && !ReferenceEquals(unit, pinned) ? new MenuChoice(Texts.Get("Units.Menu.Pin"), () => Pin(unit)) : null,
             new MenuChoice(Texts.Get("Units.Menu.Compare"), () => Compare(unit), IsEnabled: !compared.Contains(unit)),
@@ -41,7 +44,7 @@ public partial class UnitsPage : IUnitActions
             Menus.Line,
             InChosenDivision(unit) ? new MenuChoice(Texts.Get("Divisions.Menu.Remove"), () => _ = AskToRemoveFromDivision(chosenDivision!, [unit]), Key: "Delete") : null,
             .. AddToDivisionChoices([unit]),
-            .. LineBefore(DivisionClipboardChoices(unit, [unit])),
+            .. LineBefore([Nest(Texts.Get("Divisions.Menu.CardsGroup"), DivisionClipboardChoices(unit, [unit]), keepOneNested: true)]),
         ];
         return at is Button ? Menus.ShowBelow(at, items) : Menus.Show(at, items);
     }
@@ -64,7 +67,7 @@ public partial class UnitsPage : IUnitActions
             Menus.Line,
             inDivision.Count > 0 ? new MenuChoice(Texts.Get("Divisions.Menu.Remove"), () => _ = AskToRemoveFromDivision(chosenDivision!, inDivision), Key: "Delete") : null,
             .. AddToDivisionChoices(units),
-            .. LineBefore(DivisionClipboardChoices(clicked, units)),
+            .. LineBefore([Nest(Texts.Get("Divisions.Menu.CardsGroup"), DivisionClipboardChoices(clicked, units), keepOneNested: true)]),
         ]);
     }
 
@@ -113,17 +116,39 @@ public partial class UnitsPage : IUnitActions
         }.OfType<MenuChoice>(),
     ];
 
+    /// <summary>
+    /// Related choices as one nested menu, so the right-click menus stay short; the choice itself when it is the only
+    /// one (unless <paramref name="keepOneNested"/>: its label needs the nest's to make sense), none when there are none.
+    /// </summary>
+    private static MenuChoice? Nest(string label, IEnumerable<MenuChoice?> choices, bool keepOneNested = false)
+    {
+        List<MenuChoice?> present = [.. choices.Where(choice => choice is not null)];
+        return present.Count switch
+        {
+            0 => null,
+            1 when !keepOneNested => present[0],
+            _ => MenuChoice.Submenu(label, present),
+        };
+    }
+
     /// <summary>Some choices with a line before them; none when there are none.</summary>
-    private static MenuChoice?[] LineBefore(MenuChoice?[] choices) => choices.Length == 0 ? [] : [Menus.Line, .. choices];
+    private static MenuChoice?[] LineBefore(MenuChoice?[] choices) => choices.All(choice => choice is null) ? [] : [Menus.Line, .. choices];
 
     /// <summary>Whether a unit is in the division chosen in the list.</summary>
     private bool InChosenDivision(Unit unit) => chosenDivision?.Units.Any(rule => rule.Unit == unit.Descriptor) == true;
 
-    /// <summary>"Show Unit in File Editor" and, when the unit has one, "Show Weapon Set in File Editor".</summary>
+    /// <summary>
+    /// "Show Unit in File Editor", "Show Weapon Set in File Editor" when the unit has one, and "Ammunition": a nested
+    /// menu with each ammunition the unit carries, by weapon name, once each.
+    /// </summary>
     internal MenuChoice?[] ShowInEditorChoices(Unit unit) =>
     [
         ShowInEditorChoice(Texts.Get("Units.Menu.ShowUnit"), unit.Descriptor, unit.File),
         unit.WeaponSet is null ? null : ShowInEditorChoice(Texts.Get("Units.Menu.ShowWeaponSet"), unit.WeaponSet, UnitFiles.WeaponSets),
+        Nest(Texts.Get("Units.Menu.AmmunitionGroup"),
+            unit.Weapons.DistinctBy(weapon => weapon.Ammunition)
+                .Select(weapon => ShowInEditorChoice(weapon.Name, weapon.Ammunition, weapon.AmmunitionFile ?? UnitFiles.Ammunition)),
+            keepOneNested: true),
     ];
 
     /// <summary>The menu of the list's empty room: a new rule for the units shown.</summary>
@@ -131,8 +156,8 @@ public partial class UnitsPage : IUnitActions
         Menus.Show(at, [new MenuChoice(Texts.Get("Units.Menu.NewRuleForShown"), () => _ = NewRuleForShown(), IsEnabled: shown.Count > 0)]);
 
     /// <summary>
-    /// A weapon's menu: show its ammunition, its missile, the unit's weapon set or the unit in the File Editor; a new
-    /// rule for its ammunition; copy the ammunition's name.
+    /// A weapon's menu: show it on the Weapons sub-tab; File Editor (its ammunition, its missile, the unit's weapon set,
+    /// the unit), nested; copy it for this unit; a new rule for its ammunition; copy the ammunition's name.
     /// </summary>
     public ContextMenu OpenWeaponMenu(Unit unit, UnitWeapon weapon, FrameworkElement at)
     {
@@ -142,10 +167,13 @@ public partial class UnitsPage : IUnitActions
             new MenuChoice(Texts.Get("Units.Menu.ShowInWeapons"), () => ShowWeaponInArmory(weapon.Ammunition), IsEnabled: CanShowWeaponInArmory(weapon.Ammunition),
                 Tip: Texts.Get("Units.Menu.ShowInWeapons.Tip")),
             Menus.Line,
-            ShowInEditorChoice(Texts.Get("Units.Menu.ShowAmmunition"), weapon.Ammunition, weapon.AmmunitionFile ?? UnitFiles.Ammunition),
-            weapon.Missile is null ? null : ShowInEditorChoice(Texts.Get("Units.Menu.ShowMissile"), weapon.Missile, UnitFiles.Missiles),
-            unit.WeaponSet is null ? null : ShowInEditorChoice(Texts.Get("Units.Menu.ShowWeaponSet"), unit.WeaponSet, UnitFiles.WeaponSets),
-            ShowInEditorChoice(Texts.Get("Units.Menu.ShowUnit"), unit.Descriptor, unit.File),
+            Nest(Texts.Get("Editor.FileEditor"),
+            [
+                ShowInEditorChoice(Texts.Get("Units.Menu.ShowAmmunition"), weapon.Ammunition, weapon.AmmunitionFile ?? UnitFiles.Ammunition),
+                weapon.Missile is null ? null : ShowInEditorChoice(Texts.Get("Units.Menu.ShowMissile"), weapon.Missile, UnitFiles.Missiles),
+                unit.WeaponSet is null ? null : ShowInEditorChoice(Texts.Get("Units.Menu.ShowWeaponSet"), unit.WeaponSet, UnitFiles.WeaponSets),
+                ShowInEditorChoice(Texts.Get("Units.Menu.ShowUnit"), unit.Descriptor, unit.File),
+            ]),
             CopyForUnitChoice(unit, weapon),
             Menus.Line,
             new MenuChoice(Texts.Get("Units.Menu.NewRuleForAmmunition"), () => NewRule(weapon.Name, [weapon.Ammunition])),

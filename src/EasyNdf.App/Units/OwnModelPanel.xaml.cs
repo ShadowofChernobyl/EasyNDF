@@ -68,6 +68,13 @@ public partial class OwnModelPanel : UserControl
     public OwnModelPanel()
     {
         InitializeComponent();
+        ListZoom.Attach(UnitCards, "ownModelCardsZoom", scale =>
+        {
+            cardsScale = scale;
+            ListZoom.ScaleItems(UnitCards, scale);
+            // fewer or more tiles fit across
+            if (gameModels is not null) ShowCards();
+        });
         wantedTexturesHeight = AppData.Current.State[TexturesHeightKey]?.GetValue<double>() is double kept and >= LeastListHeight ? kept : TexturesHeight;
         TexturesBox.Height = wantedTexturesHeight;
         PartsGrip.Target = PartsBox;
@@ -167,13 +174,13 @@ public partial class OwnModelPanel : UserControl
     public event Action? Changed;
 
     /// <summary>Whether a model other than the copied unit's is chosen: a game unit's, or a file of the user's own (see <see cref="Keep"/>).</summary>
-    public bool UsesOwn => own || gameUnit is not null;
+    public bool UsesOwn => squadMode ? SquadChanged : own || gameUnit is not null;
 
     /// <summary>
     /// Whether the choice cannot be used: a file of the user's own not picked, not read, or that cannot fit the unit;
     /// a game unit's model not read yet, or lacking a part the unit uses.
     /// </summary>
-    public bool Blocks => own ? picked is null || fit is null || fit.Blocks || copiedModel?.Look is null || copiedModel?.Mesh is null
+    public bool Blocks => squadMode ? SquadChanged && SquadBlocks : own ? picked is null || fit is null || fit.Blocks || copiedModel?.Look is null || copiedModel?.Mesh is null
         : gameUnit is not null && (gameModel?.Mesh is null || copiedModel?.Mesh is null || GameMissing().Count > 0
             // a ground vehicle's look is copied as the game has it; a squad's or aircraft's when the rules are made
             // (Steel Division 2's depiction is copied when the rules are made, SteelDivisionLooks.ModelFor)
@@ -192,6 +199,7 @@ public partial class OwnModelPanel : UserControl
     {
         get
         {
+            if (squadMode) return Texts.Get(!SquadChanged ? "Units.OwnModel.Hint.Copied" : SquadBlocks ? "Units.OwnModel.Hint.Blocked" : "Units.OwnModel.Hint.SquadList");
             if (gameUnit is not null) return Texts.Get(Blocks ? "Units.OwnModel.Hint.Blocked" : "Units.OwnModel.Hint.GameUnit", ("unit", gameUnit.Name));
             if (!own) return Texts.Get("Units.OwnModel.Hint.Copied");
             if (picked is null) return Texts.Get("Units.OwnModel.Hint.Pick");
@@ -201,6 +209,9 @@ public partial class OwnModelPanel : UserControl
         }
     }
 
+    /// <summary>The name of the unit changed, as the caption shows it; null for a new unit.</summary>
+    private string? unitName;
+
     /// <summary>Shows the panel for a unit: its own model, or the model of the user's own it has.</summary>
     /// <param name="unit">The unit copied (for a new unit) or changed: its model's parts are the ones a file must have.</param>
     /// <param name="from">Where its model is read from.</param>
@@ -209,8 +220,11 @@ public partial class OwnModelPanel : UserControl
     /// <param name="caption">The unit's name over the model; null for none (a new unit, with no name yet).</param>
     public void Open(Unit unit, UnitSource from, OwnModel? current, IReadOnlyList<Unit> units, string? caption)
     {
+        ExitSquad();
         copied = unit;
+        unitName = caption;
         source = from;
+        opened = current;
         // Steel Division 2's vehicles take another game unit's model; a model of the user's own is not written for it yet
         bool steelDivision = from.Game == GameTitle.SteelDivision2;
         ImportButton.IsEnabled = !steelDivision;
@@ -226,6 +240,7 @@ public partial class OwnModelPanel : UserControl
         gameReading++;
         kind = null;
         // the game unit whose model the unit has, found by its descriptor; its card shows chosen
+        // (a squad's own list of soldier models is shown once the unit is known to be a squad)
         gameUnit = current?.ModelOf is string modelOf ? units.FirstOrDefault(each => each.Descriptor == modelOf) : null;
         CaptionText.Text = caption ?? "";
         CaptionText.Visibility = caption is null ? Visibility.Collapsed : Visibility.Visible;
@@ -235,7 +250,7 @@ public partial class OwnModelPanel : UserControl
         keptName = current?.Model("High")?.Name;
         midFile = Found(current?.Model("Mid")?.Kept);
         lowFile = Found(current?.Model("Low")?.Kept);
-        own = current is not null && current.ModelOf is null;
+        own = current is not null && current.ModelOf is null && !current.IsSquadList;
         texturesOpen = false;
         problemsOpenTextures = false;
         camera.Yaw = 310;
@@ -245,6 +260,9 @@ public partial class OwnModelPanel : UserControl
         StatusText.Text = Texts.Get("Units.OwnModel.Reading");
         ShowAll();
         int attempt = ++reading;
+        // a squad is laid out as one at once (its soldiers' list, a narrower window), not when the game units are read:
+        // the window changed size and layout under the user as it opened
+        if (!steelDivision && unit.Look is { Mesh: null, Mimetic: not null }) EnterSquad();
         _ = ReadCopied(unit, from, attempt);
         // a kept model's pictures carry the app's names: each is found by the name the model gives it
         keptPictures = current is null ? null : current.Files.Where(file => file.Level is null)
@@ -285,6 +303,7 @@ public partial class OwnModelPanel : UserControl
     /// <summary>Lets go of the 3D view and the files read, when the window closes.</summary>
     public void Close()
     {
+        ExitSquad();
         reading++;
         gameReading++;
         gameModelsStop?.Cancel();
@@ -346,6 +365,15 @@ public partial class OwnModelPanel : UserControl
         }
         if (attempt != reading || stop.IsCancellationRequested) return;
         kind = readKind;
+        // a squad changes its soldier models one at a time, as a list of its own (see OwnModelPanel.Squad.cs)
+        if (kind == OwnModel.SquadKind && !SteelDivision)
+        {
+            gameUnit = null;
+            gameModel = null;
+            gameReading++;
+            EnterSquad();
+        }
+        else if (squadMode) ExitSquad();
         // the copied unit's own card first: its own model
         int at = read.FindIndex(each => each.Unit.Descriptor == unit.Descriptor);
         GameUnitModel ownCard = at >= 0 ? read[at] with { Missing = null } : new GameUnitModel(unit, null);
@@ -419,6 +447,13 @@ public partial class OwnModelPanel : UserControl
 
     private void ShowAll()
     {
+        if (squadMode)
+        {
+            chosenCard.Selected = squadSource;
+            ShowSquad();
+            Changed?.Invoke();
+            return;
+        }
         FileBox.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         chosenCard.Selected = own ? null : gameUnit ?? (gameModels is { Count: > 0 } ? gameModels[0].Unit : copied);
         RealityText.Visibility = own && picked is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -491,10 +526,12 @@ public partial class OwnModelPanel : UserControl
     /// <summary>The copied unit's parts, each with the file's part chosen for it (or, for its own model, its own).</summary>
     private void ShowParts()
     {
-        PartsList.Children.Clear();
+        Panel list = squadMode ? SquadPartsList : PartsList;
+        Border header = squadMode ? SquadPartsHeader : PartsHeader;
+        list.Children.Clear();
         List<ExpectedPart> expected = (own ? fit?.Expected : null) ?? (copiedModel?.Mesh is ModelMesh mesh ? ModelFit.ExpectedOf(mesh) : []);
-        PartsHeader.Child = expected.Count == 0 ? null : PartsHeaderRow();
-        for (int i = 0; i < expected.Count; i++) PartsList.Children.Add(PartRow(expected[i], i));
+        header.Child = expected.Count == 0 ? null : PartsHeaderRow();
+        for (int i = 0; i < expected.Count; i++) list.Children.Add(PartRow(expected[i], i));
     }
 
     /// <summary>The columns of a parts row: the unit's part, the part for it, and the mark.</summary>
@@ -549,7 +586,8 @@ public partial class OwnModelPanel : UserControl
         // the base unit's model: its own part beside each of the unit's, with nothing to pick or to find; a game unit's
         // model: the same, each found in it or not
         bool baseModel = !own;
-        List<string>? theirs = gameUnit is not null ? gameModel?.Mesh?.Nodes.Select(node => node.Name).ToList() : null;
+        // a squad's: the selected soldier model's
+        List<string>? theirs = squadMode ? SelectedSquadNodes() : gameUnit is not null ? gameModel?.Mesh?.Nodes.Select(node => node.Name).ToList() : null;
         if (theirs is not null && part.IsGroup) code.Text = Texts.Get("Units.OwnModel.Part.Found", ("found", ModelFit.FoundIn(part, theirs)), ("count", part.Names.Count));
         else if (theirs is not null && ModelFit.MissingIn([part], theirs).Count > 0) code.Text = "—";
         if (baseModel)
@@ -637,9 +675,11 @@ public partial class OwnModelPanel : UserControl
     /// <summary>The checks: what is right, what is worth knowing and what is wrong, each wrong one with its fix where there is one.</summary>
     private void ShowChecks()
     {
-        ChecksPanel.Children.Clear();
+        Panel panel = squadMode ? SquadChecksPanel : ChecksPanel;
+        panel.Children.Clear();
         var checks = new List<FitCheck>();
-        if (gameUnit is not null) checks.AddRange(GameChecks(gameUnit));
+        if (squadMode) checks.AddRange(SquadChecks());
+        else if (gameUnit is not null) checks.AddRange(GameChecks(gameUnit));
         else if (!own) checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Copied", [("unit", copied?.Name ?? "")]));
         else if (copiedModel is not null && copiedModel.Look is null) checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NotVehicle", []));
         else if (copiedModel is not null && copiedModel.Mesh is null) checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NoCopiedModel", [("unit", copied?.Name ?? "")]));
@@ -653,16 +693,35 @@ public partial class OwnModelPanel : UserControl
             else checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Levels", []));
         }
         // what is wrong first, then what is worth knowing, then what is right: a long list shows what needs doing at its top
-        foreach (FitCheck check in checks.OrderByDescending(check => check.Level)) ChecksPanel.Children.Add(CheckRow(check));
+        foreach (FitCheck check in checks.OrderByDescending(check => check.Level)) panel.Children.Add(CheckRow(check));
         CheckCounts.Children.Clear();
+        SquadTabCounts.Children.Clear();
         foreach (CheckLevel level in new[] { CheckLevel.Problem, CheckLevel.Caution, CheckLevel.Good })
         {
             int count = checks.Count(check => check.Level == level);
             if (count == 0) continue;
             var said = new TextBlock { Text = SignOf(level) + " " + Texts.Number(count), FontWeight = FontWeights.Bold, Margin = new Thickness(10, 0, 0, 0) };
             said.SetResourceReference(TextBlock.ForegroundProperty, ColourOf(level));
-            CheckCounts.Children.Add(said);
+            if (!squadMode)
+            {
+                CheckCounts.Children.Add(said);
+                continue;
+            }
+            // the Checks tab says what its checks found: "Checks ✕1 ✓4"
+            var onTab = new TextBlock { Text = SignOf(level) + Texts.Number(count), FontWeight = FontWeights.Normal, Margin = new Thickness(5, 0, 0, 0) };
+            onTab.SetResourceReference(TextBlock.ForegroundProperty, ColourOf(level));
+            SquadTabCounts.Children.Add(onTab);
         }
+        if (squadMode) RemeasureSquadTabs();
+    }
+
+    /// <summary>
+    /// The tabs' row keeps each tab as wide as it first measured: after a tab's words change (its counts), it is told
+    /// to measure them again, or the new words are cut off.
+    /// </summary>
+    private void RemeasureSquadTabs()
+    {
+        if (VisualTreeHelper.GetParent(SquadChecksTab) is SnappedRow row) row.InvalidateMeasure();
     }
 
     /// <summary>
@@ -761,6 +820,11 @@ public partial class OwnModelPanel : UserControl
     /// <summary>Draws the model chosen: the copied unit's, or the copy of the file the mod will carry.</summary>
     private void ShowModel()
     {
+        if (squadMode)
+        {
+            ShowSquadModel();
+            return;
+        }
         ModelMesh? mesh;
         List<MaterialPictures> pictures;
         if (!own && gameUnit is not null)
@@ -804,6 +868,7 @@ public partial class OwnModelPanel : UserControl
             renderer.PictureBack += Draw;
             renderer.ShowsFloor = false;
             renderer.ShowsGrid = true;
+            renderer.ShowsWireframe = WireframeSwitch.IsChecked == true;
         }
         if (renderer is null)
         {
@@ -860,8 +925,13 @@ public partial class OwnModelPanel : UserControl
         double width = ViewFrame.ActualWidth, height = ViewFrame.ActualHeight;
         Vector3 centre = (mesh.Low + mesh.High) / 2;
         camera.Aim(centre, RadiusOf(mesh), width, height);
-        var pose = new Matrix4x4[Math.Max(1, mesh.Nodes.Count)];
-        Array.Fill(pose, Matrix4x4.Identity);
+        // a squad's soldiers move as they play their animations
+        Matrix4x4[]? pose = SquadPoseNow(mesh);
+        if (pose is null)
+        {
+            pose = new Matrix4x4[Math.Max(1, mesh.Nodes.Count)];
+            Array.Fill(pose, Matrix4x4.Identity);
+        }
         var view = new FrameView(camera.ViewProjection, camera.Eye, camera.Far, 0, Vector3.Zero);
         renderer.Draw(view, pose);
         if (!ReferenceEquals(Picture.Source, renderer.Picture)) Picture.Source = renderer.Picture;
@@ -1051,8 +1121,7 @@ public partial class OwnModelPanel : UserControl
             UnitCards.ItemsSource = new object[] { new EmptyLine(Texts.Get("Units.NoneMatch")) };
             return;
         }
-        // the room beside the scrollbar, which takes 14 pixels when it shows
-        cardColumns = CardRowView.ColumnsFor(Math.Max(0, UnitCards.ActualWidth - 14));
+        cardColumns = CardRowView.ColumnsFor(ZoomedCardsWidth);
         GameTitle game = source?.Game ?? GameTitle.Warno;
         string firstSide = UnitNames.SidesOf(game)[0];
         var rows = new List<object>();
@@ -1070,8 +1139,14 @@ public partial class OwnModelPanel : UserControl
 
     private void UnitCardsResized(object sender, SizeChangedEventArgs e)
     {
-        if (gameModels is not null && CardRowView.ColumnsFor(Math.Max(0, UnitCards.ActualWidth - 14)) != cardColumns) ShowCards();
+        if (gameModels is not null && CardRowView.ColumnsFor(ZoomedCardsWidth) != cardColumns) ShowCards();
     }
+
+    /// <summary>The unit cards' zoom as a scale (Ctrl+wheel over them), 1 at 100%.</summary>
+    private double cardsScale = 1;
+
+    /// <summary>The cards' width for their rows, at the zoom: the room beside the scrollbar, which takes 14 pixels when it shows.</summary>
+    private double ZoomedCardsWidth => Math.Max(0, UnitCards.ActualWidth - 14) / cardsScale;
 
     private void FindChanged(object sender, TextChangedEventArgs e) => ShowCards();
 
@@ -1086,7 +1161,15 @@ public partial class OwnModelPanel : UserControl
         Unit? unit = null;
         for (DependencyObject? at = e.OriginalSource as DependencyObject; at is not null && unit is null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
             if (at is UnitTile tile) unit = tile.Unit;
-        if (unit is null || missingOf.ContainsKey(unit) || source is null) return;
+        if (unit is null || source is null) return;
+        // a squad's card shows its models under the cards, to take one at a time
+        if (squadMode)
+        {
+            e.Handled = true;
+            _ = PickSource(unit);
+            return;
+        }
+        if (missingOf.ContainsKey(unit)) return;
         e.Handled = true;
         own = false;
         if (copied is not null && unit.Descriptor == copied.Descriptor)
@@ -1151,6 +1234,13 @@ public partial class OwnModelPanel : UserControl
     }
 
     /// <summary>The Parts switch under the view: shows or hides the marks on the model.</summary>
+    /// <summary>The Wireframe switch under the view: the model's triangles drawn over it, as in the unit's 3D view.</summary>
+    private void WireframeClicked(object sender, RoutedEventArgs e)
+    {
+        if (renderer is not null) renderer.ShowsWireframe = WireframeSwitch.IsChecked == true;
+        Draw();
+    }
+
     private void MarksSwitchClicked(object sender, RoutedEventArgs e)
     {
         Marks.Visibility = MarksSwitch.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1174,6 +1264,7 @@ public partial class OwnModelPanel : UserControl
     /// <exception cref="IOException">A file could not be read or kept.</exception>
     public OwnModel? Keep(string descriptor, Func<byte[], string, string> keep)
     {
+        if (squadMode) return KeepSquad(descriptor);
         // a game unit's model: its detail levels, and the copied unit's own depiction; no files
         if (!own && gameUnit is not null && kind is not null && kind != GameUnitModels.Vehicle)
         {

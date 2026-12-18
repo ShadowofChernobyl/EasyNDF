@@ -91,6 +91,8 @@ public static class UnitReader
         "ButtonTexturesUnites.ndf", "DefenseTextures.ndf", "DivisionTextures.ndf",
         // where the weapons' pictures are: a mod's new weapon pictures are named there
         "WeaponTextures.ndf",
+        // the unit specialties and their pictures: a mod's new specialties are named there
+        UnitSpecialtyReader.File, UnitSpecialtyReader.TexturesFile,
         // the squads' looks: the soldiers of a mod's new squad hold their weapons in the 3D viewer
         WeaponLooks.InfantryFile,
         // the order of the Armory's tabs, as the game's armory screen lists them
@@ -140,17 +142,24 @@ public static class UnitReader
         Dictionary<string, int> armorLevels = ReadArmorLevels(files);
 
         var units = new List<Unit>();
+        // each unit's weapon set, for a Steel Division 2 defence's bunker (the units file is read first)
+        var unitWeaponSets = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string fileRead, bool mustExist) in UnitFilesRead)
         {
             (string path, string file) = WhereIs(files, fileRead);
             foreach (Declaration declaration in Declarations(files, path, IsUnitName, problems, mustExist))
             {
                 if (declaration.Value is not ObjectValue unit) continue;
-                units.Add(ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales));
+                Unit read = ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales, unitWeaponSets);
+                units.Add(read);
+                if (read.WeaponSet is string set) unitWeaponSets[read.Descriptor] = set;
             }
         }
         return new UnitCatalog(game, units, flags, problems, allDivisions, battlegroupCards, armorLevels, Weapon.WithUsersAmong(ammunition.Values, units), loadouts,
-            WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files));
+            WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files))
+        {
+            Specialties = UnitSpecialtyReader.Read(files, texts),
+        };
     }
 
     // ---- one unit ----
@@ -158,7 +167,8 @@ public static class UnitReader
     private static Unit ReadUnit(
         string descriptor, string file, ObjectValue unit, GameTexts texts,
         Dictionary<string, List<(string Ammunition, int Count)>> weaponSets, Dictionary<string, Weapon> ammunition,
-        Dictionary<string, List<string>> divisions, Dictionary<string, string> pictures, Dictionary<string, int> deckNumbers, Scales scales)
+        Dictionary<string, List<string>> divisions, Dictionary<string, string> pictures, Dictionary<string, int> deckNumbers, Scales scales,
+        IReadOnlyDictionary<string, string> unitWeaponSets)
     {
         // what transports go by: the unit's tags; as a transport, the tags it carries and its seats; the seats it takes in one
         var fields = new UnitFields(unit);
@@ -172,6 +182,12 @@ public static class UnitReader
         ObjectValue? defenceInterface = fields.ModuleOf("TDefenseUIModuleDescriptor");
         string nation = Text(fields.Find("MotherCountry")) ?? "";
         string? weaponSet = FirstReference(unit, "WeaponDescriptor_");
+        // a Steel Division 2 defence has no weapons of its own: its bunker unit (TBunkerModuleDescriptor's
+        // BunkerDescriptor, in BunkerDescriptors.ndf, which is not read) carries them, in the weapon set named after it
+        // (all 72 of the game's: Descriptor_Unit_Bunker_X has WeaponDescriptor_Bunker_X). Shown with the defence,
+        // which keeps no weapon set: they are the bunker's to change
+        string? bunkerSet = weaponSet is null && fields.ModuleOf("TBunkerModuleDescriptor") is ObjectValue bunkerModule && FirstReference(bunkerModule, "Descriptor_Unit_") is string bunker
+            ? unitWeaponSets.GetValueOrDefault(bunker) ?? "WeaponDescriptor_" + bunker["Descriptor_Unit_".Length..] : null;
         string? pictureKey = Text(fields.Find("ButtonTexture")) ?? (defenceInterface is null ? null : Text(Own(defenceInterface, "Vignette")));
         string? nameToken = Text(fields.Find("NameToken")) ?? (defenceInterface is null ? null : Text(Own(defenceInterface, "Name")));
         Speeds speed = SpeedOf(fields, scales);
@@ -208,9 +224,10 @@ public static class UnitReader
             MetresScale = metresScale,
             Stealth = Number(fields.Find("UnitConcealmentBonus")),
             Fuel = Number(fields.Find("FuelCapacity")),
+            Ecm = Number(fields.Find("HitRollECM")),
             Specialties = ItemsOf(fields.Find("SpecialtiesList")).Select(Text).OfType<string>().Where(s => s != "").ToList(),
             WeaponSet = weaponSet,
-            Weapons = weaponSet is not null && weaponSets.TryGetValue(weaponSet, out var mounts)
+            Weapons = (weaponSet ?? bunkerSet) is string carried && weaponSets.TryGetValue(carried, out var mounts)
                 ? mounts.Select(mount => WeaponOf(mount.Ammunition, mount.Count, ammunition)).ToList()
                 : [],
             Divisions = divisions.TryGetValue(descriptor, out List<string>? inDivisions) ? inDivisions : [],

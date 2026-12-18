@@ -82,6 +82,29 @@ public sealed partial class OwnModel
     /// <summary>That game unit's model up close, such as "$/GFX/DepictionResources/Modele_A10_Thunderbolt_II_US"; for an aircraft's.</summary>
     public string? ModelOfMesh { get; set; }
 
+    /// <summary>
+    /// A squad's own list of soldier models, chosen one by one in the Change 3D Model window (from any squad, in any
+    /// order): each a model descriptor such as "Modele_AeroRifles_US_02". Soldier 1 to <see cref="SquadUnique"/> each
+    /// always use the model of their own number; the others share those after them. Empty when the squad keeps its
+    /// own soldiers or takes another squad's whole (<see cref="ModelOfKey"/>).
+    /// </summary>
+    public List<string> SquadModels { get; set; } = [];
+
+    /// <summary>The name of the unit each of <see cref="SquadModels"/> was taken from, null for the squad's own; for the window only.</summary>
+    public List<string?> SquadFrom { get; set; } = [];
+
+    /// <summary>The squad's far-away model (its LOD_Low), such as "Modele_AeroRifles_US_LOW"; with <see cref="SquadModels"/>.</summary>
+    public string? SquadLow { get; set; }
+
+    /// <summary>The name of the unit <see cref="SquadLow"/> was taken from, null for the squad's own; for the window only.</summary>
+    public string? SquadLowFrom { get; set; }
+
+    /// <summary>How many soldiers, from the first, keep a model of their own (the game's UniqueCount); with <see cref="SquadModels"/>.</summary>
+    public int SquadUnique { get; set; }
+
+    /// <summary>Whether it is a squad's own list of soldier models (<see cref="SquadModels"/>).</summary>
+    public bool IsSquadList => SquadModels.Count > 0;
+
     /// <summary>The model up close the unit names as its ReferenceMesh: the game unit's (<see cref="HighMesh"/>), or the one of its own files.</summary>
     public string ReferenceMesh() => ModelOfMesh ?? (ModelOf is not null && HighMesh() is string theirs ? theirs : "$/GFX/DepictionResources/" + Resource("High"));
 
@@ -121,6 +144,11 @@ public sealed partial class OwnModel
         ["ModelOfKey"] = ModelOfKey,
         ["ModelOfMesh"] = ModelOfMesh,
         ["ModelOfParts"] = ModelOfParts.Count == 0 ? null : new JsonArray([.. ModelOfParts.Select(part => (JsonNode)JsonValue.Create(part))]),
+        ["SquadModels"] = SquadModels.Count == 0 ? null : new JsonArray([.. SquadModels.Select(model => (JsonNode)JsonValue.Create(model))]),
+        ["SquadFrom"] = SquadModels.Count == 0 ? null : new JsonArray([.. SquadFrom.Select(from => (JsonNode?)(from is null ? null : JsonValue.Create(from)))]),
+        ["SquadLow"] = SquadModels.Count == 0 ? null : SquadLow,
+        ["SquadLowFrom"] = SquadModels.Count == 0 ? null : SquadLowFrom,
+        ["SquadUnique"] = SquadModels.Count == 0 ? null : SquadUnique,
     };
 
     public static OwnModel? FromJson(JsonNode? node)
@@ -141,6 +169,11 @@ public sealed partial class OwnModel
             ModelOfKey = json["ModelOfKey"] is null ? null : JsonValues.AsText(json["ModelOfKey"]),
             ModelOfMesh = json["ModelOfMesh"] is null ? null : JsonValues.AsText(json["ModelOfMesh"]),
             ModelOfParts = [.. (json["ModelOfParts"] as JsonArray ?? []).Select(JsonValues.AsText)],
+            SquadModels = [.. (json["SquadModels"] as JsonArray ?? []).Select(JsonValues.AsText)],
+            SquadFrom = [.. (json["SquadFrom"] as JsonArray ?? []).Select(from => from is null ? null : JsonValues.AsText(from))],
+            SquadLow = json["SquadLow"] is null ? null : JsonValues.AsText(json["SquadLow"]),
+            SquadLowFrom = json["SquadLowFrom"] is null ? null : JsonValues.AsText(json["SquadLowFrom"]),
+            SquadUnique = json["SquadUnique"] is JsonValue unique && unique.TryGetValue(out int count) ? count : 0,
         };
     }
 

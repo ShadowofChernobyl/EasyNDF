@@ -155,6 +155,18 @@ public sealed partial class RulesModel
         return at;
     }
 
+    /// <summary>Cancel on a row the + button had just added: the row goes again, and nothing is selected in its list.</summary>
+    public void TakeAwayRow(string list, JsonObject row)
+    {
+        if (RowsOf(list) is not JsonArray rows) return;
+        int place = rows.IndexOf(row);
+        if (place < 0) return;
+        rows.RemoveAt(place);
+        selectedRows[list].Clear();
+        rowAnchor[list] = -1;
+        SaveRules();
+    }
+
     /// <summary>Selects one row alone.</summary>
     public void SelectOnlyRow(string list, int index)
     {

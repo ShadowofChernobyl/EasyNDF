@@ -47,6 +47,9 @@ public partial class EditorPage
 
         public readonly LineHeight LineHeight = new();
         public readonly LineNumbers LineNumbers = new();
+
+        /// <summary>The text drawn small at the right, with a box over the part in view; shown only in the box in use.</summary>
+        public Minimap Minimap = null!;
         public readonly MarkColumn MarkColumn = new();
         public readonly Border TextGap = new() { Width = 4 };
         public readonly LineShading Shading = new();
@@ -189,6 +192,13 @@ public partial class EditorPage
         _ = new AutoPairs(editor.TextArea);
         StartFolding(v);
         editor.PreviewMouseWheel += WheelTurned;
+        // Ctrl and the middle button: the usual text size again, as on the zoomable lists
+        editor.PreviewMouseDown += (_, e) =>
+        {
+            if (!Controls.ListZoom.IsReset(e)) return;
+            e.Handled = true;
+            SetTextSize(TextZoom.UsualSize, remember: true);
+        };
         editor.PreviewKeyDown += KeyPressed;
         editor.TextChanged += (_, _) => TextEdited(v);
         // the descriptors are those of the file in use, which is the one typed in
@@ -209,6 +219,8 @@ public partial class EditorPage
         v.Caption.Visibility = Visibility.Collapsed;
         DockPanel.SetDock(v.Caption, Dock.Top);
         DockPanel.SetDock(v.Strip, Dock.Bottom);
+        // the minimap at the text's right, just left of its scrollbar (it puts itself there)
+        v.Minimap = new Minimap(editor, () => v.Shown?.Colourizer);
         var text = new Grid { Children = { editor, v.ProblemList.Panel } };
         v.Box.SetResourceReference(Bevel.TopLeftProperty, "lo");
         v.Box.SetResourceReference(Bevel.BottomRightProperty, "hi");
@@ -232,6 +244,7 @@ public partial class EditorPage
         v.Tab.Style = (Style)FindResource("FileTab");
         v.Tab.Content = new DockPanel { Children = { close, v.TabDot, v.TabName } };
         v.Tab.Click += (_, _) => TabClicked(v, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        LetTabBeDragged(v);
 
         ApplyViewSettings(v);
         SetTextSize(v);

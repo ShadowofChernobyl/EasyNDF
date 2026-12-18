@@ -203,6 +203,9 @@
                         <controls:SettingRow Label="{t:Text Settings.LineNumbers}">
                             <CheckBox x:Name="LineNumbersSwitch" Style="{StaticResource Toggle}" ToolTip="{t:Text Settings.LineNumbersSwitch.Tip}" Click="SwitchClicked" Tag="lineNumbers" />
                         </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.Minimap}">
+                            <CheckBox x:Name="MinimapSwitch" Style="{StaticResource Toggle}" ToolTip="{t:Text Settings.MinimapSwitch.Tip}" Click="SwitchClicked" Tag="minimap" />
+                        </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.WordWrap}" Note="{t:Text Settings.WordWrap.Note}">
                             <CheckBox x:Name="WordWrapSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="wordWrap" />
                         </controls:SettingRow>

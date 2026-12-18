@@ -37,6 +37,30 @@ public static class MapMods
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "EugenSystems", gameName, "mod");
 
     /// <summary>
+    /// The decor sets in the player's Saved Games that hold saved patterns (Patterns\*.sav) but no
+    /// DecorsSetDefinition.ndf: patterns saved under one of the game's own decor sets. From game build 217301 these stop
+    /// the game's datapacking; they must go in a decor set of the player's own that includes the game's one.
+    /// </summary>
+    public static IReadOnlyList<string> PatternsUnderGameDecorSets(string gameName)
+    {
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "EugenSystems", gameName, "DecorsSets");
+        var found = new List<string>();
+        try
+        {
+            if (!Directory.Exists(folder)) return found;
+            foreach (string set in Directory.EnumerateDirectories(folder))
+            {
+                string patterns = Path.Combine(set, "Patterns");
+                if (Directory.Exists(patterns) && Directory.EnumerateFiles(patterns, "*.sav", SearchOption.AllDirectories).Any()
+                    && !Directory.EnumerateFiles(set, "DecorsSetDefinition.ndf", SearchOption.AllDirectories).Any())
+                    found.Add(Path.GetFileName(set));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        return found;
+    }
+
+    /// <summary>
     /// The game's Workshop downloads: the game sits in ...\steamapps\common\&lt;game&gt;, its downloads in
     /// ...\steamapps\workshop\content\&lt;app id&gt; (the app id from steam_appid.txt beside the exe, WARNO's when absent).
     /// </summary>

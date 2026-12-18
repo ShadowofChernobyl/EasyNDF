@@ -102,7 +102,9 @@ public static class CostButtons
         var popup = new Popup { PlacementTarget = owner, Placement = PlacementMode.Bottom, VerticalOffset = 2, StaysOpen = false, AllowsTransparency = true };
         var choices = new StackPanel { Orientation = Orientation.Horizontal };
         Button? currentButton = null;
-        for (int cost = 1; cost <= Math.Max(HighestOffered, current); cost++)
+        // a card that already costs more than is offered keeps its cost among the choices
+        int highest = Math.Max(HighestOffered, current);
+        for (int cost = 1; cost <= highest; cost++)
         {
             int picked = cost;
             Button choice = CostButton(cost);
@@ -141,15 +143,15 @@ public static class CostButtons
                 popup.IsOpen = false;
                 return;
             }
-            // number keys: 1 to 4 pick that cost, 5 (the one after the highest offered) removes the card's cost
+            // number keys: 1 to 4 (or to the card's own higher cost) pick that cost, the one after the highest shown removes it
             if (Keyboard.Modifiers != ModifierKeys.None || DigitOf(e.Key) is not int digit) return;
-            if (digit >= 1 && digit <= HighestOffered)
+            if (digit >= 1 && digit <= highest)
             {
                 e.Handled = true;
                 popup.IsOpen = false;
                 if (digit != current) editing.ChangeCost(factory, card, digit);
             }
-            else if (digit == HighestOffered + 1)
+            else if (digit == highest + 1)
             {
                 e.Handled = true;
                 popup.IsOpen = false;

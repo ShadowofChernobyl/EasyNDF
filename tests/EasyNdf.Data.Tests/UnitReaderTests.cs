@@ -28,6 +28,7 @@ public class UnitReaderTests
                         ResistanceRear = TResistanceTypeRTTI(Family=ResistanceFamily_blindage Index=5)
                         ResistanceTop = TResistanceTypeRTTI(Family=ResistanceFamily_blindage Index=3)
                     )
+                    HitRollECM = -0.15
                 ),
                 TVisibilityModuleDescriptor( UnitConcealmentBonus = 1.0 ),
                 TGenericMovementModuleDescriptor( MaxSpeedInKmph = 65 ),
@@ -331,6 +332,7 @@ public class UnitReaderTests
         Assert.Equal(("NATO", "US", "Tanks", "armor", null), (tank.Side, tank.Nation, tank.Factory, tank.Role, tank.RoleName));
         Assert.Equal((275.0, 10.0, 65.0, 75.0), (tank.Cost, tank.Strength, tank.Speed, tank.RoadSpeed));
         Assert.Equal((2473.0, 3500.0, 1.0, 1900.0), (tank.Optics, tank.Vision, tank.Stealth, tank.Fuel));
+        Assert.Equal(-0.15, tank.Ecm);
         Assert.Equal(new UnitArmor(18, 8, 5, 3), tank.Armor);
         Assert.Equal(["_smoke_launcher", "leader"], tank.Specialties);
         Assert.Equal("WeaponDescriptor_Tank_US", tank.WeaponSet);
@@ -677,5 +679,23 @@ public class UnitReaderTests
         Assert.False(ArmorLevels.Allows(catalog.ArmorLevels, "ResistanceFamily_helico", 0));
         var changed = new ModUnit { Descriptor = "Descriptor_Unit_EZ_X", MadeFrom = tank.Descriptor, Name = "X", FrontArmor = 31, TopArmor = 2 };
         Assert.Equal([("Front", 31, "ResistanceFamily_blindage")], changed.ArmorOutOfRange(tank, catalog.ArmorLevels));
+    }
+
+    [Fact]
+    public void ECM_takes_a_percentage_from_minus_100_to_100_and_other_stats_0_or_more()
+    {
+        var plane = new Unit { Descriptor = "Descriptor_Unit_Plane_US", Name = "PLANE", Ecm = -0.3, Stealth = 1 };
+        EditableStat ecm = EditableStat.Of(UnitField.Ecm)!;
+        EditableStat stealth = EditableStat.Of(UnitField.Stealth)!;
+
+        Assert.Equal(-0.45, ecm.ValueOf("-45", plane, null));
+        Assert.Equal(-0.45, ecm.ValueOf("-45 %", plane, null));
+        Assert.Equal(-0.35, ecm.ValueOf("−35%", plane, null)); // the minus sign the pane shows
+        Assert.Equal(-0.125, ecm.ValueOf("-12,5", plane, null, new System.Globalization.CultureInfo("de-DE")));
+        Assert.Equal(1, ecm.ValueOf("100%", plane, null));
+        Assert.Null(ecm.ValueOf("-150", plane, null));
+        Assert.Null(ecm.ValueOf("200", plane, null));
+        Assert.Null(stealth.ValueOf("-0.5", plane, null));
+        Assert.Null(stealth.ValueOf("5%", plane, null));
     }
 }

@@ -68,6 +68,9 @@ public sealed class Mod
     /// <summary>The Armory tabs in the order the mod gives them, by the names the files give them; null to keep the game's order.</summary>
     public List<string>? TabOrder { get; set; }
 
+    /// <summary>The nations the mod adds to WARNO, made with the Armory's New Nation pop-up.</summary>
+    public List<Divisions.ModNation> Nations { get; set; } = [];
+
     /// <summary>The mod's changes to the game's own weapons, made in the Armory's Weapon pane.</summary>
     public List<Weapons.WeaponEdit> WeaponEdits { get; set; } = [];
 
@@ -137,6 +140,7 @@ public sealed class Mod
         UnitEdits = [.. UnitEdits.Select(edit => edit.Copy())],
         Tabs = [.. Tabs.Select(tab => tab.Copy())],
         TabOrder = TabOrder is null ? null : [.. TabOrder],
+        Nations = [.. Nations.Select(nation => nation.Copy())],
         WeaponEdits = [.. WeaponEdits.Select(edit => edit.Copy())],
         Weapons = [.. Weapons.Select(weapon => weapon.Copy())],
         UnitDeckNumbers = new(UnitDeckNumbers, StringComparer.Ordinal),

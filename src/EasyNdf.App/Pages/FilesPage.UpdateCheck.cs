@@ -111,7 +111,10 @@ public partial class FilesPage
         List<GameUpdateCheck.Unmerged> unmerged = await Task.Run(() => GameUpdateCheck.UnmergedFiles(found.ModFolder));
         if (unmerged.Count > 0)
         {
-            await Messages.Tell(UnmergedMessage(unmerged), DialogIcon.Error);
+            // a read-only base.zip stops the update after the merge: that is the reason to give first, as the
+            // unmerged files alone read as if only they were left to fix
+            string readOnly = GameUpdateCheck.BaseIsReadOnly(found.ModFolder) ? Texts.Get("Files.UpdateCheck.ReadOnlyBase") + "\n\n" : "";
+            await Messages.Tell(readOnly + UnmergedMessage(unmerged), DialogIcon.Error);
             return false;
         }
         if (await Task.Run(() => GameUpdateCheck.Check(found.ModFolder)) is null)

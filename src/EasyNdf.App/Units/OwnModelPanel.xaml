@@ -20,6 +20,24 @@
             <Setter Property="BottomRight" Value="{DynamicResource hi}" />
             <Setter Property="Background" Value="{DynamicResource well}" />
         </Style>
+        <!--
+          A squad's tabs (Models, Squad) over the left pane: the app's tabs on a strip with a line under them; the 3D
+          view's top is level with that line.
+        -->
+        <Style x:Key="PaneTabs" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <DockPanel>
+                            <controls:Bevel x:Name="Strip" DockPanel.Dock="Top" BottomRight="{DynamicResource hi}" Edges="0,0,0,1" Padding="4,0,0,0">
+                                <controls:SnappedRow Gap="2" IsItemsHost="True" KeyboardNavigation.TabNavigation="None" />
+                            </controls:Bevel>
+                            <ContentPresenter ContentSource="SelectedContent" Margin="0,6,0,0" />
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -36,10 +54,13 @@
         </Grid.RowDefinitions>
 
         <!-- the unit's name, over the model -->
-        <TextBlock x:Name="CaptionText" Grid.Column="2" Foreground="{DynamicResource muted}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+        <!-- for a squad, as tall as the tabs' strip, so the view's top is level with the line the tabs sit on -->
+        <Border x:Name="CaptionHost" Grid.Column="2">
+            <TextBlock x:Name="CaptionText" Foreground="{DynamicResource muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+        </Border>
 
         <!-- the file when one is imported, the parts, the grip, the checks -->
-        <DockPanel Grid.Row="1" Grid.Column="0">
+        <DockPanel x:Name="LeftDock" Grid.Row="1" Grid.Column="0">
             <StackPanel x:Name="FileBox" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,12">
                 <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.OwnModel.Heading}" /></controls:Bevel>
                 <DockPanel>
@@ -116,6 +137,63 @@
             </controls:Bevel>
         </DockPanel>
 
+        <!--
+          a squad's left pane: its soldier models in order (the first so many each a soldier's own, see the Squad tab),
+          the far-away model last, and the selected model's parts under them; and the squad's unique count and checks
+        -->
+        <TabControl x:Name="SquadTabs" Grid.Column="0" Grid.RowSpan="2" Style="{StaticResource PaneTabs}" Visibility="Collapsed">
+            <TabItem x:Name="SquadModelsTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <!-- a header of parts takes the tab's colour and boldness from the header it sits in, as a header of text does -->
+                        <TextBlock Text="{t:Text Units.OwnModel.Squad.ModelsTab}" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" FontWeight="{Binding (TextElement.FontWeight), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                        <TextBlock x:Name="SquadCountText" FontWeight="Normal" Foreground="{DynamicResource muted}" Margin="5,0,0,0" />
+                    </StackPanel>
+                </TabItem.Header>
+                <!-- the pages take the app's ink: a tab's page inherits from the tab, not from its header -->
+                <Grid x:Name="SquadModelsArea" SizeChanged="SquadModelsAreaResized" TextElement.Foreground="{DynamicResource ink}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <controls:Bevel x:Name="SquadListBox" Style="{StaticResource SunkenBox}" Height="300">
+                        <ScrollViewer x:Name="SquadListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="SquadList" Background="Transparent" AllowDrop="True" Focusable="True" FocusVisualStyle="{x:Null}"
+                                        ToolTip="{t:Text Units.OwnModel.Squad.List.Tip}" ToolTipService.InitialShowDelay="1500"
+                                        DragOver="SquadListDragOver" DragLeave="SquadListDragLeave" Drop="SquadListDropped" KeyDown="SquadListKeyDown" />
+                        </ScrollViewer>
+                    </controls:Bevel>
+                    <controls:ResizeGrip x:Name="SquadListGrip" Grid.Row="1" ToolTip="{t:Text Common.ResizeGrip.Tip}" />
+                    <controls:Bevel Grid.Row="2" Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.OwnModel.Parts}" /></controls:Bevel>
+                    <controls:Bevel Grid.Row="3" Style="{StaticResource SunkenBox}">
+                        <DockPanel>
+                            <Border x:Name="SquadPartsHeader" DockPanel.Dock="Top" Background="{DynamicResource panel}" BorderBrush="{DynamicResource line}" BorderThickness="0,0,0,1" />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                <StackPanel x:Name="SquadPartsList" />
+                            </ScrollViewer>
+                        </DockPanel>
+                    </controls:Bevel>
+                </Grid>
+            </TabItem>
+            <TabItem x:Name="SquadChecksTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{t:Text Units.OwnModel.Checks}" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" FontWeight="{Binding (TextElement.FontWeight), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                        <StackPanel x:Name="SquadTabCounts" Orientation="Horizontal" />
+                    </StackPanel>
+                </TabItem.Header>
+                <DockPanel TextElement.Foreground="{DynamicResource ink}">
+                    <controls:Bevel Style="{StaticResource SunkenBox}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="SquadChecksPanel" Margin="6,3" />
+                        </ScrollViewer>
+                    </controls:Bevel>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
         <!-- the model, down to the foot -->
         <controls:Bevel x:Name="ViewFrame" Grid.Row="1" Grid.Column="2" TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="#0b0e0c" ClipToBounds="True" Cursor="Hand"
                         MinHeight="200" MouseDown="ViewPressed" MouseMove="ViewDragged" MouseUp="ViewReleased" LostMouseCapture="ViewCaptureLost"
@@ -143,7 +221,16 @@
             <TextBox x:Name="FindBox" DockPanel.Dock="Top" Tag="{t:Text Units.SearchBox.Hint}" ToolTip="{t:Text Units.SearchBox.Tip}" Margin="0,2,0,6" TextChanged="FindChanged" />
             <CheckBox x:Name="MissingSwitch" DockPanel.Dock="Top" Style="{StaticResource Toggle}" Content="{t:Text Units.OwnModel.ShowMissing}"
                       ToolTip="{t:Text Units.OwnModel.ShowMissing.Tip}" IsChecked="True" Margin="0,0,0,6" Click="MissingSwitchClicked" />
-            <controls:Bevel Style="{StaticResource SunkenBox}">
+            <!-- for a squad, the units on top and the models of the one picked under them, a grip sharing the height -->
+            <Grid x:Name="CardsSplit">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="CardsRow" Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition x:Name="SourceRow" Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+            <controls:Bevel x:Name="CardsBox" Style="{StaticResource SunkenBox}">
                 <Grid>
                     <ItemsControl x:Name="UnitCards" Focusable="False" SizeChanged="UnitCardsResized"
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
@@ -170,11 +257,30 @@
                     </ItemsControl>
                 </Grid>
             </controls:Bevel>
+                <controls:ResizeGrip x:Name="CardsGrip" Grid.Row="1" Visibility="Collapsed" ToolTip="{t:Text Common.ResizeGrip.Tip}" />
+                <controls:Bevel x:Name="SourceHeading" Grid.Row="2" Style="{StaticResource Heading}" Visibility="Collapsed"><TextBlock x:Name="SourceTitle" TextTrimming="CharacterEllipsis" /></controls:Bevel>
+                <controls:Bevel x:Name="SourceBox" Grid.Row="3" Style="{StaticResource SunkenBox}" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel x:Name="SourceList" Background="Transparent" />
+                    </ScrollViewer>
+                </controls:Bevel>
+                <Button x:Name="AddButton" Grid.Row="4" Content="{t:Text Units.OwnModel.Squad.Add}" ToolTip="{t:Text Units.OwnModel.Squad.Add.Tip}" HorizontalAlignment="Left"
+                        Margin="0,6,0,0" Visibility="Collapsed" IsEnabled="False" Click="AddClicked" />
+            </Grid>
             </DockPanel>
         </DockPanel>
 
         <!-- the foot: the window's left cell, the view's buttons and size, the window's right cell (its Done and Cancel) -->
-        <ContentPresenter Grid.Row="2" Grid.Column="0" Content="{Binding FootLeft, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" Margin="0,8,0,0" />
+        <DockPanel Grid.Row="2" Grid.Column="0" Margin="0,8,0,0">
+            <!-- a squad's: how many of its first soldiers each keep the model of their number, under the parts, level with Reset View -->
+            <StackPanel x:Name="UniqueRow" DockPanel.Dock="Left" Orientation="Horizontal" Background="Transparent" Visibility="Collapsed"
+                        ToolTip="{t:Text Units.OwnModel.Squad.Unique.Tip}">
+                <TextBlock Text="{t:Text Units.OwnModel.Squad.Unique.Before}" VerticalAlignment="Center" />
+                <TextBox x:Name="UniqueBox" Width="36" Margin="6,0" TextAlignment="Right" VerticalAlignment="Center" TextChanged="UniqueChanged" />
+                <TextBlock Text="{t:Text Units.OwnModel.Squad.Unique.After}" VerticalAlignment="Center" />
+            </StackPanel>
+            <ContentPresenter Content="{Binding FootLeft, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" />
+        </DockPanel>
         <!-- on a second line when the column is too narrow, so the size and triangle count are never cut off -->
         <WrapPanel Grid.Row="2" Grid.Column="2" Margin="0,8,0,0">
             <Button x:Name="ResetButton" Content="{t:Text Units.Model.ResetView}" Click="ResetClicked" />
@@ -185,6 +291,14 @@
                           IsChecked="True"  Margin="12,0,0,0" Click="MarkKindClicked" />
             <ToggleButton x:Name="TurretCentresChoice" Style="{StaticResource PressedToggle}" Content="{t:Text Units.Model.TurretCentres}"
                            Margin="-1,0,0,0" Click="MarkKindClicked" />
+            <!-- a squad: its soldiers together, as the game's showroom stands them -->
+            <CheckBox x:Name="SquadViewSwitch" Style="{StaticResource Toggle}" Content="{t:Text Units.OwnModel.Squad.View}" ToolTip="{t:Text Units.OwnModel.Squad.View.Tip}"
+                      VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed" Click="SquadViewClicked" />
+            <!-- as in the unit's 3D view: soldiers standing straight with arms out, or moving as in the game, holding their weapons -->
+            <CheckBox x:Name="TPoseSwitch" Style="{StaticResource Toggle}" Content="{t:Text Units.Model.TPose}" ToolTip="{t:Text Units.Model.TPose.Tip}"
+                      VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed" Click="TPoseClicked" />
+            <CheckBox x:Name="WireframeSwitch" Style="{StaticResource Toggle}" Content="{t:Text Units.Model.Wireframe}" ToolTip="{t:Text Units.Model.Wireframe.Tip}"
+                      VerticalAlignment="Center" Margin="12,0,0,0" Click="WireframeClicked" />
             <TextBlock x:Name="SizeText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="{t:Text Units.Model.Size.Tip}" />
             <TextBlock x:Name="TriangleText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
         </WrapPanel>

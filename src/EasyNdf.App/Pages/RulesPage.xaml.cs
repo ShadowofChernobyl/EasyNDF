@@ -888,7 +888,7 @@ public partial class RulesPage : UserControl
             Model.Say(Texts.Get("Rules.ClipboardBusy"), NoticeKind.Caution);
             return;
         }
-        Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+        Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
     }
 
     /// <summary>
@@ -906,7 +906,7 @@ public partial class RulesPage : UserControl
             _ = Messages.Tell(Texts.Get("Rules.Mod.TooLargeToCopy", ("mod", mod.Name), ("size", Texts.Number((long)Math.Round(text.Length / 1048576.0)))), DialogIcon.Warning);
             return;
         }
-        if (CopyToClipboard(text)) Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+        if (CopyToClipboard(text)) Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
     }
 
     /// <summary>The longest text put on the clipboard, in characters: beyond it Windows and the programs pasted into struggle.</summary>
@@ -1051,7 +1051,7 @@ public partial class RulesPage : UserControl
                 }
                 else File.WriteAllText(path, ModFiles.ExportText(mod, on, AppData.Current.ModFileStore, ModPictures.Read));
             });
-            Model.Say(Texts.Get("Rules.Mod.Exported", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+            Model.Say(Texts.Get("Rules.Mod.Exported", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

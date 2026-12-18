@@ -117,36 +117,22 @@
     <!-- the bars stay at the top; the file list and Details share the rest of the window, beside or below each other -->
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
-            <!-- the game or mod the app works with: its files can be added here; the Units tab reads it -->
-            <files:SourceBar x:Name="SourceBar" />
-
-            <!-- .jobbar: adding and removing files on the left, running the rules on the right; in a narrow window the
-                 running buttons go on a second line -->
-            <controls:FlexRow Gap="6" LineGap="6" Margin="0,0,0,8">
-                <!-- wraps when the window is too narrow for it, as the HTML app's .jobbar .grp does (flex-wrap:wrap) -->
-                <controls:SnappedRow Gap="6" Wrap="True">
-                    <!-- bold while the list is empty: then adding files is the thing to do -->
-                    <Button x:Name="AddFilesButton" ToolTip="{t:Text Files.AddFiles.Tip}" Click="AddFilesClicked" Content="{t:Text Files.AddFiles}" Style="{StaticResource GoButton}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
-                    <Button x:Name="AddFolderButton" ToolTip="{t:Text Files.AddFolder.Tip}" Click="AddFolderClicked" Content="{t:Text Files.AddFolder}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
-                    <Button x:Name="SelectAllButton" ToolTip="{t:Text Files.SelectAll.Tip}" Click="SelectAllClicked" Content="{t:Text Files.SelectAll}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
-                    <controls:Bevel Style="{StaticResource BarSeparator}" />
-                    <Button x:Name="ExportFolderButton" ToolTip="{t:Text Files.ExportFolder.Tip}" Content="{t:Text Files.ExportFolder}" Click="ExportFolderClicked" IsEnabled="{Binding CanChangeSelected}" />
-                    <Button x:Name="RemoveButton" ToolTip="{t:Text Files.Remove.Tip}" Click="RemoveClicked" Content="{t:Text Files.Remove}" IsEnabled="{Binding CanChangeSelected}" />
-                    <Button x:Name="RemoveAllButton" ToolTip="{t:Text Files.RemoveAll.Tip}" Click="RemoveAllClicked" Content="{t:Text Files.RemoveAll}" IsEnabled="{Binding CanRemoveAll}" />
-                </controls:SnappedRow>
-                <!-- takes the spare room, keeping the running buttons at the right -->
-                <FrameworkElement controls:FlexRow.Grow="1" controls:FlexRow.Basis="0" />
-                <controls:SnappedRow Gap="6">
-                    <!-- shown once a run finds values more than one mod changes -->
-                    <Button x:Name="ConflictsButton" ToolTip="{t:Text Files.Conflicts.Tip}" Click="ConflictsClicked" Visibility="Collapsed" Foreground="{DynamicResource caution}" />
-                    <Button x:Name="PreviewButton" ToolTip="{t:Text Files.Preview.Tip}" Content="{t:Text Files.Preview}" Click="PreviewClicked" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
-                    <!-- the main action once there are files; while the list is empty, Add files is -->
-                    <Button x:Name="RunButton" ToolTip="{t:Text Files.Run.Tip}" Content="{t:Text Files.RunExport}" Click="RunClicked" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
-                    <!-- the HTML app's Download: here the files are already in their folders, so this packs them into one .zip -->
-                    <Button x:Name="SaveZipButton" ToolTip="{t:Text Files.SaveZip.Tip}" Content="{t:Text Files.SaveAsZip}" Click="SaveZipClicked" IsEnabled="{Binding CanSaveZip}" />
-                    <Button Style="{StaticResource HelpButton}" controls:QuickHelp.Page="tab-files" AutomationProperties.Name="{t:Text Files.Help.Name}" />
-                </controls:SnappedRow>
-            </controls:FlexRow>
+            <!-- the game or mod the app works with: its files can be added here; the Units tab reads it. Adding and
+                 removing files sit at its right (under it in a narrow window) -->
+            <files:SourceBar x:Name="SourceBar">
+                <files:SourceBar.Tools>
+                    <controls:SnappedRow Gap="6">
+                        <!-- bold while the list is empty: then adding files is the thing to do -->
+                        <Button x:Name="AddFilesButton" ToolTip="{t:Text Files.AddFiles.Tip}" Click="AddFilesClicked" Content="{t:Text Files.AddFiles}" Style="{StaticResource GoButton}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
+                        <Button x:Name="AddFolderButton" ToolTip="{t:Text Files.AddFolder.Tip}" Click="AddFolderClicked" Content="{t:Text Files.AddFolder}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
+                        <Button x:Name="SelectAllButton" ToolTip="{t:Text Files.SelectAll.Tip}" Click="SelectAllClicked" Content="{t:Text Files.SelectAll}" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
+                        <controls:Bevel Style="{StaticResource BarSeparator}" Margin="3,0" />
+                        <Button x:Name="ExportFolderButton" ToolTip="{t:Text Files.ExportFolder.Tip}" Content="{t:Text Files.ExportFolder}" Click="ExportFolderClicked" IsEnabled="{Binding CanChangeSelected}" />
+                        <Button x:Name="RemoveButton" ToolTip="{t:Text Files.Remove.Tip}" Click="RemoveClicked" Content="{t:Text Files.Remove}" IsEnabled="{Binding CanChangeSelected}" />
+                        <Button x:Name="RemoveAllButton" ToolTip="{t:Text Files.RemoveAll.Tip}" Click="RemoveAllClicked" Content="{t:Text Files.RemoveAll}" IsEnabled="{Binding CanRemoveAll}" />
+                    </controls:SnappedRow>
+                </files:SourceBar.Tools>
+            </files:SourceBar>
 
             <!-- #findBar: search, show only, columns, group by folder; wrapping in a narrow window -->
             <controls:FlexRow Gap="6" LineGap="6" Margin="0,0,0,8">
@@ -220,6 +206,16 @@
                         <DockPanel>
                             <!-- Details folded beside: the button that opens it, with the layout buttons (PanePair.FoldedPlace) -->
                             <ContentControl x:Name="PaneSlot" DockPanel.Dock="Right" Focusable="False" />
+                            <!-- running the rules: on the list's heading, at its right -->
+                            <controls:SnappedRow DockPanel.Dock="Right" Gap="6" Margin="10,0,8,0" VerticalAlignment="Center">
+                                <!-- shown once a run finds values more than one mod changes -->
+                                <Button x:Name="ConflictsButton" ToolTip="{t:Text Files.Conflicts.Tip}" Click="ConflictsClicked" Visibility="Collapsed" Foreground="{DynamicResource caution}" />
+                                <Button x:Name="PreviewButton" ToolTip="{t:Text Files.Preview.Tip}" Content="{t:Text Files.Preview}" Click="PreviewClicked" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
+                                <!-- the main action once there are files; while the list is empty, Add files is -->
+                                <Button x:Name="RunButton" ToolTip="{t:Text Files.Run.Tip}" Content="{t:Text Files.RunExport}" Click="RunClicked" IsEnabled="{Binding IsIdle}" controls:OffReason.Text="{t:Text Files.Off.Busy}" />
+                                <!-- the HTML app's Download: here the files are already in their folders, so this packs them into one .zip -->
+                                <Button x:Name="SaveZipButton" ToolTip="{t:Text Files.SaveZip.Tip}" Content="{t:Text Files.SaveAsZip}" Click="SaveZipClicked" IsEnabled="{Binding CanSaveZip}" />
+                            </controls:SnappedRow>
                             <TextBlock Text="{t:Text Files.FileList}" VerticalAlignment="Center" />
                         </DockPanel>
                     </controls:Bevel>
@@ -310,7 +306,7 @@
                                 </Style>
                             </StackPanel.Style>
                             <TextBlock Foreground="{DynamicResource muted}" Text="{Binding EmptyText}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,10" />
-                            <controls:SnappedRow Gap="6" HorizontalAlignment="Center">
+                            <controls:SnappedRow Gap="6" Wrap="True" CenterLines="True" HorizontalAlignment="Center">
                                 <Button ToolTip="{t:Text Files.AddFiles.Tip}" Click="AddFilesClicked" Content="{t:Text Files.AddFiles}" Style="{StaticResource GoButton}" IsEnabled="{Binding IsIdle}" />
                                 <Button ToolTip="{t:Text Files.AddFolder.Tip}" Click="AddFolderClicked" Content="{t:Text Files.AddFolder}" IsEnabled="{Binding IsIdle}" />
                                 <Button x:Name="ReopenButton" ToolTip="{t:Text Files.Reopen.Tip}" Click="ReopenClicked" Content="{t:Text Files.Reopen}" IsEnabled="{Binding IsIdle}" Visibility="Collapsed" />

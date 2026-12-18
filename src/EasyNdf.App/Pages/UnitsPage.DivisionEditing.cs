@@ -24,8 +24,8 @@ public partial class UnitsPage : IDivisionEditing
     // ---- the units' menus ----
 
     /// <summary>
-    /// "Add to Division": one item with a menu of its own: New Division… first, then the mod's new divisions, then the
-    /// game's by side and nation, each in a menu of its own; those that have every unit already are dim. For a game
+    /// "Add to Division": one item with a menu of its own: New Division… first, then the mod's new divisions (in a menu
+    /// named after the mod), then the game's by side, each by nation in a menu of its own; those that have every unit already are dim. For a game
     /// whose divisions' units the Armory does not write yet, the item is dim, its tip saying why.
     /// </summary>
     /// <param name="units">The unit right-clicked, or the units selected.</param>
@@ -34,23 +34,32 @@ public partial class UnitsPage : IDivisionEditing
         if (loaded is null) return [];
         if (WhyDetailCannotChange(DivisionDetail.Units) is string why) return [new MenuChoice(Texts.Get("Divisions.Menu.AddTo"), () => { }, IsEnabled: false, Tip: why)];
         var choices = new List<MenuChoice?> { new MenuChoice(Texts.Get("Divisions.Menu.AddToNew"), () => _ = AddToNewDivision(units)), Menus.Line };
+        // the mod's new divisions are a group of their own beside NATO and PACT, by nation as theirs are: a mod adding
+        // many (one per nation and kind) would otherwise make one long list
         List<Division> modsOwn = [.. divisions.Where(IsNewInMod)];
-        if (modsOwn.Count > 0)
-        {
-            choices.Add(Menus.Heading(OpenMod.Name));
-            choices.AddRange(modsOwn.Select(division => AddToChoice(division, units)));
-            choices.Add(Menus.Line);
-        }
+        if (modsOwn.Count > 0) choices.Add(MenuChoice.Submenu(OpenMod.Name, ByNation(modsOwn, units, null)));
         foreach (IGrouping<string, Division> sideGroup in divisions.Where(division => !IsNewInMod(division) && !DivisionChanges.IsRemoved(OpenMod, division.Descriptor)).GroupBy(division => division.Side))
-        {
-            var byNation = sideGroup.GroupBy(division => division.Country)
-                .OrderBy(group => UnitNames.Nation(group.Key), StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true));
-            List<MenuChoice?> nations = [.. byNation.Select(nation => (MenuChoice?)MenuChoice.Submenu(
-                nation.Key == "" ? UnitNames.Side(sideGroup.Key) : UnitNames.Nation(nation.Key),
-                [.. nation.OrderBy(division => division.ListOrder ?? double.MaxValue).Select(division => AddToChoice(division, units))]))];
-            choices.Add(MenuChoice.Submenu(UnitNames.Side(sideGroup.Key), nations));
-        }
+            choices.Add(MenuChoice.Submenu(UnitNames.Side(sideGroup.Key), ByNation(sideGroup, units, UnitNames.Side(sideGroup.Key))));
         return [MenuChoice.Submenu(Texts.Get("Divisions.Menu.AddTo"), choices)];
+    }
+
+    /// <summary>
+    /// Divisions in a menu for each nation, by name; those with no nation go in one named <paramref name="noNation"/>,
+    /// or straight in the list when it is null (a mod's divisions).
+    /// </summary>
+    private List<MenuChoice?> ByNation(IEnumerable<Division> group, IReadOnlyList<Unit> units, string? noNation)
+    {
+        var byNation = group.GroupBy(division => division.Country)
+            .OrderBy(nation => noNation is null && nation.Key == "" ? 1 : 0)
+            .ThenBy(nation => UnitNames.Nation(nation.Key), StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true));
+        var choices = new List<MenuChoice?>();
+        foreach (IGrouping<string, Division> nation in byNation)
+        {
+            List<MenuChoice?> each = [.. nation.OrderBy(division => division.ListOrder ?? double.MaxValue).Select(division => AddToChoice(division, units))];
+            if (nation.Key == "" && noNation is null) choices.AddRange(each);
+            else choices.Add(MenuChoice.Submenu(nation.Key == "" ? noNation! : UnitNames.Nation(nation.Key), each));
+        }
+        return choices;
     }
 
     /// <summary>A division to add units to; dim, with a tip saying so, when it has every one of them already.</summary>
@@ -83,6 +92,7 @@ public partial class UnitsPage : IDivisionEditing
             Menus.Heading(division.Name),
             new MenuChoice(Texts.Get("Divisions.Menu.Rename"), () => _ = RenameDivision(division), IsEnabled: noRename is null, Tip: noRename ?? ""),
             new MenuChoice(Texts.Get("Divisions.Menu.Duplicate"), () => _ = DuplicateDivision(division), IsEnabled: noCopy is null, Tip: noCopy ?? ""),
+            MoveDivisionMenu(division),
             isRemoved
                 ? new MenuChoice(Texts.Get("Divisions.Menu.Restore"), () => RestoreDivision(division))
                 : new MenuChoice(Texts.Get("Divisions.Menu.Delete"), () => _ = DeleteDivision(division), IsEnabled: noDelete is null, Tip: noDelete ?? ""),
@@ -506,7 +516,8 @@ public partial class UnitsPage : IDivisionEditing
 
     /// <inheritdoc/>
     public IReadOnlyList<(string Country, string Side)> Nations =>
-        [.. GameDivisions.Where(division => division.Country != "").Select(division => (division.Country, division.Side)).Distinct()];
+        [.. GameDivisions.Where(division => division.Country != "").Select(division => (division.Country, division.Side))
+            .Concat(ModNationsShown.Select(nation => (nation.Code, nation.Side))).Distinct()];
 
     /// <inheritdoc/>
     public string GameName => Game.Name;
@@ -635,7 +646,7 @@ public partial class UnitsPage : IDivisionEditing
     /// A copy of a chosen picture, kept with the app's data (<see cref="AppFolders.Pictures"/>) as a plain .png, named
     /// after the open mod and the file; null when it cannot be read as a picture or written.
     /// </summary>
-    private string? KeepPicture(string chosen)
+    private string? KeepPicture(string chosen, Func<string, string, bool>? write = null)
     {
         string folder = AppData.Current.Folders?.Pictures ?? AppFolders.TemporaryPictures;
         string name = string.Concat((OpenMod.Name + " - " + Path.GetFileNameWithoutExtension(chosen)).Select(letter => Path.GetInvalidFileNameChars().Contains(letter) ? '_' : letter));
@@ -652,7 +663,7 @@ public partial class UnitsPage : IDivisionEditing
         {
             return null;
         }
-        return GameReadyPicture.Write(chosen, kept) ? kept : null;
+        return (write ?? GameReadyPicture.Write)(chosen, kept) ? kept : null;
     }
 
     /// <summary>"+ Add…": the Add Units window, with the division's units; those standing out already dim.</summary>

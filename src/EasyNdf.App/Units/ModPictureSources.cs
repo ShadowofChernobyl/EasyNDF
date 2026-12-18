@@ -57,6 +57,16 @@ public sealed partial class ModPictureSources
         var flags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach ((string code, string texture) in countries)
             if (textures.TryGetValue(texture, out string? file)) flags[code] = GamePictures.Normalised(file);
+        // the nations the mods add in the Armory: a flag of their own where the export puts it, or a game nation's
+        foreach (ModNation nation in mods.SelectMany(mod => mod.Nations))
+        {
+            if (nation.FlagFile is string own)
+            {
+                files[NationChangeRules.FlagPath(nation.Code).ToLowerInvariant()] = ModFolders.FindPicture(own) ?? own;
+                flags[nation.Code] = GamePictures.Normalised(NationChangeRules.FlagPath(nation.Code));
+            }
+            else if (nation.GameFlag is string game) flags[nation.Code] = GamePictures.Normalised(NationChangeRules.FlagPath(game));
+        }
         return files.Count == 0 && flags.Count == 0 ? None : new ModPictureSources(files, flags);
     }
 

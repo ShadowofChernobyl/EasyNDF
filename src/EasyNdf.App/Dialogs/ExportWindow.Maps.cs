@@ -80,12 +80,15 @@ public partial class ExportWindow
         tickingMaps.UnionWith(chosenMaps);
         MapsSearch.Text = "";
         offeredMaps = [];
+        MapsPatternsWarning.Visibility = Visibility.Collapsed;
         MapsList.Children.Clear();
         MapsBox.Visibility = Visibility.Visible;
         PlaceMaps();
         // dozens of mod folders and their Config.ini files are read: in the background
-        offeredMaps = await Task.Run(() => MapMods.For(mod));
+        (offeredMaps, IReadOnlyList<string> loosePatterns) = await Task.Run(() => (MapMods.For(mod), MapMods.PatternsUnderGameDecorSets(mod.GameName)));
         if (!MapsOpen) return;
+        MapsPatternsWarning.Text = loosePatterns.Count == 0 ? "" : Texts.Get("Files.Export.Maps.LoosePatterns", ("sets", string.Join(", ", loosePatterns)));
+        MapsPatternsWarning.Visibility = loosePatterns.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowMapList();
         MapsSearch.Focus();
     }

@@ -14,7 +14,7 @@ public static partial class ModFiles
     public const string PicturesKey = "Pictures";
 
     /// <summary>The properties that name a picture, wherever they are in a mod: divisions, unit changes, new units, their rules.</summary>
-    private static readonly string[] PictureProperties = ["EmblemFile", DivisionChangeRules.PictureFileKey];
+    private static readonly string[] PictureProperties = ["EmblemFile", "FlagFile", DivisionChangeRules.PictureFileKey];
 
     /// <summary>The largest picture carried, in bytes: an emblem or a card picture is far smaller.</summary>
     public const int MostPictureBytes = 32 * 1024 * 1024;
@@ -106,6 +106,7 @@ public static partial class ModFiles
         foreach (ModDivision division in mod.Divisions) division.EmblemFile = Moved(division.EmblemFile);
         foreach (Units.UnitEdit edit in mod.UnitEdits) edit.PictureFile = Moved(edit.PictureFile);
         foreach (Units.ModUnit unit in mod.Units) unit.PictureFile = Moved(unit.PictureFile);
+        foreach (ModNation nation in mod.Nations) nation.FlagFile = Moved(nation.FlagFile);
         void Walk(JsonNode? node)
         {
             switch (node)

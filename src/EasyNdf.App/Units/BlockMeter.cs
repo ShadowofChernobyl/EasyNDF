@@ -103,7 +103,7 @@ public sealed class BlockMeter : FrameworkElement
         if (Marker is double marker && FullBar > 0)
         {
             // the line sits where the pinned unit's last block would end; drawn at 80% so the blocks show through it
-            int markerBlocks = (int)Math.Round(Math.Min(1, Math.Max(0, marker) / FullBar) * Blocks, MidpointRounding.AwayFromZero);
+            int markerBlocks = (int)Math.Round(Math.Min(1, Math.Abs(marker) / FullBar) * Blocks, MidpointRounding.AwayFromZero);
             drawing.PushOpacity(0.8);
             drawing.DrawRectangle((Brush?)GetValue(MarkerBrushProperty), null, snapping.Snap(1 + inside.Left + markerBlocks * BlockStep, 1, 2, height - 2));
             drawing.Pop();

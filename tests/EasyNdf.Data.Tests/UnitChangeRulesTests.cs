@@ -79,7 +79,7 @@ public class UnitChangeRulesTests
     /// <summary>What the Armory shows of a unit, but its name (the game's texts give it) and its picture.</summary>
     private static string Describe(Unit unit) =>
         string.Join(" ", unit.Descriptor, unit.Side, unit.Nation, unit.Factory, unit.Role, unit.Cost, unit.Strength, unit.Armor, unit.Speed, unit.RoadSpeed,
-            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel, unit.WeaponSet, unit.DeckNumber, "[" + string.Join(",", unit.Specialties) + "]",
+            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel, unit.Ecm, unit.WeaponSet, unit.DeckNumber, "[" + string.Join(",", unit.Specialties) + "]",
             "[" + string.Join(",", unit.Weapons.Select(weapon => weapon.Name)) + "]");
 
     private static ModUnit NewTank(Mod mod, UnitCatalog game) => new()
@@ -92,7 +92,7 @@ public class UnitChangeRulesTests
         Role = "reco",
         DeckNumber = ModUnit.NextDeckNumber(game.Units, mod),
         Cost = 120, Strength = 7, FrontArmor = 4, SideArmor = 2, RearArmor = 1, TopArmor = 0,
-        Speed = 80, RoadSpeed = 110, Fuel = 600, Optics = 1500, Vision = 3000.5, Stealth = 1.5,
+        Speed = 80, RoadSpeed = 110, Fuel = 600, Optics = 1500, Vision = 3000.5, Stealth = 1.5, Ecm = -0.35,
     };
 
     [Fact]
@@ -557,6 +557,116 @@ public class UnitChangeRulesTests
     }
 
     // ---- changes to the game's own units ----
+
+    [Fact]
+    public void A_squads_soldiers_reach_the_files_on_their_own_and_a_strength_change_leaves_them_alone()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        string unitFile = files.Keys.Single(path => files[path].Contains("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),", StringComparison.Ordinal));
+        files[unitFile] = files[unitFile].Replace("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),",
+            "TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),\n                TInfantrySquadModuleDescriptor( SoldierCount = 6 ),", StringComparison.Ordinal);
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal(6, game.Units.First(unit => unit.Descriptor == Tank).Soldiers);
+
+        var stronger = new Mod { Name = "Stronger" };
+        stronger.UnitEdits.Add(new UnitEdit { Descriptor = Tank, Strength = 12 });
+        Unit onlyStrength = Read(zip, RunOnEachFile(UnitChangeRules.For(stronger, game.Units, new TextCatalog()), files)).Units.Single(unit => unit.Descriptor == Tank);
+        Assert.Equal((12.0, 6), (onlyStrength.Strength, onlyStrength.Soldiers));
+
+        var bigger = new Mod { Name = "Bigger" };
+        var edit = new UnitEdit { Descriptor = Tank, Soldiers = 8 };
+        bigger.UnitEdits.Add(edit);
+        Unit written = Read(zip, RunOnEachFile(UnitChangeRules.For(bigger, game.Units, new TextCatalog()), files)).Units.Single(unit => unit.Descriptor == Tank);
+        Assert.Equal((10.0, 8), (written.Strength, written.Soldiers));
+        Assert.Equal(8, edit.Apply(game.Units.First(unit => unit.Descriptor == Tank)).Soldiers);
+        Assert.Equal("SoldierCount", UnitChanges.FileNameOf(UnitField.Soldiers, GameTitle.Warno));
+
+        Mod read = ModFiles.Read(ModFiles.ExportText(bigger), "Bigger.json").Single();
+        Assert.Equal(8, read.UnitEdits.Single().Soldiers);
+    }
+
+    [Fact]
+    public void A_units_specialties_reach_the_files_as_the_whole_list_given_and_an_empty_list_clears_them()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal(["_smoke_launcher", "leader"], game.Units.First(unit => unit.Descriptor == Tank).Specialties);
+
+        var mod = new Mod { Name = "Specialties" };
+        var edit = new UnitEdit { Descriptor = Tank, Specialties = ["_leader", "_resolute", "_smoke_launcher"] };
+        mod.UnitEdits.Add(edit);
+        Unit written = Read(zip, RunOnEachFile(UnitChangeRules.For(mod, game.Units, new TextCatalog()), files)).Units.Single(unit => unit.Descriptor == Tank);
+        Assert.Equal(["_leader", "_resolute", "_smoke_launcher"], written.Specialties);
+        Assert.Equal(written.Specialties, edit.Apply(game.Units.First(unit => unit.Descriptor == Tank)).Specialties);
+        Assert.Contains(UnitField.Specialties, edit.FieldsGiven());
+        // the strength and the rest of the unit are left alone
+        Assert.Equal(game.Units.First(unit => unit.Descriptor == Tank).Strength, written.Strength);
+
+        Mod read = ModFiles.Read(ModFiles.ExportText(mod), "Specialties.json").Single();
+        Assert.Equal(["_leader", "_resolute", "_smoke_launcher"], read.UnitEdits.Single().Specialties);
+
+        var none = new Mod { Name = "None" };
+        none.UnitEdits.Add(new UnitEdit { Descriptor = Tank, Specialties = [] });
+        Unit cleared = Read(zip, RunOnEachFile(UnitChangeRules.For(none, game.Units, new TextCatalog()), files)).Units.Single(unit => unit.Descriptor == Tank);
+        Assert.Empty(cleared.Specialties);
+        Assert.Null(ModFiles.Read(ModFiles.ExportText(new Mod { Name = "Kept", UnitEdits = { new UnitEdit { Descriptor = Tank, Strength = 9 } } }), "Kept.json").Single().UnitEdits.Single().Specialties);
+    }
+
+    [Fact]
+    public void The_specialties_are_read_with_their_names_pictures_and_hints_and_grouped()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/UserInterface/UnitSpecialties.ndf"] = """
+            UnitSpecialties is TUnitSpecialtiesContainer
+            (
+                Descriptors = MAP
+                [
+                    ( "_leader", TUnitSpecialtyDescriptor ( SpecialtyTextureName = "Texture_Speciality_Icon_cmd" SpecialtyHintTitleToken = "TANKNAME" ShowAsFilterInShowroom = False ) ),
+                    ( "tank_A", TUnitSpecialtyDescriptor ( SpecialtyTextureName = "Texture_Speciality_Icon_A" ShowAsFilterInShowroom = False ) ),
+                    ( "infantry", TUnitSpecialtyDescriptor ( SpecialtyTextureName = "Texture_Speciality_Icon_missing" ) ),
+                ]
+            )
+            """;
+        files["Generated/UserInterface/Textures/SpecialityIconTextures.ndf"] = """
+            Texture_Speciality_Icon_cmd is TUIResourceTexture
+            (
+                FileName = "GameData:/Assets/2D/Interface/Common/UnitsIcons/Specialties/cmd.png"
+            )
+            Texture_Speciality_Icon_A is TUIResourceTexture
+            (
+                FileName = "GameData:/Assets/2D/Interface/Common/UnitsIcons/Specialties/A.png"
+            )
+            """;
+        GameFileWriters.BaseZip(zip, files);
+        IReadOnlyList<UnitSpecialty> specialties = Read(zip).Specialties;
+        Assert.Equal(["_leader", "tank_A", "infantry"], specialties.Select(specialty => specialty.Name));
+        Assert.Equal("M1 TANK", specialties[0].Title);
+        Assert.Equal("GameData:/Assets/2D/Interface/Common/UnitsIcons/Specialties/cmd.png", specialties[0].PictureSource);
+        // no title in the texts: the name made readable; no texture file known: no picture
+        Assert.Equal(("tank A", "infantry", (string?)null), (specialties[1].Title, specialties[2].Title, specialties[2].PictureSource));
+        Assert.Equal([SpecialtyGroup.Trait, SpecialtyGroup.Grade, SpecialtyGroup.Role], specialties.Select(specialty => specialty.Group));
+        Assert.Equal("['_leader', 'tank_A']", UnitChangeRules.SpecialtiesListText(["_leader", "tank_A"]));
+    }
+
+    [Fact]
+    public void Soldiers_take_a_whole_number_of_1_or_more()
+    {
+        var squad = new Unit { Descriptor = "Descriptor_Unit_Squad_US", Name = "SQUAD", Soldiers = 6 };
+        EditableStat soldiers = EditableStat.Of(UnitField.Soldiers)!;
+        Assert.Equal(1, soldiers.ValueOf("1", squad, null));
+        Assert.Equal(12, soldiers.ValueOf("12", squad, null));
+        Assert.Null(soldiers.ValueOf("0", squad, null));
+        Assert.Null(soldiers.ValueOf("2.5", squad, null));
+        Assert.True(soldiers.IsOneOrMore);
+    }
 
     [Fact]
     public void A_change_to_a_game_unit_reaches_the_files_as_the_Armory_shows_it_and_leaves_the_rest_of_the_unit_alone()

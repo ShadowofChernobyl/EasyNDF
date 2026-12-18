@@ -91,9 +91,11 @@ public partial class UnitsPage
         // the pictures and flags the mods shown bring (a division's emblem, a new unit's picture, a nation's flag),
         // found again only when the mods change: drawn with the units below when they differ
         // (the open mod's always, as its divisions show either way)
-        ModPictureSources modPictures = ModPictureSources.Of(ArmoryShowsModChanges
-            ? Mods.ModStack.RunningFor(game.Source.Game).Append(OpenMod).Distinct()
-            : [OpenMod], AppData.Current.ModFileStore);
+        List<Data.Mod> modsShown = ArmoryShowsModChanges ? [.. Mods.ModStack.RunningFor(game.Source.Game).Append(OpenMod).Distinct()] : [OpenMod];
+        ModPictureSources modPictures = ModPictureSources.Of(modsShown, AppData.Current.ModFileStore);
+        // the names of the nations they add, the open mod's last so its own take the place of another's
+        UnitNames.ModNations = modsShown.OrderBy(mod => mod == OpenMod).SelectMany(mod => mod.Nations).GroupBy(nation => nation.Code)
+            .ToDictionary(group => group.Key, group => group.Last().Name);
         bool picturesChanged = UnitPictureLibrary.Current?.UseModPictures(modPictures) == true;
         // the tutorial's sample Ammunition.ndf is not the game's: the Armory leaves it out
         var entries = main.FilesTab.Model.Entries.Where(entry => !Files.TutorialSample.Is(entry)).ToList();

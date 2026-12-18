@@ -50,6 +50,7 @@ public sealed class SettingsStore(string settingsFolder)
         ["indentGuides"] = true,
         ["autoPairs"] = true,
         ["lineNumbers"] = true,
+        ["minimap"] = true,
         ["wordWrap"] = false,
         ["reopenFile"] = true,
         // the descriptor tree shows only how files connect, unless this is on

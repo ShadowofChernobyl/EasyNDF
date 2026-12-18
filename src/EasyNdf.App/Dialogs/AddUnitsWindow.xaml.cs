@@ -50,12 +50,59 @@ public partial class AddUnitsWindow : UserControl
     /// <summary>How many tiles fit across the list when it was last filled in the Cards view.</summary>
     private int cardColumns;
 
+    /// <summary>The list's zoom steps, in percent, as the Armory's.</summary>
+    private static readonly int[] ZoomSteps = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
+
+    /// <summary>The list's zoom in percent, changed by Ctrl+wheel over it; kept from one opening to the next.</summary>
+    private int zoom = AppData.Current.State["addUnitsZoom"]?.GetValue<int>() is int kept && kept >= 50 && kept <= 200 ? kept : 100;
+
     /// <summary>Builds the window, closed.</summary>
     public AddUnitsWindow()
     {
         InitializeComponent();
         UnitList.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(UnitPressed), handledEventsToo: true);
+        UnitList.PreviewMouseWheel += ListWheel;
+        UnitList.PreviewMouseDown += (_, e) =>
+        {
+            if (!ListZoom.IsReset(e)) return;
+            e.Handled = true;
+            SetZoom(ListZoom.Usual);
+        };
+        ApplyZoom();
     }
+
+    /// <summary>Ctrl+wheel over the list: its rows (or tiles) a step larger or smaller; the wheel alone scrolls.</summary>
+    private void ListWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
+        e.Handled = true;
+        int at = Array.FindIndex(ZoomSteps, step => step >= zoom);
+        if (at < 0) at = ZoomSteps.Length - 1;
+        SetZoom(ZoomSteps[Math.Clamp(at + (e.Delta > 0 ? 1 : -1), 0, ZoomSteps.Length - 1)]);
+    }
+
+    /// <summary>Saves and draws the list at a zoom, in percent.</summary>
+    private void SetZoom(int next)
+    {
+        if (next == zoom) return;
+        zoom = next;
+        AppData.Current.State["addUnitsZoom"] = zoom;
+        AppData.Current.SaveState();
+        ApplyZoom();
+        // in the Cards view, fewer or more tiles fit across
+        if (IsOpen) FillList();
+    }
+
+    /// <summary>Draws each row at the zoom, as the Armory draws its cards.</summary>
+    private void ApplyZoom()
+    {
+        var scale = new ScaleTransform(zoom / 100.0, zoom / 100.0);
+        scale.Freeze();
+        UnitList.ItemContainerStyle = new Style(typeof(ContentPresenter)) { Setters = { new Setter(LayoutTransformProperty, scale) } };
+    }
+
+    /// <summary>The list's width for its rows, at the zoom: the room beside the scrollbar, which takes 14 pixels when it shows.</summary>
+    private double ZoomedListWidth => Math.Max(0, UnitList.ActualWidth - 14) * 100 / zoom;
 
     /// <summary>Raised when the ticks change, for the rows to show theirs.</summary>
     public event Action? TicksChanged;
@@ -227,8 +274,7 @@ public partial class AddUnitsWindow : UserControl
     /// <summary>The units as rows of tiles, as many across as fit, each tile with its tick box.</summary>
     private List<object> CardRows(List<Unit> matching)
     {
-        // the room beside the scrollbar, which takes 14 pixels when it shows
-        cardColumns = CardRowView.ColumnsFor(Math.Max(0, UnitList.ActualWidth - 14));
+        cardColumns = CardRowView.ColumnsFor(ZoomedListWidth);
         string alreadyText = Texts.Get("Units.AddUnits.AlreadyChosen");
         var rows = new List<object>();
         for (int start = 0; start < matching.Count; start += cardColumns)
@@ -252,7 +298,7 @@ public partial class AddUnitsWindow : UserControl
     /// <summary>The list was resized: in the Cards view, the rows are made again when a different number of tiles fits across.</summary>
     private void UnitListResized(object sender, SizeChangedEventArgs e)
     {
-        if (showsCards && IsOpen && CardRowView.ColumnsFor(Math.Max(0, UnitList.ActualWidth - 14)) != cardColumns) FillList();
+        if (showsCards && IsOpen && CardRowView.ColumnsFor(ZoomedListWidth) != cardColumns) FillList();
     }
 
     private void FilterChanged(object sender, TextChangedEventArgs e)

@@ -29,6 +29,14 @@ public partial class UnitsPage
         if (!CanChangeUnit(unit))
             return unit.WeaponSet is string set && loaded?.Catalog.Loadouts?.GetValueOrDefault(set) is Loadout shown
                 ? LoadoutEditor.Build(shown, [], ShownWeapons(), new ShownLoadoutActions(this, unit)) : null;
+        // another mod gives the unit weapons of its own and the open mod changes none: they show as that mod makes
+        // them, as they are in the game, and that mod changes them (the open mod's copy would be of the game's)
+        if (OtherModChangingWeapons(unit) is string otherMod && loaded?.Catalog.Loadouts?.GetValueOrDefault(unit.WeaponSet ?? "") is Loadout byOtherMod)
+            return new System.Windows.Controls.StackPanel { Children =
+            {
+                LoadoutEditor.Build(byOtherMod, [], ShownWeapons(), new ShownLoadoutActions(this, unit)),
+                Units.UnitPane.Muted(Texts.Get("Weapons.Loadout.OtherMod", ("mod", otherMod)), new Thickness(0, 2, 0, 0)),
+            } };
         if (OriginalLoadoutOf(unit) is not Loadout original) return null;
         IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
         Dictionary<string, Weapon> weapons = ShownWeapons();
@@ -59,7 +67,9 @@ public partial class UnitsPage
         bool vehicle = gameUnits?.Catalog.Looks?.VehicleOf(GameUnitOf(unit).Look?.Depiction) is not null;
         List<string> missing = [.. files.Concat(lookFiles).Distinct().Where(file => LoadedFile(file) is null)];
         return new LoadoutFacts(unit.Name, isNewUnit, original.Descriptor, ownLoadout ?? LoadoutRules.OwnLoadoutName(unit.Descriptor, UnitValues.PrefixOf(OpenMod, unit.Descriptor)), [.. files.Distinct()], missing,
-            lookFiles, ShowsOwnFor(unit, pending), vehicle, GameUnitOf(unit).Soldiers);
+            lookFiles, ShowsOwnFor(unit, pending), vehicle, unit.Soldiers ?? GameUnitOf(unit).Soldiers, SharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2,
+            // the Soldiers row changed: each soldier still needs a weapon
+            SoldiersChanged: unit.Soldiers is int own && own != GameUnitOf(unit).Soldiers);
     }
 
     /// <summary>
@@ -100,6 +110,29 @@ public partial class UnitsPage
             from = GameUnits.FirstOrDefault(each => each.Descriptor == modelOrUnit)?.WeaponSet;
         }
         return from is null ? null : gameUnits?.Catalog.Loadouts?.GetValueOrDefault(from);
+    }
+
+    /// <summary>
+    /// The mod that is on and gives one of the source's units weapons of its own in the Armory, while the open mod
+    /// changes none of its weapons and the Armory shows the mods' changes; the last such mod in the order, as its
+    /// weapons are the ones the game gets. Null for none.
+    /// </summary>
+    private string? OtherModChangingWeapons(Unit unit)
+    {
+        if (!ArmoryShowsModChanges || !IsSourceUnit(unit) || IsAddedUnit(unit) || ValuesOf(OpenMod, unit.Descriptor) is { } own && (own.LoadoutFrom is not null || own.LoadoutChanges.Count > 0))
+            return null;
+        return Mods.ModStack.RunningFor(Game).LastOrDefault(mod => !ReferenceEquals(mod, OpenMod) && UnitEdit.Of(mod, unit.Descriptor)?.LoadoutChanges.Count > 0)?.Name;
+    }
+
+    /// <summary>
+    /// Whether a change can't be made in the open mod now (it is off on the Mods tab, say): said at once, before a
+    /// window opens to choose the change, as New Unit does, rather than after it is chosen.
+    /// </summary>
+    private bool RefusedBeforeOpening()
+    {
+        if (WhyChangesCannotBeMade() is not string reason) return false;
+        _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+        return true;
     }
 
     /// <summary>The open mod's changes to a unit's weapons; none when it has none.</summary>
@@ -168,6 +201,7 @@ public partial class UnitsPage
     /// <summary>Swap…: the Swap window for a place; the weapon picked goes there, as it is or as a copy.</summary>
     private void SwapWeapon(Unit unit, LoadoutMount mount)
     {
+        if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
         OpenSwapWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), mount, (weapon, asCopy) => Swapped(unit, mount, weapon, asCopy));
     }
@@ -191,7 +225,7 @@ public partial class UnitsPage
         Weapon? current = weapons.GetValueOrDefault(now.Ammunition);
         List<SwapChoice> choices = [.. weapons.Values.Where(weapon => weapon.Descriptor != now.Ammunition).Select(weapon =>
         {
-            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons, showsOwn);
+            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons, showsOwn, sharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2);
             return new SwapChoice(weapon, fit.Fit, ReasonText(fit.Reason, fit.Other, fit.Shots));
         })];
         string title = Texts.Get("Weapons.Loadout.SwapTitle", ("weapon", current?.Name ?? Weapon.NameOf(now.Ammunition)));
@@ -215,6 +249,7 @@ public partial class UnitsPage
     /// <summary>Copy and Change…: a copy of the weapon there now, mounted in its place, shown on the Weapons sub-tab to change.</summary>
     private void CopyAndChange(Unit unit, LoadoutMount mount)
     {
+        if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
         Loadout changed = LoadoutRules.Changed(original, LoadoutChangesOf(unit), "");
         if (NowOf(changed, mount) is not LoadoutMount now || ShownWeapons().GetValueOrDefault(now.Ammunition) is not Weapon weapon) return;
@@ -288,6 +323,7 @@ public partial class UnitsPage
     /// <summary>+ Add to This Turret…: the window to pick a weapon to add; it gets an ammo box of its own.</summary>
     private void AddWeapon(Unit unit, LoadoutTurret turret)
     {
+        if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
         OpenAddWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy));
     }
@@ -438,6 +474,7 @@ public partial class UnitsPage
     /// </summary>
     private void AddTurret(Unit unit)
     {
+        if (RefusedBeforeOpening()) return;
         WeaponLooks? looks = gameUnits?.Catalog.Looks;
         if (OriginalLoadoutOf(unit) is not Loadout original || loaded is null || looks is null && Game != Data.Game.GameTitle.SteelDivision2) return;
         IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
@@ -479,6 +516,7 @@ public partial class UnitsPage
     /// </summary>
     private void EditTurret(Unit unit, LoadoutTurret turret)
     {
+        if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original || loaded is null) return;
         IReadOnlyList<LoadoutChange> changes = LoadoutChangesOf(unit);
         Unit looked = CopiedOf(unit) ?? GameUnitOf(unit);

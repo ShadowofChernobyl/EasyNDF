@@ -415,6 +415,8 @@ public sealed class UnitChangeRules
         }
         Whole("$/GFX/Resources/Resource_CommandPoints", unit.Cost);
         Whole("MaxPhysicalDamages", unit.Strength);
+        // a squad's soldiers, in its TInfantrySquadModuleDescriptor; the strength never changes it
+        Whole("SoldierCount", unit.Soldiers);
         Whole("ResistanceFront" + ActionApplier.PathSeparator + "Index", unit.FrontArmor);
         Whole("ResistanceSides" + ActionApplier.PathSeparator + "Index", unit.SideArmor);
         Whole("ResistanceRear" + ActionApplier.PathSeparator + "Index", unit.RearArmor);
@@ -431,8 +433,16 @@ public sealed class UnitChangeRules
         else Decimal("OpticalStrengths" + ActionApplier.PathSeparator + "EOpticalStrength/Standard", unit.Optics);
         Decimal("VisionRangesGRU" + ActionApplier.PathSeparator + "EVisionRange/Standard", unit.Vision);
         Decimal("UnitConcealmentBonus", unit.Stealth);
+        Decimal("HitRollECM", unit.Ecm);
+        // the specialties, the whole list as it is to be: those the game describes are named in quotes, in the given order
+        if (unit.Specialties is IReadOnlyList<string> specialties)
+            actions.Add(Action("SpecialtiesList", ActionApplier.SetWholeOperator, SpecialtiesListText(specialties)));
         return actions;
     }
+
+    /// <summary>A unit's SpecialtiesList as the game writes it: "['_leader', '_resolute']", or "[]" for none.</summary>
+    public static string SpecialtiesListText(IEnumerable<string> specialties) =>
+        "[" + string.Join(", ", specialties.Select(name => "'" + name + "'")) + "]";
 
     /// <summary>
     /// Steel Division 2's actions for the values given, as its UniteDescriptor.ndf writes them (see the format notes,
@@ -486,6 +496,7 @@ public sealed class UnitChangeRules
         if (unit.Optics is double optics) Set("OpticalStrength", WholeText((int)Math.Round(optics)));
         if (unit.Vision is double vision) Set("PorteeVision", InMetres(vision * (gameUnit.MetresScale ?? 1)));
         if (unit.Stealth is double stealth) Set("UnitConcealmentBonus", DecimalText(stealth));
+        if (unit.Ecm is double ecm) Set("HitRollECM", DecimalText(ecm));
         return actions;
     }
 
@@ -524,8 +535,9 @@ public sealed class UnitChangeRules
     {
         string? ownLoadout = loadout;
         loadout = values.LoadoutFrom ?? loadout;
-        // a squad or an aircraft with another game unit's model: its look's copy has that model, with its weapons' changes or none
-        OwnModel? lookModel = values.OwnModel is { Kind: not null, ModelOf: not null } given ? given : null;
+        // a squad or an aircraft with another game unit's model, or a squad with its own list of soldier models: its look's
+        // copy has that model, with its weapons' changes or none
+        OwnModel? lookModel = values.OwnModel is { Kind: not null } given && (given.ModelOf is not null || given.IsSquadList) ? given : null;
         if (values.LoadoutChanges.Count == 0 || loadout is null || !loadouts.TryGetValue(loadout, out Weapons.Loadout? original))
         {
             if (lookModel is not null && LookPlanFor([], null, ownLoadout, looksOf, descriptor, values.NamePrefix, lookModel) is LookPlan modelLook)
@@ -668,8 +680,12 @@ public sealed class UnitChangeRules
             }
             // a weapon taken off leaves the look too: no soldier shows or fires it
             List<int> dropped = start is null ? [] : [.. shown.Keys.Where(number => !carried.ContainsKey(number) && WeaponLooks.HeldBy(squad, number) is not null)];
-            WeaponLooks.Squad? soldiers = model?.Kind == OwnModel.SquadKind ? looks.SquadOf(model.ModelOfKey) : null;
-            return new LookPlan(weapons.Count == 0 && dropped.Count == 0 && soldiers is null ? null : WeaponLooks.CopySquad(squad, key, weapons, soldiers, dropped), null, notes);
+            WeaponLooks.Squad? soldiers = model?.Kind == OwnModel.SquadKind && !model.IsSquadList ? looks.SquadOf(model.ModelOfKey) : null;
+            // a list of soldier models of its own, chosen one by one
+            WeaponLooks.SquadList? list = model is { Kind: OwnModel.SquadKind, IsSquadList: true, SquadLow: string low }
+                ? new WeaponLooks.SquadList(model.SquadModels, low, model.SquadUnique) : null;
+            return new LookPlan(weapons.Count == 0 && dropped.Count == 0 && soldiers is null && list is null ? null
+                : WeaponLooks.CopySquad(squad, key, weapons, soldiers, dropped, list), null, notes);
         }
         if (looks.AircraftOf(unit.Look?.Depiction) is WeaponLooks.Aircraft plane)
         {

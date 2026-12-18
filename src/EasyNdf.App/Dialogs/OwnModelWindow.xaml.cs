@@ -25,9 +25,11 @@ public partial class OwnModelWindow : UserControl
         FootHolder.Children.Clear();
         Panel.FootLeft = HintText;
         Panel.FootRight = FootButtons;
-        Panel.PreviewMouseDown += (_, _) => touched = true;
-        Panel.PreviewKeyDown += (_, _) => touched = true;
-        Panel.PreviewDrop += (_, _) => touched = true;
+        Panel.PreviewMouseDown += (_, _) => Touched();
+        Panel.PreviewKeyDown += (_, _) => Touched();
+        Panel.PreviewDrop += (_, _) => Touched();
+        // a squad's list of soldier models has a narrower view: the window fits it
+        Panel.SquadModeChanged += FitSize;
     }
 
     /// <summary>Opens the window for a unit.</summary>
@@ -38,8 +40,12 @@ public partial class OwnModelWindow : UserControl
     /// <param name="keepFile">Keeps a model's file with the app's pictures, under a name; returns where.</param>
     /// <param name="onDone">Gives the unit the model chosen (null for the copied unit's own); false when it could not be kept, which keeps the window open.</param>
     /// <param name="gameUnits">The game's units, whose models the unit can take.</param>
-    public void Open(Unit unit, Unit copied, UnitSource source, OwnModel? current, Func<byte[], string, string> keepFile, Func<OwnModel?, bool> onDone, IReadOnlyList<Unit> gameUnits)
+    /// <param name="held">A squad's soldiers' weapons, for its 3D view; null for none.</param>
+    /// <param name="ownLists">The squads the mods make with soldier models of their own, by descriptor, for Game Units.</param>
+    public void Open(Unit unit, Unit copied, UnitSource source, OwnModel? current, Func<byte[], string, string> keepFile, Func<OwnModel?, bool> onDone, IReadOnlyList<Unit> gameUnits,
+        IReadOnlyList<Models.ModelViewer.HeldWeapon>? held = null, IReadOnlyDictionary<string, EasyNdf.Data.Models.SquadModelList>? ownLists = null)
     {
+        Models.ModelRenderer.Warm();
         descriptor = unit.Descriptor;
         keep = keepFile;
         done = onDone;
@@ -48,6 +54,8 @@ public partial class OwnModelWindow : UserControl
         FitSize();
         Panel.Descriptor = unit.Descriptor;
         Panel.AwaitsName = false;
+        Panel.Held = held;
+        Panel.OwnLists = ownLists;
         touched = false;
         Panel.Open(copied, source, current, gameUnits, unit.Name);
         Dispatcher.BeginInvoke(() => Box.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Input);
@@ -65,6 +73,41 @@ public partial class OwnModelWindow : UserControl
     /// done closes the window and writes nothing: it wrote a new copy of the model's files each time.
     /// </summary>
     private bool touched;
+
+    /// <summary>The choice when the user first did something in the panel, to tell whether it changed since (<see cref="CloseAsking"/>).</summary>
+    private string firstChoice = "";
+
+    /// <summary>The user did something in the panel: the choice as it was is kept the first time, before it changes.</summary>
+    private void Touched()
+    {
+        if (!touched) firstChoice = Panel.ChoiceKey;
+        touched = true;
+    }
+
+    /// <summary>Whether the choice was changed since the window opened, so closing without Done would drop it.</summary>
+    private bool Changed => touched && Panel.ChoiceKey != firstChoice;
+
+    /// <summary>True while "Discard your changes?" is asked, so a second click outside does not ask again.</summary>
+    private bool askingToClose;
+
+    /// <summary>
+    /// Closes the window by Escape or a click outside it: once the choice was changed (a squad's models moved, added
+    /// or taken off; another model chosen) it asks first, as New Unit does, since a stray click would drop it.
+    /// </summary>
+    private async Task CloseAsking()
+    {
+        if (askingToClose || !IsOpen) return;
+        if (Changed)
+        {
+            askingToClose = true;
+            try
+            {
+                if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Rules.DiscardChanges"), Texts.Get("Rules.Discard"), DialogIcon.Warning)) return;
+            }
+            finally { askingToClose = false; }
+        }
+        Close();
+    }
 
     private void DoneClicked(object sender, RoutedEventArgs e)
     {
@@ -107,6 +150,9 @@ public partial class OwnModelWindow : UserControl
         }
     }
 
+    /// <summary>Whether the window is open.</summary>
+    public bool IsOpen => Visibility == Visibility.Visible;
+
     private void CancelClicked(object sender, RoutedEventArgs e) => Close();
 
     private void Close()
@@ -117,12 +163,24 @@ public partial class OwnModelWindow : UserControl
 
     private void KeyPressed(object sender, KeyEventArgs e)
     {
+        // Undo and Redo take back the window's own changes to a squad's list; the app under it keeps its Undo (it takes
+        // none while the window is open)
+        ModifierKeys keys = Keyboard.Modifiers;
+        if (keys.HasFlag(ModifierKeys.Control) && !keys.HasFlag(ModifierKeys.Alt) && e.Key is Key.Z or Key.Y)
+        {
+            e.Handled = true;
+            Panel.UndoSquad(redo: e.Key == Key.Y || keys.HasFlag(ModifierKeys.Shift));
+            return;
+        }
         if (e.Key != Key.Escape) return;
         e.Handled = true;
-        Close();
+        _ = CloseAsking();
     }
 
-    private void BackdropPressed(object sender, MouseButtonEventArgs e) => Close();
+    private void BackdropPressed(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, Backdrop)) _ = CloseAsking();
+    }
 
     private void BoxPressed(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
@@ -141,7 +199,7 @@ public partial class OwnModelWindow : UserControl
         FitSize();
     }
 
-    /// <summary>2080 wide and the panel 880 high, or as much as a smaller window has.</summary>
+    /// <summary>2080 wide and the panel 880 high (a squad's list: 1443 by 820), or as much as a smaller window has.</summary>
     private void FitSize()
     {
         if (Backdrop.ActualWidth <= 0) return;
@@ -156,8 +214,8 @@ public partial class OwnModelWindow : UserControl
             Panel.Height = Math.Max(200, Backdrop.ActualHeight - 70);
             return;
         }
-        Box.Width = Math.Min(2080, Backdrop.ActualWidth * 0.96);
+        Box.Width = Math.Min(Panel.IsSquad ? 1443 : 2080, Backdrop.ActualWidth * 0.96);
         Box.MaxHeight = Backdrop.ActualHeight * 0.96;
-        Panel.Height = Math.Max(200, Math.Min(880, Backdrop.ActualHeight * 0.96 - 70));
+        Panel.Height = Math.Max(200, Math.Min(Panel.IsSquad ? 820 : 880, Backdrop.ActualHeight * 0.96 - 70));
     }
 }

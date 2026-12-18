@@ -70,6 +70,13 @@ public static class ArmoryPresets
     {
         JsonArray rules = DivisionChangeRules.For(mod, game, texts, unitName, gameCards);
         foreach (JsonNode? rule in TabRulesFor(mod, game, texts, gameUnits, shownTabs)) rules.Add(rule!.DeepClone());
+        foreach (JsonNode? rule in NationChangeRules.For(mod, texts.Get("Divisions.Nations.Group"), (what, nation) => what switch
+        {
+            "Flag" => texts.Get("Divisions.Nations.Rule.Flag", ("nation", nation)),
+            "Icon" => texts.Get("Divisions.Nations.Rule.Icon", ("nation", nation)),
+            _ => texts.Get("Divisions.Nations.Rule.Nation", ("nation", nation)),
+        }))
+            rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons, looks, steelDivisionLooks)) rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Weapons.WeaponChangeRules.For(mod, gameWeapons, texts, loadout => UnitsWithLoadout(gameUnits, loadout), gameLoadouts)) rules.Add(rule!.DeepClone());
         // what the changes write besides NDF, each as a Text or File rule of its own

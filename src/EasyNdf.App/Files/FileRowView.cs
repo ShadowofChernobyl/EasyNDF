@@ -27,7 +27,7 @@ public sealed class FileRowView : Decorator
         new PropertyMetadata(null, (view, _) => ((FileRowView)view).Build()));
 
     /// <summary>What the Remove button, Save anyway and the export folder's Browse button say they do, in their Tag.</summary>
-    public const string RemoveAction = "remove", SaveAnywayAction = "save", ChooseFolderAction = "dir", DetailsAction = "details", FixRemovedAction = "fixremoved";
+    public const string SaveAnywayAction = "save", ChooseFolderAction = "dir", DetailsAction = "details", FixRemovedAction = "fixremoved";
 
     /// <summary>What an Armory column letter's Tag starts with, before the part it opens: "armory:Units".</summary>
     public const string ArmoryAction = "armory:";
@@ -252,7 +252,7 @@ public sealed class FileRowView : Decorator
         return new DockPanel { LastChildFill = true, Children = { fix, new Grid { Children = { status, link } } } };
     }
 
-    /// <summary>td.acts: "Save anyway" when the result was held back, then the × that removes the row, on the well colour.</summary>
+    /// <summary>td.acts: "Save anyway" when the result was held back, on the well colour. Rows are removed from the menu only.</summary>
     private UIElement ButtonsCell(FileListModel list)
     {
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -261,9 +261,6 @@ public sealed class FileRowView : Decorator
         saveAnyway.SetBinding(MarginProperty, new Binding(nameof(ColumnWidths.ButtonGap)) { Source = list.Columns });
         saveAnyway.SetBinding(VisibilityProperty, new Binding(nameof(FileRow.HasHeldOutput)) { Converter = (IValueConverter)Application.Current.FindResource("ShowWhenTrue") });
         buttons.Children.Add(saveAnyway);
-        var remove = new Button { Style = (Style)Application.Current.FindResource("IconButton"), Content = "×", Tag = RemoveAction, ToolTip = Texts.Get("Files.Row.Remove.Tip") };
-        System.Windows.Automation.AutomationProperties.SetName(remove, Texts.Get("Files.Row.Remove.Tip"));
-        buttons.Children.Add(remove);
         // it stays at the list's right edge while the list scrolls sideways (see ColumnWidths.ButtonsOffset)
         return new Border { Style = (Style)FindResource("FileButtonsCell"), Child = buttons, RenderTransform = list.Columns.ButtonsOffset };
     }

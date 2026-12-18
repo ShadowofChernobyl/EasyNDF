@@ -1144,6 +1144,11 @@
       "text": "{division}: {unit} имеет {transport} в качестве транспорта, что игра не допускает для данного юнита.",
       "machine": true
     },
+    "Divisions.Check.UnitOfModOff": {
+      "english": "{division}: {unit} is made by {mod}, which is off, so the game will stop on it. Switch {mod} on, or take {unit} out.",
+      "text": "{division}: {unit} создаётся модом {mod}, который выключен, поэтому игра остановится на нём. Включите {mod} или уберите {unit}.",
+      "machine": true
+    },
     "Divisions.Transports.GiveAll": {
       "english": "Give Every Unit All Its Transports",
       "text": "Дать каждому юниту весь его транспорт",
@@ -1318,6 +1323,11 @@
       "english": "Copy Cards and Veterancy",
       "text": "Копировать карточки и опыт",
       "machine": true
+    },
+    "Divisions.Menu.CardsGroup": {
+      "english": "Cards and Veterancy",
+      "text": "Карточки и опыт",
+      "machine": false
     },
     "Divisions.Menu.PasteCards": {
       "english": "Paste Cards and Veterancy",
@@ -1512,6 +1522,31 @@
     "Divisions.Menu.Rename": {
       "english": "Rename…",
       "text": "Переименовать…",
+      "machine": true
+    },
+    "Divisions.Sort": {
+      "english": "Sort Divisions",
+      "text": "Сортировать дивизии",
+      "machine": true
+    },
+    "Divisions.Sort.Tip": {
+      "english": "Sort the divisions: drag one up or down, or press Ctrl+Up/Down on the one chosen. Changes their place in list.",
+      "text": "Сортировка дивизий: перетащите дивизию вверх или вниз или нажмите Ctrl+Вверх/Вниз на выбранной. Меняет её место в списке.",
+      "machine": true
+    },
+    "Divisions.Menu.Move": {
+      "english": "Move",
+      "text": "Переместить",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Up": {
+      "english": "Up",
+      "text": "Вверх",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Down": {
+      "english": "Down",
+      "text": "Вниз",
       "machine": true
     },
     "Divisions.Menu.Duplicate": {
@@ -1843,6 +1878,26 @@
       "english": "{tab}: cost row",
       "text": "{tab}: строка стоимости",
       "machine": true
+    },
+    "Divisions.Nations.Group": {
+      "english": "Nations",
+      "text": "Нации",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Nation": {
+      "english": "{nation}: nation",
+      "text": "{nation}: нация",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Flag": {
+      "english": "{nation}: flag",
+      "text": "{nation}: флаг",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Icon": {
+      "english": "{nation}: flag in texts",
+      "text": "{nation}: флаг в текстах",
+      "machine": false
     },
     "Divisions.Rule.TakenOutOfList": {
       "english": "taken out of the list",
@@ -3721,33 +3776,9 @@
       "english": "{changes}: {hand}",
       "text": "{changes}: {hand}"
     },
-    "Editor.Note.ChangesOnly": {
-      "english": "{file}: {changes}. Removed lines are marked −, added lines +. \"Changes Only\" goes back to the whole export.",
-      "text": "{file}: {changes}. Удалённые строки отмечены знаком −, добавленные — знаком +. «Только изменения» возвращает к полному экспорту.",
-      "machine": true
-    },
     "Editor.Note.Lines": {
       "english": "{count} line|{count} lines",
       "text": "{count} строка|{count} строки|{count} строк",
-      "machine": true
-    },
-    "Editor.Note.Export": {
-      "english": "{file}, {how}: {length}. Read-only. \"Show Source\" goes back to the file.",
-      "text": "{file}, {how}: {length}. Только для чтения. «Показать исходный код» возвращает вас к файлу.",
-      "machine": true
-    },
-    "Editor.Note.File": {
-      "english": "{file}: {length}. ",
-      "text": "{file}: {length}. "
-    },
-    "Editor.Note.Editable": {
-      "english": "Editable.",
-      "text": "Доступно для редактирования.",
-      "machine": true
-    },
-    "Editor.Note.Edited": {
-      "english": "Edited, not saved.",
-      "text": "Отредактировано, но не сохранено.",
       "machine": true
     },
     "Editor.Note.EditedHow": {
@@ -6448,11 +6479,6 @@
       "text": "Сохраните файл, не прошедший проверку, чтобы ознакомиться с ним",
       "machine": true
     },
-    "Files.Row.Remove.Tip": {
-      "english": "Remove row",
-      "text": "Удалить строку",
-      "machine": true
-    },
     "Files.Compare.AlreadyListed": {
       "english": "Already listed",
       "text": "Уже добавлен в список",
@@ -6546,11 +6572,6 @@
     "Files.Source.AddItsFiles.Tip": {
       "english": "List the source's .ndf files: a mod's own GameData, or the game's clean files from its base.zip",
       "text": "Отобразить список файлов .ndf источника: собственные файлы GameData модификации или исходные файлы игры из архива base.zip",
-      "machine": true
-    },
-    "Files.Source.Listed": {
-      "english": "✓ {count} of its files listed|✓ {count} of its files listed",
-      "text": "✓ {count} из его файлов указан в списке|✓ Перечислено {count} файла|✓ Перечислено {count} файлов",
       "machine": true
     },
     "Files.Source.NotRead": {
@@ -7353,6 +7374,11 @@
       "english": "Its maps must be regenerated for this WARNO version.",
       "text": "Его карты должны быть заново сгенерированы для этой версии WARNO.",
       "machine": false
+    },
+    "Files.Export.Maps.LoosePatterns": {
+      "english": "Patterns saved under the game's decor set {sets} stop map packing since game update 217301. Move them to a decor set of your own that includes {sets}.",
+      "text": "Шаблоны, сохранённые в наборе декораций игры {sets}, с обновления 217301 останавливают упаковку карт. Перенесите их в свой набор декораций, включающий {sets}.",
+      "machine": true
     },
     "Files.Export.Maps.Summary": {
       "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
@@ -8221,18 +8247,223 @@
     },
     "Main.Redo.Rules": {
       "english": "Redone: a change on the Mods tab.",
-      "text": "Переделано: изменение на вкладке «Моды».",
-      "machine": true
+      "text": "Повторено: изменение на вкладке «Моды».",
+      "machine": false
     },
     "Main.Redo.Files": {
       "english": "Redone: a change to the file list.",
-      "text": "Переделано: изменение в списке файлов.",
-      "machine": true
+      "text": "Повторено: изменение в списке файлов.",
+      "machine": false
     },
     "Main.Redo.Armory": {
       "english": "Redone: a change in the Armory.",
-      "text": "Переделано: изменение в разделе «Арсенал».",
-      "machine": true
+      "text": "Повторено: изменение в разделе «Арсенал».",
+      "machine": false
+    },
+    "Main.Undo.Named": {
+      "english": "Undone: {what}.",
+      "text": "Отменено: {what}.",
+      "machine": false
+    },
+    "Main.Undo.NamedMore1": {
+      "english": "Undone: {what} (and 1 more change).",
+      "text": "Отменено: {what} (и ещё 1 изменение).",
+      "machine": false
+    },
+    "Main.Undo.NamedMore": {
+      "english": "Undone: {what} (and {count} more changes).",
+      "text": "Отменено: {what} (ещё изменений: {count}).",
+      "machine": false
+    },
+    "Main.Redo.Named": {
+      "english": "Redone: {what}.",
+      "text": "Повторено: {what}.",
+      "machine": false
+    },
+    "Main.Redo.NamedMore1": {
+      "english": "Redone: {what} (and 1 more change).",
+      "text": "Повторено: {what} (и ещё 1 изменение).",
+      "machine": false
+    },
+    "Main.Redo.NamedMore": {
+      "english": "Redone: {what} (and {count} more changes).",
+      "text": "Повторено: {what} (ещё изменений: {count}).",
+      "machine": false
+    },
+    "Main.Change.Added": {
+      "english": "{name} added",
+      "text": "добавлено: {name}",
+      "machine": false
+    },
+    "Main.Change.TakenOut": {
+      "english": "{name} taken out",
+      "text": "убрано: {name}",
+      "machine": false
+    },
+    "Main.Change.Deleted": {
+      "english": "{name} deleted",
+      "text": "удалено: {name}",
+      "machine": false
+    },
+    "Main.Change.Renamed": {
+      "english": "{old} renamed to {new}",
+      "text": "{old} переименовано в {new}",
+      "machine": false
+    },
+    "Main.Change.Value": {
+      "english": "{name}'s {field}",
+      "text": "{name}: {field}",
+      "machine": false
+    },
+    "Main.Change.Changed": {
+      "english": "{name} changed",
+      "text": "изменено: {name}",
+      "machine": false
+    },
+    "Main.Change.Field.Name": {
+      "english": "name",
+      "text": "название",
+      "machine": false
+    },
+    "Main.Change.Field.Picture": {
+      "english": "picture",
+      "text": "изображение",
+      "machine": false
+    },
+    "Main.Change.Field.Model": {
+      "english": "3D model",
+      "text": "3D-модель",
+      "machine": false
+    },
+    "Main.Change.Field.Turrets": {
+      "english": "turrets",
+      "text": "башни",
+      "machine": false
+    },
+    "Main.Change.Field.Traits": {
+      "english": "traits",
+      "text": "особенности",
+      "machine": false
+    },
+    "Main.Change.Field.Units": {
+      "english": "units",
+      "text": "юниты",
+      "machine": false
+    },
+    "Main.Change.Field.Emblem": {
+      "english": "emblem",
+      "text": "эмблема",
+      "machine": false
+    },
+    "Main.Change.Field.Slots": {
+      "english": "card costs",
+      "text": "стоимость карточек",
+      "machine": false
+    },
+    "Main.Change.Field.Battlegroup": {
+      "english": "battlegroup",
+      "text": "боевая группа",
+      "machine": false
+    },
+    "Main.Change.Field.Values": {
+      "english": "values",
+      "text": "значения",
+      "machine": false
+    },
+    "Main.Change.Field.InSection": {
+      "english": "{name} ({section})",
+      "text": "{name} ({section})",
+      "machine": false
+    },
+    "Main.Change.SwitchedOn": {
+      "english": "{name} switched on",
+      "text": "включено: {name}",
+      "machine": false
+    },
+    "Main.Change.SwitchedOff": {
+      "english": "{name} switched off",
+      "text": "выключено: {name}",
+      "machine": false
+    },
+    "Main.Change.ModsOrder": {
+      "english": "the mods' order",
+      "text": "порядок модов",
+      "machine": false
+    },
+    "Main.Change.ModsGroups": {
+      "english": "the mods' groups",
+      "text": "группы модов",
+      "machine": false
+    },
+    "Main.Change.RuleSetAdded": {
+      "english": "rule set {set} added to {mod}",
+      "text": "набор правил {set} добавлен в {mod}",
+      "machine": false
+    },
+    "Main.Change.RuleSetDeleted": {
+      "english": "rule set {set} deleted from {mod}",
+      "text": "набор правил {set} удалён из {mod}",
+      "machine": false
+    },
+    "Main.Change.RuleSetChanged": {
+      "english": "a change to the rule set {set} in {mod}",
+      "text": "изменение набора правил {set} в {mod}",
+      "machine": false
+    },
+    "Main.Change.RuleSetsOrder": {
+      "english": "the order of the rule sets in {mod}",
+      "text": "порядок наборов правил в {mod}",
+      "machine": false
+    },
+    "Main.Change.Rule": {
+      "english": "a rule in {mod}",
+      "text": "правило в {mod}",
+      "machine": false
+    },
+    "Main.Change.FilesOrder": {
+      "english": "the files' order",
+      "text": "порядок файлов",
+      "machine": false
+    },
+    "Main.Change.OnTick": {
+      "english": "{name}'s On tick",
+      "text": "флажок «Включено» у {name}",
+      "machine": false
+    },
+    "Main.Change.ExportFolder": {
+      "english": "{name}'s export folder",
+      "text": "папка экспорта {name}",
+      "machine": false
+    },
+    "Main.Change.FileRuleSet": {
+      "english": "{name}'s rule set",
+      "text": "набор правил {name}",
+      "machine": false
+    },
+    "Main.Change.FilesAdded": {
+      "english": "{count} files added",
+      "text": "добавлено файлов: {count}",
+      "machine": false
+    },
+    "Main.Change.FilesTakenOut": {
+      "english": "{count} files taken out",
+      "text": "убрано файлов: {count}",
+      "machine": false
+    },
+    "Main.Change.OnTicks": {
+      "english": "the On tick of {count} files",
+      "text": "флажок «Включено» у файлов: {count}",
+      "machine": false
+    },
+    "Main.Change.ExportFolders": {
+      "english": "the export folder of {count} files",
+      "text": "папка экспорта у файлов: {count}",
+      "machine": false
+    },
+    "Main.Change.FileRuleSets": {
+      "english": "the rule set of {count} files",
+      "text": "набор правил у файлов: {count}",
+      "machine": false
     },
     "Main.Usage.Cpu": {
       "english": "CPU",
@@ -8291,7 +8522,7 @@
     },
     "Main.Usage.UiDelay.What": {
       "english": "The longest a click or a key waited before the app got to it. It turns yellow above 100 ms, the aim, and red above 250 ms. Each wait over 100 ms is listed under Slow Moments.",
-      "text": "Максимальное время ожидания клика или нажатия клавиши до того, как приложение обработало его. При значении свыше 100 мс индикатор становится жёлтым, при значении свыше 250 мс — красным. Каждое ожидание продолжительностью более 100 мс отображается в разделе «Slow Moments».",
+      "text": "Максимальное время ожидания клика или нажатия клавиши до того, как приложение обработало его. При значении свыше 100 мс индикатор становится жёлтым, при значении свыше 250 мс — красным. Каждое ожидание продолжительностью более 100 мс отображается в разделе «Моменты замедления».",
       "machine": true
     },
     "Main.Usage.Now": {
@@ -8857,7 +9088,7 @@
     },
     "Rules.ModConflicts.Click": {
       "english": "Click to see them side by side in the Mod Conflicts popup.",
-      "text": "Нажмите, чтобы увидеть их рядом во всплывающем окне «Mod Conflicts».",
+      "text": "Нажмите, чтобы увидеть их рядом во всплывающем окне «Конфликты модификаций».",
       "machine": true
     },
     "Rules.ModConflicts.More": {
@@ -9495,6 +9726,41 @@
       "text": "Принимает имена свойств из того же дескриптора, цифры, операторы «+», «-», «*», «/» и скобки. `value` — текущее значение целевого объекта. Имя, содержащее косую черту, указывается в квадратных скобках: `[EVisionRange/Standard]`. Функции: min, max, abs, floor, ceil, round(x), round(x, step). Дескриптор пропускается, если свойство отсутствует или не является числом.",
       "machine": true
     },
+    "Rules.Editor.Formula.Problem.CannotRead": {
+      "english": "The formula cannot be read at “{text}”.",
+      "text": "Формулу не удаётся прочитать в месте «{text}».",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Empty": {
+      "english": "The formula is empty.",
+      "text": "Формула пуста.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.TextAtEnd": {
+      "english": "The formula has text left over at the end.",
+      "text": "В конце формулы остался лишний текст.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.EndsEarly": {
+      "english": "The formula ends too early.",
+      "text": "Формула обрывается слишком рано.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.MissingBracket": {
+      "english": "A “)” is missing in the formula.",
+      "text": "В формуле не хватает «)».",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Unexpected": {
+      "english": "“{text}” is out of place in the formula.",
+      "text": "«{text}» стоит в формуле не на своём месте.",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.UnknownFunction": {
+      "english": "“{text}” is not a known function. Functions: min, max, abs, floor, ceil, round.",
+      "text": "«{text}» — неизвестная функция. Функции: min, max, abs, floor, ceil, round.",
+      "machine": false
+    },
     "Rules.Editor.Table.Note": {
       "english": "Paste from a spreadsheet, or type text separated by commas, semicolons or tabs. First row: property names. First column: descriptor names. Empty cells are skipped. Rows for descriptors not in the file are listed under Skipped.",
       "text": "Вставьте данные из электронной таблицы или введите текст, разделённый запятыми, точками с запятой или табуляциями. Первая строка: имена свойств. Первый столбец: имена дескрипторов. Пустые ячейки пропускаются. Строки для дескрипторов, отсутствующих в файле, перечисляются в разделе «Пропущенные».",
@@ -9803,6 +10069,16 @@
     "Rules.Mod.Exported": {
       "english": "Exported \"{mod}\": {presets}.",
       "text": "Экспортировано «{mod}»: {presets}.",
+      "machine": true
+    },
+    "Rules.Mod.HoldsWithArmory": {
+      "english": "{presets} and its Armory changes",
+      "text": "{presets} и изменения в арсенале",
+      "machine": true
+    },
+    "Rules.Mod.HoldsArmory": {
+      "english": "its Armory changes",
+      "text": "изменения в арсенале",
       "machine": true
     },
     "Rules.ClipboardBusy": {
@@ -11624,6 +11900,16 @@
       "text": "Показывать номера строк рядом с текстом",
       "machine": true
     },
+    "Settings.Minimap": {
+      "english": "Minimap",
+      "text": "Миникарта",
+      "machine": false
+    },
+    "Settings.MinimapSwitch.Tip": {
+      "english": "Show the text drawn small at the right of the file in use, to see and jump around the whole file",
+      "text": "Показывать уменьшенный текст справа от активного файла, чтобы видеть весь файл и быстро переходить по нему",
+      "machine": false
+    },
     "Settings.WordWrap": {
       "english": "Word wrap",
       "text": "Перенос по слову",
@@ -12544,8 +12830,8 @@
       "machine": true
     },
     "Settings.UsageReadout.Note": {
-      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on.",
-      "text": "Полоса внизу окна: загрузка ЦП, памяти, видеокарты, диска и скорость отклика приложения, данные обновляются в режиме реального времени во время работы. Измерения производятся только при включённом приложении.",
+      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on. Ctrl+Shift+U switches it too.",
+      "text": "Полоса внизу окна: загрузка ЦП, памяти, видеокарты, диска и скорость отклика приложения, данные обновляются в режиме реального времени во время работы. Измерения идут, только пока полоса включена. Ctrl+Shift+U тоже включает и выключает её.",
       "machine": true
     },
     "Settings.UsageEvery": {
@@ -12953,15 +13239,175 @@
       "text": "Нации",
       "machine": true
     },
-    "Units.AllNations": {
-      "english": "All",
-      "text": "Все",
-      "machine": true
+    "Units.Nation.New.Tip": {
+      "english": "New Nation",
+      "text": "Новая нация",
+      "machine": false
     },
-    "Units.AllNations.Tip": {
-      "english": "Show every nation",
-      "text": "Показать все нации",
-      "machine": true
+    "Units.Nation.New.Title": {
+      "english": "New Nation",
+      "text": "Новая нация",
+      "machine": false
+    },
+    "Units.Nation.Edit.Title": {
+      "english": "Edit Nation",
+      "text": "Изменить нацию",
+      "machine": false
+    },
+    "Units.Nation.Name": {
+      "english": "Name",
+      "text": "Название",
+      "machine": false
+    },
+    "Units.Nation.Name.Tip": {
+      "english": "The nation's name, the same in every language",
+      "text": "Название нации, одно для всех языков",
+      "machine": false
+    },
+    "Units.Nation.Code": {
+      "english": "Code",
+      "text": "Код",
+      "machine": false
+    },
+    "Units.Nation.Code.Tip": {
+      "english": "2 to 4 capital letters, such as AUT. Units and divisions name the nation by it.",
+      "text": "От 2 до 4 заглавных букв, например AUT. По нему юниты и дивизии указывают нацию.",
+      "machine": false
+    },
+    "Units.Nation.Code.Locked": {
+      "english": "Locked once created",
+      "text": "Не меняется после создания",
+      "machine": false
+    },
+    "Units.Nation.Code.Kept.Tip": {
+      "english": "Units and divisions name the nation by its code, so it stays as it was made.",
+      "text": "Юниты и дивизии указывают нацию по коду, поэтому он не меняется.",
+      "machine": false
+    },
+    "Units.Nation.Side": {
+      "english": "Side",
+      "text": "Сторона",
+      "machine": false
+    },
+    "Units.Nation.Flag": {
+      "english": "Flag",
+      "text": "Флаг",
+      "machine": false
+    },
+    "Units.Nation.Flag.None": {
+      "english": "None",
+      "text": "Нет",
+      "machine": false
+    },
+    "Units.Nation.Flag.Tip": {
+      "english": "Drop a picture here. It is made {width} × {height}, as the game's flags.",
+      "text": "Перетащите сюда изображение. Оно будет приведено к {width} × {height}, как флаги игры.",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose": {
+      "english": "Import…",
+      "text": "Импорт…",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Tip": {
+      "english": "A picture of your own for the flag",
+      "text": "Своё изображение для флага",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Title": {
+      "english": "Choose a Flag Picture",
+      "text": "Выбор изображения флага",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game": {
+      "english": "Game Flag",
+      "text": "Флаг из игры",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game.Tip": {
+      "english": "Use a game nation's flag",
+      "text": "Использовать флаг нации из игры",
+      "machine": false
+    },
+    "Units.Nation.Create": {
+      "english": "Create",
+      "text": "Создать",
+      "machine": false
+    },
+    "Units.Nation.Done": {
+      "english": "Done",
+      "text": "Готово",
+      "machine": false
+    },
+    "Units.Nation.Problem.Name": {
+      "english": "Type a name.",
+      "text": "Введите название.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Code": {
+      "english": "The code must be 2 to 4 capital letters.",
+      "text": "Код должен состоять из 2–4 заглавных букв.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "Код {code} уже занят.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Flag": {
+      "english": "Choose a flag.",
+      "text": "Выберите флаг.",
+      "machine": false
+    },
+    "Units.Nation.Problem.Picture": {
+      "english": "That picture can't be read.",
+      "text": "Не удаётся прочитать это изображение.",
+      "machine": false
+    },
+    "Units.Nation.Menu.Edit": {
+      "english": "Edit Nation…",
+      "text": "Изменить нацию…",
+      "machine": false
+    },
+    "Units.Nation.Menu.Delete": {
+      "english": "Delete Nation…",
+      "text": "Удалить нацию…",
+      "machine": false
+    },
+    "Units.Nation.Menu.CopyCode": {
+      "english": "Copy Code",
+      "text": "Копировать код",
+      "machine": false
+    },
+    "Units.Nation.Delete.InUse": {
+      "english": "{nation} can't be deleted while units or divisions of this mod are in it ({what}). Move them to another nation first.",
+      "text": "{nation} нельзя удалить, пока в ней есть юниты или дивизии этого мода ({what}). Сначала перенесите их в другую нацию.",
+      "machine": false
+    },
+    "Units.Nation.Delete.Units": {
+      "english": "{count} unit|{count} units",
+      "text": "{count} юнит|{count} юнита|{count} юнитов",
+      "machine": false
+    },
+    "Units.Nation.Delete.Divisions": {
+      "english": "{count} division|{count} divisions",
+      "text": "{count} дивизия|{count} дивизии|{count} дивизий",
+      "machine": false
+    },
+    "Units.Nation.Delete.ShowThem": {
+      "english": "Show Them",
+      "text": "Показать",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ask": {
+      "english": "Delete {nation} from this mod?",
+      "text": "Удалить {nation} из этого мода?",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ok": {
+      "english": "Delete",
+      "text": "Удалить",
+      "machine": false
     },
     "Units.AddUnits": {
       "english": "+ Add Units…",
@@ -13303,6 +13749,131 @@
       "text": "Специализации",
       "machine": true
     },
+    "Units.Specialties.None": {
+      "english": "None",
+      "text": "Нет",
+      "machine": false
+    },
+    "Units.Specialties.Button": {
+      "english": "Specialties…",
+      "text": "Специализации…",
+      "machine": false
+    },
+    "Units.Specialties.Button.Tip": {
+      "english": "Tick this unit's specialties, from the game and the mods that are on",
+      "text": "Отметить специализации этого подразделения из игры и включённых модов",
+      "machine": false
+    },
+    "Units.Specialties.Menu": {
+      "english": "This Unit…",
+      "text": "Это подразделение…",
+      "machine": false
+    },
+    "Units.Specialties.Menu.Tip": {
+      "english": "Tick this unit's specialties",
+      "text": "Отметить специализации этого подразделения",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown": {
+      "english": "Units Shown…",
+      "text": "Показанные подразделения…",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown.Tip": {
+      "english": "Give or take specialties for every unit shown",
+      "text": "Добавить или убрать специализации у всех показанных подразделений",
+      "machine": false
+    },
+    "Units.Specialties.UnitsShown": {
+      "english": "{count} unit shown|{count} units shown",
+      "text": "{count} подразделение показано|{count} подразделения показано|{count} подразделений показано",
+      "machine": false
+    },
+    "Units.Specialties.Search.Hint": {
+      "english": "Find a specialty",
+      "text": "Найти специализацию",
+      "machine": false
+    },
+    "Units.Specialties.Search.Tip": {
+      "english": "Finds specialties by name or file name",
+      "text": "Ищет специализации по названию или имени в файле",
+      "machine": false
+    },
+    "Units.Specialties.AllSources": {
+      "english": "All Sources",
+      "text": "Все источники",
+      "machine": false
+    },
+    "Units.Specialties.Game": {
+      "english": "Game",
+      "text": "Игра",
+      "machine": false
+    },
+    "Units.Specialties.Sources.Tip": {
+      "english": "Show the game's specialties, or one mod's",
+      "text": "Показать специализации игры или одного мода",
+      "machine": false
+    },
+    "Units.Specialties.Order.Game": {
+      "english": "Game's order",
+      "text": "Порядок игры",
+      "machine": false
+    },
+    "Units.Specialties.Order.Name": {
+      "english": "A to Z",
+      "text": "А–Я",
+      "machine": false
+    },
+    "Units.Specialties.Order.Tip": {
+      "english": "The order of the list",
+      "text": "Порядок списка",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "Только отмеченные",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly.Tip": {
+      "english": "Show only the specialties ticked",
+      "text": "Показывать только отмеченные специализации",
+      "machine": false
+    },
+    "Units.Specialties.Group.Trait": {
+      "english": "Traits",
+      "text": "Черты",
+      "machine": false
+    },
+    "Units.Specialties.Group.Role": {
+      "english": "Roles",
+      "text": "Роли",
+      "machine": false
+    },
+    "Units.Specialties.Group.Grade": {
+      "english": "Grades",
+      "text": "Классы",
+      "machine": false
+    },
+    "Units.Specialties.HaveIt": {
+      "english": "{count} of {total}",
+      "text": "{count} из {total}",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave": {
+      "english": "Ticked for some:",
+      "text": "У некоторых:",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave.Tip": {
+      "english": "Some of the units have it. A click gives it to all of them; a second click takes it from all. Specialties not clicked stay as each unit has them.",
+      "text": "Есть у некоторых подразделений. Щелчок даёт её всем, второй щелчок убирает у всех. Специализации, по которым не щёлкали, остаются как у каждого подразделения.",
+      "machine": false
+    },
+    "Units.Specialties.NoneFound": {
+      "english": "No specialty matches.",
+      "text": "Нет подходящих специализаций.",
+      "machine": false
+    },
     "Units.Pane.Divisions": {
       "english": "Divisions",
       "text": "Дивизии",
@@ -13331,6 +13902,11 @@
       "english": "Strength",
       "text": "Прочность",
       "machine": true
+    },
+    "Units.Stat.Soldiers": {
+      "english": "Soldiers",
+      "text": "Солдаты",
+      "machine": false
     },
     "Units.Stat.FrontArmor": {
       "english": "Front armor",
@@ -13370,6 +13946,11 @@
     "Units.Stat.Stealth": {
       "english": "Stealth",
       "text": "Скрытность",
+      "machine": true
+    },
+    "Units.Stat.Ecm": {
+      "english": "ECM",
+      "text": "РЭБ",
       "machine": true
     },
     "Units.Stat.LongestRange": {
@@ -13628,6 +14209,11 @@
       "english": "Show Ammunition in File Editor",
       "text": "Показать боеприпасы в редакторе файлов",
       "machine": true
+    },
+    "Units.Menu.AmmunitionGroup": {
+      "english": "Ammunition",
+      "text": "Боеприпасы",
+      "machine": false
     },
     "Units.Menu.ShowMissile": {
       "english": "Show Missile in File Editor",
@@ -14344,6 +14930,11 @@
       "text": "В вооружении этого юнита нет башен.",
       "machine": true
     },
+    "Weapons.Loadout.OtherMod": {
+      "english": "{mod} changes these weapons, so only {mod} can change them. Choose {mod} under Mod Being Edited.",
+      "text": "Это оружие меняет {mod}, поэтому изменить его может только {mod}. Выберите {mod} в поле «Редактируемый мод».",
+      "machine": true
+    },
     "Weapons.Loadout.Add.Note": {
       "english": "an ammo box of its own",
       "text": "собственный ящик с боеприпасами",
@@ -14630,8 +15221,8 @@
       "machine": true
     },
     "Weapons.Checks.TurretNoPart": {
-      "english": "{unit}'s model has no turret {number} part: turret {number} stays fixed and fires from {point}.",
-      "text": "У модели {unit} нет детали башни {number}: башня {number} остаётся неподвижной и стреляет из {point}.",
+      "english": "{unit}'s model has no turret {part} part: turret {number} stays fixed and fires from {point}.",
+      "text": "У модели {unit} нет детали башни {part}: башня {number} остаётся неподвижной и стреляет из {point}.",
       "machine": true
     },
     "Weapons.AddTurret.Title": {
@@ -16846,6 +17437,191 @@
       "text": "Уровни детализации заданы.",
       "machine": true
     },
+    "Units.OwnModel.Squad.ModelsTab": {
+      "english": "Models",
+      "text": "Модели",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Before": {
+      "english": "First",
+      "text": "Первые",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.After": {
+      "english": "soldiers keep a unique model",
+      "text": "солдат с уникальной моделью",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Tip": {
+      "english": "Unique Count: soldier 1 always uses model 1, soldier 2 model 2, and so on. The other soldiers share the models after these.",
+      "text": "Unique Count: солдат 1 всегда использует модель 1, солдат 2 — модель 2 и так далее. Остальные солдаты делят модели после них.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.List.Tip": {
+      "english": "Drag a model, or press Ctrl+Up or Ctrl+Down, to change its place. Right-click a model to make it the far-away model.",
+      "text": "Перетащите модель или нажмите Ctrl+Вверх или Ctrl+Вниз, чтобы сменить её место. Щёлкните модель правой кнопкой, чтобы сделать её дальней моделью.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add": {
+      "english": "← Add",
+      "text": "← Добавить",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add.Tip": {
+      "english": "Adds the selected model to this squad. You can also drag it onto the list on the left.",
+      "text": "Добавляет выбранную модель в это отделение. Её также можно перетащить в список слева.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.AddOne.Tip": {
+      "english": "Add to this squad",
+      "text": "Добавить в это отделение",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove.Tip": {
+      "english": "Remove from this squad",
+      "text": "Убрать из этого отделения",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SetLow": {
+      "english": "Set as Low",
+      "text": "Сделать Low",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove": {
+      "english": "Remove",
+      "text": "Убрать",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View": {
+      "english": "Squad",
+      "text": "Отделение",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View.Tip": {
+      "english": "Shows the squad's models standing together.",
+      "text": "Показывает модели отделения вместе.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Model": {
+      "english": "Model {number}",
+      "text": "Модель {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.From": {
+      "english": "from {unit}",
+      "text": "из {unit}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low": {
+      "english": "Far away",
+      "text": "Издали",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.LowTag": {
+      "english": "Low",
+      "text": "Low",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low.Tip": {
+      "english": "The model drawn when the squad is far away. Right-click another model and choose Set as Low to use it instead.",
+      "text": "Модель, которая видна, когда отделение далеко. Щёлкните другую модель правой кнопкой и выберите «Сделать Low», чтобы использовать её.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SourceTitle": {
+      "english": "Models in {unit}",
+      "text": "Модели в {unit}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.PickUnit": {
+      "english": "Click a unit above to see its models.",
+      "text": "Щёлкните юнит выше, чтобы увидеть его модели.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.NoList": {
+      "english": "This unit has no list of models of its own.",
+      "text": "У этого юнита нет своего списка моделей.",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Model": {
+      "english": "{squad} · Model {number}, {model}",
+      "text": "{squad} · Модель {number}, {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Low": {
+      "english": "{squad} · Far away, {model}",
+      "text": "{squad} · Издали, {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Preview": {
+      "english": "Preview: from {unit} · {model}",
+      "text": "Просмотр: из {unit} · {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Squad": {
+      "english": "{squad} · Squad, 1 soldier|{squad} · Squad, {count} soldiers",
+      "text": "{squad} · Отделение, {count} солдат|{squad} · Отделение, {count} солдата|{squad} · Отделение, {count} солдат",
+      "machine": true
+    },
+    "Units.OwnModel.Hint.SquadList": {
+      "english": "Uses this squad's own list of models.",
+      "text": "Использует собственный список моделей этого отделения.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.UniqueTooMany": {
+      "english": "The first {unique} soldiers each need a model, but the squad has {count}.",
+      "text": "Первым {unique} солдатам нужно по модели, а в отделении их {count}.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.NoShared": {
+      "english": "Every model is kept by one soldier, so soldiers after soldier {unique} have no model to share.",
+      "text": "Каждая модель закреплена за солдатом, поэтому солдатам после солдата {unique} нечего делить.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unique": {
+      "english": "Soldiers 1 to {unique} keep their own model; the others share the rest.",
+      "text": "Солдаты с 1 по {unique} сохраняют свою модель; остальные делят оставшиеся.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllShare": {
+      "english": "All soldiers share the {count} models.",
+      "text": "Все солдаты делят между собой модели: {count}.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Riding": {
+      "english": "Riding in a vehicle, the squad shows the same models.",
+      "text": "В транспорте отделение показывает те же модели.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.TooMany": {
+      "english": "At most 10 models: the game picks soldiers' models from up to 10.",
+      "text": "Не больше 10 моделей: модели солдат выбираются не более чем из 10.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.MissingPart": {
+      "english": "Model {number} has no {part}: the soldier can't hold that weapon.",
+      "text": "У модели {number} нет: {part}. Солдат не сможет держать это оружие.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllParts": {
+      "english": "Every model has the weapon points.",
+      "text": "У каждой модели есть точки оружия.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowHeavy": {
+      "english": "The far-away model has more triangles ({low}) than Model {number} ({high}).",
+      "text": "У дальней модели больше треугольников ({low}), чем у модели {number} ({high}).",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowLight": {
+      "english": "The far-away model has fewer triangles than every model.",
+      "text": "У дальней модели меньше треугольников, чем у любой модели.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unreadable": {
+      "english": "Model {number} ({model}) can't be read.",
+      "text": "Не удаётся прочитать модель {number} ({model}).",
+      "machine": true
+    },
     "Units.OwnModel.Size": {
       "english": "{length} × {width} × {height} m",
       "text": "{length} × {width} × {height} м",
@@ -16889,6 +17665,11 @@
     "Units.OwnModel.Menu.ModRules.Tip": {
       "english": "Made by a mod's own rules: change its model in those rules",
       "text": "Создан собственными правилами мода: меняйте его модель в этих правилах",
+      "machine": true
+    },
+    "Units.OwnModel.Menu.OtherMod.Tip": {
+      "english": "Made by {mod} in the Armory: choose {mod} under Mod Being Edited to change its model",
+      "text": "Создан модом {mod} в Арсенале: выберите {mod} в поле «Редактируемый мод», чтобы изменить модель",
       "machine": true
     },
     "Units.OwnModel.Menu.NoModel.Tip": {
@@ -17187,8 +17968,8 @@
       "machine": true
     },
     "Units.New.Hint.StatWrong": {
-      "english": "{stat}: {takes}. Create waits until it is changed.",
-      "text": "{stat}: {takes}. Элемент «Создать» ожидает, пока значение не будет изменено.",
+      "english": "{stat}: {takes}. Next waits until it is changed.",
+      "text": "{stat}: {takes}. Кнопка «Далее» ждёт, пока значение не будет изменено.",
       "machine": true
     },
     "Units.New.Takes.Armor": {
@@ -17205,6 +17986,16 @@
       "english": "a number, 0 or more",
       "text": "число, равное 0 или больше",
       "machine": true
+    },
+    "Units.New.Takes.Percent": {
+      "english": "a percentage from -100% to 100%",
+      "text": "процент от -100% до 100%",
+      "machine": true
+    },
+    "Units.New.Takes.OneOrMore": {
+      "english": "a whole number, 1 or more",
+      "text": "целое число, равное 1 или больше",
+      "machine": false
     },
     "Units.New.Hint.Stats": {
       "english": "An empty box keeps {unit}'s value.",
@@ -17290,6 +18081,16 @@
       "english": "A number, 0 or more; empty keeps the base unit's value",
       "text": "Число, равное 0 или больше; пустое поле сохраняет значение базового юнита",
       "machine": true
+    },
+    "Units.New.Stat.Percent.Tip": {
+      "english": "A percentage from -100% to 100%; empty keeps the base unit's value",
+      "text": "Процент от -100% до 100%; пустое поле сохраняет значение базового подразделения",
+      "machine": true
+    },
+    "Units.New.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more; empty keeps the base unit's value",
+      "text": "Целое число, равное 1 или больше; пустое поле сохраняет значение базового юнита",
+      "machine": false
     },
     "Units.Edit.UnitMissing": {
       "english": "Your mod changes {unit}, which the Armory's source doesn't have, so its rules can't be made again. Choose the source the mod was made with.",
@@ -17460,6 +18261,21 @@
       "english": "{family} armor: a whole number from {lowest} to {highest}, the levels the game's files give it",
       "text": "{family} броня: целое число от {lowest} до {highest} — значения, заданные в файлах игры",
       "machine": true
+    },
+    "Units.Pane.Stat.Range.Tip": {
+      "english": "A number from {lowest} to {highest}",
+      "text": "Число от {lowest} до {highest}",
+      "machine": true
+    },
+    "Units.Pane.Stat.Percent.Tip": {
+      "english": "A percentage from {lowest}% to {highest}%",
+      "text": "Процент от {lowest}% до {highest}%",
+      "machine": true
+    },
+    "Units.Pane.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more",
+      "text": "Целое число, равное 1 или больше",
+      "machine": false
     },
     "Units.Pane.Picture.Game": {
       "english": "The game's picture",
@@ -17827,7 +18643,7 @@
     },
     "Units.Model.Volume.Tip": {
       "english": "How loud the sounds play, kept for next time; Sound switches them off",
-      "text": "Громкость звуков сохраняется до следующего запуска; Звук отключает их",
+      "text": "Громкость звуков сохраняется до следующего запуска; «Звук» отключает их",
       "machine": true
     },
     "Units.Model.VolumeLevel": {
@@ -18746,7 +19562,7 @@
     },
     "Help.Page.actions.Html": {
       "english": "<p class=\"wklead\">Actions make the changes.</p><ul><li><b>Target</b>: the property to change.</li><li><b>Add, Subtract, Multiply, Divide</b> change a number; <b>Set To</b> replaces the value.</li><li><b>Append, Prepend, Remove</b> change text.</li><li><b>Set To [list, object]</b> replaces a whole list or object with the typed value.</li><li><b>Add Property</b> adds a property the descriptor lacks; <b>Remove Property</b> deletes one with its line. Comments above it stay.</li><li>On a list, <b>Insert</b> and <b>Replace</b> take <span class=\"mono\">index:value</span>, from 0.</li><li><b>Comment</b> writes a note beside each changed value.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Write numbers plainly: <span class=\"mono\">1.5</span>, not <span class=\"mono\">1,5</span> or <span class=\"mono\">2x</span>.</span></div><h3>Targets</h3><ul><li>Found at any depth in the descriptor.</li><li>Can be the key of a MAP pair: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>To limit it to one property, write a path: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>A path starting with <span class=\"mono\">&gt;</span> starts at the descriptor's own properties, one level per part: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> ignores any ComponentFrame nested deeper.</li><li>Not listed? Tick <b>Custom</b> and type it.</li></ul><h3>Operators</h3><ul><li>A value with a decimal point keeps one after Add, Subtract, Multiply or Divide.</li><li>Append, Prepend and Remove work inside a quoted value's quotes, and on Descriptor Title and Descriptor Type.</li><li>Insert and Replace take a number, FirstIndex, LastIndex or something like LastIndex-1.</li><li>Insert also takes <span class=\"mono\">Before X</span> or <span class=\"mono\">After X</span>: beside the first item holding X, like <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; at the end if none does.</li><li>A list set with <b>Set To [list, object]</b> can be added to by later actions and rules.</li><li>Remove on a list takes the item to remove. To remove an object from a list by type, like a unit's module, use <b>Remove descriptors</b> with <b>Applies to</b> set to that type.</li><li>A list or object typed over several lines takes its line's indentation.</li></ul><h3>Comments</h3><ul><li>Left empty, the comment says what the action did, like \"Multiplied by 2\"; your text replaces it.</li><li><b>Edited by</b> adds the mod name, with its watermark version if set. Off by default.</li><li><b>Original value</b> adds the old value; <b>Timestamp</b> the date.</li><li>A <span class=\"mono\">//</span> note moves to the end of its line, so it can't hide what follows.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Type <span class=\"mono\">\\n</span> for a line break. A badly written number is refused with a warning, leaving the value alone.</span></div>",
-      "text": "<p class=\"wklead\">Действия позволяют вносить изменения.</p><ul><li><b>Цель</b>: свойство, которое необходимо изменить.</li><li><b>Добавить, Вычесть, Умножить, Разделить</b> изменяют число; <b>Установить значение</b> заменяет значение.</li><li><b>Добавить в конец, Добавить в начало, Удалить</b> изменяют текст.</li><li><b>Установить значение [список, объект]</b> заменяет весь список или объект введённым значением.</li><li><b>Добавить свойство</b> добавляет свойство, отсутствующее в дескрипторе; <b>Удалить свойство</b> удаляет его вместе со строкой. Комментарии, расположенные выше, остаются.</li><li>В списке команды <b>Вставить</b> и <b>Заменить</b> принимают <span class=\"mono\">index:value</span>, начиная с 0.</li><li><b>Коментарь</b> добавляет примечание рядом с каждым изменённым значением.</li></ul><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Указывайте числа в простом виде: <span class=\"mono\">1.5</span>, а не <span class=\"mono\">1,5</span> или <span class=\"mono\">2x</span>.</span></div><h3>Цели</h3><ul><li>Находятся на любой глубине в дескрипторе.</li><li>Может быть ключом пары MAP: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>Чтобы ограничить его одним свойством, укажите путь: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>Путь, начинающийся с <span class=\"mono\">&gt;</span>, прослеживается, начиная с собственных свойств дескриптора, по одному уровню на каждую часть: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> игнорирует все ComponentFrame, вложенные глубже.</li><li>Нет в списке? Установите флажок <b>Пользовательский</b> и введите его.</li></ul><h3>Операторы</h3><ul><li>Значение с десятичной запятой сохраняет эту запятую после операций «Сложить», «Вычесть», «Умножить» или «Разделить».</li><li>Операции «Append», «Prepend» и «Remove» действуют внутри кавычек значения, заключённого в кавычки, а также на «Descriptor Title» и «Descriptor Type».</li><li>Операторы «Insert» и «Replace» принимают число, «FirstIndex», «LastIndex» или значение типа «LastIndex-1».</li><li>Оператор «Insert» также принимает <span class=\"mono\">Before X</span> или <span class=\"mono\">After X</span>: рядом с первым элементом, содержащим X, например <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; в конце списка, если ни один из элементов не соответствует.</li><li>В список, заданный с помощью <b>Set To [список, объект],</b> могут быть добавлены элементы в результате последующих действий и правил.</li><li>Функция «Удалить» применительно к списку принимает элемент, который необходимо удалить. Чтобы удалить объект из списка по типу, например модуль юнита, используйте <b>дескрипторы Удалить</b> с <b>параметром Применимо к,</b> установленным на соответствующий тип.</li><li>Список или объект, введённый на нескольких строках, принимает отступ соответствующей строки.</li></ul><h3>Комментарии</h3><ul><li>Если поле оставлено пустым, в комментарии отображается описание действия, например «Умножено на 2»; ваш текст заменяет его.</li><li><b>Параметр Редактировано</b> добавляет название мода с его версией водяного знака, если она задана. По умолчанию отключено.</li><li><b>Параметр Исходное значение</b> добавляет прежнее значение; параметр <b>Временная метка</b> — дату.</li><li>Примечание в формате <span class=\"mono\">//</span> перемещается в конец строки, чтобы не скрывать последующий текст.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Type: введите <span class=\"mono\">\\n</span>, чтобы вставить разрыв строки. Неправильно введённое число отклоняется с предупреждением, при этом значение остаётся без изменений.</span></div>",
+      "text": "<p class=\"wklead\">Действия позволяют вносить изменения.</p><ul><li><b>Цель</b>: свойство, которое необходимо изменить.</li><li><b>Прибавить, Вычесть, Умножить, Разделить</b> изменяют число; <b>Установить значение</b> заменяет значение.</li><li><b>Добавить в конец, Добавить в начало, Удалить</b> изменяют текст.</li><li><b>Установить значение [список, объект]</b> заменяет весь список или объект введённым значением.</li><li><b>Добавить свойство</b> добавляет свойство, отсутствующее в дескрипторе; <b>Удалить свойство</b> удаляет его вместе со строкой. Комментарии, расположенные выше, остаются.</li><li>В списке команды <b>Вставить</b> и <b>Заменить</b> принимают <span class=\"mono\">index:value</span>, начиная с 0.</li><li><b>Коментарь</b> добавляет примечание рядом с каждым изменённым значением.</li></ul><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Указывайте числа в простом виде: <span class=\"mono\">1.5</span>, а не <span class=\"mono\">1,5</span> или <span class=\"mono\">2x</span>.</span></div><h3>Цели</h3><ul><li>Находятся на любой глубине в дескрипторе.</li><li>Может быть ключом пары MAP: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>Чтобы ограничить его одним свойством, укажите путь: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>Путь, начинающийся с <span class=\"mono\">&gt;</span>, прослеживается, начиная с собственных свойств дескриптора, по одному уровню на каждую часть: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> игнорирует все ComponentFrame, вложенные глубже.</li><li>Нет в списке? Установите флажок <b>Пользовательский</b> и введите его.</li></ul><h3>Операторы</h3><ul><li>Значение с десятичной запятой сохраняет эту запятую после операций «Прибавить», «Вычесть», «Умножить» или «Разделить».</li><li>Операции «Добавить в конец», «Добавить в начало» и «Удалить» действуют внутри кавычек значения, заключённого в кавычки, а также на «Descriptor Title» и «Descriptor Type».</li><li>Операторы «Вставить» и «Заменить» принимают число, «FirstIndex», «LastIndex» или значение типа «LastIndex-1».</li><li>Оператор «Вставить» также принимает <span class=\"mono\">Before X</span> или <span class=\"mono\">After X</span>: рядом с первым элементом, содержащим X, например <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; в конце списка, если ни один из элементов не соответствует.</li><li>В список, заданный с помощью <b>Set To [список, объект],</b> могут быть добавлены элементы в результате последующих действий и правил.</li><li>Функция «Удалить» применительно к списку принимает элемент, который необходимо удалить. Чтобы удалить объект из списка по типу, например модуль юнита, используйте <b>дескрипторы Удалить</b> с <b>параметром Применимо к,</b> установленным на соответствующий тип.</li><li>Список или объект, введённый на нескольких строках, принимает отступ соответствующей строки.</li></ul><h3>Комментарии</h3><ul><li>Если поле оставлено пустым, в комментарии отображается описание действия, например «Умножено на 2»; ваш текст заменяет его.</li><li><b>Параметр Редактировано</b> добавляет название мода с его версией водяного знака, если она задана. По умолчанию отключено.</li><li><b>Параметр Исходное значение</b> добавляет прежнее значение; параметр <b>Временная метка</b> — дату.</li><li>Примечание в формате <span class=\"mono\">//</span> перемещается в конец строки, чтобы не скрывать последующий текст.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Type: введите <span class=\"mono\">\\n</span>, чтобы вставить разрыв строки. Неправильно введённое число отклоняется с предупреждением, при этом значение остаётся без изменений.</span></div>",
       "machine": true
     },
     "Help.Page.variables.Title": {
@@ -18990,8 +19806,8 @@
       "machine": true
     },
     "Help.Page.keys.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Выбрать строку; добавить или удалить одну строку; выделить диапазон.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Выбрать всё в списке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Отменить, повторить.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Копировать, вырезать, вставить наборы правил, правила, условия и действия.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Перемещение выбранных модов, правил, условий или действий.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Вкладка «Моды»: добавление правила редактирования.</td></tr><tr><td><kbd>Delete</kbd></td><td>Удалите выбранные файлы из списка или удалите выбранные правила.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Выполнить без вопроса «ОК/Отмена»; вопрос с выбором или флажком всё равно появится.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Арсенал, окно стоимости карты: выбрать эту стоимость; убрать стоимость карты.</td></tr><tr><td><kbd>Enter</kbd> или <kbd class=\"mouse double\"></kbd></td><td>Откройте выбранный файл, правило, условие или действие.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Редактор: поиск, замена, переход к строке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Редактор: поиск по всем файлам.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Редактор: закрыть файл.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Редактор: следующее, предыдущее совпадение.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Поиск в редакторе: Учитывать регистр, Целое слово, Регулярное выражение, В выделенном фрагменте.</td></tr><tr><td><kbd>F1</kbd></td><td>Редактор: справка по имени под курсором.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Размер текста в редакторе.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Поля правил: отображение предложений.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Развернуть или свернуть всё: группы (вкладка «Моды»), папки (вкладка «Файлы»), типы юнитов в «Картах» (раздел «Арсенал»).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Перемещение по элементам управления вкладки; выделенная рамка указывает на элемент, на котором установлен фокус.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Следующая или предыдущая вкладка.</td></tr><tr><td><kbd>Escape</kbd></td><td>Закрытие меню, всплывающего окна или панели поиска в редакторе.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Совет</b><span>Большинство горячих клавиш не работает во время ввода текста в поле; клавиши редактора работают.</span></div><h3>Дополнительно</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Полный экран или обратно.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Повторить, например <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Всплывающее окно «Правило»: выберите другое условие или действие; с клавишей Shift — несколько.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Всплывающее окно «Условие» или «Действие»: закройте его; в поле «Значение» вставьте разрыв строки.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Поле поиска в редакторе: следующее, предыдущее совпадение.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Размер текста в редакторе во время ввода: увеличить, уменьшить, нормальный.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Отображение дескриптора в тексте редактора.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Список дескрипторов в редакторе: переместить, открыть, закрыть.</td></tr></tbody></table></div><h3>Редактор файлов</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Сохранить файл как новый.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Открыть файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Выбрать файл со вкладки «Файлы».</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Следующий, предыдущий открытый файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Снова открыть последний закрытый файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Показать экспорт или вернуться к исходному файлу.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Только изменения.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Переместить строки вверх или вниз.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Скопировать строки вверх или вниз.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Удалить строки.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Закомментировать или раскомментировать строки.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Новая строка ниже, выше.</td></tr><tr><td><kbd>F12</kbd></td><td>Перейти к дескриптору, имя которого под курсором.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Назад, вперёд по местам, откуда выполнялись переходы.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Перейти к парной скобке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Найти дескриптор в списке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Свернуть или развернуть блок под курсором.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Включить или выключить перенос строк.</td></tr></tbody></table></div><h3>Кнопки мыши «Назад» и «Вперёд»</h3><p>Кнопки мыши «Назад» и «Вперёд» листают открытые страницы справки. В редакторе файлов они переходят по местам, откуда выполнялись переходы, как <kbd>Alt</kbd>+<kbd>←</kbd> и <kbd>Alt</kbd>+<kbd>→</kbd>. В остальных случаях они переключают открывавшиеся вкладки. Они не работают, пока поверх вкладки открыт вопрос или правило.</p>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Usage readout on or off.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Выбрать строку; добавить или удалить одну строку; выделить диапазон.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Выбрать всё в списке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Отменить, повторить.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Копировать, вырезать, вставить наборы правил, правила, условия и действия.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Перемещение выбранных модов, правил, условий или действий.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Вкладка «Моды»: добавление правила редактирования.</td></tr><tr><td><kbd>Delete</kbd></td><td>Удалите выбранные файлы из списка или удалите выбранные правила.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Выполнить без вопроса «ОК/Отмена»; вопрос с выбором или флажком всё равно появится.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Арсенал, окно стоимости карты: выбрать эту стоимость; убрать стоимость карты.</td></tr><tr><td><kbd>Enter</kbd> или <kbd class=\"mouse double\"></kbd></td><td>Откройте выбранный файл, правило, условие или действие.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Редактор: поиск, замена, переход к строке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Редактор: поиск по всем файлам.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Редактор: закрыть файл.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Редактор: следующее, предыдущее совпадение.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Поиск в редакторе: Учитывать регистр, Целое слово, Регулярное выражение, В выделенном фрагменте.</td></tr><tr><td><kbd>F1</kbd></td><td>Редактор: справка по имени под курсором.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Размер текста в редакторе.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Поля правил: отображение предложений.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Развернуть или свернуть всё: группы (вкладка «Моды»), папки (вкладка «Файлы»), типы юнитов в «Картах» (раздел «Арсенал»).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Перемещение по элементам управления вкладки; выделенная рамка указывает на элемент, на котором установлен фокус.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Следующая или предыдущая вкладка.</td></tr><tr><td><kbd>Escape</kbd></td><td>Закрытие меню, всплывающего окна или панели поиска в редакторе.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Совет</b><span>Большинство горячих клавиш не работает во время ввода текста в поле; клавиши редактора работают.</span></div><h3>Дополнительно</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Полный экран или обратно.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Отчёт об использовании: вкл. или выкл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Повторить, например <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Всплывающее окно «Правило»: выберите другое условие или действие; с клавишей Shift — несколько.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Всплывающее окно «Условие» или «Действие»: закройте его; в поле «Значение» вставьте разрыв строки.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Поле поиска в редакторе: следующее, предыдущее совпадение.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Размер текста в редакторе во время ввода: увеличить, уменьшить, нормальный.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Отображение дескриптора в тексте редактора.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Список дескрипторов в редакторе: переместить, открыть, закрыть.</td></tr></tbody></table></div><h3>Редактор файлов</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Клавиши</th><th>Действие</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Сохранить файл как новый.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Открыть файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Выбрать файл со вкладки «Файлы».</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Следующий, предыдущий открытый файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Снова открыть последний закрытый файл.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Показать экспорт или вернуться к исходному файлу.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Только изменения.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Переместить строки вверх или вниз.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Скопировать строки вверх или вниз.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Удалить строки.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Закомментировать или раскомментировать строки.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Новая строка ниже, выше.</td></tr><tr><td><kbd>F12</kbd></td><td>Перейти к дескриптору, имя которого под курсором.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Назад, вперёд по местам, откуда выполнялись переходы.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Перейти к парной скобке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Найти дескриптор в списке.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Свернуть или развернуть блок под курсором.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Включить или выключить перенос строк.</td></tr></tbody></table></div><h3>Кнопки мыши «Назад» и «Вперёд»</h3><p>Кнопки мыши «Назад» и «Вперёд» листают открытые страницы справки. В редакторе файлов они переходят по местам, откуда выполнялись переходы, как <kbd>Alt</kbd>+<kbd>←</kbd> и <kbd>Alt</kbd>+<kbd>→</kbd>. В остальных случаях они переключают открывавшиеся вкладки. Они не работают, пока поверх вкладки открыт вопрос или правило.</p>",
       "machine": true
     },
     "Help.Page.limits.Title": {
@@ -20654,10 +21470,50 @@
       "text": "Генерация мода остановится на {count} проблеме с оружием: {first}|Генерация мода остановится на {count} проблемах с оружием. Первая: {first}|Генерация мода остановится на {count} проблемах с оружием. Первая: {first}",
       "machine": false
     },
+    "Files.Run.GenerationStops.Ask": {
+      "english": "Mod generation would stop on {count} problem: {first}|Mod generation would stop on {count} problems. The first: {first}",
+      "text": "Генерация мода остановится на {count} проблеме: {first}|Генерация мода остановится на {count} проблемах. Первая: {first}|Генерация мода остановится на {count} проблемах. Первая: {first}",
+      "machine": false
+    },
+    "Files.Run.GenerationStops.NotGenerated": {
+      "english": "The mod was not generated. Fix this first, then export again.",
+      "text": "Мод не создан. Сначала исправьте это, затем экспортируйте снова.",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.Preview": {
       "english": "Mod generation would stop on {count} weapon problem: {first}|Mod generation would stop on {count} weapon problems. The first: {first}",
       "text": "Генерация мода остановилась бы на {count} проблеме с оружием: {first}|Генерация мода остановилась бы на {count} проблемах с оружием. Первая: {first}|Генерация мода остановилась бы на {count} проблемах с оружием. Первая: {first}",
       "machine": false
+    },
+    "Files.Run.DamageTable.SameNumber": {
+      "english": "{first} and {second} are both number {number}.",
+      "text": "У {first} и {second} один и тот же номер {number}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.NotItsPlace": {
+      "english": "{name} is number {number}, but its place in the list makes it {place}.",
+      "text": "У {name} номер {number}, но по месту в списке это {place}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowLength": {
+      "english": "{row} has {has} values; the resistance families need {need}.",
+      "text": "В {row} значений: {has}; семействам защиты нужно {need}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowCount": {
+      "english": "The damage table has {has} rows; the damage families need {need}.",
+      "text": "В таблице урона строк: {has}; семействам урона нужно {need}.",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Exported": {
+      "english": "Mod generation will stop on {count} damage table problem: {first}|Mod generation will stop on {count} damage table problems. The first: {first}",
+      "text": "Генерация мода остановится на {count} проблеме таблицы урона: {first}|Генерация мода остановится на {count} проблемах таблицы урона. Первая: {first}|Генерация мода остановится на {count} проблемах таблицы урона. Первая: {first}",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Preview": {
+      "english": "Mod generation would stop on {count} damage table problem: {first}|Mod generation would stop on {count} damage table problems. The first: {first}",
+      "text": "Генерация мода остановилась бы на {count} проблеме таблицы урона: {first}|Генерация мода остановилась бы на {count} проблемах таблицы урона. Первая: {first}|Генерация мода остановилась бы на {count} проблемах таблицы урона. Первая: {first}",
+      "machine": true
     },
     "Weapons.Checks.TooFewWeapons": {
       "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
@@ -20685,8 +21541,8 @@
       "machine": false
     },
     "Units.Model.TPose.Tip": {
-      "english": "Soldiers stand straight with arms out; off: they move as in the game",
-      "text": "Солдаты стоят прямо с разведёнными руками; выкл.: двигаются как в игре",
+      "english": "Soldiers stand straight with arms out, without weapons",
+      "text": "Солдаты стоят прямо с разведёнными руками, без оружия",
       "machine": false
     },
     "Files.Run.DivisionNumbersMoved": {
@@ -20843,6 +21699,36 @@
       "english": "Could not undo: {reason}",
       "text": "Не удалось отменить: {reason}",
       "machine": false
+    },
+    "Editor.Strip.Editable": {
+      "english": "Editable",
+      "text": "Можно редактировать",
+      "machine": true
+    },
+    "Editor.Strip.ReadOnly": {
+      "english": "Read-only",
+      "text": "Только чтение",
+      "machine": true
+    },
+    "Editor.Strip.Edited": {
+      "english": "Edited, not saved",
+      "text": "Изменено, не сохранено",
+      "machine": true
+    },
+    "Editor.Strip.NotValid": {
+      "english": "Not valid NDF",
+      "text": "Недопустимый NDF",
+      "machine": true
+    },
+    "Editor.Strip.ExportTip": {
+      "english": "{file}, {how}.\n\"Show Source\" goes back to the file.",
+      "text": "{file}, {how}.\n«Показать исходный код» возвращает вас к файлу.",
+      "machine": true
+    },
+    "Editor.Strip.ChangesTip": {
+      "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
+      "text": "Удалённые строки отмечены −, добавленные +.\n«Только изменения» возвращает ко всему экспорту.",
+      "machine": true
     }
   }
 }

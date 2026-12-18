@@ -296,6 +296,7 @@ public partial class ModelViewer : UserControl
 
     private void Open(Subject shown)
     {
+        ModelRenderer.Warm();
         CloseFiles();
         subject = shown;
         TitleText.Text = shown.Name;
@@ -521,7 +522,7 @@ public partial class ModelViewer : UserControl
         path.StartsWith("pc/animation/pack/gfxdescriptor", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The soldiers' animations in the archives.</summary>
-    private static bool IsSoldierAnimation(string path) =>
+    internal static bool IsSoldierAnimation(string path) =>
         path.StartsWith("AllPlatforms/Animation/Assets/3D/Units/Common/Animations/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".baf", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>

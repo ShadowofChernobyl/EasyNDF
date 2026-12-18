@@ -89,6 +89,7 @@ public class SteelDivisionUnitChangesTests
                             )
                             MaxDamages = 8.0
                             MaxHPForHUD = 8
+                            HitRollECM = 0
                         )
                         Selection = [ ~/NilDescriptorIfGhostOrCadavre ]
                     ),
@@ -206,6 +207,7 @@ public class SteelDivisionUnitChangesTests
                             )
                             MaxDamages = 6.0
                             MaxHPForHUD = 6
+                            HitRollECM = 0
                         )
                     ),
                 // AirplaneMovement
@@ -340,7 +342,7 @@ public class SteelDivisionUnitChangesTests
         var edit = new UnitEdit
         {
             Descriptor = Tank, Nation = "UK", Side = "Allied", Role = "TRecon", Cost = 95, Strength = 9,
-            FrontArmor = 14, SideArmor = 7, RearArmor = 5, Speed = 35, RoadSpeed = 40, Optics = 80, Vision = 2200.5, Stealth = 2.75,
+            FrontArmor = 14, SideArmor = 7, RearArmor = 5, Speed = 35, RoadSpeed = 40, Optics = 80, Vision = 2200.5, Stealth = 2.75, Ecm = -0.25,
         };
         mod.UnitEdits.Add(edit);
 
@@ -374,6 +376,9 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal(["PorteeVision = ((11002.5) * Metre)", "PorteeVision = ((10000) * Metre)"], Lines(written, "PorteeVision"));
         Assert.Equal(["OpticalStrength = 80", "OpticalStrength = 0"], Lines(written, "OpticalStrength"));
         Assert.Equal(["UnitConcealmentBonus = 2.75"], Lines(written, "UnitConcealmentBonus"));
+        // the ECM, as a float in the damage module; the plane keeps its own
+        Assert.Equal(["HitRollECM = -0.25", "HitRollECM = 0"], Lines(written, "HitRollECM"));
+        Assert.Equal("HitRollECM", UnitChanges.FileNameOf(UnitField.Ecm, GameTitle.SteelDivision2));
         // nothing is written WARNO's way
         foreach (string warno in new[] { "Coalition", "UnitRole", "MaxPhysicalDamages", "MaxSpeedInKmph", "ResistanceFront", "VisionRangesGRU", "OpticalStrengths" })
             Assert.DoesNotContain(warno, written, StringComparison.Ordinal);
@@ -795,6 +800,12 @@ public class SteelDivisionUnitChangesTests
                     ]
                 ),
 
+                // BunkerModuleExporter
+                TBunkerModuleDescriptor
+                (
+                    BunkerDescriptor = ~/Descriptor_Unit_Test_Tank_US
+                ),
+
                 // DefenseUIInfo
                 TDefenseUIModuleDescriptor
                 (
@@ -833,6 +844,7 @@ public class SteelDivisionUnitChangesTests
         Dictionary<string, string> files = Files();
         files["Generated/Gameplay/Gfx/DefenseProductionsDescriptors.ndf"] = Defences;
         files["Generated/UI/Resources/Textures/DefenseTextures.ndf"] = DefenceTextures;
+        files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"] = SteelDivisionLoadoutTests.Loadouts;
         files["Generated/Gameplay/Decks/DeckSerializer.ndf"] = "DeckSerializer is TDeckSerializer\n(\n    UnitIds = MAP [\n        (Descriptor_Production_Test_Bunker, 1366),\n    ]\n)\n";
         GameFileWriters.BaseZip(zip, files);
         using (var gameData = new GameDataFiles(zip, null))
@@ -844,6 +856,11 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal(("DefenseProductionsDescriptors.ndf", "TEST BUNKER", "GER", "Defense", 25.0, 1366),
             (bunker.File, bunker.Name, bunker.Nation, bunker.Factory, bunker.Cost, bunker.DeckNumber));
         Assert.EndsWith("Defenses/Defense_Bunker.png", bunker.PictureSource, StringComparison.Ordinal);
+        // its weapons are its bunker unit's, shown with it; the weapon set stays the bunker's to change
+        Unit bunkerUnit = game.Units.Single(unit => unit.Descriptor == "Descriptor_Unit_Test_Tank_US");
+        Assert.NotEmpty(bunkerUnit.Weapons);
+        Assert.Equal(bunkerUnit.Weapons.Select(weapon => weapon.Ammunition), bunker.Weapons.Select(weapon => weapon.Ammunition));
+        Assert.Null(bunker.WeaponSet);
         // with no text for its token, its name comes from its descriptor
         Assert.Equal("Test Bunker", UnitReader.NameFromDescriptor("Descriptor_Production_Test_Bunker", "GER"));
 

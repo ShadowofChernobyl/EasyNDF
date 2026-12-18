@@ -403,6 +403,8 @@ public class LoadoutRulesTests
         Assert.Equal("Weapons.Swap.MustDeploy", LoadoutRules.FitOf(loadout, mounts[0], weapons["Ammo_Howitzer"], weapons).Reason);
         // the HE round shares box 0 and fires 1 a salvo: a machine gun firing 5 cannot go there
         Assert.Equal(("Weapons.Swap.SharedBox", "HE"), LoadoutRules.FitOf(loadout, mounts[0], weapons["Ammo_HMG_M2HB"], weapons) is var fit ? (fit.Reason, fit.Other) : default);
+        // Steel Division 2's own units share boxes between weapons firing different numbers a salvo: no refusal there
+        Assert.Equal(LoadoutRules.Fit.OtherKind, LoadoutRules.FitOf(loadout, mounts[0], weapons["Ammo_HMG_M2HB"], weapons, sharedBoxesMayDiffer: true).Fit);
         Assert.Equal("Weapons.Add.NeedsLauncher", LoadoutRules.WhyNotAdd(loadout.Turrets[0], weapons["Ammo_TOW"], weapons));
         Assert.Null(LoadoutRules.WhyNotAdd(loadout.Turrets[0], weapons["Ammo_HMG_M2HB"], weapons));
     }

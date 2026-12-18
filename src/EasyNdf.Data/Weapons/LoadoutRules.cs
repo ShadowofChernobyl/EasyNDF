@@ -317,7 +317,7 @@ public static class LoadoutRules
     /// <summary>
     /// Whether a weapon can take the place of the one mounted somewhere, and why not: a missile needs a missile launcher
     /// (a place a missile is mounted); a weapon that must deploy to fire needs a place one is mounted; and weapons sharing
-    /// an ammo box must fire the same number of shots a salvo. A weapon of another kind fires with the flash and sound
+    /// an ammo box must fire the same number of shots a salvo (not in Steel Division 2, whose own units mix them). A weapon of another kind fires with the flash and sound
     /// of the one it replaces, unless the unit's look shows it as itself (<paramref name="showsOwn"/>).
     /// </summary>
     /// <param name="loadout">The unit's loadout, as its changes make it.</param>
@@ -325,16 +325,17 @@ public static class LoadoutRules
     /// <param name="candidate">The weapon to put there.</param>
     /// <param name="weapons">Every weapon by descriptor, for those mounted now.</param>
     /// <param name="showsOwn">Whether the unit shows a weapon as itself (<see cref="Units.WeaponLooks.ShowsOwn"/>); none for a vehicle.</param>
+    /// <param name="sharedBoxesMayDiffer">Whether weapons sharing an ammo box may fire different numbers per salvo, as Steel Division 2's own units do (a fighter's air and ground cannon rounds).</param>
     /// <returns>How it fits, and for one that cannot go there, the text key of the reason, with what the reason names.</returns>
     public static (Fit Fit, string Reason, string Other, double? Shots) FitOf(Loadout loadout, LoadoutMount mount, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons,
-        Func<Weapon, bool?>? showsOwn = null)
+        Func<Weapon, bool?>? showsOwn = null, bool sharedBoxesMayDiffer = false)
     {
         Weapon? now = weapons.GetValueOrDefault(mount.Ammunition);
         if (candidate.Missile is not null && now?.Missile is null) return (Fit.CannotGoThere, "Weapons.Swap.NeedsLauncher", "", null);
         if (candidate.MustDeploy && now?.MustDeploy != true) return (Fit.CannotGoThere, "Weapons.Swap.MustDeploy", "", null);
         if (DropsBombsOnly(loadout.Turrets.FirstOrDefault(turret => turret.Index == mount.Turret)) && !IsBomb(candidate))
             return (Fit.CannotGoThere, "Weapons.Swap.BombsOnly", "", null);
-        foreach (LoadoutMount sharing in loadout.Mounts.Where(other => other != mount && other.AmmoBox == mount.AmmoBox))
+        foreach (LoadoutMount sharing in loadout.Mounts.Where(other => !sharedBoxesMayDiffer && other != mount && other.AmmoBox == mount.AmmoBox))
         {
             if (weapons.GetValueOrDefault(sharing.Ammunition) is Weapon shared && shared.ShotsPerSalvo != candidate.ShotsPerSalvo)
                 return (Fit.CannotGoThere, "Weapons.Swap.SharedBox", shared.Name, shared.ShotsPerSalvo);

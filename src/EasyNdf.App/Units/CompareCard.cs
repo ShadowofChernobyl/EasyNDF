@@ -169,6 +169,8 @@ public sealed class CompareCard : Grid
         foreach (UnitStat stat in UnitStat.All)
         {
             double? value = stat.Read(unit), pinnedValue = pinned is null ? null : stat.Read(pinned);
+            if (stat.OnlyWhereRead && value is null) continue;
+            Func<double?, string> write = stat.IsPercent ? UnitNumbers.Percent : each => UnitNumbers.Of(each);
             bool isBest = value is not null && value == best.GetValueOrDefault(stat.Key);
             var row = new Grid();
             foreach (GridLength width in new[] { new GridLength(1, GridUnitType.Star), new GridLength(52), new GridLength(52), GridLength.Auto })
@@ -185,11 +187,12 @@ public sealed class CompareCard : Grid
             var number = new TextBlock { TextAlignment = TextAlignment.Right, FontSize = 12 };
             // the stats' keys are the units' field names
             UnitStat shown = stat;
-            ModMarks.Show(number, unit, stat.Key, UnitNumbers.Of(value), each => UnitNumbers.Of(shown.Read(each)), isBest ? "ok" : "ink");
-            var difference = new TextBlock { Text = UnitNumbers.Difference(value, pinnedValue), TextAlignment = TextAlignment.Right, FontSize = 11, Margin = new Thickness(6, 0, 0, 0) };
+            ModMarks.Show(number, unit, stat.Key, write(value), each => write(shown.Read(each)), isBest ? "ok" : "ink");
+            string differs = stat.IsPercent ? UnitNumbers.PercentDifference(value, pinnedValue) : UnitNumbers.Difference(value, pinnedValue);
+            var difference = new TextBlock { Text = differs, TextAlignment = TextAlignment.Right, FontSize = 11, Margin = new Thickness(6, 0, 0, 0) };
             difference.SetResourceReference(TextBlock.ForegroundProperty, FeelColour(stat, value, pinnedValue));
             var meter = new BlockMeter { Value = value, FullBar = stat.FullBar, Blocks = MeterBlocks, IsBest = isBest, Marker = pinnedValue, Margin = new Thickness(6, 0, 0, 0) };
-            if (pinned is not null && pinnedValue is not null) meter.ToolTip = pinned.Name + ": " + UnitNumbers.Of(pinnedValue);
+            if (pinned is not null && pinnedValue is not null) meter.ToolTip = pinned.Name + ": " + write(pinnedValue);
 
             SetColumn(number, 1);
             SetColumn(difference, 2);

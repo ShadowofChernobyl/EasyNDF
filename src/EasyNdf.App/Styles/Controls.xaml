@@ -431,12 +431,15 @@
         <Setter Property="CaretBrush" Value="{DynamicResource ink}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource accent}" />
         <Setter Property="Padding" Value="5,3" />
+        <!-- no edge of its own over the bevel, unless given one (see the template) -->
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <!-- a one-line box's text in its middle; a box of several lines (a division's texts) sets Top -->
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
+                    <Grid>
                     <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}">
                         <Grid>
                             <!-- the placeholder, shown while the box is empty -->
@@ -449,6 +452,12 @@
                             <ScrollViewer x:Name="PART_ContentHost" Margin="-2,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                         </Grid>
                     </controls:Bevel>
+                    <!--
+                      The box's own edge, over the bevel: clear, unless the box is given one, such as the caution colour
+                      around text that is not a value the box takes (Units/ClickToChange.cs, New Unit's boxes)
+                    -->
+                    <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" IsHitTestVisible="False" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Text" Value="">
                             <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />

@@ -32,7 +32,7 @@ public partial class UnitsPage
     private bool onlyDivisionChosen;
 
     /// <summary>What the division list's rows were last made from: the divisions, the side, the language and the open mod.</summary>
-    private (IReadOnlyList<Division>, string, string, string)? divisionListOf;
+    private (IReadOnlyList<Division>, string, string, string, bool)? divisionListOf;
 
     /// <summary>The division chosen in the list, whose units the centre shows; null for All units.</summary>
     private Division? chosenDivision;
@@ -147,6 +147,12 @@ public partial class UnitsPage
     {
         unitsByDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in loaded?.Catalog.Units ?? []) unitsByDescriptor[unit.Descriptor] = unit;
+        // Undo's message names units and weapons as the Armory shows them
+        Dictionary<string, Unit> unitNames = unitsByDescriptor;
+        UndoHistory.UnitNames = descriptor => unitNames.TryGetValue(descriptor, out Unit? unit) ? unit.Name : null;
+        var weaponNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Data.Weapons.Weapon weapon in loaded?.Catalog.Weapons ?? []) weaponNames.TryAdd(weapon.Descriptor, weapon.Name);
+        UndoHistory.WeaponNames = descriptor => weaponNames.GetValueOrDefault(descriptor);
         foldedCategories.Clear();
         foldedBattlegroupCategories.Clear();
         divisions = DivisionsShown();
@@ -279,7 +285,7 @@ public partial class UnitsPage
     /// <summary>
     /// The divisions of the side chosen: first the mod's new divisions, under the mod's name; then the
     /// game's, under a heading for each side (with its colour) and, within it, for each nation, A to Z, each nation's
-    /// divisions in the game's order. A game division the mod changes is marked.
+    /// divisions in the game's order; while sorting, the side's divisions in one list in that order, with no nations. A game division the mod changes is marked.
     /// </summary>
     /// <param name="mayKeep">Whether the list may be left as it was drawn, when nothing it shows changed since (a sub-tab switch).</param>
     private void FillDivisionList(bool mayKeep = false)
@@ -294,10 +300,11 @@ public partial class UnitsPage
         GenerateDivisionsButton.IsEnabled = NewDivisionButton.IsEnabled && noGeneratedDivisions is null;
         OffReason.SetText(NewDivisionButton, noNewDivisions);
         OffReason.SetText(GenerateDivisionsButton, noGeneratedDivisions);
+        ShowSortToggle();
         // drawn for every sub-tab alike: they share it
         var now = new DrawnFor(changesShown, chosenDivision, ArmoryPart.Divisions);
         if (IsDrawnFor(divisionListDrawnFor, now, mayKeep)) return;
-        (IReadOnlyList<Division>, string, string, string) listOf = (divisions, filter.Side, Texts.Catalog.Culture.Name, OpenMod.Name);
+        (IReadOnlyList<Division>, string, string, string, bool) listOf = (divisions, filter.Side, Texts.Catalog.Culture.Name, OpenMod.Name, sortingDivisions);
         // Tuned for speed: a filter other than the side leaves the rows as they are (see ShowFiltered)
         if (divisionListOf == listOf && StillRightAfterFilter(ref divisionListDrawnFor, now)) return;
         // Tuned for speed: another sub-tab, which chooses no division on Units, changes only which row is chosen
@@ -318,7 +325,8 @@ public partial class UnitsPage
         List<Division> shownDivisions = [.. divisions.Where(division => filter.Side == "" || division.Side == filter.Side)];
         HashSet<string> madeByRuleSets = DivisionsMadeByRuleSets();
         bool ModsOwn(Division division) => IsNewInMod(division) || madeByRuleSets.Contains(division.Descriptor);
-        List<Division> modsOwn = [.. shownDivisions.Where(ModsOwn)];
+        // in their place-in-list order, as the game's are within a nation (and as the sort mode moves them)
+        List<Division> modsOwn = [.. shownDivisions.Where(ModsOwn).OrderBy(division => division.ListOrder ?? double.MaxValue)];
         if (modsOwn.Count > 0)
         {
             DivisionList.Children.Add(GroupHeading(OpenMod.Name, "accent"));
@@ -331,6 +339,12 @@ public partial class UnitsPage
         foreach (IGrouping<string, Division> sideGroup in bySide)
         {
             DivisionList.Children.Add(GroupHeading(UnitNames.Side(sideGroup.Key), sideGroup.Key == sides[0] ? "side-a" : "side-b"));
+            // sorting: the side's divisions in one list, in their place-in-list order, as the game lists them by side
+            if (sortingDivisions)
+            {
+                foreach (Division division in sideGroup.OrderBy(division => division.ListOrder ?? double.MaxValue)) AddDivisionRow(division);
+                continue;
+            }
             var byNation = sideGroup.GroupBy(division => division.Country)
                 .OrderBy(group => UnitNames.Nation(group.Key), StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true));
             foreach (IGrouping<string, Division> nationGroup in byNation)

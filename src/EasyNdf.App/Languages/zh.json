@@ -752,7 +752,7 @@
     },
     "Divisions.Battlegroup.Problem.TooManyCardsOfType": {
       "english": "{type}: {count} cards, the division has room for {allowed}.",
-      "text": "{type}：{count}张卡牌，该师团可容纳{allowed}张。",
+      "text": "{type}：{count}张卡牌，该师可容纳{allowed}张。",
       "machine": true
     },
     "Divisions.Battlegroup.Problem.TooManyPoints": {
@@ -772,7 +772,7 @@
     },
     "Divisions.Pane.Battlegroup.Link.Tip": {
       "english": "Opens it on the Battlegroups sub-tab",
-      "text": "在“战斗群”子选项卡中打开该窗口",
+      "text": "在“作战群”子选项卡中打开",
       "machine": true
     },
     "Divisions.Pane.Battlegroup.None": {
@@ -1144,6 +1144,11 @@
       "text": "{division}：{unit} 将 {transport} 设为运输载具，但游戏不接受此配置。",
       "machine": true
     },
+    "Divisions.Check.UnitOfModOff": {
+      "english": "{division}: {unit} is made by {mod}, which is off, so the game will stop on it. Switch {mod} on, or take {unit} out.",
+      "text": "{division}：{unit}由{mod}制作，而{mod}已关闭，游戏会因此停止。请开启{mod}，或移除{unit}。",
+      "machine": true
+    },
     "Divisions.Transports.GiveAll": {
       "english": "Give Every Unit All Its Transports",
       "text": "将所有运输工具分配给每个单位",
@@ -1311,13 +1316,18 @@
     },
     "Divisions.Menu.Remove": {
       "english": "Remove from Division",
-      "text": "从师团中移除",
+      "text": "从师中移除",
       "machine": true
     },
     "Divisions.Menu.CopyCards": {
       "english": "Copy Cards and Veterancy",
       "text": "复制卡片和经验等级",
       "machine": true
+    },
+    "Divisions.Menu.CardsGroup": {
+      "english": "Cards and Veterancy",
+      "text": "卡片和经验等级",
+      "machine": false
     },
     "Divisions.Menu.PasteCards": {
       "english": "Paste Cards and Veterancy",
@@ -1351,17 +1361,17 @@
     },
     "Divisions.Menu.AddToNew": {
       "english": "New Division…",
-      "text": "新建师团…",
+      "text": "新建师…",
       "machine": true
     },
     "Divisions.Menu.HasIt.Tip": {
       "english": "Already in this division",
-      "text": "该师团中已有",
+      "text": "该师中已有",
       "machine": true
     },
     "Divisions.Menu.Delete": {
       "english": "Delete Division…",
-      "text": "删除师团…",
+      "text": "删除师…",
       "machine": true
     },
     "Divisions.Menu.Battlegroup": {
@@ -1514,6 +1524,31 @@
       "text": "重命名…",
       "machine": true
     },
+    "Divisions.Sort": {
+      "english": "Sort Divisions",
+      "text": "对师排序",
+      "machine": true
+    },
+    "Divisions.Sort.Tip": {
+      "english": "Sort the divisions: drag one up or down, or press Ctrl+Up/Down on the one chosen. Changes their place in list.",
+      "text": "对师排序：向上或向下拖动一个师，或在所选的师上按 Ctrl+上/下。会更改其在列表中的位置。",
+      "machine": true
+    },
+    "Divisions.Menu.Move": {
+      "english": "Move",
+      "text": "移动",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Up": {
+      "english": "Up",
+      "text": "上移",
+      "machine": true
+    },
+    "Divisions.Menu.Move.Down": {
+      "english": "Down",
+      "text": "下移",
+      "machine": true
+    },
     "Divisions.Menu.Duplicate": {
       "english": "Duplicate…",
       "text": "复制…",
@@ -1521,7 +1556,7 @@
     },
     "Divisions.Menu.Restore": {
       "english": "Restore Division",
-      "text": "恢复师团",
+      "text": "恢复师",
       "machine": true
     },
     "Divisions.Rename.Ask": {
@@ -1536,7 +1571,7 @@
     },
     "Divisions.DeleteGame.Ask": {
       "english": "Take {division} out of the game's list in {mod}? Players can no longer pick it, and decks made with it no longer open. Restore Division puts it back.",
-      "text": "将{division}从{mod}中的游戏列表中移除？玩家将无法再选择该师，且使用该师构建的卡组将无法打开。“恢复师团”可将其放回原处。",
+      "text": "将{division}从{mod}中的游戏列表中移除？玩家将无法再选择该师，且使用该师构建的卡组将无法打开。“恢复师”可将其放回原处。",
       "machine": true
     },
     "Divisions.Removed.Tip": {
@@ -1551,7 +1586,7 @@
     },
     "Divisions.NewDivision": {
       "english": "New Division",
-      "text": "新师团",
+      "text": "新师",
       "machine": true
     },
     "Divisions.NewDivision.Tip": {
@@ -1591,7 +1626,7 @@
     },
     "Divisions.Menu.AddTo": {
       "english": "Add to Division",
-      "text": "添加到师团",
+      "text": "添加到师",
       "machine": true
     },
     "Divisions.Pane.Name": {
@@ -1801,7 +1836,7 @@
     },
     "Divisions.Heading.NoneMatch": {
       "english": "None of its units of this type match the filters.",
-      "text": "该师团中没有此类单位符合筛选条件。",
+      "text": "该师中没有此类单位符合筛选条件。",
       "machine": true
     },
     "Divisions.Heading.AddUnits": {
@@ -1811,7 +1846,7 @@
     },
     "Divisions.Heading.AddUnits.Tip": {
       "english": "Put units in the division",
-      "text": "将单位放入该师团",
+      "text": "将单位放入该师",
       "machine": true
     },
     "Divisions.Rule.Name": {
@@ -1843,6 +1878,26 @@
       "english": "{tab}: cost row",
       "text": "{tab}：费用行",
       "machine": true
+    },
+    "Divisions.Nations.Group": {
+      "english": "Nations",
+      "text": "国家",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Nation": {
+      "english": "{nation}: nation",
+      "text": "{nation}：国家",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Flag": {
+      "english": "{nation}: flag",
+      "text": "{nation}：旗帜",
+      "machine": false
+    },
+    "Divisions.Nations.Rule.Icon": {
+      "english": "{nation}: flag in texts",
+      "text": "{nation}：文本中的旗帜",
+      "machine": false
     },
     "Divisions.Rule.TakenOutOfList": {
       "english": "taken out of the list",
@@ -1976,7 +2031,7 @@
     },
     "Divisions.Rule.NewDivision": {
       "english": "new division",
-      "text": "新师团",
+      "text": "新师",
       "machine": true
     },
     "Divisions.Rule.NewCosts": {
@@ -2076,7 +2131,7 @@
     },
     "Divisions.Pane.Off.NotInGame": {
       "english": "{game}'s divisions have no such value, so the Armory can't change it there.",
-      "text": "{game} 中的师团没有此类属性，因此军械库无法在此处进行修改。",
+      "text": "{game} 中的师没有此类属性，因此军械库无法在此处进行修改。",
       "machine": true
     },
     "Divisions.Pane.Off.Texts": {
@@ -2356,7 +2411,7 @@
     },
     "Divisions.Generated.MakeFixed.Tip": {
       "english": "Keep the units it has now, as an ordinary division you change unit by unit; it no longer follows the files",
-      "text": "保留其现有的单位，就像普通师团那样逐个单位进行更改；它不再遵循文件设置",
+      "text": "保留其现有的单位，就像普通师那样逐个单位进行更改；它不再遵循文件设置",
       "machine": true
     },
     "Divisions.Generated.Value.Tip": {
@@ -3721,33 +3776,9 @@
       "english": "{changes}: {hand}",
       "text": "{changes}: {hand}"
     },
-    "Editor.Note.ChangesOnly": {
-      "english": "{file}: {changes}. Removed lines are marked −, added lines +. \"Changes Only\" goes back to the whole export.",
-      "text": "{file}：{changes}。已删除的行标记为 −，已添加的行标记为 +。“仅更改内容”将返回完整的导出内容。",
-      "machine": true
-    },
     "Editor.Note.Lines": {
       "english": "{count} line|{count} lines",
       "text": "{count} 行",
-      "machine": true
-    },
-    "Editor.Note.Export": {
-      "english": "{file}, {how}: {length}. Read-only. \"Show Source\" goes back to the file.",
-      "text": "{file}，{how}：{length}。只读。“显示源代码”将返回文件。",
-      "machine": true
-    },
-    "Editor.Note.File": {
-      "english": "{file}: {length}. ",
-      "text": "{file}: {length}. "
-    },
-    "Editor.Note.Editable": {
-      "english": "Editable.",
-      "text": "可编辑。",
-      "machine": true
-    },
-    "Editor.Note.Edited": {
-      "english": "Edited, not saved.",
-      "text": "已编辑，但未保存。",
       "machine": true
     },
     "Editor.Note.EditedHow": {
@@ -6448,11 +6479,6 @@
       "text": "保存检查失败的文件，以便查看",
       "machine": true
     },
-    "Files.Row.Remove.Tip": {
-      "english": "Remove row",
-      "text": "删除行",
-      "machine": true
-    },
     "Files.Compare.AlreadyListed": {
       "english": "Already listed",
       "text": "已列出",
@@ -6546,11 +6572,6 @@
     "Files.Source.AddItsFiles.Tip": {
       "english": "List the source's .ndf files: a mod's own GameData, or the game's clean files from its base.zip",
       "text": "列出源文件的.ndf文件：模组自身的GameData文件，或来自base.zip中的游戏原始文件。",
-      "machine": true
-    },
-    "Files.Source.Listed": {
-      "english": "✓ {count} of its files listed|✓ {count} of its files listed",
-      "text": "✓ 已列出 {count} 个文件",
       "machine": true
     },
     "Files.Source.NotRead": {
@@ -7353,6 +7374,11 @@
       "english": "Its maps must be regenerated for this WARNO version.",
       "text": "其地图必须为此 WARNO 版本重新生成。",
       "machine": false
+    },
+    "Files.Export.Maps.LoosePatterns": {
+      "english": "Patterns saved under the game's decor set {sets} stop map packing since game update 217301. Move them to a decor set of your own that includes {sets}.",
+      "text": "自游戏更新 217301 起，保存在游戏装饰集 {sets} 下的图案会使地图打包失败。请将它们移到包含 {sets} 的自建装饰集中。",
+      "machine": true
     },
     "Files.Export.Maps.Summary": {
       "english": "{count} map mod · {ticked} ticked|{count} map mods · {ticked} ticked",
@@ -8226,13 +8252,218 @@
     },
     "Main.Redo.Files": {
       "english": "Redone: a change to the file list.",
-      "text": "已重做：文件列表中的更改；",
+      "text": "已重做：文件列表中的更改。",
       "machine": true
     },
     "Main.Redo.Armory": {
       "english": "Redone: a change in the Armory.",
       "text": "已重做：军械库中的更改。",
       "machine": true
+    },
+    "Main.Undo.Named": {
+      "english": "Undone: {what}.",
+      "text": "已撤销：{what}。",
+      "machine": false
+    },
+    "Main.Undo.NamedMore1": {
+      "english": "Undone: {what} (and 1 more change).",
+      "text": "已撤销：{what}（另有 1 项更改）。",
+      "machine": false
+    },
+    "Main.Undo.NamedMore": {
+      "english": "Undone: {what} (and {count} more changes).",
+      "text": "已撤销：{what}（另有 {count} 项更改）。",
+      "machine": false
+    },
+    "Main.Redo.Named": {
+      "english": "Redone: {what}.",
+      "text": "已重做：{what}。",
+      "machine": false
+    },
+    "Main.Redo.NamedMore1": {
+      "english": "Redone: {what} (and 1 more change).",
+      "text": "已重做：{what}（另有 1 项更改）。",
+      "machine": false
+    },
+    "Main.Redo.NamedMore": {
+      "english": "Redone: {what} (and {count} more changes).",
+      "text": "已重做：{what}（另有 {count} 项更改）。",
+      "machine": false
+    },
+    "Main.Change.Added": {
+      "english": "{name} added",
+      "text": "添加了 {name}",
+      "machine": false
+    },
+    "Main.Change.TakenOut": {
+      "english": "{name} taken out",
+      "text": "移除了 {name}",
+      "machine": false
+    },
+    "Main.Change.Deleted": {
+      "english": "{name} deleted",
+      "text": "删除了 {name}",
+      "machine": false
+    },
+    "Main.Change.Renamed": {
+      "english": "{old} renamed to {new}",
+      "text": "{old} 重命名为 {new}",
+      "machine": false
+    },
+    "Main.Change.Value": {
+      "english": "{name}'s {field}",
+      "text": "{name} 的{field}",
+      "machine": false
+    },
+    "Main.Change.Changed": {
+      "english": "{name} changed",
+      "text": "更改了 {name}",
+      "machine": false
+    },
+    "Main.Change.Field.Name": {
+      "english": "name",
+      "text": "名称",
+      "machine": false
+    },
+    "Main.Change.Field.Picture": {
+      "english": "picture",
+      "text": "图片",
+      "machine": false
+    },
+    "Main.Change.Field.Model": {
+      "english": "3D model",
+      "text": "3D 模型",
+      "machine": false
+    },
+    "Main.Change.Field.Turrets": {
+      "english": "turrets",
+      "text": "炮塔",
+      "machine": false
+    },
+    "Main.Change.Field.Traits": {
+      "english": "traits",
+      "text": "特性",
+      "machine": false
+    },
+    "Main.Change.Field.Units": {
+      "english": "units",
+      "text": "单位",
+      "machine": false
+    },
+    "Main.Change.Field.Emblem": {
+      "english": "emblem",
+      "text": "徽标",
+      "machine": false
+    },
+    "Main.Change.Field.Slots": {
+      "english": "card costs",
+      "text": "卡牌费用",
+      "machine": false
+    },
+    "Main.Change.Field.Battlegroup": {
+      "english": "battlegroup",
+      "text": "战斗群",
+      "machine": false
+    },
+    "Main.Change.Field.Values": {
+      "english": "values",
+      "text": "数值",
+      "machine": false
+    },
+    "Main.Change.Field.InSection": {
+      "english": "{name} ({section})",
+      "text": "{name}（{section}）",
+      "machine": false
+    },
+    "Main.Change.SwitchedOn": {
+      "english": "{name} switched on",
+      "text": "启用了 {name}",
+      "machine": false
+    },
+    "Main.Change.SwitchedOff": {
+      "english": "{name} switched off",
+      "text": "停用了 {name}",
+      "machine": false
+    },
+    "Main.Change.ModsOrder": {
+      "english": "the mods' order",
+      "text": "模组的顺序",
+      "machine": false
+    },
+    "Main.Change.ModsGroups": {
+      "english": "the mods' groups",
+      "text": "模组的分组",
+      "machine": false
+    },
+    "Main.Change.RuleSetAdded": {
+      "english": "rule set {set} added to {mod}",
+      "text": "向 {mod} 添加了规则集 {set}",
+      "machine": false
+    },
+    "Main.Change.RuleSetDeleted": {
+      "english": "rule set {set} deleted from {mod}",
+      "text": "从 {mod} 删除了规则集 {set}",
+      "machine": false
+    },
+    "Main.Change.RuleSetChanged": {
+      "english": "a change to the rule set {set} in {mod}",
+      "text": "对 {mod} 中规则集 {set} 的更改",
+      "machine": false
+    },
+    "Main.Change.RuleSetsOrder": {
+      "english": "the order of the rule sets in {mod}",
+      "text": "{mod} 中规则集的顺序",
+      "machine": false
+    },
+    "Main.Change.Rule": {
+      "english": "a rule in {mod}",
+      "text": "{mod} 中的一条规则",
+      "machine": false
+    },
+    "Main.Change.FilesOrder": {
+      "english": "the files' order",
+      "text": "文件的顺序",
+      "machine": false
+    },
+    "Main.Change.OnTick": {
+      "english": "{name}'s On tick",
+      "text": "{name} 的“开启”勾选",
+      "machine": false
+    },
+    "Main.Change.ExportFolder": {
+      "english": "{name}'s export folder",
+      "text": "{name} 的导出文件夹",
+      "machine": false
+    },
+    "Main.Change.FileRuleSet": {
+      "english": "{name}'s rule set",
+      "text": "{name} 的规则集",
+      "machine": false
+    },
+    "Main.Change.FilesAdded": {
+      "english": "{count} files added",
+      "text": "添加了 {count} 个文件",
+      "machine": false
+    },
+    "Main.Change.FilesTakenOut": {
+      "english": "{count} files taken out",
+      "text": "移除了 {count} 个文件",
+      "machine": false
+    },
+    "Main.Change.OnTicks": {
+      "english": "the On tick of {count} files",
+      "text": "{count} 个文件的“开启”勾选",
+      "machine": false
+    },
+    "Main.Change.ExportFolders": {
+      "english": "the export folder of {count} files",
+      "text": "{count} 个文件的导出文件夹",
+      "machine": false
+    },
+    "Main.Change.FileRuleSets": {
+      "english": "the rule set of {count} files",
+      "text": "{count} 个文件的规则集",
+      "machine": false
     },
     "Main.Usage.Cpu": {
       "english": "CPU",
@@ -8291,7 +8522,7 @@
     },
     "Main.Usage.UiDelay.What": {
       "english": "The longest a click or a key waited before the app got to it. It turns yellow above 100 ms, the aim, and red above 250 ms. Each wait over 100 ms is listed under Slow Moments.",
-      "text": "应用程序处理点击或按键操作前，该操作所经历的最长等待时间。超过 100 毫秒时显示为黄色，超过 250 毫秒时显示为红色。每次超过 100 毫秒的等待都会在“Slow Moments”下列出。",
+      "text": "应用程序处理点击或按键操作前，该操作所经历的最长等待时间。超过 100 毫秒时显示为黄色，超过 250 毫秒时显示为红色。每次超过 100 毫秒的等待都会在“卡顿时刻”下列出。",
       "machine": true
     },
     "Main.Usage.Now": {
@@ -8443,7 +8674,7 @@
     },
     "Main.Usage.Job.Generating": {
       "english": "Generating divisions",
-      "text": "生成师团",
+      "text": "生成师",
       "machine": true
     },
     "Main.Usage.Job.ReadingFiles": {
@@ -9495,6 +9726,41 @@
       "text": "支持从同一描述符中提取属性名称、数字、+ - * / 以及括号。`value`是目标的当前值。 包含斜杠的名称需用方括号括起：`[EVisionRange/Standard]`。函数：min、max、abs、floor、ceil、round(x)、round(x, step)。若属性缺失或非数值，则跳过该描述符。",
       "machine": true
     },
+    "Rules.Editor.Formula.Problem.CannotRead": {
+      "english": "The formula cannot be read at “{text}”.",
+      "text": "公式在“{text}”处无法读取。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Empty": {
+      "english": "The formula is empty.",
+      "text": "公式为空。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.TextAtEnd": {
+      "english": "The formula has text left over at the end.",
+      "text": "公式末尾有多余的文本。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.EndsEarly": {
+      "english": "The formula ends too early.",
+      "text": "公式结束得过早。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.MissingBracket": {
+      "english": "A “)” is missing in the formula.",
+      "text": "公式中缺少“)”。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.Unexpected": {
+      "english": "“{text}” is out of place in the formula.",
+      "text": "公式中的“{text}”位置不对。",
+      "machine": false
+    },
+    "Rules.Editor.Formula.Problem.UnknownFunction": {
+      "english": "“{text}” is not a known function. Functions: min, max, abs, floor, ceil, round.",
+      "text": "“{text}”不是已知函数。函数：min、max、abs、floor、ceil、round。",
+      "machine": false
+    },
     "Rules.Editor.Table.Note": {
       "english": "Paste from a spreadsheet, or type text separated by commas, semicolons or tabs. First row: property names. First column: descriptor names. Empty cells are skipped. Rows for descriptors not in the file are listed under Skipped.",
       "text": "从电子表格中粘贴，或输入以逗号、分号或制表符分隔的文本。第一行：属性名称。第一列：描述符名称。空单元格将被跳过。文件中不存在的描述符所在的行将列在“已跳过”下。",
@@ -9803,6 +10069,16 @@
     "Rules.Mod.Exported": {
       "english": "Exported \"{mod}\": {presets}.",
       "text": "已导出“{mod}”：{presets}。",
+      "machine": true
+    },
+    "Rules.Mod.HoldsWithArmory": {
+      "english": "{presets} and its Armory changes",
+      "text": "{presets}及其军械库更改",
+      "machine": true
+    },
+    "Rules.Mod.HoldsArmory": {
+      "english": "its Armory changes",
+      "text": "其军械库更改",
       "machine": true
     },
     "Rules.ClipboardBusy": {
@@ -11624,6 +11900,16 @@
       "text": "在文本旁显示行号",
       "machine": true
     },
+    "Settings.Minimap": {
+      "english": "Minimap",
+      "text": "缩略图",
+      "machine": false
+    },
+    "Settings.MinimapSwitch.Tip": {
+      "english": "Show the text drawn small at the right of the file in use, to see and jump around the whole file",
+      "text": "在当前文件右侧显示缩小的文本，便于查看整个文件并快速跳转",
+      "machine": false
+    },
     "Settings.WordWrap": {
       "english": "Word wrap",
       "text": "自动换行",
@@ -12544,8 +12830,8 @@
       "machine": true
     },
     "Settings.UsageReadout.Note": {
-      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on.",
-      "text": "窗口底部的状态栏：CPU、内存、显卡、磁盘以及应用程序的响应速度，在您操作过程中实时更新。仅在状态栏显示时进行监测。",
+      "english": "A bar along the bottom of the window: CPU, memory, graphics card, disk and how quickly the app answers, kept up to date as you work. It measures only while it is on. Ctrl+Shift+U switches it too.",
+      "text": "窗口底部的状态栏：CPU、内存、显卡、磁盘以及应用程序的响应速度，在您操作过程中实时更新。仅在状态栏显示时进行监测。Ctrl+Shift+U 也可切换。",
       "machine": true
     },
     "Settings.UsageEvery": {
@@ -12850,7 +13136,7 @@
     },
     "Units.OnlyInDivision.Tip": {
       "english": "Hide units in no multiplayer division, which are mostly for the campaign",
-      "text": "隐藏非多人游戏师团中的单位，这些单位主要用于战役模式",
+      "text": "隐藏非多人游戏师中的单位，这些单位主要用于战役模式",
       "machine": true
     },
     "Units.ModFilesNotShown": {
@@ -12953,15 +13239,175 @@
       "text": "国家",
       "machine": true
     },
-    "Units.AllNations": {
-      "english": "All",
-      "text": "全部",
-      "machine": true
+    "Units.Nation.New.Tip": {
+      "english": "New Nation",
+      "text": "新建国家",
+      "machine": false
     },
-    "Units.AllNations.Tip": {
-      "english": "Show every nation",
-      "text": "显示所有国家",
-      "machine": true
+    "Units.Nation.New.Title": {
+      "english": "New Nation",
+      "text": "新建国家",
+      "machine": false
+    },
+    "Units.Nation.Edit.Title": {
+      "english": "Edit Nation",
+      "text": "编辑国家",
+      "machine": false
+    },
+    "Units.Nation.Name": {
+      "english": "Name",
+      "text": "名称",
+      "machine": false
+    },
+    "Units.Nation.Name.Tip": {
+      "english": "The nation's name, the same in every language",
+      "text": "国家名称，所有语言相同",
+      "machine": false
+    },
+    "Units.Nation.Code": {
+      "english": "Code",
+      "text": "代码",
+      "machine": false
+    },
+    "Units.Nation.Code.Tip": {
+      "english": "2 to 4 capital letters, such as AUT. Units and divisions name the nation by it.",
+      "text": "2 到 4 个大写字母，例如 AUT。单位和师用它指代该国家。",
+      "machine": false
+    },
+    "Units.Nation.Code.Locked": {
+      "english": "Locked once created",
+      "text": "创建后锁定",
+      "machine": false
+    },
+    "Units.Nation.Code.Kept.Tip": {
+      "english": "Units and divisions name the nation by its code, so it stays as it was made.",
+      "text": "单位和师通过代码指代该国家，因此代码保持不变。",
+      "machine": false
+    },
+    "Units.Nation.Side": {
+      "english": "Side",
+      "text": "阵营",
+      "machine": false
+    },
+    "Units.Nation.Flag": {
+      "english": "Flag",
+      "text": "旗帜",
+      "machine": false
+    },
+    "Units.Nation.Flag.None": {
+      "english": "None",
+      "text": "无",
+      "machine": false
+    },
+    "Units.Nation.Flag.Tip": {
+      "english": "Drop a picture here. It is made {width} × {height}, as the game's flags.",
+      "text": "将图片拖到此处。图片会调整为 {width} × {height}，与游戏的旗帜相同。",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose": {
+      "english": "Import…",
+      "text": "导入…",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Tip": {
+      "english": "A picture of your own for the flag",
+      "text": "使用自己的图片作为旗帜",
+      "machine": false
+    },
+    "Units.Nation.Flag.Choose.Title": {
+      "english": "Choose a Flag Picture",
+      "text": "选择旗帜图片",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game": {
+      "english": "Game Flag",
+      "text": "游戏中的旗帜",
+      "machine": false
+    },
+    "Units.Nation.Flag.Game.Tip": {
+      "english": "Use a game nation's flag",
+      "text": "使用游戏中某个国家的旗帜",
+      "machine": false
+    },
+    "Units.Nation.Create": {
+      "english": "Create",
+      "text": "创建",
+      "machine": false
+    },
+    "Units.Nation.Done": {
+      "english": "Done",
+      "text": "完成",
+      "machine": false
+    },
+    "Units.Nation.Problem.Name": {
+      "english": "Type a name.",
+      "text": "请输入名称。",
+      "machine": false
+    },
+    "Units.Nation.Problem.Code": {
+      "english": "The code must be 2 to 4 capital letters.",
+      "text": "代码必须是 2 到 4 个大写字母。",
+      "machine": false
+    },
+    "Units.Nation.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} 已被使用。",
+      "machine": false
+    },
+    "Units.Nation.Problem.Flag": {
+      "english": "Choose a flag.",
+      "text": "请选择旗帜。",
+      "machine": false
+    },
+    "Units.Nation.Problem.Picture": {
+      "english": "That picture can't be read.",
+      "text": "无法读取该图片。",
+      "machine": false
+    },
+    "Units.Nation.Menu.Edit": {
+      "english": "Edit Nation…",
+      "text": "编辑国家…",
+      "machine": false
+    },
+    "Units.Nation.Menu.Delete": {
+      "english": "Delete Nation…",
+      "text": "删除国家…",
+      "machine": false
+    },
+    "Units.Nation.Menu.CopyCode": {
+      "english": "Copy Code",
+      "text": "复制代码",
+      "machine": false
+    },
+    "Units.Nation.Delete.InUse": {
+      "english": "{nation} can't be deleted while units or divisions of this mod are in it ({what}). Move them to another nation first.",
+      "text": "此模组中仍有单位或师属于 {nation}（{what}），因此无法删除。请先将它们移到其他国家。",
+      "machine": false
+    },
+    "Units.Nation.Delete.Units": {
+      "english": "{count} unit|{count} units",
+      "text": "{count} 个单位",
+      "machine": false
+    },
+    "Units.Nation.Delete.Divisions": {
+      "english": "{count} division|{count} divisions",
+      "text": "{count} 个师",
+      "machine": false
+    },
+    "Units.Nation.Delete.ShowThem": {
+      "english": "Show Them",
+      "text": "显示它们",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ask": {
+      "english": "Delete {nation} from this mod?",
+      "text": "要从此模组中删除 {nation} 吗？",
+      "machine": false
+    },
+    "Units.Nation.Delete.Ok": {
+      "english": "Delete",
+      "text": "删除",
+      "machine": false
     },
     "Units.AddUnits": {
       "english": "+ Add Units…",
@@ -13303,6 +13749,131 @@
       "text": "专长",
       "machine": true
     },
+    "Units.Specialties.None": {
+      "english": "None",
+      "text": "无",
+      "machine": false
+    },
+    "Units.Specialties.Button": {
+      "english": "Specialties…",
+      "text": "专长…",
+      "machine": false
+    },
+    "Units.Specialties.Button.Tip": {
+      "english": "Tick this unit's specialties, from the game and the mods that are on",
+      "text": "勾选此单位的专长，来自游戏和已启用的模组",
+      "machine": false
+    },
+    "Units.Specialties.Menu": {
+      "english": "This Unit…",
+      "text": "此单位…",
+      "machine": false
+    },
+    "Units.Specialties.Menu.Tip": {
+      "english": "Tick this unit's specialties",
+      "text": "勾选此单位的专长",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown": {
+      "english": "Units Shown…",
+      "text": "所显示的单位…",
+      "machine": false
+    },
+    "Units.Specialties.MenuShown.Tip": {
+      "english": "Give or take specialties for every unit shown",
+      "text": "为所有显示的单位添加或移除专长",
+      "machine": false
+    },
+    "Units.Specialties.UnitsShown": {
+      "english": "{count} unit shown|{count} units shown",
+      "text": "显示 {count} 个单位",
+      "machine": false
+    },
+    "Units.Specialties.Search.Hint": {
+      "english": "Find a specialty",
+      "text": "查找专长",
+      "machine": false
+    },
+    "Units.Specialties.Search.Tip": {
+      "english": "Finds specialties by name or file name",
+      "text": "按名称或文件名查找专长",
+      "machine": false
+    },
+    "Units.Specialties.AllSources": {
+      "english": "All Sources",
+      "text": "所有来源",
+      "machine": false
+    },
+    "Units.Specialties.Game": {
+      "english": "Game",
+      "text": "游戏",
+      "machine": false
+    },
+    "Units.Specialties.Sources.Tip": {
+      "english": "Show the game's specialties, or one mod's",
+      "text": "显示游戏的专长，或某个模组的专长",
+      "machine": false
+    },
+    "Units.Specialties.Order.Game": {
+      "english": "Game's order",
+      "text": "游戏顺序",
+      "machine": false
+    },
+    "Units.Specialties.Order.Name": {
+      "english": "A to Z",
+      "text": "A 到 Z",
+      "machine": false
+    },
+    "Units.Specialties.Order.Tip": {
+      "english": "The order of the list",
+      "text": "列表的顺序",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "仅已勾选",
+      "machine": false
+    },
+    "Units.Specialties.TickedOnly.Tip": {
+      "english": "Show only the specialties ticked",
+      "text": "只显示已勾选的专长",
+      "machine": false
+    },
+    "Units.Specialties.Group.Trait": {
+      "english": "Traits",
+      "text": "特质",
+      "machine": false
+    },
+    "Units.Specialties.Group.Role": {
+      "english": "Roles",
+      "text": "角色",
+      "machine": false
+    },
+    "Units.Specialties.Group.Grade": {
+      "english": "Grades",
+      "text": "等级",
+      "machine": false
+    },
+    "Units.Specialties.HaveIt": {
+      "english": "{count} of {total}",
+      "text": "{count}/{total}",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave": {
+      "english": "Ticked for some:",
+      "text": "部分已勾选：",
+      "machine": false
+    },
+    "Units.Specialties.SomeHave.Tip": {
+      "english": "Some of the units have it. A click gives it to all of them; a second click takes it from all. Specialties not clicked stay as each unit has them.",
+      "text": "部分单位拥有该专长。单击会给所有单位添加，再次单击会从所有单位移除。未单击的专长保持各单位原样。",
+      "machine": false
+    },
+    "Units.Specialties.NoneFound": {
+      "english": "No specialty matches.",
+      "text": "没有匹配的专长。",
+      "machine": false
+    },
     "Units.Pane.Divisions": {
       "english": "Divisions",
       "text": "师",
@@ -13331,6 +13902,11 @@
       "english": "Strength",
       "text": "战斗力",
       "machine": true
+    },
+    "Units.Stat.Soldiers": {
+      "english": "Soldiers",
+      "text": "士兵",
+      "machine": false
     },
     "Units.Stat.FrontArmor": {
       "english": "Front armor",
@@ -13370,6 +13946,11 @@
     "Units.Stat.Stealth": {
       "english": "Stealth",
       "text": "隐身",
+      "machine": true
+    },
+    "Units.Stat.Ecm": {
+      "english": "ECM",
+      "text": "电子对抗",
       "machine": true
     },
     "Units.Stat.LongestRange": {
@@ -13628,6 +14209,11 @@
       "english": "Show Ammunition in File Editor",
       "text": "在文件编辑器中显示弹药",
       "machine": true
+    },
+    "Units.Menu.AmmunitionGroup": {
+      "english": "Ammunition",
+      "text": "弹药",
+      "machine": false
     },
     "Units.Menu.ShowMissile": {
       "english": "Show Missile in File Editor",
@@ -14344,6 +14930,11 @@
       "text": "该单位的装备配置中没有炮塔。",
       "machine": true
     },
+    "Weapons.Loadout.OtherMod": {
+      "english": "{mod} changes these weapons, so only {mod} can change them. Choose {mod} under Mod Being Edited.",
+      "text": "{mod} 更改了这些武器，因此只有 {mod} 能修改它们。请在“正在编辑的模组”中选择 {mod}。",
+      "machine": true
+    },
     "Weapons.Loadout.Add.Note": {
       "english": "an ammo box of its own",
       "text": "一个独立的弹药箱",
@@ -14630,8 +15221,8 @@
       "machine": true
     },
     "Weapons.Checks.TurretNoPart": {
-      "english": "{unit}'s model has no turret {number} part: turret {number} stays fixed and fires from {point}.",
-      "text": "{unit} 的模型没有炮塔 {number} 的部件：炮塔 {number} 保持固定，从 {point} 开火。",
+      "english": "{unit}'s model has no turret {part} part: turret {number} stays fixed and fires from {point}.",
+      "text": "{unit} 的模型没有炮塔 {part} 的部件：炮塔 {number} 保持固定，从 {point} 开火。",
       "machine": true
     },
     "Weapons.AddTurret.Title": {
@@ -16846,6 +17437,191 @@
       "text": "已提供细节层级。",
       "machine": true
     },
+    "Units.OwnModel.Squad.ModelsTab": {
+      "english": "Models",
+      "text": "模型",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Before": {
+      "english": "First",
+      "text": "前",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.After": {
+      "english": "soldiers keep a unique model",
+      "text": "名士兵保留独有模型",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Unique.Tip": {
+      "english": "Unique Count: soldier 1 always uses model 1, soldier 2 model 2, and so on. The other soldiers share the models after these.",
+      "text": "Unique Count：士兵 1 始终使用模型 1，士兵 2 使用模型 2，依此类推。其余士兵共用之后的模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.List.Tip": {
+      "english": "Drag a model, or press Ctrl+Up or Ctrl+Down, to change its place. Right-click a model to make it the far-away model.",
+      "text": "拖动模型，或按 Ctrl+上 或 Ctrl+下，可改变其位置。右键单击模型可将其设为远距离模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add": {
+      "english": "← Add",
+      "text": "← 添加",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Add.Tip": {
+      "english": "Adds the selected model to this squad. You can also drag it onto the list on the left.",
+      "text": "将所选模型添加到此小队。也可以把它拖到左侧列表。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.AddOne.Tip": {
+      "english": "Add to this squad",
+      "text": "添加到此小队",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove.Tip": {
+      "english": "Remove from this squad",
+      "text": "从此小队移除",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SetLow": {
+      "english": "Set as Low",
+      "text": "设为 Low",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Remove": {
+      "english": "Remove",
+      "text": "移除",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View": {
+      "english": "Squad",
+      "text": "小队",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.View.Tip": {
+      "english": "Shows the squad's models standing together.",
+      "text": "显示小队的所有模型站在一起。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Model": {
+      "english": "Model {number}",
+      "text": "模型 {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.From": {
+      "english": "from {unit}",
+      "text": "来自 {unit}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low": {
+      "english": "Far away",
+      "text": "远距离",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.LowTag": {
+      "english": "Low",
+      "text": "Low",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Low.Tip": {
+      "english": "The model drawn when the squad is far away. Right-click another model and choose Set as Low to use it instead.",
+      "text": "小队在远处时显示的模型。右键单击另一个模型并选择“设为 Low”即可改用它。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.SourceTitle": {
+      "english": "Models in {unit}",
+      "text": "{unit} 的模型",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.PickUnit": {
+      "english": "Click a unit above to see its models.",
+      "text": "单击上方的单位查看其模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.NoList": {
+      "english": "This unit has no list of models of its own.",
+      "text": "此单位没有自己的模型列表。",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Model": {
+      "english": "{squad} · Model {number}, {model}",
+      "text": "{squad} · 模型 {number}，{model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Low": {
+      "english": "{squad} · Far away, {model}",
+      "text": "{squad} · 远距离，{model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Preview": {
+      "english": "Preview: from {unit} · {model}",
+      "text": "预览：来自 {unit} · {model}",
+      "machine": true
+    },
+    "Units.OwnModel.Squad.Caption.Squad": {
+      "english": "{squad} · Squad, 1 soldier|{squad} · Squad, {count} soldiers",
+      "text": "{squad} · 小队，{count} 名士兵",
+      "machine": true
+    },
+    "Units.OwnModel.Hint.SquadList": {
+      "english": "Uses this squad's own list of models.",
+      "text": "使用此小队自己的模型列表。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.UniqueTooMany": {
+      "english": "The first {unique} soldiers each need a model, but the squad has {count}.",
+      "text": "前 {unique} 名士兵各需要一个模型，但小队只有 {count} 个。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.NoShared": {
+      "english": "Every model is kept by one soldier, so soldiers after soldier {unique} have no model to share.",
+      "text": "每个模型都由一名士兵独占，士兵 {unique} 之后的士兵没有可共用的模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unique": {
+      "english": "Soldiers 1 to {unique} keep their own model; the others share the rest.",
+      "text": "士兵 1 到 {unique} 保留自己的模型；其余士兵共用剩下的。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllShare": {
+      "english": "All soldiers share the {count} models.",
+      "text": "所有士兵共用这 {count} 个模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Riding": {
+      "english": "Riding in a vehicle, the squad shows the same models.",
+      "text": "乘坐载具时，小队显示相同的模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.TooMany": {
+      "english": "At most 10 models: the game picks soldiers' models from up to 10.",
+      "text": "最多 10 个模型：士兵的模型最多从 10 个中选取。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.MissingPart": {
+      "english": "Model {number} has no {part}: the soldier can't hold that weapon.",
+      "text": "模型 {number} 没有{part}：该士兵无法持有这件武器。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.AllParts": {
+      "english": "Every model has the weapon points.",
+      "text": "每个模型都有武器点。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowHeavy": {
+      "english": "The far-away model has more triangles ({low}) than Model {number} ({high}).",
+      "text": "远距离模型的三角形（{low}）比模型 {number}（{high}）多。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.LowLight": {
+      "english": "The far-away model has fewer triangles than every model.",
+      "text": "远距离模型的三角形比所有模型都少。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Squad.Unreadable": {
+      "english": "Model {number} ({model}) can't be read.",
+      "text": "无法读取模型 {number}（{model}）。",
+      "machine": true
+    },
     "Units.OwnModel.Size": {
       "english": "{length} × {width} × {height} m",
       "text": "{length} × {width} × {height} 米",
@@ -16889,6 +17665,11 @@
     "Units.OwnModel.Menu.ModRules.Tip": {
       "english": "Made by a mod's own rules: change its model in those rules",
       "text": "由模组自身的规则创建：请在这些规则中更改其模型",
+      "machine": true
+    },
+    "Units.OwnModel.Menu.OtherMod.Tip": {
+      "english": "Made by {mod} in the Armory: choose {mod} under Mod Being Edited to change its model",
+      "text": "由 {mod} 在军械库中创建：请在“正在编辑的模组”中选择 {mod} 以更改其模型",
       "machine": true
     },
     "Units.OwnModel.Menu.NoModel.Tip": {
@@ -17187,8 +17968,8 @@
       "machine": true
     },
     "Units.New.Hint.StatWrong": {
-      "english": "{stat}: {takes}. Create waits until it is changed.",
-      "text": "{stat}：{takes}。创建操作将等待该值被修改。",
+      "english": "{stat}: {takes}. Next waits until it is changed.",
+      "text": "{stat}：{takes}。修改该值后才能点“下一步”。",
       "machine": true
     },
     "Units.New.Takes.Armor": {
@@ -17205,6 +17986,16 @@
       "english": "a number, 0 or more",
       "text": "一个数字，0 或更大",
       "machine": true
+    },
+    "Units.New.Takes.Percent": {
+      "english": "a percentage from -100% to 100%",
+      "text": "百分比，从 -100% 到 100%",
+      "machine": true
+    },
+    "Units.New.Takes.OneOrMore": {
+      "english": "a whole number, 1 or more",
+      "text": "一个整数，不小于 1",
+      "machine": false
     },
     "Units.New.Hint.Stats": {
       "english": "An empty box keeps {unit}'s value.",
@@ -17290,6 +18081,16 @@
       "english": "A number, 0 or more; empty keeps the base unit's value",
       "text": "一个数字，0 或更大；留空则保留基础单位的默认值",
       "machine": true
+    },
+    "Units.New.Stat.Percent.Tip": {
+      "english": "A percentage from -100% to 100%; empty keeps the base unit's value",
+      "text": "百分比，从 -100% 到 100%；留空则保留基础单位的值",
+      "machine": true
+    },
+    "Units.New.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more; empty keeps the base unit's value",
+      "text": "一个整数，1 或更大；留空则保留基础单位的原始值",
+      "machine": false
     },
     "Units.Edit.UnitMissing": {
       "english": "Your mod changes {unit}, which the Armory's source doesn't have, so its rules can't be made again. Choose the source the mod was made with.",
@@ -17460,6 +18261,21 @@
       "english": "{family} armor: a whole number from {lowest} to {highest}, the levels the game's files give it",
       "text": "{family}装甲：一个介于{lowest}和{highest}之间的整数，即游戏文件中赋予该单位的装甲等级",
       "machine": true
+    },
+    "Units.Pane.Stat.Range.Tip": {
+      "english": "A number from {lowest} to {highest}",
+      "text": "{lowest} 到 {highest} 之间的数字",
+      "machine": true
+    },
+    "Units.Pane.Stat.Percent.Tip": {
+      "english": "A percentage from {lowest}% to {highest}%",
+      "text": "百分比，从 {lowest}% 到 {highest}%",
+      "machine": true
+    },
+    "Units.Pane.Stat.OneOrMore.Tip": {
+      "english": "A whole number, 1 or more",
+      "text": "一个整数，1 或更大",
+      "machine": false
     },
     "Units.Pane.Picture.Game": {
       "english": "The game's picture",
@@ -17827,7 +18643,7 @@
     },
     "Units.Model.Volume.Tip": {
       "english": "How loud the sounds play, kept for next time; Sound switches them off",
-      "text": "声音播放音量，保存至下次；声音选项可将其关闭",
+      "text": "声音播放音量，保存至下次；“声音”可将其关闭",
       "machine": true
     },
     "Units.Model.VolumeLevel": {
@@ -18746,7 +19562,7 @@
     },
     "Help.Page.actions.Html": {
       "english": "<p class=\"wklead\">Actions make the changes.</p><ul><li><b>Target</b>: the property to change.</li><li><b>Add, Subtract, Multiply, Divide</b> change a number; <b>Set To</b> replaces the value.</li><li><b>Append, Prepend, Remove</b> change text.</li><li><b>Set To [list, object]</b> replaces a whole list or object with the typed value.</li><li><b>Add Property</b> adds a property the descriptor lacks; <b>Remove Property</b> deletes one with its line. Comments above it stay.</li><li>On a list, <b>Insert</b> and <b>Replace</b> take <span class=\"mono\">index:value</span>, from 0.</li><li><b>Comment</b> writes a note beside each changed value.</li></ul><div class=\"wkcall wkwarn\"><b>Careful</b><span>Write numbers plainly: <span class=\"mono\">1.5</span>, not <span class=\"mono\">1,5</span> or <span class=\"mono\">2x</span>.</span></div><h3>Targets</h3><ul><li>Found at any depth in the descriptor.</li><li>Can be the key of a MAP pair: <span class=\"mono\">EVisionRange/Standard</span>.</li><li>To limit it to one property, write a path: <span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>.</li><li>A path starting with <span class=\"mono\">&gt;</span> starts at the descriptor's own properties, one level per part: <span class=\"mono\">&gt; ComponentFrame &gt; Size</span> ignores any ComponentFrame nested deeper.</li><li>Not listed? Tick <b>Custom</b> and type it.</li></ul><h3>Operators</h3><ul><li>A value with a decimal point keeps one after Add, Subtract, Multiply or Divide.</li><li>Append, Prepend and Remove work inside a quoted value's quotes, and on Descriptor Title and Descriptor Type.</li><li>Insert and Replace take a number, FirstIndex, LastIndex or something like LastIndex-1.</li><li>Insert also takes <span class=\"mono\">Before X</span> or <span class=\"mono\">After X</span>: beside the first item holding X, like <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>; at the end if none does.</li><li>A list set with <b>Set To [list, object]</b> can be added to by later actions and rules.</li><li>Remove on a list takes the item to remove. To remove an object from a list by type, like a unit's module, use <b>Remove descriptors</b> with <b>Applies to</b> set to that type.</li><li>A list or object typed over several lines takes its line's indentation.</li></ul><h3>Comments</h3><ul><li>Left empty, the comment says what the action did, like \"Multiplied by 2\"; your text replaces it.</li><li><b>Edited by</b> adds the mod name, with its watermark version if set. Off by default.</li><li><b>Original value</b> adds the old value; <b>Timestamp</b> the date.</li><li>A <span class=\"mono\">//</span> note moves to the end of its line, so it can't hide what follows.</li></ul><div class=\"wkcall\"><b>Tip</b><span>Type <span class=\"mono\">\\n</span> for a line break. A badly written number is refused with a warning, leaving the value alone.</span></div>",
-      "text": "<p class=\"wklead\">“操作”用于执行更改。</p><ul><li><b>目标</b>：要修改的属性。</li><li><b>加、减、乘、除</b>用于修改数值；<b>设为用于</b>替换该值。</li><li><b>追加、前缀和删除用于</b>修改文本。</li><li><b>Set To [列表, 对象]</b>将整个列表或对象替换为输入的值。</li><li><b>添加属性</b>可为描述符添加缺失的属性；<b>删除属性</b>可连同其所在行一起删除该属性。其上方的注释将保留。</li><li>在列表中<b>，插入</b>和<b>替换</b>接受<span class=\"mono\">index:value</span>，从 0 开始。</li><li><b>注释</b>会在每个被修改的值旁边写下一条注释。</li></ul><div class=\"wkcall wkwarn\"><b>请注意</b><span>数字应写成<span class=\"mono\">1.5</span>，而不是<span class=\"mono\">1,5</span>或<span class=\"mono\">2x</span>。</span></div><h3>目标</h3><ul><li>可在描述符的任意深度处找到。</li><li>可以是 MAP 对的键：<span class=\"mono\">EVisionRange/Standard</span>。</li><li>要将其限制为一个属性，请写入路径：<span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>。</li><li>以 <span class=\"mono\">&gt;</span> 开头的路径从描述符自身的属性开始，每部分一个级别：<span class=\"mono\">&gt; ComponentFrame &gt; Size</span> 会忽略任何嵌套得更深的 ComponentFrame。</li><li>未列出？勾选<b>自定义</b>并输入。</li></ul><h3>运算符</h3><ul><li>带有小数点的值在“加”、“减”、“乘”或“除”之后仍保留小数点。</li><li>Append、Prepend 和 Remove 在带引号的值内起作用，并适用于描述符标题和描述符类型。</li><li>“插入”和“替换”接受数字、FirstIndex、LastIndex 或类似 LastIndex-1 的参数。</li><li>“插入”还接受 <span class=\"mono\">Before X</span> 或 <span class=\"mono\">After X</span>：若第一个包含 X 的项目旁有空位，则插入在该项目旁，如 <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>；若无空位，则插入在列表末尾。</li><li>通过 <b>Set To [list, object]</b> 设置的列表，可由后续操作和规则进行追加。</li><li>列表的“移除”操作接受要移除的项目。若要按类型（如单位的模块）从列表中移除对象，请使用<b>移除描述符</b>，并将<b>适用于</b>设置为该类型。</li><li>跨多行输入的列表或对象将采用该行的缩进格式。</li></ul><h3>注释</h3><ul><li>若留空，注释将显示该操作的执行结果，例如“乘以 2”；您输入的文本将替换该默认内容。</li><li><b>编辑者会</b>添加模组名称，如果设置了水印版本，还会显示该版本号。默认关闭。</li><li><b>原始值</b>会添加旧值；<b>时间戳</b>会添加日期。</li><li><span class=\"mono\">//</span>注释会移至该行的末尾，因此不会遮挡后面的内容。</li></ul><div class=\"wkcall\"><b>提示</b><span>输入 <span class=\"mono\">\\n</span> 可换行。格式错误的数字会被拒绝并显示警告，但数值保持不变。</span></div>",
+      "text": "<p class=\"wklead\">“操作”用于执行更改。</p><ul><li><b>目标</b>：要修改的属性。</li><li><b>加、减、乘、除</b>用于修改数值；<b>设为用于</b>替换该值。</li><li><b>追加、前缀和删除用于</b>修改文本。</li><li><b>Set To [列表, 对象]</b>将整个列表或对象替换为输入的值。</li><li><b>添加属性</b>可为描述符添加缺失的属性；<b>删除属性</b>可连同其所在行一起删除该属性。其上方的注释将保留。</li><li>在列表中<b>，插入</b>和<b>替换</b>接受<span class=\"mono\">index:value</span>，从 0 开始。</li><li><b>注释</b>会在每个被修改的值旁边写下一条注释。</li></ul><div class=\"wkcall wkwarn\"><b>请注意</b><span>数字应写成<span class=\"mono\">1.5</span>，而不是<span class=\"mono\">1,5</span>或<span class=\"mono\">2x</span>。</span></div><h3>目标</h3><ul><li>可在描述符的任意深度处找到。</li><li>可以是 MAP 对的键：<span class=\"mono\">EVisionRange/Standard</span>。</li><li>要将其限制为一个属性，请写入路径：<span class=\"mono\">MatrixCostName_X &gt; EFactory/Tanks</span>。</li><li>以 <span class=\"mono\">&gt;</span> 开头的路径从描述符自身的属性开始，每部分一个级别：<span class=\"mono\">&gt; ComponentFrame &gt; Size</span> 会忽略任何嵌套得更深的 ComponentFrame。</li><li>未列出？勾选<b>自定义</b>并输入。</li></ul><h3>运算符</h3><ul><li>带有小数点的值在“加”、“减”、“乘”或“除”之后仍保留小数点。</li><li>“追加”、“前置”和“移除”在带引号的值内起作用，并适用于描述符标题和描述符类型。</li><li>“插入”和“替换”接受数字、FirstIndex、LastIndex 或类似 LastIndex-1 的参数。</li><li>“插入”还接受 <span class=\"mono\">Before X</span> 或 <span class=\"mono\">After X</span>：若第一个包含 X 的项目旁有空位，则插入在该项目旁，如 <span class=\"mono\">Before \"Unite\": \"MyTag\"</span>；若无空位，则插入在列表末尾。</li><li>通过 <b>Set To [list, object]</b> 设置的列表，可由后续操作和规则进行追加。</li><li>列表的“移除”操作接受要移除的项目。若要按类型（如单位的模块）从列表中移除对象，请使用<b>移除描述符</b>，并将<b>适用于</b>设置为该类型。</li><li>跨多行输入的列表或对象将采用该行的缩进格式。</li></ul><h3>注释</h3><ul><li>若留空，注释将显示该操作的执行结果，例如“乘以 2”；您输入的文本将替换该默认内容。</li><li><b>编辑者会</b>添加模组名称，如果设置了水印版本，还会显示该版本号。默认关闭。</li><li><b>原始值</b>会添加旧值；<b>时间戳</b>会添加日期。</li><li><span class=\"mono\">//</span>注释会移至该行的末尾，因此不会遮挡后面的内容。</li></ul><div class=\"wkcall\"><b>提示</b><span>输入 <span class=\"mono\">\\n</span> 可换行。格式错误的数字会被拒绝并显示警告，但数值保持不变。</span></div>",
       "machine": true
     },
     "Help.Page.variables.Title": {
@@ -18876,7 +19692,7 @@
     },
     "Help.Page.units-divisions.Html": {
       "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Show Cost Slots</b>, at the right of the type tabs, shows or hides them.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li><li>The title line shows the division's cards and points, and how many cards cost 1, 2, 3, and 4 or more. A <b>DLC</b> tag marks divisions that come with a DLC: the game stops on a card a mod adds to them, so units can't be added there.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defense; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, grayed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul>",
-      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>一个类别的卡槽排成一行；行太长时可横向滚动。类型标签右侧的 <b>显示费用卡槽</b> 用于显示或隐藏它们。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li><li>标题行显示该师的卡片和点数，以及费用为 1、2、3 和 4 及以上的卡片各有多少。<b>DLC</b> 标签标记随 DLC 提供的师：模组向其添加卡片时游戏会停止，因此无法在那里添加单位。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师团所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师团将获得您按类别选择的卡位，每类1点。</li><li>生成的师团会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师团的容纳空间）和最大激活点数（空格表示使用师团自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。这些卡牌无法手动编辑：<b>设为固定</b>可将其保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>当前打开的模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师团信息，因为游戏会从这些位置读取师团名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之前运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul>",
+      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>一个类别的卡槽排成一行；行太长时可横向滚动。类型标签右侧的 <b>显示费用卡槽</b> 用于显示或隐藏它们。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li><li>标题行显示该师的卡片和点数，以及费用为 1、2、3 和 4 及以上的卡片各有多少。<b>DLC</b> 标签标记随 DLC 提供的师：模组向其添加卡片时游戏会停止，因此无法在那里添加单位。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师将获得您按类别选择的卡位，每类1点。</li><li>生成的师会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师的容纳空间）和最大激活点数（空格表示使用师自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。这些卡牌无法手动编辑：<b>设为固定</b>可将其保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>当前打开的模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师信息，因为游戏会从这些位置读取师名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之前运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul>",
       "machine": true
     },
     "Help.Page.units-new.Title": {
@@ -18886,7 +19702,7 @@
     },
     "Help.Page.units-new.Html": {
       "english": "<p class=\"wklead\">On the <b>Units</b> sub-tab, <b>+ New Unit...</b> makes your own unit in the open mod, in five steps listed at the top of its popup.</p><ol><li><b>Base Unit</b>: pick the unit to copy. Its 3D model, animations, showroom view, card picture, type, weapons and values come with it; the right panel lists what's copied.</li><li><b>3D Model</b>: keeps the base unit's model. <b>Import Model...</b> picks an .fbx (see below); <b>Use Base Unit's Model</b> goes back.</li><li><b>Name and Nation</b>: name, nation, role, and card picture: <b>Same as</b> the base unit, or <b>My own...</b>. The card on the left previews it.</li><li><b>Stats</b>: cost, strength, speed, optics and more, plus armor. Empty boxes keep the base unit's value, shown dim; only values you type change.</li><li><b>Weapons</b>: the base unit's weapons, turret by turret, as in the Unit pane's <b>Loadout</b> section, to swap, change, remove or add (see <a href=\"#\" data-p=\"units-loadout\">Unit Weapons</a>). Untouched, your unit keeps them all.</li></ol><p>The button beside <b>?</b> makes the popup as large as the app's, and back.</p><p><b>Duplicate Unit...</b> on a unit's right-click menu (or <b>Duplicate...</b> in the Unit pane) copies it whole under a new name. Units you made have <b>Delete Unit</b> on their menu, which also removes them from your divisions. Add your unit to a division from its menu, like any other.</p><h3>Rules</h3><ul><li>Each unit is saved as rules in the open mod's <b>Units</b> rule set, under <b>Armory Changes</b>, in a group named after it: a Clone rule copying the unit with its new name and your values, a rule giving it a deck code number, and, for your own card picture, a rule adding it to the game's unit pictures.</li><li>Its values all have a <b>*</b>, in the heading color: they're your mod's.</li><li>The copy starts with everything the base unit has. Take care removing weapons in the <b>Weapons</b> step: a unit missing something its 3D model expects can stop the game loading, with no error.</li></ul><h3>Your Own 3D Model</h3><ul><li><b>Change 3D Model…</b> on a unit's menu, or the <b>3D Model</b> step of New Unit, gives a unit another model: a game unit's, picked from the cards on the right (vehicles, squads, helicopters and planes, in WARNO and Steel Division 2), or, for WARNO's ground vehicles, your own with <b>Import Model…</b>. A game unit's model that lacks parts the unit needs, such as wheels or pylons, is grayed.</li><li>Pick a binary <b>.fbx</b>, as Blender exports it, made like the game's (meters, z up, x forward). Its pictures are found beside it by the game's names: the color picture, then <span class=\"mono\">_NM</span>, <span class=\"mono\">_R</span>, <span class=\"mono\">_M</span> and <span class=\"mono\">_O</span>. <b>Mid</b> and <b>Low</b> detail levels are optional.</li><li><b>Parts</b> lists what the base unit's turrets, guns and wheels move, each with the file's part for it, found by name. A turret only turns, and a gun only fires from the right place, when its part is picked.</li><li><b>Checks</b> says what is missing or wrong, with a fix where there is one (<b>Use the Gun's End</b>, <b>Scale to</b>). Only a model that can't fit, like a soldier's for a vehicle, stops it.</li><li>The 3D view shows the file as the mod will carry it; it may look different in game.</li><li>The unit gets its own look: rules add its models to <span class=\"mono\">SharedResources.ndf</span> and a copy of the base unit's depiction to <span class=\"mono\">DepictionAlternatives.ndf</span>, <span class=\"mono\">DepictionVehicles.ndf</span>, <span class=\"mono\">DepictionGhosts.ndf</span> and <span class=\"mono\">DepictionVehiclesShowroom.ndf</span>. Add them to the Files tab.</li><li>On export, the model and its pictures are copied into the mod. Then run the game's <b>GenerateMod</b>: it turns the .fbx into the game's format.</li></ul><h3>Files</h3><ul><li>A unit goes into the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), and <span class=\"mono\">DeckSerializer.ndf</span>; <span class=\"mono\">ButtonTexturesUnites.ndf</span> for your own card picture; and the mod's <span class=\"mono\">UNITS.csv</span> for its name. Add them to the Files tab first: a unit needing a missing file is refused, naming the file.</li><li>On export, your card picture is copied into the export folder's GameData, where the game looks for it.</li></ul>",
-      "text": "<p class=\"wklead\">在<b>单位</b>子选项卡中<b>，+ 新建单位...</b>可让你在当前打开的模组中创建自定义单位，具体操作分为五个步骤，这些步骤列在弹窗顶部。</p><ol><li><b>基础单位</b>：选择要复制的单位。其 3D 模型、动画、展示厅视图、卡牌图片、类型、武器和数值将一并复制；右侧面板列出了被复制的项目。</li><li><b>3D 模型</b>：保留基础单位的模型。<b>导入模型…</b>可选择 .fbx（见下文）；<b>使用基础单位的模型</b>可恢复。</li><li><b>名称与国家</b>：名称、国家、角色和卡牌图片：<b>可选择</b>与基础单位<b>相同</b>，或<b>选择自定义……</b>。左侧卡牌区域会预览效果。</li><li><b>属性</b>：成本、攻击力、速度、光学性能等，以及装甲值。留空的输入框将保留基础单位的数值（显示为淡色）；仅您手动输入的数值会发生变化。</li><li><b>武器</b>：基础单位的武器，按炮塔逐一显示，与“单位”窗格中的<b>装备</b>部分相同，可用于替换、更改、移除或添加（参见<a href=\"#\" data-p=\"units-loadout\">单位武器</a>）。若未进行操作，您的单位将保留所有武器。</li></ol><p><b>?</b> 旁边的按钮可将弹窗放大到与应用窗口一样大，再次点击则恢复。</p><p>在单位右键菜单中<b>选择复制单位……</b>（或“单位”面板中的<b>复制……</b>）可将其整体复制并以新名称保存。你创建的单位在菜单中会有<b>删除单位</b>选项，选择后该单位也会从你的师团中移除。通过其菜单将单位添加到师团中，操作方式与其他单位相同。</p><h3>规则</h3><ul><li>每个单位都会作为规则保存在当前打开的模组<b>单位</b>规则集的<b>军械库更改</b>下，并归入以该单位命名的组中：一个“克隆”规则会复制该单位并赋予其新名称及您设定的数值；一个规则会为其分配卡组代码编号；还有一个规则会将您自定义的卡牌图片添加到游戏的单位图片库中。</li><li>其所有数值标题颜色中均带有 <b>*</b> 符号：这些是你模组的自定义数值。</li><li>副本一开始拥有基础单位的全部内容。在<b>武器</b>步骤中移除武器时请小心：如果单位缺少其3D模型所需的某些元素，可能会导致游戏无法加载，且不会显示错误提示。</li></ul><h3>自定义 3D 模型</h3><ul><li>单位菜单中的 <b>更换 3D 模型…</b>，或新建单位的 <b>3D 模型</b> 步骤，可以给单位换一个模型：从右侧卡片中选择游戏单位的模型（车辆、步兵班、直升机和飞机，WARNO 与 Steel Division 2 均可），或者对 WARNO 的地面车辆用 <b>导入模型…</b> 使用你自己的模型。缺少单位所需部件（如车轮或挂架）的游戏单位模型显示为灰色。</li><li>选择二进制 <b>.fbx</b>（Blender 导出的格式），按游戏模型的方式制作（米为单位，z 轴向上，x 轴向前）。其图片会按游戏的命名在它旁边查找：颜色图，然后是 <span class=\"mono\">_NM</span>、<span class=\"mono\">_R</span>、<span class=\"mono\">_M</span> 和 <span class=\"mono\">_O</span>。<b>中</b>、<b>低</b>细节层级为可选。</li><li><b>部件</b>列出基础单位的炮塔、火炮和车轮所带动的部件，并为每项按名称找到文件中的对应部件。只有选择了对应部件，炮塔才会转动，火炮才会从正确位置射击。</li><li><b>检查</b>说明缺少或错误之处，并在可能时提供修复（<b>使用炮口</b>、<b>缩放</b>）。只有无法适配的模型（如把士兵模型用于车辆）才会阻止使用。</li><li>3D 视图显示模组将携带的文件；游戏中可能有所不同。</li><li>该单位将获得自己的外观：规则会把它的模型添加到 <span class=\"mono\">SharedResources.ndf</span>，并把基础单位的表现副本添加到 <span class=\"mono\">DepictionAlternatives.ndf</span>、<span class=\"mono\">DepictionVehicles.ndf</span>、<span class=\"mono\">DepictionGhosts.ndf</span> 和 <span class=\"mono\">DepictionVehiclesShowroom.ndf</span>。请先把它们添加到“文件”选项卡。</li><li>导出时，模型及其图片会被复制到模组中。然后运行游戏的 <b>GenerateMod</b>：它会把 .fbx 转换为游戏格式。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">DeckSerializer.ndf</span>；<span class=\"mono\">ButtonTexturesUnites.ndf</span><span class=\"mono\">UniteDescriptor.ndf</span> 用于自定义卡牌图片；以及模组名称对应的 <span class=\"mono\">UNITS.csv</span>。请先将它们添加到<span class=\"mono\">TacticalUnits.ndf</span>“文件”选项卡中：若单位缺少所需文件，系统会拒绝该单位并指出缺失的文件名称。</li><li>导出时，您的卡牌图片会被复制到导出文件夹的 GameData 目录中，游戏会在此处查找该图片。</li></ul>",
+      "text": "<p class=\"wklead\">在<b>单位</b>子选项卡中<b>，+ 新建单位...</b>可让你在当前打开的模组中创建自定义单位，具体操作分为五个步骤，这些步骤列在弹窗顶部。</p><ol><li><b>基础单位</b>：选择要复制的单位。其 3D 模型、动画、展示厅视图、卡牌图片、类型、武器和数值将一并复制；右侧面板列出了被复制的项目。</li><li><b>3D 模型</b>：保留基础单位的模型。<b>导入模型…</b>可选择 .fbx（见下文）；<b>使用基础单位的模型</b>可恢复。</li><li><b>名称与国家</b>：名称、国家、角色和卡牌图片：<b>可选择</b>与基础单位<b>相同</b>，或<b>选择自定义……</b>。左侧卡牌区域会预览效果。</li><li><b>属性</b>：成本、攻击力、速度、光学性能等，以及装甲值。留空的输入框将保留基础单位的数值（显示为淡色）；仅您手动输入的数值会发生变化。</li><li><b>武器</b>：基础单位的武器，按炮塔逐一显示，与“单位”窗格中的<b>装备</b>部分相同，可用于替换、更改、移除或添加（参见<a href=\"#\" data-p=\"units-loadout\">单位武器</a>）。若未进行操作，您的单位将保留所有武器。</li></ol><p><b>?</b> 旁边的按钮可将弹窗放大到与应用窗口一样大，再次点击则恢复。</p><p>在单位右键菜单中<b>选择复制单位……</b>（或“单位”面板中的<b>复制……</b>）可将其整体复制并以新名称保存。你创建的单位在菜单中会有<b>删除单位</b>选项，选择后该单位也会从你的师中移除。通过其菜单将单位添加到师中，操作方式与其他单位相同。</p><h3>规则</h3><ul><li>每个单位都会作为规则保存在当前打开的模组<b>单位</b>规则集的<b>军械库更改</b>下，并归入以该单位命名的组中：一个“克隆”规则会复制该单位并赋予其新名称及您设定的数值；一个规则会为其分配卡组代码编号；还有一个规则会将您自定义的卡牌图片添加到游戏的单位图片库中。</li><li>其所有数值标题颜色中均带有 <b>*</b> 符号：这些是你模组的自定义数值。</li><li>副本一开始拥有基础单位的全部内容。在<b>武器</b>步骤中移除武器时请小心：如果单位缺少其3D模型所需的某些元素，可能会导致游戏无法加载，且不会显示错误提示。</li></ul><h3>自定义 3D 模型</h3><ul><li>单位菜单中的 <b>更换 3D 模型…</b>，或新建单位的 <b>3D 模型</b> 步骤，可以给单位换一个模型：从右侧卡片中选择游戏单位的模型（车辆、步兵班、直升机和飞机，WARNO 与 Steel Division 2 均可），或者对 WARNO 的地面车辆用 <b>导入模型…</b> 使用你自己的模型。缺少单位所需部件（如车轮或挂架）的游戏单位模型显示为灰色。</li><li>选择二进制 <b>.fbx</b>（Blender 导出的格式），按游戏模型的方式制作（米为单位，z 轴向上，x 轴向前）。其图片会按游戏的命名在它旁边查找：颜色图，然后是 <span class=\"mono\">_NM</span>、<span class=\"mono\">_R</span>、<span class=\"mono\">_M</span> 和 <span class=\"mono\">_O</span>。<b>中</b>、<b>低</b>细节层级为可选。</li><li><b>部件</b>列出基础单位的炮塔、火炮和车轮所带动的部件，并为每项按名称找到文件中的对应部件。只有选择了对应部件，炮塔才会转动，火炮才会从正确位置射击。</li><li><b>检查</b>说明缺少或错误之处，并在可能时提供修复（<b>使用炮口</b>、<b>缩放</b>）。只有无法适配的模型（如把士兵模型用于车辆）才会阻止使用。</li><li>3D 视图显示模组将携带的文件；游戏中可能有所不同。</li><li>该单位将获得自己的外观：规则会把它的模型添加到 <span class=\"mono\">SharedResources.ndf</span>，并把基础单位的表现副本添加到 <span class=\"mono\">DepictionAlternatives.ndf</span>、<span class=\"mono\">DepictionVehicles.ndf</span>、<span class=\"mono\">DepictionGhosts.ndf</span> 和 <span class=\"mono\">DepictionVehiclesShowroom.ndf</span>。请先把它们添加到“文件”选项卡。</li><li>导出时，模型及其图片会被复制到模组中。然后运行游戏的 <b>GenerateMod</b>：它会把 .fbx 转换为游戏格式。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">DeckSerializer.ndf</span>；<span class=\"mono\">ButtonTexturesUnites.ndf</span><span class=\"mono\">UniteDescriptor.ndf</span> 用于自定义卡牌图片；以及模组名称对应的 <span class=\"mono\">UNITS.csv</span>。请先将它们添加到<span class=\"mono\">TacticalUnits.ndf</span>“文件”选项卡中：若单位缺少所需文件，系统会拒绝该单位并指出缺失的文件名称。</li><li>导出时，您的卡牌图片会被复制到导出文件夹的 GameData 目录中，游戏会在此处查找该图片。</li></ul>",
       "machine": true
     },
     "Help.Page.units-change.Title": {
@@ -18990,8 +19806,8 @@
       "machine": true
     },
     "Help.Page.keys.Html": {
-      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
-      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>选择一行；添加或删除一行；选择一个范围。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>选中列表中的所有项目。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>撤销、重做。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>复制、剪切、粘贴规则集、规则、条件和操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>移动选中的模组、规则、条件或操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>“模组”选项卡：添加“编辑规则”。</td></tr><tr><td><kbd>Delete</kbd></td><td>从列表中删除选定的文件，或删除选定的规则。</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>跳过“确定/取消”询问直接执行；带选项或勾选框的询问仍会显示。</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>军械库，卡牌费用弹窗：选择该费用；移除该卡牌的费用。</td></tr><tr><td><kbd>Enter</kbd> 或 <kbd class=\"mouse double\"></kbd></td><td>打开所选文件、规则、条件或操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>编辑器：查找、替换、转到行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>编辑器：搜索所有文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>编辑器：关闭文件。</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>编辑器：下一个、上一个匹配项。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>编辑器查找：区分大小写、整个单词、正则表达式、在选定范围内。</td></tr><tr><td><kbd>F1</kbd></td><td>编辑器：光标处名称的帮助。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>编辑器文本大小。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>规则框：显示建议。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>展开或折叠全部：组（“模组”选项卡）、文件夹（“Files”选项卡）、卡牌中的单位类型（“军械库”）。</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>在选项卡的控件之间移动；带重音的轮廓标记着当前选中的控件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>下一页或上一页标签页。</td></tr><tr><td><kbd>Escape</kbd></td><td>关闭菜单、弹窗或编辑器的查找栏。</td></tr></tbody></table></div><div class=\"wkcall\"><b>提示</b><span>在输入框中输入文字时，大多数快捷键无法使用；编辑器自身的快捷键除外。</span></div><h3>更多</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>全屏，或恢复原样。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>重做，例如 <kbd>Ctrl</kbd>+<kbd>Y</kbd>。</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>规则弹窗：选择另一个条件或动作；按住 Shift 键可选择多个。</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>条件或操作弹窗：关闭该弹窗；在“值”中，插入换行符。</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>编辑器“查找”框：下一个、上一个匹配项。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>编辑器在输入时的文本大小：更大、更小、正常。</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>在编辑器的文本中显示描述符。</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>编辑器描述符列表：移动、打开、关闭。</td></tr></tbody></table></div><h3>文件编辑器</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>将文件另存为新文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>打开文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>选择“文件”选项卡中的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>下一个、上一个已打开的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>重新打开最后关闭的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>显示导出结果，或返回源文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>仅显示更改。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>将行上移或下移。</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>将行向上或向下复制。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>删除行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>注释或取消注释行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>在下方、上方插入新行。</td></tr><tr><td><kbd>F12</kbd></td><td>转到光标处名称所指的描述符。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>在跳转前的位置之间后退、前进。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>转到匹配的括号。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>在列表中查找描述符。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>折叠或展开光标处的代码块。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>开启或关闭自动换行。</td></tr></tbody></table></div><h3>鼠标的后退和前进键</h3><p>鼠标的后退和前进键可在打开过的帮助页面之间切换。在文件编辑器中，它们在跳转前的位置之间移动，与 <kbd>Alt</kbd>+<kbd>←</kbd> 和 <kbd>Alt</kbd>+<kbd>→</kbd> 相同。在其他地方，它们在打开过的选项卡之间切换。当选项卡上方打开着询问或规则时，它们不起作用。</p>",
+      "english": "<div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Select a row; add or remove one; select a range.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select all in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo, redo.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy, cut, paste rule sets, rules, conditions and actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>Move selected mods, rules, conditions or actions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>Mods tab: add an Edit rule.</td></tr><tr><td><kbd>Delete</kbd></td><td>Remove selected files from the list, or delete selected rules.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>Go ahead without the OK/Cancel question; a question with a choice or a tick still shows.</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>Armory, a card’s cost popup: pick that cost; remove the card’s cost.</td></tr><tr><td><kbd>Enter</kbd> or <kbd class=\"mouse double\"></kbd></td><td>Open the selected file, rule, condition or action.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Editor: find, replace, go to line.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Editor: search all files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Editor: close the file.</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Editor: next, previous match.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>Editor Find: Match Case, Whole Word, Regular Expression, In Selection.</td></tr><tr><td><kbd>F1</kbd></td><td>Editor: help for the name at the caret.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>Editor text size.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Rule boxes: show suggestions.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>Expand or collapse all: groups (Mods tab), folders (Files tab), unit types in Cards (Armory).</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move through the tab's controls; an accent outline marks the focused one.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next or previous tab.</td></tr><tr><td><kbd>Escape</kbd></td><td>Close a menu, a popup, or the Editor's find bar.</td></tr></tbody></table></div><div class=\"wkcall\"><b>Tip</b><span>Most shortcuts don't work while typing in a box; the Editor's own do.</span></div><h3>More</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>Full screen, or back.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Usage readout on or off.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo, like <kbd>Ctrl</kbd>+<kbd>Y</kbd>.</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Rule popup: select another condition or action; with Shift, several.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Condition or action popup: close it; in Value, a line break.</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Editor Find box: next, previous match.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Editor text size while typing: bigger, smaller, normal.</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>Show a descriptor in the Editor's text.</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>Editor descriptor list: move, open, close.</td></tr></tbody></table></div><h3>File Editor</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>Keys</th><th>Does</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the file as a new file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Pick one of the Files tab's files.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>Next, previous open file.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the file closed last.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Show Export, or back to the source.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Changes Only.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the lines up or down.</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Copy the lines up or down.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Delete the lines.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>Comment the lines, or uncomment them.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line below, above.</td></tr><tr><td><kbd>F12</kbd></td><td>Go to the descriptor named at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>Back, forward through the places you jumped from.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>Go to the matching bracket.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>Find a descriptor in the list.</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Fold or unfold the block at the caret.</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>Word wrap on or off.</td></tr></tbody></table></div><h3>Mouse Back and Forward</h3><p>The mouse's Back and Forward buttons go through the Help pages you opened. In the File Editor they go through the places you jumped from, like <kbd>Alt</kbd>+<kbd>←</kbd> and <kbd>Alt</kbd>+<kbd>→</kbd>. Elsewhere they go through the tabs you opened. They do nothing while a question or a rule is open over the tab.</p>",
+      "text": "<div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd class=\"mouse\"></kbd>, <kbd>Ctrl</kbd>+<kbd class=\"mouse\"></kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>选择一行；添加或删除一行；选择一个范围。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>选中列表中的所有项目。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>撤销、重做。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>复制、剪切、粘贴规则集、规则、条件和操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>↑</kbd>, <kbd>Ctrl</kbd>+<kbd>↓</kbd></td><td>移动选中的模组、规则、条件或操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>“模组”选项卡：添加“编辑规则”。</td></tr><tr><td><kbd>Delete</kbd></td><td>从列表中删除选定的文件，或删除选定的规则。</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Delete</kbd>, <kbd>Shift</kbd>+<kbd class=\"mouse\"></kbd></td><td>跳过“确定/取消”询问直接执行；带选项或勾选框的询问仍会显示。</td></tr><tr><td><kbd>1</kbd>–<kbd>4</kbd>, <kbd>5</kbd></td><td>军械库，卡牌费用弹窗：选择该费用；移除该卡牌的费用。</td></tr><tr><td><kbd>Enter</kbd> 或 <kbd class=\"mouse double\"></kbd></td><td>打开所选文件、规则、条件或操作。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>Ctrl</kbd>+<kbd>H</kbd>, <kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>编辑器：查找、替换、转到行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>编辑器：搜索所有文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>编辑器：关闭文件。</td></tr><tr><td><kbd>F3</kbd>, <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>编辑器：下一个、上一个匹配项。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>C</kbd>, <kbd>W</kbd>, <kbd>R</kbd>, <kbd>L</kbd></td><td>编辑器查找：区分大小写、整个单词、正则表达式、在选定范围内。</td></tr><tr><td><kbd>F1</kbd></td><td>编辑器：光标处名称的帮助。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Scroll</kbd></td><td>编辑器文本大小。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>规则框：显示建议。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>]</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd></td><td>展开或折叠全部：组（“模组”选项卡）、文件夹（“Files”选项卡）、卡牌中的单位类型（“军械库”）。</td></tr><tr><td><kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>在选项卡的控件之间移动；带重音的轮廓标记着当前选中的控件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>下一页或上一页标签页。</td></tr><tr><td><kbd>Escape</kbd></td><td>关闭菜单、弹窗或编辑器的查找栏。</td></tr></tbody></table></div><div class=\"wkcall\"><b>提示</b><span>在输入框中输入文字时，大多数快捷键无法使用；编辑器自身的快捷键除外。</span></div><h3>更多</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd>F11</kbd></td><td>全屏，或恢复原样。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>开关使用情况读数。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>重做，例如 <kbd>Ctrl</kbd>+<kbd>Y</kbd>。</td></tr><tr><td><kbd>↑</kbd>, <kbd>↓</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>规则弹窗：选择另一个条件或动作；按住 Shift 键可选择多个。</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>条件或操作弹窗：关闭该弹窗；在“值”中，插入换行符。</td></tr><tr><td><kbd>Enter</kbd>, <kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>编辑器“查找”框：下一个、上一个匹配项。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd>, <kbd>Ctrl</kbd>+<kbd>−</kbd>, <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>编辑器在输入时的文本大小：更大、更小、正常。</td></tr><tr><td><kbd>Alt</kbd>+<kbd class=\"mouse\"></kbd></td><td>在编辑器的文本中显示描述符。</td></tr><tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd>, <kbd>End</kbd></td><td>编辑器描述符列表：移动、打开、关闭。</td></tr></tbody></table></div><h3>文件编辑器</h3><div class=\"list sunken helptbl\"><table><thead><tr><th>按键</th><th>作用</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>将文件另存为新文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>打开文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>选择“文件”选项卡中的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Page Down</kbd>, <kbd>Ctrl</kbd>+<kbd>Page Up</kbd></td><td>下一个、上一个已打开的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>重新打开最后关闭的文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>显示导出结果，或返回源文件。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>仅显示更改。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>将行上移或下移。</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↓</kbd></td><td>将行向上或向下复制。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>删除行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td><td>注释或取消注释行。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>在下方、上方插入新行。</td></tr><tr><td><kbd>F12</kbd></td><td>转到光标处名称所指的描述符。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>→</kbd></td><td>在跳转前的位置之间后退、前进。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\\</kbd></td><td>转到匹配的括号。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>在列表中查找描述符。</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>折叠或展开光标处的代码块。</td></tr><tr><td><kbd>Alt</kbd>+<kbd>Z</kbd></td><td>开启或关闭自动换行。</td></tr></tbody></table></div><h3>鼠标的后退和前进键</h3><p>鼠标的后退和前进键可在打开过的帮助页面之间切换。在文件编辑器中，它们在跳转前的位置之间移动，与 <kbd>Alt</kbd>+<kbd>←</kbd> 和 <kbd>Alt</kbd>+<kbd>→</kbd> 相同。在其他地方，它们在打开过的选项卡之间切换。当选项卡上方打开着询问或规则时，它们不起作用。</p>",
       "machine": true
     },
     "Help.Page.limits.Title": {
@@ -20654,10 +21470,50 @@
       "text": "模组生成将因 {count} 个武器问题而停止。第一个：{first}",
       "machine": false
     },
+    "Files.Run.GenerationStops.Ask": {
+      "english": "Mod generation would stop on {count} problem: {first}|Mod generation would stop on {count} problems. The first: {first}",
+      "text": "模组生成将因 {count} 个问题而停止。第一个：{first}",
+      "machine": false
+    },
+    "Files.Run.GenerationStops.NotGenerated": {
+      "english": "The mod was not generated. Fix this first, then export again.",
+      "text": "模组未生成。请先修正此问题，然后重新导出。",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.Preview": {
       "english": "Mod generation would stop on {count} weapon problem: {first}|Mod generation would stop on {count} weapon problems. The first: {first}",
       "text": "模组生成会因 {count} 个武器问题而停止。第一个：{first}",
       "machine": false
+    },
+    "Files.Run.DamageTable.SameNumber": {
+      "english": "{first} and {second} are both number {number}.",
+      "text": "{first} 和 {second} 的编号都是 {number}。",
+      "machine": true
+    },
+    "Files.Run.DamageTable.NotItsPlace": {
+      "english": "{name} is number {number}, but its place in the list makes it {place}.",
+      "text": "{name} 的编号是 {number}，但按其在列表中的位置应为 {place}。",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowLength": {
+      "english": "{row} has {has} values; the resistance families need {need}.",
+      "text": "{row} 有 {has} 个值；抗性类别需要 {need} 个。",
+      "machine": true
+    },
+    "Files.Run.DamageTable.RowCount": {
+      "english": "The damage table has {has} rows; the damage families need {need}.",
+      "text": "伤害表有 {has} 行；伤害类别需要 {need} 行。",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Exported": {
+      "english": "Mod generation will stop on {count} damage table problem: {first}|Mod generation will stop on {count} damage table problems. The first: {first}",
+      "text": "模组生成将因 {count} 个伤害表问题而停止：{first}|模组生成将因 {count} 个伤害表问题而停止。第一个：{first}",
+      "machine": true
+    },
+    "Files.Run.DamageTable.Preview": {
+      "english": "Mod generation would stop on {count} damage table problem: {first}|Mod generation would stop on {count} damage table problems. The first: {first}",
+      "text": "模组生成会因 {count} 个伤害表问题而停止：{first}|模组生成会因 {count} 个伤害表问题而停止。第一个：{first}",
+      "machine": true
     },
     "Weapons.Checks.TooFewWeapons": {
       "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
@@ -20685,8 +21541,8 @@
       "machine": false
     },
     "Units.Model.TPose.Tip": {
-      "english": "Soldiers stand straight with arms out; off: they move as in the game",
-      "text": "士兵直立并张开双臂；关闭：像游戏中一样活动",
+      "english": "Soldiers stand straight with arms out, without weapons",
+      "text": "士兵直立并张开双臂，不持武器",
       "machine": false
     },
     "Files.Run.DivisionNumbersMoved": {
@@ -20843,6 +21699,36 @@
       "english": "Could not undo: {reason}",
       "text": "无法撤销：{reason}",
       "machine": false
+    },
+    "Editor.Strip.Editable": {
+      "english": "Editable",
+      "text": "可编辑",
+      "machine": true
+    },
+    "Editor.Strip.ReadOnly": {
+      "english": "Read-only",
+      "text": "只读",
+      "machine": true
+    },
+    "Editor.Strip.Edited": {
+      "english": "Edited, not saved",
+      "text": "已编辑，未保存",
+      "machine": true
+    },
+    "Editor.Strip.NotValid": {
+      "english": "Not valid NDF",
+      "text": "无效的 NDF",
+      "machine": true
+    },
+    "Editor.Strip.ExportTip": {
+      "english": "{file}, {how}.\n\"Show Source\" goes back to the file.",
+      "text": "{file}，{how}。\n“显示源代码”将返回文件。",
+      "machine": true
+    },
+    "Editor.Strip.ChangesTip": {
+      "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
+      "text": "删除的行标为 −，添加的行标为 +。\n“仅更改内容”返回到完整导出。",
+      "machine": true
     }
   }
 }

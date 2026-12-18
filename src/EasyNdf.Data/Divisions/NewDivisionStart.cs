@@ -61,7 +61,7 @@ public static class NewDivisionStart
     /// <param name="created">The new division.</param>
     /// <param name="game">The game's divisions, to put it after the last of them.</param>
     /// <param name="title">The game.</param>
-    /// <param name="mod">The mod, whose other new divisions' deck numbers are taken too.</param>
+    /// <param name="mod">The mod, whose other new divisions' deck numbers and places in the list are taken too.</param>
     public static void Give(ModDivision created, IReadOnlyList<Division> game, Mod mod, GameTitle title)
     {
         // "" is the empty placeholder: no picture, rather than the starting division's
@@ -72,7 +72,9 @@ public static class NewDivisionStart
         // the list) is left unset, so nothing is written for it
         if (DivisionChangeRules.Has(title, DivisionDetail.Type)) created.TypeToken = "";
         if (DivisionChangeRules.Has(title, DivisionDetail.Standout)) created.StandoutUnits = [];
-        if (DivisionChangeRules.Has(title, DivisionDetail.ListOrder)) created.ListOrder = (game.Select(division => division.ListOrder).Max() ?? 0) + 1;
+        // last in the list: after the game's divisions and the mod's own, so two new divisions never share a place
+        if (DivisionChangeRules.Has(title, DivisionDetail.ListOrder))
+            created.ListOrder = (game.Select(division => division.ListOrder).Concat(mod.Divisions.Select(division => division.ListOrder)).Max() ?? 0) + 1;
         if (title != GameTitle.Warno) return;
         created.TypeToken = WarnoPlaceholderType;
         created.ActivationPoints = WarnoActivationPoints;

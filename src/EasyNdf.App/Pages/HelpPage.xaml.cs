@@ -65,6 +65,8 @@ public partial class HelpPage : UserControl
         // take what of its width they need
         Rail.IsVisibleChanged += (_, _) => FitTopBar();
         ((FrameworkElement)TopBar.Parent).SizeChanged += (_, _) => FitTopBar();
+        // in a narrow window the right column gives its room to the page's text
+        ((FrameworkElement)Rail.Parent).SizeChanged += (_, _) => FitRail();
         // a new language changes the buttons' widths
         foreach (FrameworkElement part in TopBar.Children) part.SizeChanged += (_, _) => FitTopBar();
         // scrolled by hand: the page keeps its place when its examples come in
@@ -200,6 +202,7 @@ public partial class HelpPage : UserControl
         PageTitle.Text = Texts.Get("Help.Reference.Title");
         CrumbText.Text = Texts.Get("Help.Group.Reference");
         Body.Content = new TextBlock { Text = Texts.Get("Help.Loading"), Margin = new Thickness(0, 6, 0, 0) };
+        railHasLinks = false;
         Rail.Visibility = Visibility.Collapsed;
         ReferenceFind.Visibility = Visibility.Collapsed;
         Pager.Visibility = Visibility.Collapsed;
@@ -240,6 +243,26 @@ public partial class HelpPage : UserControl
     /// The right column: the page's headings, each a link to its place (the one in view marked), then the related
     /// pages. Hidden when the page has neither.
     /// </summary>
+    /// <summary>Whether the page shown has headings or related pages for the right column.</summary>
+    private bool railHasLinks;
+
+    /// <summary>The narrowest the page's text gets beside the right column: narrower, the column is hidden, as help sites do.</summary>
+    private const double NarrowestTextBesideRail = 300;
+
+    /// <summary>
+    /// The right column shows when the page has links for it and leaves the text at least
+    /// <see cref="NarrowestTextBesideRail"/> wide; in a narrower window the text takes the whole width.
+    /// </summary>
+    private void FitRail()
+    {
+        double width = ((FrameworkElement)Rail.Parent).ActualWidth;
+        // the page's own margins and its sunken edge
+        double text = width - Rail.Width - Rail.Margin.Left - 26;
+        bool shows = railHasLinks && (width == 0 || text >= NarrowestTextBesideRail);
+        Visibility wanted = shows ? Visibility.Visible : Visibility.Collapsed;
+        if (Rail.Visibility != wanted) Rail.Visibility = wanted;
+    }
+
     private void ShowRail()
     {
         RailContents.Children.Clear();
@@ -249,7 +272,8 @@ public partial class HelpPage : UserControl
         WikiPage? page = shownId == "" ? null : PageById(shownId);
         List<WikiPage> related = page is not null ? RelatedPages(page) : [];
         bool hasContents = renderer.Headings.Count >= 1;
-        Rail.Visibility = hasContents || related.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        railHasLinks = hasContents || related.Count > 0;
+        FitRail();
         RailContentsHeading.Text = Texts.Get("Help.Rail.OnThisPage").ToUpperInvariant();
         RailRelatedHeading.Text = Texts.Get("Help.Rail.Related").ToUpperInvariant();
         RailContentsHeading.Visibility = RailContents.Visibility = hasContents ? Visibility.Visible : Visibility.Collapsed;
@@ -383,7 +407,7 @@ public partial class HelpPage : UserControl
     /// </summary>
     private void ShowList()
     {
-        string search = Find.Text.Trim().ToLowerInvariant();
+        string search = WikiHtml.KeysJoined(Find.Text.Trim().ToLowerInvariant());
         // a page opened from the list with the keys keeps the keyboard on its line, though the lines are made again
         bool listHadKeyboard = PageList.IsKeyboardFocusWithin;
         PageList.Children.Clear();

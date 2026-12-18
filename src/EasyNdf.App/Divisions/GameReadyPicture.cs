@@ -58,6 +58,38 @@ public static class GameReadyPicture
     /// <summary>Makes a kept picture a plain .png in place when it is not one yet. Returns whether it is one now.</summary>
     public static bool MakeReady(string path) => IsReady(path) || Write(path, path);
 
+    /// <summary>
+    /// Makes a WARNO division emblem square in place, when it is not: the picture kept whole in the middle, with
+    /// transparent room on two sides. The game's own emblems are all square, and the game stretches one that is not
+    /// to a square in places (a tall shield came out wide in the division's pane). Returns whether it is square now.
+    /// </summary>
+    public static bool MakeSquare(string path)
+    {
+        BitmapSource? picture = Read(path);
+        if (picture is null) return false;
+        int width = picture.PixelWidth, height = picture.PixelHeight;
+        if (width == height) return true;
+        int side = Math.Max(width, height);
+        var converted = new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0);
+        int stride = width * 4;
+        var pixels = new byte[stride * height];
+        converted.CopyPixels(pixels, stride, 0);
+        var square = new WriteableBitmap(side, side, 96, 96, PixelFormats.Bgra32, null);
+        square.WritePixels(new System.Windows.Int32Rect((side - width) / 2, (side - height) / 2, width, height), pixels, stride, 0);
+        var encoder = new PngBitmapEncoder { Interlace = PngInterlaceOption.Off };
+        encoder.Frames.Add(BitmapFrame.Create(square));
+        try
+        {
+            using var file = File.Create(path);
+            encoder.Save(file);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The picture, read in full and let go of; null when Windows cannot read it.</summary>
     private static BitmapSource? Read(string path)
     {

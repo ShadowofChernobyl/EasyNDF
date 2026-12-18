@@ -3,6 +3,9 @@ using EasyNdf.Data.Units;
 
 namespace EasyNdf.Data.Models;
 
+/// <summary>A squad's soldier models in order, its far-away model, and how many soldiers from the first keep their own (see <see cref="ModelLinks.SquadModels"/>).</summary>
+public sealed record SquadModelList(IReadOnlyList<string> High, string? Low, int Unique);
+
 /// <summary>
 /// Finds the 3D models of a unit or a missile in the game's files: a model's descriptor (Modele_...) is a TResourceMesh
 /// in GameData/Gameplay/Gfx/DepictionResources, whose Mesh is the model's path, written out or as a constant of those
@@ -505,6 +508,32 @@ public sealed partial class ModelLinks(GameDataFiles files)
         string list = text[start..(close.Success ? close.Index : text.Length)];
         return [.. SoldierLine().Matches(list).Select(match => match.Groups[1].Value)];
     }
+
+    /// <summary>
+    /// A squad's soldier models as its list has them, in order (one may come twice), its far-away model (LOD_Low) and
+    /// how many soldiers from the first keep a model of their own (its selector's UniqueCount); null when the squad has
+    /// no list of its own (one given another squad's soldiers has only its catalog entry).
+    /// </summary>
+    public SquadModelList? SquadModels(string squad)
+    {
+        SoldierDescriptors(squad);
+        string? text = infantryText;
+        if (text is null) return null;
+        int start = text.IndexOf("TacticDepiction_" + squad + "_Alternatives is", StringComparison.Ordinal);
+        if (start < 0) return null;
+        Match close = ListEnd().Match(text, start);
+        string list = text[start..(close.Success ? close.Index : text.Length)];
+        List<string> high = [.. SoldierLine().Matches(list).Select(match => match.Groups[1].Value)];
+        string? low = LowLine().Match(list) is { Success: true } far ? far.Groups[1].Value : null;
+        int unique = 0;
+        if (Regex.Match(text, @"\bTacticDepiction_" + Regex.Escape(squad) + @"_Soldier is[^(]*\(\s*Selector\s*=\s*(\w+)") is { Success: true } selector
+            && Regex.Match(text, @"\b" + Regex.Escape(selector.Groups[1].Value) + @"\s+is\s+TemplateInfantrySelectorTactic\s*\([^)]*UniqueCount\s*=\s*(\d+)") is { Success: true } count)
+            unique = int.Parse(count.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return new SquadModelList(high, low, unique);
+    }
+
+    [GeneratedRegex("""SelectorId\s*=\s*\[\s*LOD_Low\s*\]\s*MeshDescriptor\s*=\s*\$/GFX/DepictionResources/([A-Za-z0-9_]+)""")]
+    private static partial Regex LowLine();
 
     /// <summary>
     /// A squad's soldiers as its entry in the infantry catalog names them (TTransportedInfantryEntry, Identifier =

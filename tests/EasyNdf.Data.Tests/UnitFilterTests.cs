@@ -110,6 +110,7 @@ public class UnitFilterTests
     [InlineData(200.0, 7)]
     [InlineData(400.0, 14)]
     [InlineData(9000.0, 14)]
+    [InlineData(-200.0, 7)]
     public void A_bar_fills_whole_blocks(double value, int blocks) => Assert.Equal(blocks, UnitStat.BlocksFor(value, 400, 14));
 
     [Fact]

@@ -186,7 +186,7 @@ public partial class SettingsPage : UserControl
             NamePrefixRow.Note = Texts.Get("Settings.NamePrefix.Note");
             NamePrefixRow.NoteIsWarning = false;
             foreach (CheckBox toggle in new[] { CommentsSwitch, StampSwitch, WrapSwitch, FolderTreeSwitch, FitSwitch, AssignSwitch, ConfirmSwitch, SessionSwitch, SourceFilesSwitch, PanesScaleSwitch, GuidesSwitch, PairsSwitch,
-                AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
+                AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, MinimapSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
                 ArmoryFileNamesSwitch, MoveClashingSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
                 toggle.IsChecked = IsOn((string)toggle.Tag);
             // greyed out until a Preview or Export has written one

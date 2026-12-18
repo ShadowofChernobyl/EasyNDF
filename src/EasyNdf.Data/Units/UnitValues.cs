@@ -85,6 +85,18 @@ public abstract class UnitValues
     /// <summary>Its stealth; null to keep the unit's.</summary>
     public double? Stealth { get; set; }
 
+    /// <summary>Its ECM (<see cref="Unit.Ecm"/>); null to keep the unit's.</summary>
+    public double? Ecm { get; set; }
+
+    /// <summary>A squad's soldiers (<see cref="Unit.Soldiers"/>); null to keep the unit's.</summary>
+    public int? Soldiers { get; set; }
+
+    /// <summary>
+    /// Its specialties (<see cref="Unit.Specialties"/>), the whole list as its SpecialtiesList is to have it; null to
+    /// keep the unit's.
+    /// </summary>
+    public IReadOnlyList<string>? Specialties { get; set; }
+
     /// <summary>
     /// The changes to its weapons (swapped, taken off, added), by their places in the loadout of the unit it is given to;
     /// none to keep its weapons. With any, the unit gets a loadout of its own (<see cref="Weapons.LoadoutRules"/>).
@@ -113,6 +125,8 @@ public abstract class UnitValues
         UnitField.Optics => Optics,
         UnitField.Vision => Vision,
         UnitField.Stealth => Stealth,
+        UnitField.Ecm => Ecm,
+        UnitField.Soldiers => Soldiers,
         _ => null,
     };
 
@@ -137,6 +151,8 @@ public abstract class UnitValues
             case UnitField.Optics: Optics = value; break;
             case UnitField.Vision: Vision = value; break;
             case UnitField.Stealth: Stealth = value; break;
+            case UnitField.Ecm: Ecm = value; break;
+            case UnitField.Soldiers: Soldiers = whole; break;
         }
     }
 
@@ -165,6 +181,9 @@ public abstract class UnitValues
         Optics ??= other.Optics;
         Vision ??= other.Vision;
         Stealth ??= other.Stealth;
+        Ecm ??= other.Ecm;
+        Soldiers ??= other.Soldiers;
+        Specialties ??= other.Specialties;
     }
 
     /// <summary>The fields of the values given (<see cref="UnitField"/>), for the marks that show them as changed.</summary>
@@ -174,17 +193,19 @@ public abstract class UnitValues
         if (Nation is not null) yield return UnitField.Nation;
         if (Role is not null) yield return UnitField.Role;
         if (Factory is not null) yield return UnitField.Factory;
+        if (Specialties is not null) yield return UnitField.Specialties;
         foreach (EditableStat stat in EditableStat.All)
             if (Given(stat.Field) is not null) yield return stat.Field;
     }
 
     /// <summary>Whether it gives any value at all.</summary>
     public bool GivesAnything => Nation is not null || Side is not null || Role is not null || Factory is not null || PictureFile is not null || OwnModel is not null || LoadoutChanges.Count > 0
+        || Specialties is not null
         || EditableStat.All.Any(stat => Given(stat.Field) is not null);
 
     /// <summary>
     /// A unit as it is with these values: <paramref name="unit"/> with the values given in place of its own, and
-    /// everything else (weapons, specialties, model) its own.
+    /// everything else (weapons, model) its own.
     /// </summary>
     /// <param name="unit">The unit the values are given to.</param>
     /// <param name="descriptor">The descriptor of the unit made.</param>
@@ -218,7 +239,9 @@ public abstract class UnitValues
         MetresScale = unit.MetresScale,
         Stealth = Stealth ?? unit.Stealth,
         Fuel = Fuel ?? unit.Fuel,
-        Specialties = unit.Specialties,
+        Ecm = Ecm ?? unit.Ecm,
+        Soldiers = Soldiers ?? unit.Soldiers,
+        Specialties = Specialties ?? unit.Specialties,
         Tags = unit.Tags,
         CarriesTags = unit.CarriesTags,
         Seats = unit.Seats,
@@ -278,6 +301,9 @@ public abstract class UnitValues
         AddIfGiven(json, "Optics", Optics);
         AddIfGiven(json, "Vision", Vision);
         AddIfGiven(json, "Stealth", Stealth);
+        AddIfGiven(json, "Ecm", Ecm);
+        AddIfGiven(json, "Soldiers", Soldiers);
+        if (Specialties is not null) json["Specialties"] = new JsonArray([.. Specialties.Select(name => (JsonNode)name)]);
         if (LoadoutChanges.Count > 0) json["Loadout"] = new JsonArray([.. LoadoutChanges.Select(change => (JsonNode)change.ToJson())]);
         AddIfGiven(json, "LoadoutFrom", LoadoutFrom);
         AddIfGiven(json, "Prefix", Prefix);
@@ -304,6 +330,9 @@ public abstract class UnitValues
         Optics = Number(json["Optics"]);
         Vision = Number(json["Vision"]);
         Stealth = Number(json["Stealth"]);
+        Ecm = Number(json["Ecm"]);
+        Soldiers = WholeNumber(json["Soldiers"]);
+        Specialties = json["Specialties"] is JsonArray specialties ? [.. specialties.Select(Text).OfType<string>()] : null;
         LoadoutChanges = [.. (json["Loadout"] as JsonArray ?? []).Select(Weapons.LoadoutChange.FromJson).OfType<Weapons.LoadoutChange>()];
         LoadoutFrom = Text(json["LoadoutFrom"]);
         Prefix = Text(json["Prefix"]);

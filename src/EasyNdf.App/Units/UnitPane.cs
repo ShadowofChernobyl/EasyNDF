@@ -213,12 +213,17 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The unit's specialties (when it has any) and divisions, as sections at the foot of a column. Those the open mod
-    /// adds are marked, as changed values are. On the Armory tab a division is a link: a click opens it.
+    /// The unit's specialties and divisions, as sections at the foot of a column. Those the open mod adds are marked,
+    /// as changed values are. Where the specialties are known (WARNO's Armory) each shows its picture and name, its
+    /// tooltip the game's hint, and Specialties… opens the pop-up that changes them; elsewhere they are words, shown
+    /// only when the unit has any. On the Armory tab a division is a link: a click opens it.
     /// </summary>
     private static void AddSpecialtiesAndDivisions(Panel column, Unit unit, IUnitActions actions)
     {
-        if (unit.Specialties.Count > 0)
+        if (actions.Specialties.Count > 0)
+            column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
+                SpecialtyChips(unit, actions), FoldsKey));
+        else if (unit.Specialties.Count > 0)
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
         IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
@@ -272,6 +277,48 @@ public static class UnitPane
             values.Add(new(Texts.Get("Units.Pane.WeaponSet"), weaponSet, () => actions.ShowInEditor(weaponSet, UnitFiles.WeaponSets),
                 actions.CanShowInEditor(UnitFiles.WeaponSets), UnitFiles.WeaponSets));
         return new FoldSection("files", Texts.Get("Units.Pane.Files"), "", FileValueRows.Build(values), FoldsKey, foldedAtFirst: true);
+    }
+
+    /// <summary>
+    /// The unit's specialties as boxed pictures and names, wrapping, each with the game's hint as its tooltip; one the
+    /// open mod adds is marked, as changed values are. Then Specialties…, which opens the pop-up that changes them,
+    /// where the unit's can change; "None" before it when the unit has none.
+    /// </summary>
+    private static WrapRow SpecialtyChips(Unit unit, IUnitActions actions)
+    {
+        Dictionary<string, UnitSpecialty> known = [];
+        foreach (UnitSpecialty specialty in actions.Specialties) known.TryAdd(specialty.Name, specialty);
+        Dictionary<string, string> added = AddedTags(unit, UnitField.Specialties, each => each.Specialties);
+        var row = new WrapRow();
+        foreach (string name in unit.Specialties)
+        {
+            UnitSpecialty? specialty = known.GetValueOrDefault(name);
+            var text = new TextBlock { Text = specialty?.Title ?? SpecialtyName(name), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var tip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap };
+            tip.Inlines.Add(new System.Windows.Documents.Run(text.Text) { FontWeight = FontWeights.Bold });
+            if (specialty?.Description is { Length: > 0 } description) tip.Inlines.Add(new System.Windows.Documents.Run("\n" + description));
+            if (added.GetValueOrDefault(name) is string changed)
+            {
+                tip.Inlines.Add(new System.Windows.Documents.Run("\n" + changed));
+                if (ModMarks.AreShown) text.Inlines.Add(ModMarks.Star());
+            }
+            var parts = new StackPanel { Orientation = Orientation.Horizontal };
+            if (specialty?.PictureSource is string picture) parts.Children.Add(new SpecialtyIcon(picture, 20) { Margin = new Thickness(0, 0, 5, 0) });
+            parts.Children.Add(text);
+            var chip = new Bevel { Child = parts, Padding = new Thickness(specialty?.PictureSource is null ? 6 : 3, 2, 7, 2), ToolTip = tip };
+            chip.SetResourceReference(Bevel.TopLeftProperty, "line");
+            chip.SetResourceReference(Bevel.BottomRightProperty, "line");
+            chip.SetResourceReference(Bevel.BackgroundProperty, "well");
+            row.Children.Add(chip);
+        }
+        if (unit.Specialties.Count == 0) row.Children.Add(Muted(Texts.Get("Units.Specialties.None"), new Thickness(0, 0, 6, 0)));
+        if (actions.CanChangeSpecialties(unit))
+        {
+            var manage = new Button { Content = Texts.Get("Units.Specialties.Button"), ToolTip = Texts.Get("Units.Specialties.Button.Tip"), Style = (Style)Application.Current.FindResource("DashedButton") };
+            manage.Click += (_, _) => actions.OpenSpecialties(unit, manage);
+            row.Children.Add(manage);
+        }
+        return row;
     }
 
     /// <summary>
@@ -424,11 +471,15 @@ public static class UnitPane
         }
         Add("Units.Stat.Cost", UnitField.Cost, each => each.Cost);
         Add("Units.Stat.Strength", UnitField.Strength, each => each.Strength);
+        // squads only: other units have none
+        Add("Units.Stat.Soldiers", UnitField.Soldiers, each => each.Soldiers);
         Add("Units.Stat.Speed", UnitField.Speed, each => each.Speed, unit.SpeedScale is not null ? KilometresPerHour : null);
         Add("Units.Stat.RoadSpeed", UnitField.RoadSpeed, each => each.RoadSpeed, KilometresPerHour);
         Add("Units.Stat.Optics", UnitField.Optics, each => each.Optics);
         Add("Units.Stat.Stealth", UnitField.Stealth, each => each.Stealth);
         Add("Units.Pane.Fuel", UnitField.Fuel, each => each.Fuel);
+        // aircraft, and any other unit the game or a mod gives ECM; 0 on every other unit says nothing
+        if (unit.Flies || unit.Ecm is not (0 or null)) Add("Units.Stat.Ecm", UnitField.Ecm, each => each.Ecm, UnitNumbers.Percent);
         Add("Units.Pane.Vision", UnitField.Vision, each => each.Vision, unit.MetresScale is not null ? Metres : null);
         if (pairs.Count % 2 == 1) pairs.Add(("", "", _ => ""));
 
@@ -473,7 +524,7 @@ public static class UnitPane
     private static void MakeChangeable(Bevel cell, Unit unit, EditableStat stat, IUnitActions actions)
     {
         if (stat.Read(unit) is not double value) return;
-        string typedNow = value.ToString("0.##########", Texts.Catalog.Culture);
+        string typedNow = (stat.IsPercent ? Math.Round(value * 100, 8) : value).ToString("0.##########", Texts.Catalog.Culture);
         ClickToChange.WithBox(cell, typedNow, typed => stat.ValueOf(typed, unit, actions.ArmorLevels, Texts.Catalog.Culture, actions.Game) is not null,
             typed => actions.ChangeUnit(unit, stat.Field, typed), StatTip(unit, stat, actions));
     }
@@ -483,6 +534,11 @@ public static class UnitPane
     {
         if (stat.FamilyOf(unit) is string family && ArmorLevels.RangeOf(actions.ArmorLevels, family) is (int lowest, int highest))
             return Texts.Get("Units.Pane.Stat.Armor.Tip", ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest));
+        if (stat.IsOneOrMore) return Texts.Get("Units.Pane.Stat.OneOrMore.Tip");
+        if (stat.Range is (double least, double most))
+            return stat.IsPercent
+                ? Texts.Get("Units.Pane.Stat.Percent.Tip", ("lowest", UnitNumbers.Of(least * 100, 0)), ("highest", UnitNumbers.Of(most * 100, 0)))
+                : Texts.Get("Units.Pane.Stat.Range.Tip", ("lowest", UnitNumbers.Of(least)), ("highest", UnitNumbers.Of(most)));
         return Texts.Get(stat.IsWholeIn(actions.Game) ? "Units.Pane.Stat.Whole.Tip" : "Units.Pane.Stat.Decimal.Tip");
     }
 

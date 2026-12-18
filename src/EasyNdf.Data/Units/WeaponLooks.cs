@@ -63,7 +63,19 @@ public sealed partial class WeaponLooks
         /// depiction of a mod's own gives (a TSubDepiction on 'bip01 spine1' does not turn with the arm).
         /// </summary>
         public string BackAnchor { get; init; } = "arme_2";
+
+        /// <summary>Its soldiers' models (the list its soldiers' depiction names as Alternatives); null when it is not found.</summary>
+        public Block? Models { get; init; }
+
+        /// <summary>Its placement ghost's depiction (<see cref="Ghost"/>'s block); null when it is not found.</summary>
+        public Block? GhostBlock { get; init; }
     }
+
+    /// <summary>
+    /// A squad's own list of soldier models (<see cref="OwnModel.SquadModels"/>): each a model descriptor such as
+    /// "Modele_AeroRifles_US_02", in order, the far-away one, and how many soldiers from the first keep their own.
+    /// </summary>
+    public sealed record SquadList(IReadOnlyList<string> High, string Low, int Unique);
 
     /// <summary>How soldiers hold and fire a weapon: its model's reference, its FireEffectTag and its pose tag ("mmg"); the last two null when none.</summary>
     public sealed record Held(string Model, string? Fire, string? Pose);
@@ -237,8 +249,10 @@ public sealed partial class WeaponLooks
             Block? backWeapons = backpack is not null && (Field(backpack.Text, "Alternatives") ?? Field(backpack.Text, "DepictionAlternatives")) is string backName
                 && named.TryGetValue(backName, out Block? onBack) ? onBack : null;
             string backAnchor = backpack is not null && BackpackAnchor().Match(backpack.Text) is { Success: true } anchor ? anchor.Groups[1].Value : "arme_2";
+            Block? models = Field(soldier.Text, "Alternatives") is string modelsName && named.TryGetValue(modelsName, out Block? list) ? list : null;
+            Block? ghostBlock = ghost is not null && named.TryGetValue(ghost, out Block? shadow) ? shadow : null;
             squads.TryAdd(identifier, new Squad(identifier, entry, soldier, weapons, fire, backpack, ghost ?? soldier.Name, showrooms.GetValueOrDefault(identifier))
-            { BackWeapons = backWeapons, BackAnchor = backAnchor });
+            { BackWeapons = backWeapons, BackAnchor = backAnchor, Models = models, GhostBlock = ghostBlock });
         }
     }
 
@@ -288,7 +302,12 @@ public sealed partial class WeaponLooks
     /// The numbers of weapons the unit no longer carries (taken off): their models, firing and poses are taken out of
     /// the copy, so its soldiers do not show or fire a weapon the unit does not have.
     /// </param>
-    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null, IReadOnlyCollection<int>? dropped = null)
+    /// <param name="list">
+    /// A list of soldier models of the squad's own (<see cref="OwnModel.SquadModels"/>): the copy gets a models list and
+    /// a selector of its own, its ghost follows, and its catalog entry names the same models; null for none.
+    /// </param>
+    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null, IReadOnlyCollection<int>? dropped = null,
+        SquadList? list = null)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Block block in new[] { squad.Weapons, squad.Fire, squad.Backpack, squad.Soldier }.OfType<Block>())
@@ -339,6 +358,37 @@ public sealed partial class WeaponLooks
             if (ListValue(soldiersOf.Entry, "Meshes") is string meshes && ListValue(entry, "Meshes") is string own)
                 entry = entry.Replace(own, meshes, StringComparison.Ordinal);
             entry = WordField("UnitMimeticGhost").Replace(entry, match => match.Groups[1].Value + soldiersOf.Ghost, 1);
+        }
+        if (list is not null && list.High.Count > 0 && squad.Models is Block models0)
+        {
+            const string Resources = "$/GFX/DepictionResources/";
+            string modelsName = Renamed(models0.Name, squad.Identifier, key), selectorName = "InfantrySelectorTactic_" + key;
+            // the soldiers' skeleton stays the squad's: its animations are made for it
+            string skeleton = Regex.Match(models0.Text, @"TMeshlessDepictionDescriptor\s*\([^)]*\)") is { Success: true } meshless ? "  " + meshless.Value + ",\n" : "";
+            var written = new StringBuilder(modelsName + " is [\n");
+            for (int i = 0; i < list.High.Count; i++)
+                written.Append("  TDepictionVisual( SelectorId = [LOD_High, '" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "'] MeshDescriptor = " + Resources + list.High[i] + " ),\n");
+            written.Append("  TDepictionVisual( SelectorId = [LOD_Low]  MeshDescriptor = " + Resources + list.Low + " ),\n").Append(skeleton).Append("]\n");
+            int unique = Math.Clamp(list.Unique, 0, list.High.Count);
+            written.Append(selectorName + " is TemplateInfantrySelectorTactic( Surrogates=TacticDepiction_" + list.High.Count.ToString("00", CultureInfo.InvariantCulture)
+                + "_Surrogates UniqueCount=" + unique.ToString(CultureInfo.InvariantCulture) + " )\n");
+            added.Append(written);
+            soldier = WordField("Alternatives").Replace(soldier, match => match.Groups[1].Value + modelsName, 1);
+            soldier = WordField("Selector").Replace(soldier, match => match.Groups[1].Value + selectorName, 1);
+            // its placement ghost shows the same soldiers
+            if (squad.GhostBlock is Block ghost)
+            {
+                string ghostName = Renamed(ghost.Name, squad.Identifier, key);
+                string ghostText = Regex.Replace(ghost.Text, @"^\s*" + Regex.Escape(ghost.Name) + @"\b", ghostName);
+                ghostText = WordField("Alternatives").Replace(ghostText, match => match.Groups[1].Value + modelsName, 1);
+                ghostText = WordField("Selector").Replace(ghostText, match => match.Groups[1].Value + selectorName, 1);
+                soldier = soldier.TrimEnd('\n') + "\n" + ghostText.TrimEnd('\n') + "\n";
+                entry = WordField("UnitMimeticGhost").Replace(entry, match => match.Groups[1].Value + ghostName, 1);
+            }
+            entry = WordField("Count").Replace(entry, match => match.Groups[1].Value + list.High.Count.ToString(CultureInfo.InvariantCulture), 1);
+            entry = WordField("UniqueCount").Replace(entry, match => match.Groups[1].Value + unique.ToString(CultureInfo.InvariantCulture), 1);
+            if (ListValue(entry, "Meshes") is string meshes)
+                entry = entry.Replace(meshes, "[\n" + string.Concat(list.High.Select(model => "                " + Resources + model + ",\n")) + "            ]", StringComparison.Ordinal);
         }
         added.Append(soldier);
         string? showroom = squad.Showroom is string shown ? "('" + SquadShowroomPrefix + key + "', " + shown + ")" : null;

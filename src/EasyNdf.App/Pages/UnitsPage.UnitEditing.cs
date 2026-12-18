@@ -105,7 +105,7 @@ public partial class UnitsPage
     }
 
     /// <summary>The side of a nation, as the source's units have it.</summary>
-    private string SideOfNation(string nation) => GameUnits.FirstOrDefault(unit => unit.Nation == nation)?.Side ?? "";
+    private string SideOfNation(string nation) => Data.Divisions.ModNation.Of(OpenMod, nation)?.Side ?? GameUnits.FirstOrDefault(unit => unit.Nation == nation)?.Side ?? "";
 
     /// <inheritdoc/>
     public IReadOnlyList<(string Code, string Shown)> NationChoices
@@ -116,7 +116,8 @@ public partial class UnitsPage
             var byName = StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true);
             foreach (string side in UnitNames.SidesOf(Game))
             {
-                IEnumerable<string> nations = GameUnits.Where(unit => unit.Side == side).Select(unit => unit.Nation).Distinct().OrderBy(UnitNames.Nation, byName);
+                IEnumerable<string> nations = GameUnits.Where(unit => unit.Side == side).Select(unit => unit.Nation)
+                    .Concat(ModNationsShown.Where(nation => nation.Side == side).Select(nation => nation.Code)).Distinct().OrderBy(UnitNames.Nation, byName);
                 foreach (string nation in nations) choices.Add((nation, UnitNames.Nation(nation) + " (" + UnitNames.Side(side) + ")"));
             }
             return choices;

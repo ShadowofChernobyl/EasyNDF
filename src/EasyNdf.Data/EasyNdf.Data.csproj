@@ -17,4 +17,9 @@
     <PackageReference Include="ZstdSharp.Port" Version="0.8.6" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- lets the tests read a made-up vertex block with MeshPack.ReadVertices -->
+    <InternalsVisibleTo Include="EasyNdf.Data.Tests" />
+  </ItemGroup>
+
 </Project>

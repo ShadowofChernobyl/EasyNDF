@@ -169,12 +169,41 @@ public partial class MessageOverlay : UserControl
     /// whose Cancel is the default button, as going ahead is the unusual answer there.
     /// </summary>
     private static bool IsShiftSkip(DialogOptions options) =>
-        (Keyboard.Modifiers & ModifierKeys.Shift) != 0
+        ShiftAtLastAction
         && !options.InfoOnly && options.Icon != DialogIcon.Error && !options.CancelIsDefault
         && options.Alternative is null && options.Stop is null
         && options.Input is null && options.CheckText is null && options.BesideButtons is null
         // a line of text under the question is fine; a control to pick something in is not
         && options.Extra is null or TextBlock && options.UnderInput is null;
+
+    /// <summary>
+    /// Whether Shift was held at the last click or action key (Delete, Enter...). Shift is read when the user acts,
+    /// not when the question comes up: a question that comes later, while the user types a capital letter, still
+    /// shows. Typing a character key ends the skip; Shift, Ctrl and Alt on their own change nothing.
+    /// </summary>
+    private static bool ShiftAtLastAction;
+
+    static MessageOverlay() => InputManager.Current.PreProcessInput += (_, e) =>
+    {
+        switch (e.StagingItem.Input)
+        {
+            case MouseButtonEventArgs:
+                ShiftAtLastAction = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                break;
+            case KeyEventArgs key when key.RoutedEvent == Keyboard.PreviewKeyDownEvent:
+                Key pressed = key.Key == Key.System ? key.SystemKey : key.Key;
+                if (IsModifier(pressed)) break;
+                ShiftAtLastAction = !IsCharacterKey(pressed) && key.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Shift);
+                break;
+        }
+    };
+
+    private static bool IsModifier(Key key) => key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl
+        or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.CapsLock;
+
+    /// <summary>Keys that type a character in a text box: letters, digits, punctuation, the number pad and Space.</summary>
+    private static bool IsCharacterKey(Key key) => key is >= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9
+        or >= Key.NumPad0 and <= Key.Divide or >= Key.Oem1 and <= Key.OemBackslash or Key.Space;
 
     /// <summary>Asks a yes-or-no question: whether the first button was pressed.</summary>
     public async Task<bool> Confirm(string message, string okText, DialogIcon icon)

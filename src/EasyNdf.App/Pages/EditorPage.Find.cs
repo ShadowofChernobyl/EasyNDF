@@ -82,7 +82,7 @@ public partial class EditorPage
         // Escape gives the text the keyboard with the match selected
     }
 
-    /// <summary>In a read-only view: from the line marked, the next line with a match is marked.</summary>
+    /// <summary>In a read-only view: from the line marked, or else the caret's line, the next line with a match is marked.</summary>
     private void FindInView(string wanted, int direction)
     {
         if (FindPattern(wanted) is not Regex pattern) return;
@@ -90,7 +90,9 @@ public partial class EditorPage
         int count = document.LineCount;
         // with In Selection on, only the lines of that range, and only the part of each line inside it
         (int scopeFrom, int scopeTo) = FindScope();
-        int start = shown.PointedAt is { IsDeleted: false } anchor ? anchor.Line - 1 : direction > 0 ? -1 : 0;
+        // from the line marked, past it; with none (a click in the text unmarks it), from the caret's line, that line
+        // looked at first
+        int start = shown.PointedAt is { IsDeleted: false } anchor ? anchor.Line - 1 : Text.TextArea.Caret.Line - 1 - direction;
         for (int step = 1; step <= count; step++)
         {
             int index = ((start + direction * step) % count + count) % count;

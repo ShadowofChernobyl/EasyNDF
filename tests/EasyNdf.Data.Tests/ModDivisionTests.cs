@@ -86,6 +86,18 @@ public class ModDivisionTests
     }
 
     [Fact]
+    public void A_second_new_division_goes_after_the_first_in_the_list()
+    {
+        var mod = new Mod { Name = "Test" };
+        List<Division> game = [Game()[0] with { ListOrder = 3 }, Game()[1]];
+
+        DivisionChanges.AddNew(mod, game, "First", game[0], [], GameTitle.Warno);
+        DivisionChanges.AddNew(mod, game, "Second", game[0], [], GameTitle.Warno);
+
+        Assert.Equal([4.0, 5.0], mod.Divisions.Select(division => division.ListOrder));
+    }
+
+    [Fact]
     public void A_game_division_renamed_or_deleted_is_kept_as_a_change_and_comes_back_as_the_game_has_it()
     {
         var mod = new Mod { Name = "Test" };

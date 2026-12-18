@@ -68,6 +68,22 @@ public static partial class WeaponPane
     /// <summary>A folding section of values: its key, its title's text key, whether it is folded at first, and its values.</summary>
     private sealed record ValueSection(string Key, string TitleKey, bool FoldedAtFirst, PaneValue[] Values);
 
+    /// <summary>
+    /// A value's name as the pane shows it, for the Undo message, with its section's title when the name alone is not
+    /// clear ("Ground (Range)"); null for a field the pane does not show.
+    /// </summary>
+    public static string? FieldName(string field)
+    {
+        foreach (ValueSection section in ValueSections)
+            foreach (PaneValue value in section.Values)
+            {
+                if (value.Field != field) continue;
+                string name = Texts.Get(value.NameKey), title = Texts.Get(section.TitleKey);
+                return name == title ? name : Texts.Get("Main.Change.Field.InSection", ("name", name), ("section", title));
+            }
+        return null;
+    }
+
     /// <summary>The sections of values, in the pane's order; Used By and Files follow them.</summary>
     private static readonly ValueSection[] ValueSections =
     [

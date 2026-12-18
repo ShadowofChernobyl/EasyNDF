@@ -81,7 +81,7 @@ public static class DivisionExtras
 
     /// <summary>Whether a rule is for an Armory tab's name and tooltip (<see cref="TabChangeRules"/>) and keeps texts for them.</summary>
     private static bool GivesTabTexts(JsonNode? rule) =>
-        ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey])?.StartsWith("Tab:", StringComparison.Ordinal) == true
+        ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey]) is string change && (change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith(NationChangeRules.ChangePrefix, StringComparison.Ordinal))
         && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 }
         || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
@@ -89,7 +89,11 @@ public static class DivisionExtras
     /// <param name="Pictures">How many pictures were copied.</param>
     /// <param name="Problem">What stopped some of it; "" when nothing did.</param>
     /// <param name="Emblems">How many of them are division emblems; the others are units' card pictures.</param>
-    public sealed record Outcome(int Pictures, string Problem, int Emblems = 0, int ModelFiles = 0);
+    public sealed record Outcome(int Pictures, string Problem, int Emblems = 0, int ModelFiles = 0)
+    {
+        /// <summary>WARNO division emblems written, each its full path: the app makes them square (its emblems all are).</summary>
+        public IReadOnlyList<string> WarnoEmblems { get; init; } = [];
+    }
 
     /// <summary>
     /// Copies the pictures of the Armory presets' rules that are on into the GameData folder of a file of theirs just
@@ -106,9 +110,13 @@ public static class DivisionExtras
         string? gameData = GameDataFolderOf(exportedFile);
         if (gameData is null) return new Outcome(0, noGameData.Replace("{path}", exportedFile, StringComparison.Ordinal));
         var missing = new List<string>();
-        int pictures = CopyPicturesInto(gameData, rules, pictureFolders, missing, out int emblems, out int modelFiles);
+        var warnoEmblems = new List<string>();
+        int pictures = CopyPicturesInto(gameData, rules, pictureFolders, missing, warnoEmblems, out int emblems, out int modelFiles);
         if (modelFiles > 0) DeclareMeshPack(gameData);
-        return new Outcome(pictures, string.Join(" ", missing.Select(path => pictureMissing.Replace("{path}", path, StringComparison.Ordinal))), emblems, modelFiles);
+        return new Outcome(pictures, string.Join(" ", missing.Select(path => pictureMissing.Replace("{path}", path, StringComparison.Ordinal))), emblems, modelFiles)
+        {
+            WarnoEmblems = warnoEmblems,
+        };
     }
 
     /// <summary>
@@ -480,7 +488,7 @@ public static class DivisionExtras
         return planned;
     }
 
-    private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, out int emblems, out int modelFiles)
+    private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, List<string> warnoEmblems, out int emblems, out int modelFiles)
     {
         int copied = 0;
         emblems = 0;
@@ -515,8 +523,9 @@ public static class DivisionExtras
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             WritableCopies.Copy(found, target);
             copied++;
-            if (path.StartsWith(DivisionChangeRules.EmblemFolder, StringComparison.OrdinalIgnoreCase)
-                || path.StartsWith(DivisionChangeRules.SteelDivisionEmblemFolder, StringComparison.OrdinalIgnoreCase)) emblems++;
+            bool warnoEmblem = path.StartsWith(DivisionChangeRules.EmblemFolder, StringComparison.OrdinalIgnoreCase);
+            if (warnoEmblem) warnoEmblems.Add(target);
+            if (warnoEmblem || path.StartsWith(DivisionChangeRules.SteelDivisionEmblemFolder, StringComparison.OrdinalIgnoreCase)) emblems++;
         }
         return copied;
     }

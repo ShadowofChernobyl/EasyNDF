@@ -315,5 +315,6 @@ public partial class MainView
         root.PreviewMouseDown += CloseNoticesOnClickElsewhere;
         root.PreviewMouseDown += CloseHelpPopupOnClickElsewhere;
         root.PreviewKeyDown += CloseHelpPopupOnEscape;
+        root.PreviewKeyDown += ToggleUsageReadoutOnKey;
     }
 }

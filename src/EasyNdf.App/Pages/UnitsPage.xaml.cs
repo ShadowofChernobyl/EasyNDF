@@ -59,6 +59,7 @@ public partial class UnitsPage : UserControl
         FillRoleChoice();
         PreviewKeyDown += FoldKeys;
         PreviewKeyDown += ZoomKeys;
+        PreviewKeyDown += SortKeys;
         PreviewKeyDown += SelectAllKey;
         PreviewKeyDown += FindKey;
         PreviewKeyDown += DeleteKey;
@@ -434,13 +435,6 @@ public partial class UnitsPage : UserControl
         if (loaded is not null) ShowFiltered();
     }
 
-    /// <summary>"All": no nation ticked, which shows every nation.</summary>
-    private void AllNationsClicked(object sender, RoutedEventArgs e)
-    {
-        filter.Nations.Clear();
-        if (loaded is not null) ShowFiltered();
-    }
-
     /// <summary>
     /// The nations, under their side's name: each with a tick and how many units it has with the other filters. A nation
     /// can fight on both sides (Romania in Steel Division 2), so each side lists its own. Ticking nations shows only them.
@@ -452,13 +446,17 @@ public partial class UnitsPage : UserControl
         if (IsDrawnFor(nationListDrawnFor, now, mayKeep)) return;
         nationListDrawnFor = now;
         NationList.Children.Clear();
+        NewNationButton.Visibility = MakesNations ? Visibility.Visible : Visibility.Collapsed;
         if (loaded is null) return;
+        NoteModNationNames();
         IReadOnlyList<string> sides = UnitNames.SidesOf(Game);
         foreach (string side in sides.Where(side => filter.Side == "" || filter.Side == side))
         {
             NationList.Children.Add(SideHeading(side, side == sides[0]));
             Dictionary<string, int> counts = filter.NationCounts(loaded.Catalog.Units, side);
-            IEnumerable<string> nations = loaded.Catalog.Units.Where(unit => unit.Side == side).Select(unit => unit.Nation).Distinct()
+            // the open mod's nations are listed before any unit is in them
+            IEnumerable<string> nations = loaded.Catalog.Units.Where(unit => unit.Side == side).Select(unit => unit.Nation)
+                .Concat(ModNationsShown.Where(nation => nation.Side == side).Select(nation => nation.Code)).Distinct()
                 .OrderBy(UnitNames.Nation, StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true));
             foreach (string nation in nations) NationList.Children.Add(NationRow(nation, counts.GetValueOrDefault(nation)));
         }
@@ -490,6 +488,8 @@ public partial class UnitsPage : UserControl
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         DockPanel.SetDock(countText, Dock.Right);
         var name = new TextBlock { Text = UnitNames.Nation(nation), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        Data.Divisions.ModNation? own = ModNationsShown.FirstOrDefault(each => each.Code == nation);
+        if (own is not null) name.SetResourceReference(TextBlock.ForegroundProperty, "accent");
         var row = new Bevel { Child = new DockPanel { Children = { tick, countText, name } }, Padding = new Thickness(8, 3, 8, 3), Edges = new Thickness(0, 0, 0, 1), Cursor = Cursors.Hand, Background = System.Windows.Media.Brushes.Transparent };
         DockPanel.SetDock(tick, Dock.Left);
         row.SetResourceReference(Bevel.BottomRightProperty, "line");
@@ -501,6 +501,13 @@ public partial class UnitsPage : UserControl
             ShowFiltered();
         }
         row.MouseLeftButtonUp += (_, _) => Tick();
+        // the open mod's nation: Edit Nation…, Delete Nation…, Copy Code
+        if (own is not null)
+            row.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                OpenNationMenu(own, row);
+            };
         // Tab, the arrows and Space tick nations as clicks do
         KeyPick.Make(row, Tick, "nation:" + nation);
         System.Windows.Automation.AutomationProperties.SetName(row, UnitNames.Nation(nation));

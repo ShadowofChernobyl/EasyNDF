@@ -39,8 +39,18 @@ public partial class UnitsPage
     private void ShowApplyingCard()
     {
         applyingDelay?.Stop();
+        if (applyingWaits == 0) return;
+        // the card shows already for an older read of the mods' values, which this one replaced: this read takes it over,
+        // so it goes when this read is done (else the older read, which returns early, would leave it up for good)
+        if (applyingRead != 0)
+        {
+            applyingRead = applyingWaits;
+            applyingWaits = 0;
+            ShowApplyingStep(applyingStep);
+            return;
+        }
         // a source being read has the card already
-        if (applyingWaits == 0 || isReading) return;
+        if (isReading) return;
         applyingRead = applyingWaits;
         applyingWaits = 0;
         IReadOnlyList<EasyNdf.Data.Mod> mods = Mods.ModStack.RunningFor(Game);
@@ -90,6 +100,13 @@ public partial class UnitsPage
             applyingWaits = 0;
             applyingDelay?.Stop();
         }
-        if (applyingRead != 0 && applyingRead == read) StopReading();
+        if (EndsApplyingCard(applyingRead, read)) StopReading();
     }
+
+    /// <summary>
+    /// Whether a read of the mods' values that is done takes down the card shown for read <paramref name="shownFor"/>
+    /// (0: none): its own, and an older one's, which a newer read replaced before it was done and which leaves the
+    /// card to it; not a newer one's, still going.
+    /// </summary>
+    public static bool EndsApplyingCard(int shownFor, int done) => shownFor != 0 && done >= shownFor;
 }

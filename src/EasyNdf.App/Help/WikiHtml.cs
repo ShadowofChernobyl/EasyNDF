@@ -24,7 +24,7 @@ public sealed record WikiElement(string Name, IReadOnlyDictionary<string, string
 /// by the HTML app's own wiki tool, so they use a small, tidy part of HTML: every element is closed, attributes are in double
 /// quotes, and there are no scripts; comments are left out. That is all this reader expects.
 /// </summary>
-public static class WikiHtml
+public static partial class WikiHtml
 {
     /// <summary>Elements that never have children or a closing tag.</summary>
     private static readonly HashSet<string> EmptyElements = new(StringComparer.Ordinal) { "br", "hr", "img", "input" };
@@ -109,6 +109,15 @@ public static class WikiHtml
             if (c == '>' && inTag) { inTag = false; text.Append(' '); continue; }
             if (!inTag) text.Append(c);
         }
-        return text.ToString();
+        return KeysJoined(text.ToString());
     }
+
+    /// <summary>
+    /// Key presses written without spaces around their "+": a page's &lt;kbd&gt;Ctrl&lt;/kbd&gt;+&lt;kbd&gt;S&lt;/kbd&gt; reads
+    /// "Ctrl + S" once its tags are gone, so a search for "Ctrl+S" found nothing. The search text gets the same.
+    /// </summary>
+    public static string KeysJoined(string text) => KeyPlus().Replace(text, "+");
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s*\+\s*")]
+    private static partial System.Text.RegularExpressions.Regex KeyPlus();
 }

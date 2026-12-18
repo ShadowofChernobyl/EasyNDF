@@ -140,6 +140,13 @@ public sealed class NdfTextBox : ContentControl
         markColumn.Arrows = ArrowOf;
         markColumn.ArrowClicked += ToggleBlock;
         editor.PreviewMouseWheel += WheelTurned;
+        // Ctrl and the middle button: the usual text size again, as on the zoomable lists
+        editor.PreviewMouseDown += (_, e) =>
+        {
+            if (!Controls.ListZoom.IsReset(e)) return;
+            e.Handled = true;
+            SetTextSize(TextZoom.UsualSize, remember: true);
+        };
         SetTextSize(TextZoom.Saved, remember: false);
     }
 

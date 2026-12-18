@@ -405,6 +405,55 @@ public class WeaponLooksTests
     }
 
     [Fact]
+    public void A_squad_with_its_own_list_of_soldier_models_has_them_in_battle_riding_and_as_a_ghost()
+    {
+        var model = new OwnModel
+        {
+            Key = "EZ_Rifles_US", CopiedKey = "Rifles_US", Kind = OwnModel.SquadKind,
+            SquadModels = ["Modele_Gunners_US_02", "Modele_Rifles_US", "Modele_Gunners_US"], SquadFrom = ["GUNNERS", null, "GUNNERS"],
+            SquadLow = "Modele_Gunners_US", SquadUnique = 1,
+        };
+        JsonArray rules = RulesFor(Rifles, model);
+        string depictions = Run(rules, "DepictionInfantry.ndf").Replace("\r", "", StringComparison.Ordinal);
+        // its own list, in its order, with its far-away model, and a selector with its unique count
+        Assert.Contains("TacticDepiction_EZ_Rifles_US_Alternatives is [\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '01'] MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US_02 ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '02'] MeshDescriptor = $/GFX/DepictionResources/Modele_Rifles_US ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '03'] MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_Low]  MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US ),\n]", depictions);
+        Assert.Contains("InfantrySelectorTactic_EZ_Rifles_US is TemplateInfantrySelectorTactic( Surrogates=TacticDepiction_03_Surrogates UniqueCount=1 )", depictions);
+        string soldier = depictions[depictions.IndexOf("TacticDepiction_EZ_Rifles_US_Soldier is", StringComparison.Ordinal)..];
+        Assert.StartsWith("TacticDepiction_EZ_Rifles_US_Soldier is TemplateInfantryDepictionFactoryTactic\n(\n  Selector = InfantrySelectorTactic_EZ_Rifles_US\n  Alternatives = TacticDepiction_EZ_Rifles_US_Alternatives", soldier);
+        // its weapons stay its own
+        Assert.Contains("['WeaponAlternative_2'] MeshDescriptor = $/GFX/DepictionResources/Modele_M60", depictions);
+        // its ghost shows the same soldiers
+        Assert.Contains("TacticDepiction_EZ_Rifles_US_Ghost is TemplateInfantryDepictionFactoryGhost\n(\n  Selector = InfantrySelectorTactic_EZ_Rifles_US\n  Alternatives = TacticDepiction_EZ_Rifles_US_Alternatives", depictions);
+        // riding: the same models, count and unique count
+        string entry = depictions[depictions.IndexOf("Identifier = \"EZ_Rifles_US\"", StringComparison.Ordinal)..];
+        Assert.Matches("Count = 3\\s+Identifier = \"EZ_Rifles_US\"", depictions);
+        Assert.Contains("$/GFX/DepictionResources/Modele_Gunners_US_02,\n                $/GFX/DepictionResources/Modele_Rifles_US,\n                $/GFX/DepictionResources/Modele_Gunners_US,", entry);
+        Assert.Matches("^[^)]*UniqueCount = 1", entry);
+        Assert.Contains("UnitMimeticGhost = TacticDepiction_EZ_Rifles_US_Ghost", entry);
+        // the game's own squads are left as they are
+        Assert.Contains("TacticDepiction_Rifles_US_Soldier is TemplateInfantryDepictionFactoryTactic\n(\n  Selector = InfantrySelectorTactic_01_01", depictions);
+        Assert.Contains("SoldierBlackHoleKey = 'EZ_Rifles_US'", Run(rules, "TacticalUnits.ndf"));
+    }
+
+    [Fact]
+    public void A_squads_own_list_of_soldier_models_is_kept_in_the_mod_file()
+    {
+        var model = new OwnModel { Key = "EZ_Rifles_US", Kind = OwnModel.SquadKind, SquadModels = ["Modele_A", "Modele_B"], SquadFrom = [null, "GUNNERS"], SquadLow = "Modele_A_LOW", SquadLowFrom = "GUNNERS", SquadUnique = 2 };
+        OwnModel back = OwnModel.FromJson(model.ToJson())!;
+        Assert.Equal(["Modele_A", "Modele_B"], back.SquadModels);
+        Assert.Equal([null, "GUNNERS"], back.SquadFrom);
+        Assert.Equal("Modele_A_LOW", back.SquadLow);
+        Assert.Equal("GUNNERS", back.SquadLowFrom);
+        Assert.Equal(2, back.SquadUnique);
+        Assert.True(back.IsSquadList);
+        Assert.Null(new OwnModel().ToJson()["SquadModels"]);
+    }
+
+    [Fact]
     public void A_squad_given_another_squads_model_has_its_soldiers_and_keeps_its_own_weapons()
     {
         var model = new OwnModel { Key = "EZ_Rifles_US", CopiedKey = "Rifles_US", Kind = OwnModel.SquadKind, ModelOf = Gunners, ModelOfName = "GUNNERS", ModelOfKey = "Gunners_US" };
