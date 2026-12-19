@@ -227,7 +227,7 @@ public sealed class SpecialtiesPopup
     private string Ticked(IEnumerable<UnitSpecialty> specialties)
     {
         List<UnitSpecialty> all = [.. specialties];
-        return Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(all.Count(specialty => held[specialty.Name] == Held.All))), ("total", Texts.Number(all.Count)));
+        return Texts.Get("Units.Specialties.Ticked", ("ticked", Texts.Number(all.Count(specialty => held[specialty.Name] == Held.All))), ("total", Texts.Number(all.Count)));
     }
 
     /// <summary>A group's heading: the fold button, its name in bold and how many of it are ticked. A click folds it.</summary>

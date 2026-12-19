@@ -187,6 +187,7 @@
   "Units.Specialties.Order.Game": "Game's order",
   "Units.Specialties.Order.Name": "A to Z",
   "Units.Specialties.Order.Tip": "The order of the list",
+  "Units.Specialties.Ticked": "{ticked} of {total} ticked",
   "Units.Specialties.TickedOnly": "Ticked Only",
   "Units.Specialties.TickedOnly.Tip": "Show only the specialties ticked",
   "Units.Specialties.Group.Trait": "Traits",

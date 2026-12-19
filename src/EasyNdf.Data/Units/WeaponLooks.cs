@@ -782,7 +782,9 @@ public sealed partial class WeaponLooks
         string WithTheirs(string text) => theirAlternatives is null ? text : AlternativesOf().Replace(text, "${1}" + theirAlternatives, 1);
         if (model)
         {
-            registration = WithTheirs(registration);
+            // what hangs on the model's own points (rotors, flares, engine smoke, pilots) is the other aircraft's: the
+            // game will not load a look whose effects name a point the model lacks (the A-10's two flare points on an A-37)
+            registration = WithModelParts(WithTheirs(registration), modelOf!.Registration);
             if (carriage is not null) carriage = MeshField("MeshDescriptor").Replace(carriage, "${1}" + modelMesh, 1);
             if (generator is not null) generator = MeshField("ReferenceMesh").Replace(generator, "${1}" + modelMesh, 1);
             if (shownGenerator is not null) shownGenerator = MeshField("ReferenceMesh").Replace(shownGenerator, "${1}" + modelMesh, 1);
@@ -813,7 +815,12 @@ public sealed partial class WeaponLooks
         if (shownRegistration is not null)
         {
             string shown = BlackHoleKey().Replace(shownRegistration, "${1}showroom_" + key + "${3}", 1);
-            if (model) shown = WithTheirs(MeshField("MeshDescriptor").Replace(shown, "${1}" + modelMesh, 1));
+            if (model)
+            {
+                shown = WithTheirs(MeshField("MeshDescriptor").Replace(shown, "${1}" + modelMesh, 1));
+                // its landing gear and the like are the other aircraft's too
+                if (modelOf!.ShowroomRegistration is string theirShown) shown = WithField(shown, theirShown, "SubDepictions");
+            }
             added.Add((AircraftShowroomFile, Renamed(shown, names), null));
         }
         return new AircraftCopy(key, [.. added.Select(add => (add.File, add.Text.TrimEnd('\n') + "\n", add.After))], copyCarriage ? names[plane.Carriage!.Name] : null,
@@ -940,6 +947,104 @@ public sealed partial class WeaponLooks
         int lineStart = fire.LastIndexOf('\n', close) + 1;
         return fire[..lineStart] + op + fire[lineStart..];
     }
+
+    /// <summary>
+    /// An aircraft's registration with what belongs to another aircraft's model taken from that aircraft's (theirs):
+    /// its operators other than the weapons' fire, the turrets' aim and the sound (rotors, flares, parts), its actions
+    /// other than the weapons' (rotor blur), the effect lists added to them (flares, engine smoke) and its
+    /// sub-depictions (pilots). The weapons and the sound stay this one's.
+    /// </summary>
+    private static string WithModelParts(string ours, string theirs)
+    {
+        static bool Weapon(string item) => WeaponOperator().IsMatch(item.Trim());
+        static bool WeaponAction(string item) => item.Contains("weapon_effet_tag", StringComparison.Ordinal);
+        if (ListItems(ours, "Operators") is ({ } ourOps, int opOpen, int opClose) && ListItems(theirs, "Operators") is ({ } theirOps, _, _))
+            ours = WithItems(ours, opOpen, opClose, [.. ourOps.Where(Weapon), .. theirOps.Where(item => !Weapon(item))]);
+        if (ListItems(ours, "Actions") is ({ } ourActions, int open, int close) && ListItems(theirs, "Actions") is ({ } theirActions, _, int theirClose))
+        {
+            // the lists added after the MAP: from its end to the next field
+            int ourEnd = TailEnd(ours, close + 1), theirEnd = TailEnd(theirs, theirClose + 1);
+            ours = ours[..(close + 1)] + theirs[(theirClose + 1)..theirEnd] + ours[ourEnd..];
+            ours = WithItems(ours, open, close, [.. ourActions.Where(WeaponAction), .. theirActions.Where(item => !WeaponAction(item))]);
+        }
+        return WithField(ours, theirs, "SubDepictions");
+    }
+
+    /// <summary>A text with a field ("SubDepictions = [ ... ]") as another text has it: replaced, added before the end, or taken away when the other has none.</summary>
+    private static string WithField(string ours, string theirs, string field)
+    {
+        (int Start, int End)? Span(string text)
+        {
+            Match found = Regex.Match(text, @"(?m)^[ \t]*" + Regex.Escape(field) + @"\s*=\s*\[");
+            if (!found.Success) return null;
+            int close = CloseOf(text, found.Index + found.Length - 1);
+            return close < 0 ? null : (found.Index, close + 1);
+        }
+        (int Start, int End)? mine = Span(ours), other = Span(theirs);
+        string? written = other is (int s, int e) ? theirs[s..e] : null;
+        if (mine is (int start, int end))
+        {
+            if (written is not null) return ours[..start] + written + ours[end..];
+            while (end < ours.Length && ours[end] is ' ' or '\t' or '\r') end++;
+            if (end < ours.Length && ours[end] == '\n') end++;
+            return ours[..start] + ours[end..];
+        }
+        if (written is null) return ours;
+        int last = ours.LastIndexOf(')');
+        return last < 0 ? ours : ours[..last].TrimEnd() + "\n" + written + "\n" + ours[last..];
+    }
+
+    /// <summary>The entries of the list after a field ("Operators = [ ... ]", "Actions = MAP[ ... ]"), split at its own commas, with its brackets; null when it has none.</summary>
+    private static (List<string> Items, int Open, int Close)? ListItems(string text, string field)
+    {
+        Match found = Regex.Match(text, @"\b" + Regex.Escape(field) + @"\s*=\s*(?:MAP\s*)?\[");
+        if (!found.Success) return null;
+        int open = found.Index + found.Length - 1, close = CloseOf(text, open);
+        if (close < 0) return null;
+        var items = new List<string>();
+        int depth = 0, from = open + 1;
+        char? quote = null;
+        for (int i = open + 1; i < close; i++)
+        {
+            char c = text[i];
+            if (quote is not null) { if (c == quote) quote = null; continue; }
+            if (c is '"' or '\'') quote = c;
+            else if (c is '(' or '[') depth++;
+            else if (c is ')' or ']') depth--;
+            else if (c == ',' && depth == 0) { items.Add(text[from..i]); from = i + 1; }
+        }
+        items.Add(text[from..close]);
+        return ([.. items.Select(item => item.Trim()).Where(item => item.Length > 0)], open, close);
+    }
+
+    /// <summary>A text with the list between two brackets made of these entries, each on a line of its own.</summary>
+    private static string WithItems(string text, int open, int close, IReadOnlyList<string> items) =>
+        text[..(open + 1)] + "\n" + string.Concat(items.Select(item => "        " + item + ",\n")) + "    " + text[close..];
+
+    /// <summary>Where what follows a list ("+ DepictionAction_Flare_Double" lines) ends: at the next field's line, or the closing bracket of what holds it.</summary>
+    private static int TailEnd(string text, int from)
+    {
+        int depth = 0;
+        char? quote = null;
+        for (int i = from; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (quote is not null) { if (c == quote) quote = null; continue; }
+            if (c is '"' or '\'') quote = c;
+            else if (c is '(' or '[') depth++;
+            else if (c is ')' or ']') { if (--depth < 0) return i; }
+            else if (c == '\n' && depth == 0 && FieldLine().Match(text, i + 1) is { Success: true } line && line.Index == i + 1) return i + 1;
+        }
+        return text.Length;
+    }
+
+    /// <summary>An operator of a look that is a weapon's or the sound's, not the model's: Op_X_Weapon2, DepictionOperator_Turret_1_Aim, $/GFX/Sound/...</summary>
+    [GeneratedRegex(@"\A(?:Op_\w+_Weapon\d+|DepictionOperator_Turret_\d+_Aim|\$/GFX/Sound/\w+)\z")]
+    private static partial Regex WeaponOperator();
+
+    /// <summary>A line starting a field (SubDepictions = ...).</summary>
+    [GeneratedRegex(@"\G[ \t]*[A-Za-z_]\w*\s*=")]
+    private static partial Regex FieldLine();
 
     /// <summary>The bracket closing the one at <paramref name="open"/>, past quoted texts; -1 when there is none.</summary>
     private static int CloseOf(string text, int open)

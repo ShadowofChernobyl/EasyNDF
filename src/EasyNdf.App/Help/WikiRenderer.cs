@@ -46,6 +46,9 @@ public sealed record PageLook
     /// <summary>The text size of an h2.</summary>
     public double SectionHeadingSize { get; init; } = 12.5;
 
+    /// <summary>The text size of an h3 on the About tab's look (the change log's areas are a little larger).</summary>
+    public double SmallHeadingSize { get; init; } = 12.5;
+
     /// <summary>The space above an h2 that is not the first block.</summary>
     public double SectionHeadingMargin { get; init; } = 16;
 
@@ -56,7 +59,7 @@ public sealed record PageLook
     public static readonly PageLook About = new() { TextLineHeight = 18.125, ItemMargin = 3, HasWikiHeadings = false };
 
     /// <summary>The change log: as the About tab, with each version's heading larger and no space kept above it.</summary>
-    public static readonly PageLook ChangeLog = About with { SectionHeadingSize = 15, SectionHeadingMargin = 0 };
+    public static readonly PageLook ChangeLog = About with { SectionHeadingSize = 15, SectionHeadingMargin = 0, SmallHeadingSize = 14 };
 
     /// <summary>The ? popup: a Help page with the usual lines, paragraphs 6 pixels apart, and lists less far in.</summary>
     public static readonly PageLook Popup = new()
@@ -163,7 +166,7 @@ public sealed class WikiRenderer(PageLook look)
         return template;
     }
 
-    private static bool IsBlock(string name) => name is "p" or "h2" or "h3" or "ul" or "ol" or "div" or "table" or "pre";
+    private static bool IsBlock(string name) => name is "p" or "h2" or "h3" or "h4" or "ul" or "ol" or "div" or "table" or "pre";
 
     /// <summary>Text that is not inside a block becomes a paragraph of its own.</summary>
     private void FlushLoose(List<WikiNode> loose, FlowDocument document)
@@ -180,6 +183,7 @@ public sealed class WikiRenderer(PageLook look)
         "h2" => SectionHeading(element, isFirst),
         "h3" when look.HasWikiHeadings => Heading(element, isFirst),
         "h3" => SmallHeading(element),
+        "h4" => KindHeading(element),
         "ol" when element.HasClass("wksteps") => Steps(element),
         "ul" or "ol" => List(element),
         "div" when element.HasClass("wkcall") => Callout(element),
@@ -244,9 +248,19 @@ public sealed class WikiRenderer(PageLook look)
     /// <summary>h3 (the About tab's): a bold heading in the accent colour.</summary>
     private Paragraph SmallHeading(WikiElement element)
     {
-        Paragraph heading = Paragraph(element.Children, 18.125, 12, 5);
+        Paragraph heading = Paragraph(element.Children, look.SmallHeadingSize * 1.45, 12, 5);
+        heading.FontSize = look.SmallHeadingSize;
         heading.FontWeight = FontWeights.Bold;
         heading.SetResourceReference(TextElement.ForegroundProperty, "accent");
+        return heading;
+    }
+
+    /// <summary>h4 (the change log's Added, Changed...): a bold heading in the dim colour, under its area's h3.</summary>
+    private Paragraph KindHeading(WikiElement element)
+    {
+        Paragraph heading = Paragraph(element.Children, 18.125, 4, 0);
+        heading.FontWeight = FontWeights.Bold;
+        heading.SetResourceReference(TextElement.ForegroundProperty, "muted");
         return heading;
     }
 

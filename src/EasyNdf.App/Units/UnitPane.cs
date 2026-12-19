@@ -122,8 +122,16 @@ public static class UnitPane
             Text = text.EndsWith("..", StringComparison.Ordinal) && !text.EndsWith("...", StringComparison.Ordinal) ? text[..^1] : text,
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0),
         });
-        int inDivisions = actions.DivisionsOf(unit).Count;
-        Line(inDivisions == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", inDivisions));
+        IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
+        Line(divisions.Count == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", divisions.Count));
+        if (divisions.Count > 0)
+        {
+            // the divisions by name, one a line; a unit in many: the first ones, then how many more
+            const int namedInTip = 20;
+            IEnumerable<string> names = divisions.Take(namedInTip);
+            if (divisions.Count > namedInTip) names = names.Append(Texts.Get("Files.Mods.AndMore", ("count", Texts.Number(divisions.Count - namedInTip))));
+            ((TextBlock)lines.Children[^1]).ToolTip = string.Join("\n", names);
+        }
         IReadOnlyList<(string Division, IReadOnlyList<string> Carries)> transportIn = actions.TransportDivisionsOf(unit);
         if (transportIn.Count > 0)
         {

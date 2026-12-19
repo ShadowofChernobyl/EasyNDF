@@ -700,10 +700,16 @@ public partial class FilesPage : UserControl
         if (Listed() is null && !Model.IsBusy)
             await AddAndRead([FileToAdd.OnDisk(TutorialSample.FilePath()) with { Game = GameTitle.Warno }], fromFolder: false);
         // a search or "Has rules" left from before would hide it (no rules apply to it yet): the list shows everything
-        if (Listed() is FileEntry sample && !Model.Shown.Any(row => row.Entry == sample))
+        if (Listed() is FileEntry sample)
         {
-            Model.Search = "";
-            Model.ShowOnly = ShowOnly.All;
+            if (!Model.Shown.Any(row => row.Entry == sample))
+            {
+                Model.Search = "";
+                Model.ShowOnly = ShowOnly.All;
+            }
+            // a closed folder hides its row, which the tutorial's later steps ask to click
+            Model.OpenFoldersOf(entry => ReferenceEquals(entry, sample));
+            if (Model.Shown.FirstOrDefault(row => ReferenceEquals(row.Entry, sample)) is FileRow shown) BringIntoSight(shown);
         }
         return Listed();
     }

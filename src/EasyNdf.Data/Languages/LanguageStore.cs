@@ -77,13 +77,19 @@ public sealed partial class LanguageStore
 
     /// <summary>
     /// A built-in language with the user's own pack for it laid over it: each text the user's pack has wins, and the
-    /// built-in pack fills in the rest. Either may be missing.
+    /// built-in pack fills in the rest. Either may be missing. Given the app's English, a text of the user's pack made
+    /// from English since reworded gives way to a built-in one made from the English as it is now.
     /// </summary>
-    public static LanguagePack? Layered(LanguagePack? builtIn, LanguagePack? own)
+    public static LanguagePack? Layered(LanguagePack? builtIn, LanguagePack? own, IReadOnlyDictionary<string, string>? english = null)
     {
         if (builtIn is null || own is null) return own ?? builtIn;
         var layered = new LanguagePack { Code = own.Code, Name = own.Name, MadeFor = own.MadeFor, Texts = new(builtIn.Texts, StringComparer.Ordinal) };
-        foreach ((string name, PackText text) in own.Texts) layered.Texts[name] = text;
+        foreach ((string name, PackText text) in own.Texts)
+        {
+            bool builtInIsNewer = english is not null && english.TryGetValue(name, out string? now) && text.English != now
+                && builtIn.Texts.TryGetValue(name, out PackText? ours) && ours.English == now && ours.Text != "";
+            if (!builtInIsNewer) layered.Texts[name] = text;
+        }
         return layered;
     }
 

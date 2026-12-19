@@ -19,7 +19,7 @@ public sealed record WikiPage(string Id, string Group, string Title, string Html
 /// The pages are in English in wiki.json; each title, group and page, and the About tab's page (Help/about.html), are
 /// also texts of the catalog, so a language pack translates them like any other text: "Help.Page.start.Title",
 /// "Help.Page.start.Html", "Help.Group.GettingStarted" and "About.Page.Html"; so is each version of the change log
-/// ("Help.ChangeLog.1.0.0.Html"). The translation tool
+/// ("Help.ChangeLogByArea.1.0.0.Html"). The translation tool
 /// (tools/Translate) names them the same way.
 /// </remarks>
 public static class WikiPages
@@ -75,7 +75,7 @@ public static class WikiPages
 
     /// <summary>
     /// The change log cut into its opening ("Help.ChangeLog.Intro.Html") and one part for each version, from its
-    /// &lt;h2&gt; heading to the next ("Help.ChangeLog.1.0.0.Html").
+    /// &lt;h2&gt; heading to the next ("Help.ChangeLogByArea.1.0.0.Html").
     /// </summary>
     private static List<(string Name, string Html)> SplitChangeLog(string log)
     {
@@ -84,7 +84,8 @@ public static class WikiPages
         foreach (string piece in pieces.Skip(1))
         {
             string version = piece[..piece.IndexOf("</h2>", StringComparison.Ordinal)].Trim();
-            parts.Add(("Help.ChangeLog." + version + ".Html", "<h2>" + piece));
+            // named anew when the change log was sorted by area, so a pack made before cannot show the old layout
+            parts.Add(("Help.ChangeLogByArea." + version + ".Html", "<h2>" + piece));
         }
         return parts;
     }

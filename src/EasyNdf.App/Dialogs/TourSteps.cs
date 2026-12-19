@@ -193,12 +193,13 @@ public sealed partial class TourOverlay
             new(T("Tour.Mods.ConditionDone"), () => row.DoneButton, () => !row.IsOpen, tab, SkipIf: InRuleSteps, Show: InRow(RulesModel.Conditions), Needed: true),
             new(T("Tour.Mods.OpenAction"), () => Line(1), () => row.IsOpen, tab, SkipIf: InRuleSteps, Show: InRule, Needed: true),
             new(T("Tour.Mods.ActionTarget"), () => row.Field("Target"), () => Action("Target") == "MaximumRangeGRU", tab, Undone: () => !row.IsOpen,
-                SkipIf: InRuleSteps, Show: InRow(RulesModel.Actions), Needed: true),
+                SkipIf: InRuleSteps, OnEnter: () => FocusSoon(() => row.Field("Target")), Show: InRow(RulesModel.Actions), Needed: true),
             new(T("Tour.Mods.ActionValue"), () => row.Field("Value"), () => Action("Value") == "1.5", tab, Undone: () => !row.IsOpen, SkipIf: InRuleSteps,
                 OnEnter: () => FocusSoon(() => row.Field("Value")), Show: InRow(RulesModel.Actions), Needed: true),
             // a comment beside each changed value: the Editor chapter's export shows them
+            // the keys leave Value, so its tip (shown while it has them) no longer covers the box
             new(T("Tour.Mods.Comment"), () => row.Field("CommentEnabled"), () => CommentHas("Enabled"), tab, Undone: () => !row.IsOpen,
-                SkipIf: InRuleSteps, Show: InRow(RulesModel.Actions), Needed: true),
+                SkipIf: InRuleSteps, OnEnter: () => FocusSoon(() => row.Field("CommentEnabled")), Show: InRow(RulesModel.Actions), Needed: true),
             new(T("Tour.Mods.CommentOriginal"), () => row.Field("CommentIncludeOriginalValue"), () => CommentHas("IncludeOriginalValue"), tab,
                 Undone: () => !row.IsOpen, SkipIf: InRuleSteps, Show: InRow(RulesModel.Actions), Needed: true),
             new(T("Tour.Mods.ActionNote"), () => row.Field("Note"), null, tab, Undone: () => !row.IsOpen, SkipIf: InRuleSteps, Show: InRow(RulesModel.Actions)),

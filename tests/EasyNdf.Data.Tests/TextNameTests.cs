@@ -135,7 +135,7 @@ public partial class TextNameTests(ITestOutputHelper output)
         string[] logPieces = File.ReadAllText(Path.Combine(AppFolder, "Help", "changelog.html")).Split("<h2>");
         texts["Help.ChangeLog.Intro.Html"] = logPieces[0];
         foreach (string piece in logPieces.Skip(1))
-            texts["Help.ChangeLog." + piece[..piece.IndexOf("</h2>", StringComparison.Ordinal)].Trim() + ".Html"] = "<h2>" + piece;
+            texts["Help.ChangeLogByArea." + piece[..piece.IndexOf("</h2>", StringComparison.Ordinal)].Trim() + ".Html"] = "<h2>" + piece;
         return texts;
     }
 

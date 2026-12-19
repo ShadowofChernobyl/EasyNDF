@@ -146,10 +146,13 @@ public class WeaponLooksTests
         (
             BlackHoleKey = 'Jet_US'
             Alternatives = Alternatives_Jet_US
-            Operators = [ DepictionOperator_SoundProbe, Op_Jet_US_Weapon2 ]
+            Operators = [ $/GFX/Sound/DepictionOperator_MovementSound_Jet, DepictionOperator_SoundProbe, Op_Jet_US_Weapon2, DepictionOperator_Flares ]
             Actions = MAP[
                         ( "weapon_effet_tag2", Weapon_Bomb_Mk82 ),
                     ]
+                    + DepictionAction_Flare_Double
+
+            SubDepictions = [ TSubDepiction( Anchors = [ "pilot" ] Depiction = Pilot_Jet ) ]
             SubDepictionGenerators = [ SubGenerators_Jet_US ]
         )
         Op_Bomber_US_Weapon1 is DepictionOperator_WeaponMissileCarriageFire
@@ -163,10 +166,12 @@ public class WeaponLooksTests
         (
             BlackHoleKey = 'Bomber_US'
             Alternatives = Alternatives_Bomber_US
-            Operators = [ Op_Bomber_US_Weapon1 ]
+            Operators = [ $/GFX/Sound/DepictionOperator_MovementSound_Bomber, Op_Bomber_US_Weapon1, DepictionOperator_TurretCannonGatling_SlowRotation( XAxisRotationNode="canon_01" ) ]
             Actions = MAP[
                         ( "weapon_effet_tag1", Weapon_RocketAir_Hydra ),
                     ]
+                    + DepictionAction_Flare_Simple
+            SubDepictions = [ TSubDepiction( Anchors = [ "pilot", "pilot2" ] Depiction = Pilot_Bomber ) ]
             SubDepictionGenerators = [ SubGenerators_Bomber_US ]
         )
         """;
@@ -498,6 +503,20 @@ public class WeaponLooksTests
         Assert.Contains("Weapon_Bomb_Mk82", copy);
         Assert.Contains("Op_EZ_Jet_US_Weapon2", copy);
         Assert.Contains("Connoisseur = MissileCarriage_EZ_Jet_US", aerial);
+        // what hangs on the model's points is the other plane's (the game stops on a flare point the model lacks);
+        // the weapons and the sound stay its own
+        string registration = copy[..copy.IndexOf("SubDepictionGenerators", StringComparison.Ordinal)];
+        Assert.Contains("DepictionAction_Flare_Simple", registration);
+        Assert.DoesNotContain("DepictionAction_Flare_Double", registration);
+        Assert.Contains("\"pilot2\"", registration);
+        Assert.Contains("Pilot_Bomber", registration);
+        Assert.DoesNotContain("Pilot_Jet", registration);
+        Assert.Contains("XAxisRotationNode=\"canon_01\"", registration);
+        Assert.DoesNotContain("DepictionOperator_Flares", registration);
+        Assert.DoesNotContain("Op_Bomber_US_Weapon1", registration);
+        Assert.DoesNotContain("Weapon_RocketAir_Hydra", registration);
+        Assert.Contains("$/GFX/Sound/DepictionOperator_MovementSound_Jet", registration);
+        Assert.DoesNotContain("MovementSound_Bomber", registration);
         // the carriage hangs the bombs on the other plane's model
         string carriages = Run(rules, "MissileCarriage.ndf");
         Assert.Matches(@"MissileCarriage_EZ_Jet_US is TMissileCarriageConnoisseur\s*\(\s*MeshDescriptor = \$/GFX/DepictionResources/Modele_Bomber_US", carriages);

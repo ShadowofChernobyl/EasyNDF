@@ -128,4 +128,19 @@ public class LanguageTests
         Assert.Same(builtIn, LanguageStore.Layered(builtIn, null));
         Assert.True(builtIn.Texts["Files.AddFolder"].Machine);
     }
+
+    [Fact]
+    public void An_imported_text_from_old_English_gives_way_to_an_up_to_date_built_in_one()
+    {
+        LanguagePack builtIn = LanguageStore.ReadPack("""{"code":"fr","name":"Français","texts":{"Files.AddFolder":{"english":"Add a folder...","text":"Ajouter un dossier..."},"Ok":{"english":"OK","text":"OK"}}}""");
+        var own = new LanguagePack { Code = "fr", Name = "Français (mine)" };
+        own.Texts["Files.AddFolder"] = new PackText("Ajouter le dossier...", "Add folder...");
+        own.Texts["Ok"] = new PackText("D'accord", "OK");
+        var english = new Dictionary<string, string> { ["Files.AddFolder"] = "Add a folder...", ["Ok"] = "OK" };
+
+        LanguagePack layered = LanguageStore.Layered(builtIn, own, english)!;
+
+        Assert.Equal("Ajouter un dossier...", layered.Texts["Files.AddFolder"].Text);
+        Assert.Equal("D'accord", layered.Texts["Ok"].Text);
+    }
 }

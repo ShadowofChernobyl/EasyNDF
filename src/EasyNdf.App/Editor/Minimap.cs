@@ -6,6 +6,7 @@ using System.Windows.Media;
 using EasyNdf.Engine.Editing;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Rendering;
 
 namespace EasyNdf.App.Editor;
 
@@ -95,30 +96,47 @@ public sealed class Minimap : FrameworkElement
 
     private int LineCount => editor.Document?.LineCount ?? 0;
 
-    /// <summary>How many lines the editor shows at once.</summary>
-    private double VisibleLines
+    /// <summary>
+    /// The line at a height in the editor's text, from 0, with how far into it that height is: worked out from the
+    /// rows the editor has drawn, so a folded block (one row, many lines) counts as all its lines, as on screen.
+    /// </summary>
+    private double LineAt(double y)
     {
-        get
+        var view = editor.TextArea.TextView;
+        if (editor.Document is null || LineCount == 0) return 0;
+        if (view.VisualLinesValid)
         {
-            double lineHeight = editor.TextArea.TextView.DefaultLineHeight;
-            return lineHeight > 0 ? editor.ViewportHeight / lineHeight : 0;
+            foreach (VisualLine row in view.VisualLines)
+            {
+                if (y >= row.VisualTop + row.Height) continue;
+                int first = row.FirstDocumentLine.LineNumber - 1, lines = row.LastDocumentLine.LineNumber - first;
+                double part = row.Height > 0 ? Math.Clamp((y - row.VisualTop) / row.Height, 0, 1) : 0;
+                if (y >= row.VisualTop || row == view.VisualLines[0]) return first + part * lines;
+            }
+            // below the last row drawn: the end of the text when that row is the last line
+            if (view.VisualLines.Count > 0 && view.VisualLines[^1].LastDocumentLine.LineNumber == LineCount
+                && y >= view.VisualLines[^1].VisualTop + view.VisualLines[^1].Height) return LineCount;
         }
+        // a height not drawn now (the end of a long file): from the editor's line places
+        if (y >= view.DocumentHeight) return LineCount;
+        DocumentLine? line = view.GetDocumentLineByVisualTop(Math.Max(0, y));
+        if (line is null) return 0;
+        double top = view.GetVisualTopByDocumentLine(line.LineNumber);
+        double height = LineHeightAt(line.LineNumber);
+        return line.LineNumber - 1 + (height > 0 ? Math.Clamp((y - top) / height, 0, 1) : 0);
     }
 
     /// <summary>The line at the top of the editor, from 0, with how far into it the view is scrolled.</summary>
-    private double TopLine
-    {
-        get
-        {
-            var view = editor.TextArea.TextView;
-            if (editor.Document is null || LineCount == 0) return 0;
-            DocumentLine? line = view.GetDocumentLineByVisualTop(editor.VerticalOffset);
-            if (line is null) return 0;
-            double top = view.GetVisualTopByDocumentLine(line.LineNumber);
-            double height = LineHeightAt(line.LineNumber);
-            return line.LineNumber - 1 + (height > 0 ? Math.Clamp((editor.VerticalOffset - top) / height, 0, 1) : 0);
-        }
-    }
+    // The text view's own scroll place and height, not the editor's scroll box's: the box's lag behind a scroll, so
+    // the minimap was drawn for where the text had just been
+    private double ScrollTop => editor.TextArea.TextView.VerticalOffset;
+
+    private double ViewHeight => editor.TextArea.TextView.ActualHeight;
+
+    private double TopLine => LineAt(ScrollTop);
+
+    /// <summary>The line at the bottom of the editor's view, with how much of it shows: the box ends exactly there.</summary>
+    private double BottomLine => Math.Max(TopLine, LineAt(ScrollTop + ViewHeight));
 
     /// <summary>A line's height in the editor (line numbers from 1).</summary>
     private double LineHeightAt(int number)
@@ -129,19 +147,19 @@ public sealed class Minimap : FrameworkElement
     }
 
     /// <summary>The furthest line the top of the editor can reach.</summary>
-    private double LastTopLine => Math.Max(0, LineCount - VisibleLines);
+    private double LastTopLine => LineAt(Math.Max(0, editor.TextArea.TextView.DocumentHeight - ViewHeight));
 
     /// <summary>How far down the text is scrolled, from 0 at the top to 1 at the bottom.</summary>
     private double ScrolledPart => LastTopLine <= 0 ? 0 : Math.Clamp(TopLine / LastTopLine, 0, 1);
 
-    /// <summary>The box's height: the lines in view, at the minimap's scale.</summary>
-    private double BoxHeight => Math.Min(ContentHeight, Math.Max(LineHeight * 2, VisibleLines * LineHeight));
+    /// <summary>The box's height: exactly the lines in view, folded ones too, at the minimap's scale.</summary>
+    private double BoxHeight => Math.Max(2, (BottomLine - TopLine) * LineHeight);
 
-    /// <summary>How far the box can travel down the minimap as seen: the shorter of the minimap and its lines, less the box.</summary>
-    private double Track => Math.Max(0, Math.Min(ContentHeight, ActualHeight) - BoxHeight);
+    /// <summary>How far the box's top travels down the minimap as the text scrolls from its top to its bottom.</summary>
+    private double Track => LastTopLine * LineHeight - Math.Max(0, ContentHeight - ActualHeight);
 
-    /// <summary>The box's top, as seen.</summary>
-    private double BoxTop => ScrolledPart * Track;
+    /// <summary>The box's top, as seen: the top line's place on the minimap.</summary>
+    private double BoxTop => TopLine * LineHeight - MapOffset;
 
     /// <summary>How far the minimap's own lines are scrolled: a file taller than the minimap scrolls with the text.</summary>
     private double MapOffset => Math.Max(0, ContentHeight - ActualHeight) * ScrolledPart;
@@ -273,7 +291,9 @@ public sealed class Minimap : FrameworkElement
         var fill = (TryFindResource("ink") as SolidColorBrush)?.Color ?? Colors.White;
         var brush = new SolidColorBrush(Color.FromArgb((byte)(strong ? 40 : 22), fill.R, fill.G, fill.B));
         brush.Freeze();
-        context.DrawRectangle(brush, null, new Rect(0, Math.Round(BoxTop), ActualWidth, Math.Round(BoxHeight)));
+        // its top and bottom each on the pixel nearest the lines they stand for
+        double top = Math.Round(BoxTop), bottom = Math.Max(top + 2, Math.Round(BoxTop + BoxHeight));
+        context.DrawRectangle(brush, null, new Rect(0, top, ActualWidth, bottom - top));
     }
 
     // ---- the pointer ----
@@ -292,7 +312,7 @@ public sealed class Minimap : FrameworkElement
         double y = e.GetPosition(this).Y;
         if (y < BoxTop || y > BoxTop + BoxHeight)
         {
-            ScrollToLine((y + MapOffset) / LineHeight - VisibleLines / 2);
+            ScrollToLine((y + MapOffset) / LineHeight - (BottomLine - TopLine) / 2);
             editor.TextArea.TextView.UpdateLayout();
             grabbedAt = BoxHeight / 2;
             MoveBoxTo(y);
@@ -337,6 +357,6 @@ public sealed class Minimap : FrameworkElement
     {
         e.Handled = true;
         double lineHeight = editor.TextArea.TextView.DefaultLineHeight;
-        editor.ScrollToVerticalOffset(editor.VerticalOffset - e.Delta / 120.0 * 3 * lineHeight);
+        editor.ScrollToVerticalOffset(ScrollTop - e.Delta / 120.0 * 3 * lineHeight);
     }
 }

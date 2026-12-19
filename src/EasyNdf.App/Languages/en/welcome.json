@@ -99,7 +99,7 @@
   "Tour.Armory.PickUnit": "**Click a unit** to see its values.",
   "Tour.Armory.Values": "Its values. Changes made here are saved in the mod open on the Mods tab.",
   "Tour.Armory.RightClick": "**Right-click** the unit.",
-  "Tour.Armory.ShowModel": "Click **Show 3D Model…**",
+  "Tour.Armory.ShowModel": "Point to **3D Model**, then click **Show 3D Model…**",
   "Tour.Armory.Model": "**Drag** to turn the model; the mouse wheel zooms.",
   "Tour.Armory.ModelSide": "Its turrets, and the weapons on each.",
   "Tour.Armory.CloseModel": "Click [[Close]]",

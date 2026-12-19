@@ -85,9 +85,19 @@ public static class Menus
         if (last is { IsOpen: true } menu) menu.IsOpen = false;
     }
 
-    /// <summary>An item of the open menu by its text, for the tutorial to point at; null when no menu is open or none has it.</summary>
-    public static MenuItem? OpenItem(string label) =>
-        last is { IsOpen: true } menu ? menu.Items.OfType<MenuItem>().FirstOrDefault(item => AutomationProperties.GetName(item) == label) : null;
+    /// <summary>An item of the open menu by its text, for the tutorial to point at; null when no menu is open or none has it.
+    /// An item in a submenu that is shut gives the submenu's own item, to open first.</summary>
+    public static MenuItem? OpenItem(string label) => last is { IsOpen: true } menu ? Find(menu.Items, label) : null;
+
+    private static MenuItem? Find(ItemCollection items, string label)
+    {
+        foreach (MenuItem item in items.OfType<MenuItem>())
+        {
+            if (AutomationProperties.GetName(item) == label) return item;
+            if (item.HasItems && Find(item.Items, label) is { } inner) return item.IsSubmenuOpen ? inner : item;
+        }
+        return null;
+    }
 
     /// <summary>Makes a menu without opening it.</summary>
     public static ContextMenu Build(IEnumerable<MenuChoice?> items)

@@ -60,10 +60,11 @@ public static class Texts
 
     /// <summary>
     /// A language as the app shows it: the built-in pack with the user's imported pack for it laid over it, text by
-    /// text. Null when there is neither.
+    /// text, but where its text was made from English since reworded and the built-in one was not. Null when there is
+    /// neither.
     /// </summary>
     public static LanguagePack? LanguageFor(string code) =>
-        LanguageStore.Layered(BuiltIn.GetValueOrDefault(code), AppData.Current.Languages.Packs.GetValueOrDefault(code));
+        LanguageStore.Layered(BuiltIn.GetValueOrDefault(code), AppData.Current.Languages.Packs.GetValueOrDefault(code), Catalog.English);
 
     /// <summary>Every language the app can show besides English: the built-in ones and those the user imported.</summary>
     public static IEnumerable<LanguagePack> Languages() =>
