@@ -79,7 +79,7 @@ public static class AbilityChangeRules
             rules.Add(rule);
         }
         if (onOrder is not null)
-            foreach (JsonObject shared in OnOrder.SharedRules(what => ruleName(what, ""), onOrder, OnOrder.ListsWithoutOrder(mod, gameUnits ?? []))) rules.Add(shared);
+            foreach (JsonObject shared in OnOrder.SharedRules(what => ruleName(what, ""), onOrder, [.. OnOrder.ListsWithoutOrder(mod, gameUnits ?? []).Values.Distinct(StringComparer.Ordinal)], OnOrder.OwnListEnd(mod))) rules.Add(shared);
         if (rules.Count == 0) return rules;
         rules.Insert(0, new JsonObject
         {

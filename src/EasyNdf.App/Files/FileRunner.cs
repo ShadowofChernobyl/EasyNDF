@@ -31,18 +31,44 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// <summary>"Show Them" on the notice of files with values that would stop mod generation: shows them, the first one given.</summary>
     public Action<FileEntry>? ShowFilesWithErrors { get; init; }
 
+    /// <summary>Something an export found that stops the game's mod generation.</summary>
+    /// <param name="Line">What it is, in a line.</param>
+    /// <param name="Row">The file it is in; null for none.</param>
+    /// <param name="Name">For a name no file makes: what it is and what names it; null for any other problem.</param>
+    public sealed record Stop(string Line, FileEntry? Row = null, Data.Units.MissingName? Name = null);
+
     /// <summary>
     /// What an export found that stops the game's mod generation (too few weapons for a squad's soldiers, weapons sharing
-    /// an ammo box with different shots a salvo, a damage table out of step), each said in a line: the Files tab then
-    /// does not generate the mod it was asked to, and says why in a popup.
+    /// an ammo box with different shots a salvo, a unit the game no longer has). It is found before any file is written,
+    /// and nothing is (<see cref="Stopped"/>); with "Hold back files that fail the safety check" off, the files are
+    /// written all the same, and only the mod is not generated.
     /// </summary>
-    public List<string> StopsGeneration { get; } = [];
+    public List<Stop> StopsGeneration { get; } = [];
+
+    /// <summary>Shows what would stop an export in a list, for the notice of a run that did not stop.</summary>
+    public Action<IReadOnlyList<Stop>>? ShowStops { get; init; }
+
+    /// <summary>Whether the export was stopped by what it found, before any file was written.</summary>
+    public bool Stopped { get; private set; }
+
+    /// <summary>What an export writes once its checks have passed, in the order the files ran; null while nothing is held.</summary>
+    private List<(FileEntry Entry, Action Write)>? held;
+
+    /// <summary>Where the texts held are kept meanwhile, so hundreds of megabytes do not wait in memory.</summary>
+    private string? heldFolder;
+
+    /// <summary>Does something that writes: at once, or once the checks have passed when the export holds its files.</summary>
+    private void Write(FileEntry entry, Action write)
+    {
+        if (held is null) write();
+        else held.Add((entry, write));
+    }
 
     /// <summary>What this export wrote besides the list's files, by full path: the dictionaries it made, the Armory's pictures, and the files the File rules carry.</summary>
     public HashSet<string> AlsoWritten { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The popup about names the game no longer has, opened once a run finds some (<see cref="RemovedNamesFix.AskAfterRun"/>).</summary>
-    public Func<Task>? AskRemovedNames { get; init; }
+    /// <summary>The popup about names the game no longer has, opened once a run finds some, given whether the export stopped on them (<see cref="RemovedNamesFix.AskAfterRun"/>).</summary>
+    public Func<bool, Task>? AskRemovedNames { get; init; }
 
     /// <summary>The Export window's "overwrite my source files" was ticked: a file may be written over the one it was added from.</summary>
     public bool OverwriteSource { get; init; }
@@ -173,6 +199,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 model.RowChanged(entry);
             }
             using Work.Job job = Work.Start("");
+            // nothing is written until every file has run and what stops mod generation has been looked for
+            if (write && settings.HoldBackFailing) held = [];
             foreach (FileEntry entry in list)
             {
                 if (model.IsCancelRequested) break;
@@ -184,22 +212,33 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 await Task.Run(() => RunOne(entry, write, everyFile, work));
                 finished.Add(entry);
                 model.DetailsRow ??= entry;
+                if (held is { Count: > 0 } && ReferenceEquals(held[^1].Entry, entry)) entry.Message = Texts.Get("Files.Run.Waiting");
                 model.RowChanged(entry);
             }
+            if (held is not null) await WriteWhatWasHeld(finished, list);
         }
         finally
         {
+            held = null;
+            DeleteHeldFolder();
             // written before the buttons come back, so a new run does not start while it is zipped
             if (exportLog is not null) await exportLog.Finish(list.Count, finished.Count < list.Count);
             exportLog = null;
             model.IsBusy = false;
         }
+        // the Files tab says why, in a popup
+        if (Stopped)
+        {
+            model.Say("");
+            if (AskRemovedNames is { } askOfNames && finished.Any(entry => entry.RemovedNames is { Count: > 0 })) await askOfNames(true);
+            return;
+        }
         // after the buttons come back, which clears the note
-        if (finished.Count < list.Count) SayCancelled(list.Skip(finished.Count), finished.Count, list.Count);
+        if (finished.Count < list.Count) SayCancelled(list.Except(finished), finished.Count, list.Count);
         // Tuned for speed: the names the game no longer has are asked about as soon as the files are done, while the
         // slower checks below (seconds on a full list) go on behind the popup
-        SayRemovedNames(finished);
-        Task? asking = AskRemovedNames is { } ask && finished.Any(entry => entry.RemovedNames is { Count: > 0 }) ? ask() : null;
+        if (!wasChecked) SayRemovedNames(finished);
+        Task? asking = AskRemovedNames is { } ask && finished.Any(entry => entry.RemovedNames is { Count: > 0 }) ? ask(false) : null;
         lock (conflictsFound)
         {
             ModConflictList.Found(conflictsFound);
@@ -223,25 +262,178 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             if (divisionNumbersMoved.Count > 0)
                 model.Say(Texts.Get("Files.Run.DivisionNumbersMoved", ("divisions", string.Join("; ", divisionNumbersMoved))));
         }
-        // rule sets whose file is not on the list: their rules ran nowhere, and other rules may need what they make
-        if (finished.Count == list.Count && RuleSetsWithoutFile(model.Entries.Where(entry => entry.On)) is { Count: > 0 } unmatched)
-            model.Say(Texts.Count("Files.Run.RuleSetsWithoutFile", unmatched.Count, ("ruleSets", string.Join("; ", unmatched))), NoticeKind.Problem);
+        // files with rules that are not on the list: those rules ran nowhere, and other rules may need what they make
+        if (finished.Count == list.Count) SayFilesNotOnList();
         // last, so the export's other notices do not push it out of sight
+        if (!wasChecked) await Check(finished, write);
+        if (asking is not null) await asking;
+    }
+
+    /// <summary>Whether the checks for what stops mod generation were made before the files were written.</summary>
+    private bool wasChecked;
+
+    /// <summary>
+    /// The files have all run: what stops mod generation is looked for in what they made. With any, nothing is written and
+    /// the export is <see cref="Stopped"/>; else each file held is written, in the order they ran. Cancel stops it before
+    /// the next file, the files left taken out of <paramref name="finished"/>.
+    /// </summary>
+    private async Task WriteWhatWasHeld(List<FileEntry> finished, List<FileEntry> list)
+    {
+        List<(FileEntry Entry, Action Write)> all = held!;
+        held = null;
+        if (!model.IsCancelRequested && finished.Count == list.Count)
+        {
+            // a file that failed, is not valid or has values the game stops on: red already, with why on its row
+            StopsGeneration.AddRange(finished.Where(entry => entry.IsError).Select(entry => new Stop(entry.Name + ": " + entry.Message, entry)));
+            SayRemovedNames(finished);
+            await Check(finished, write: true);
+            wasChecked = true;
+            Stopped = StopsGeneration.Count > 0 || finished.Any(entry => entry.RemovedNames is { Count: > 0 });
+        }
+        if (Stopped)
+        {
+            exportLog?.Note("Export stopped before any file was written: mod generation would stop.");
+            foreach (Stop stop in StopsGeneration) exportLog?.Note("  " + stop.Line);
+            exportLog?.Stopped();
+            foreach (FileEntry entry in all.Select(each => each.Entry).Distinct().Where(entry => !entry.IsError))
+            {
+                entry.Message = Texts.Get("Files.Run.NotExported");
+                model.RowChanged(entry);
+            }
+            return;
+        }
+        for (int at = 0; at < all.Count; at++)
+        {
+            (FileEntry entry, Action write) = all[at];
+            if (model.IsCancelRequested)
+            {
+                finished.RemoveAll(all.Skip(at).Select(each => each.Entry).ToHashSet().Contains);
+                return;
+            }
+            await Task.Run(write);
+            model.RowChanged(entry);
+        }
+    }
+
+    /// <summary>What a file's text is written with: at once, or read back from a file of its own it is kept in until the checks have passed.</summary>
+    private Func<byte[]> Made(string text)
+    {
+        byte[] content = System.Text.Encoding.UTF8.GetBytes(text);
+        if (held is null) return () => content;
+        heldFolder ??= Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "EasyNDF", "held-" + Guid.NewGuid().ToString("N")[..8])).FullName;
+        string file = Path.Combine(heldFolder, held!.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        File.WriteAllBytes(file, content);
+        return () => File.ReadAllBytes(file);
+    }
+
+    private void DeleteHeldFolder()
+    {
+        if (heldFolder is null) return;
+        try { Directory.Delete(heldFolder, recursive: true); }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
+        heldFolder = null;
+    }
+
+    /// <summary>
+    /// Looks for what stops the game's mod generation in what a run made, on each file's row and in
+    /// <see cref="StopsGeneration"/>. An export that stops on it says it in a popup, a Preview (or an export that writes
+    /// the files all the same) in notices.
+    /// </summary>
+    private async Task Check(List<FileEntry> finished, bool write)
+    {
         SayValueErrors(finished, write);
-        await SayTabRowProblems(finished);
+        await SayTabRowProblems(finished, write);
         // Tuned for speed: these read whole game files (about a second on a plain list, more with big mods), so they run
         // off the window's thread while the removed-names popup above is open; only their notices come back to it
         HashSet<string> onList = new(model.Entries.Where(entry => entry.On).Select(entry => entry.Name), StringComparer.OrdinalIgnoreCase);
-        await CheckDeckNames(finished, write, onList);
-        // the files these two read that are on the list but no rule changes, which this run passed over: they stay as they are
+        // the files these read that are on the list but no rule changes, which this run passed over: they stay as they are
         Dictionary<string, FileEntry> unchanged = new(StringComparer.OrdinalIgnoreCase);
         if (finished.Any(entry => entry.Game == Data.Game.GameTitle.Warno && DeckNameFiles.Contains(entry.Name)))
             foreach (FileEntry entry in model.Entries.Where(entry => entry.On && entry.Game == Data.Game.GameTitle.Warno && DeckNameFiles.Contains(entry.Name)))
                 if (StackFor(entry).Count == 0) unchanged.TryAdd(entry.Name, entry);
+        await CheckDeckNames(finished, write, onList, unchanged);
+        await CheckMissingNames(finished, write, onList, unchanged);
         await CheckWeaponFiles(finished, write, onList, unchanged);
         await CheckDamageTable(finished, write, onList, unchanged);
         await CheckOwnModels(finished, write);
-        if (asking is not null) await asking;
+    }
+
+    /// <summary>Whether what is found is said in the popup of an export that stops, so in no notice too.</summary>
+    private bool IsSaidInPopup(bool write) => write && settings.HoldBackFailing;
+
+    /// <summary>
+    /// After a WARNO run: a unit, weapon, loadout or ability one of its files names that no file makes, as after a game
+    /// update that took it out (<see cref="Data.Units.MissingNames"/>). One another file on the list, a file the mods
+    /// carry or the mod exported into makes is not missing.
+    /// </summary>
+    private async Task CheckMissingNames(List<FileEntry> finished, bool write, IReadOnlySet<string> onList, IReadOnlyDictionary<string, FileEntry> unchanged)
+    {
+        List<FileEntry> made = [.. finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno && Data.Units.MissingNames.Files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))];
+        if (made.Count == 0) return;
+        string? TextOf(string file)
+        {
+            lock (madeTexts) if (madeTexts.TryGetValue(file, out string? text)) return text;
+            return unchanged.TryGetValue(file, out FileEntry? asItIs) ? TextAsItIs(asItIs) : GameFileText(file, made[0]);
+        }
+        bool Known(string file)
+        {
+            lock (madeTexts) if (madeTexts.ContainsKey(file)) return true;
+            return !onList.Contains(file) || unchanged.ContainsKey(file);
+        }
+        List<Data.Units.MissingName> missing = await Task.Run(() =>
+        {
+            List<Data.Units.MissingName> found = Data.Units.MissingNames.Find(TextOf, Known);
+            if (found.Count == 0) return found;
+            HashSet<string> elsewhere = MadeElsewhere(found.Select(name => name.Name).ToHashSet(StringComparer.Ordinal), made[0]);
+            return [.. found.Where(name => !elsewhere.Contains(name.Name))];
+        });
+        if (missing.Count == 0) return;
+        var stops = new List<Stop>();
+        foreach (IGrouping<string, Data.Units.MissingName> inFile in missing.GroupBy(name => name.File))
+        {
+            FileEntry? row = made.FirstOrDefault(entry => entry.Name.Equals(inFile.Key, StringComparison.OrdinalIgnoreCase));
+            List<string> names = [.. inFile.Select(name => name.Name).Distinct()];
+            string line = Texts.Count("Files.Run.DeckNames.Row", names.Count, ("count", FileStatus.Count(names.Count)),
+                ("names", string.Join(", ", names.Take(5)) + (names.Count > 5 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", names.Count - 5)) : "")));
+            stops.AddRange(inFile.Select(name => new Stop(name.In + ": " + name.Name, row, name)));
+            FileEntry said = row ?? made[0];
+            said.IsError = true;
+            said.Message = line;
+            model.RowChanged(said);
+        }
+        if (write) StopsGeneration.AddRange(stops);
+        if (!IsSaidInPopup(write))
+            model.Say(Texts.Count("Files.Run.MissingNames", stops.Count, ("game", made[0].Game.Name)), NoticeKind.Problem,
+                ShowStops is { } show ? new NoticeAction(Texts.Get("Armory.Update.Show"), () => show(stops)) : null);
+    }
+
+    /// <summary>Of these names, those another .ndf file makes: one on the list, one the mods' File rules carry, or one of the mod exported into that is not on the list.</summary>
+    private HashSet<string> MadeElsewhere(IReadOnlySet<string> names, FileEntry near)
+    {
+        var made = new HashSet<string>(StringComparer.Ordinal);
+        void Look(string? text)
+        {
+            if (text is null || !names.Any(name => !made.Contains(name) && text.Contains(name, StringComparison.Ordinal))) return;
+            made.UnionWith(DeckNames.Declared(text).Where(names.Contains));
+        }
+        foreach (FileEntry entry in model.Entries.Where(entry => entry.On && entry.Game == near.Game && entry.Name.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase)
+                     && !Data.Units.MissingNames.Files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase)).ToList())
+            Look(TextAsItIs(entry));
+        // rules can add one to any file: what they write is looked through as text
+        foreach (Mod mod in ModStack.RunningFor(near.Game))
+            foreach (JsonNode? rule in mod.Presets.SelectMany(preset => preset.Rules).Where(rule => (string?)rule?["Kind"] == "Add"))
+                Look((string?)rule!["Params"]?["Text"]);
+        HashSet<string> listed = new(model.Entries.Select(entry => entry.Name), StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (FileAndTextRules.CarriedFile file in ModStack.RunningFor(near.Game).SelectMany(mod => mod.Presets).SelectMany(preset => FileAndTextRules.FilesOf(preset.Rules)))
+                if (file.Destination.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase) && AppData.Current.ModFileStore.PathOf(file.StoredName) is string kept && File.Exists(kept)) Look(File.ReadAllText(kept));
+            if (near.ExportFolder is not null && FileAndTextRules.ModFolderOf(ExportPathOf(near)) is string modFolder && Directory.Exists(Path.Combine(modFolder, "GameData")))
+                foreach (string file in Directory.EnumerateFiles(Path.Combine(modFolder, "GameData"), "*.ndf", SearchOption.AllDirectories))
+                    if (!listed.Contains(Path.GetFileName(file))) Look(File.ReadAllText(file));
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
+        return made;
     }
 
     /// <summary>
@@ -274,30 +466,24 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             return found;
         });
         if (lines.Count == 0) return;
-        StopsGeneration.AddRange(lines);
-        model.Say(string.Join(" ", lines), NoticeKind.Problem);
+        StopsGeneration.AddRange(lines.Select(line => new Stop(line)));
+        if (!IsSaidInPopup(write)) model.Say(string.Join(" ", lines), NoticeKind.Problem);
     }
 
     /// <summary>The names the game no longer has that each file of the run writes (<see cref="RemovedNames"/>).</summary>
     private readonly Dictionary<FileEntry, List<RemovedName>> removedFound = [];
 
     /// <summary>
-    /// After a WARNO run: the files that still write a value name or class the game took out, which stops mod generation.
-    /// Each such file's row says how many, in short (its tooltip lists them); the Files tab then asks about them in a
-    /// popup (<see cref="RemovedNamesFix.AskAfterRun"/>). The files are written all the same.
-    /// </summary>
-    /// <summary>
     /// The rule sets of the mods that are on that apply to none of these files, though they name a file and have rules
-    /// to run: "WTO (Ravitaillement.ndf)" when Ravitaillement.ndf is not on the list. Only mods of a game the files are
-    /// of count, and rule sets whose rules are all headings or switched off are left out. A rule set that lists its files
-    /// (Applies To) shows them after its name.
+    /// to run: one for Ravitaillement.ndf when it is not on the list. Only mods of a game the files are
+    /// of count, and rule sets whose rules are all headings or switched off are left out.
     /// </summary>
     /// <param name="onList">The files on the list that are on.</param>
-    public static List<string> RuleSetsWithoutFile(IEnumerable<FileEntry> onList)
+    public static List<(string RuleSet, string File)> RuleSetsWithoutFile(IEnumerable<FileEntry> onList)
     {
         List<FileEntry> files = [.. onList];
         bool byName = RuleSetsApplyByName;
-        var unmatched = new List<string>();
+        var unmatched = new List<(string, string)>();
         foreach (Mod mod in ModStack.Running.Where(mod => files.Any(file => file.Game == mod.Game)))
         {
             List<ModPreset> ruleSets = mod.PresetsInOrder();
@@ -310,12 +496,69 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
                 // rule sets that apply by name apply to nothing while that setting is off: not a missing file
                 if (ruleSet.AppliesTo is null && !byName) continue;
                 if (!ruleSet.RulesToRead().Any(rule => (string?)rule?["Kind"] != "Group" && rule?["Enabled"]?.GetValue<bool>() != false)) continue;
-                unmatched.Add(ruleSet.AppliesTo is null ? ruleSet.Name : ruleSet.Name + " (" + string.Join(", ", named) + ")");
+                unmatched.AddRange(named.Select(file => (ruleSet.Name, file)));
             }
         }
         return unmatched;
     }
 
+    /// <summary>
+    /// After a run of every file: the files the mods that are on have rules for, in rule sets or the Armory, that are not
+    /// on the list, with what did not run for it. Said in a notice, a line for each file.
+    /// </summary>
+    private void SayFilesNotOnList()
+    {
+        List<(string File, string What)> missing = FilesNotOnList(model.Entries.Where(entry => entry.On));
+        if (missing.Count == 0) return;
+        const int most = 4;
+        IEnumerable<string> lines = missing.Take(missing.Count > most ? most - 1 : most).Select(each => each.File + ": " + each.What);
+        if (missing.Count > most) lines = lines.Append(Texts.Get("Files.Run.DeckNames.More", ("count", missing.Count - most + 1)));
+        model.Say(Texts.Count("Files.Run.NotOnList", missing.Count), NoticeKind.Problem, details: string.Join("\n", lines));
+    }
+
+    /// <summary>
+    /// The files rules of the mods that are on are for that are not among these, by name, each with what did not run:
+    /// "Supply rule set", "Armory weapon changes". Only mods of a game the files are of count.
+    /// </summary>
+    /// <param name="onList">The files on the list that are on.</param>
+    public static List<(string File, string What)> FilesNotOnList(IEnumerable<FileEntry> onList)
+    {
+        List<FileEntry> files = [.. onList];
+        var missing = new List<(string File, string What)>();
+        // a dictionary is made by the export when the list has none
+        foreach (IGrouping<string, string> file in RuleSetsWithoutFile(files).Where(each => !FileAndTextRules.IsDictionaryFile(each.File)).GroupBy(each => each.File, each => each.RuleSet, StringComparer.OrdinalIgnoreCase))
+        {
+            // a rule set named after its file, "Supply (Ravitaillement.ndf)", is "Supply" beside it
+            List<string> ruleSets = [.. file.Select(name => name.Replace("(" + file.Key + ")", "", StringComparison.OrdinalIgnoreCase).Replace(file.Key, "", StringComparison.OrdinalIgnoreCase).Trim(' ', '—', '-', ':') is { Length: > 0 } rest ? rest : name).Distinct()];
+            missing.Add((file.Key, ruleSets.Count > 2 ? Rules.RulesModel.Count(ruleSets.Count) : Texts.Count("Files.Run.NotOnList.RuleSets", ruleSets.Count, ("names", string.Join(", ", ruleSets)))));
+        }
+        foreach (Mod mod in ModStack.Running.Where(mod => files.Any(file => file.Game == mod.Game)))
+        {
+            HashSet<string> listed = Data.Units.UnitReader.WithUnitsFileUnderBothNames(new HashSet<string>(files.Where(file => file.Game == mod.Game).Select(file => file.Name), StringComparer.OrdinalIgnoreCase));
+            foreach (ModPreset preset in ArmoryPresets.AllOf(mod))
+                foreach (string file in DivisionChangeRules.FilesOf(DivisionExtras.RulesThatAreOn(preset.Rules)).Where(file => !listed.Contains(file) && !DivisionExtras.IsNamesFile(file, mod.Game)))
+                {
+                    string what = Texts.Get(preset.ArmoryPart switch
+                    {
+                        ArmoryPart.Units => "Files.Run.NotOnList.Armory.Units",
+                        ArmoryPart.Weapons => "Files.Run.NotOnList.Armory.Weapons",
+                        ArmoryPart.Battlegroups => "Files.Run.NotOnList.Armory.Battlegroups",
+                        _ => "Files.Run.NotOnList.Armory.Divisions",
+                    });
+                    // one line for each file, with all that did not run for it
+                    int at = missing.FindIndex(each => string.Equals(each.File, file, StringComparison.OrdinalIgnoreCase));
+                    if (at < 0) missing.Add((file, what));
+                    else if (!missing[at].What.Split(", ").Contains(what)) missing[at] = (missing[at].File, missing[at].What + ", " + what);
+                }
+        }
+        return missing;
+    }
+
+    /// <summary>
+    /// After a WARNO run: the files that still write a value name or class the game took out, which stops mod generation.
+    /// Each such file's row says how many, in short (its tooltip lists them); the Files tab then asks about them in a
+    /// popup (<see cref="RemovedNamesFix.AskAfterRun"/>).
+    /// </summary>
     private void SayRemovedNames(List<FileEntry> finished)
     {
         List<(FileEntry Entry, List<RemovedName> Names)> found;
@@ -393,7 +636,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// ready-made deck holds more packs of a tab than the row has slots (<see cref="TabRows"/>). The six files are read
     /// as the rules leave them; with one of them not on the Files tab, nothing is checked.
     /// </summary>
-    private async Task SayTabRowProblems(List<FileEntry> finished)
+    private async Task SayTabRowProblems(List<FileEntry> finished, bool write)
     {
         FileEntry? Listed(string name) => model.Entries
             .Where(entry => entry.Game == Data.Game.GameTitle.Warno && entry.Source is not null && !TutorialSample.Is(entry) && string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -421,13 +664,18 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             return string.Join(", ", names.Take(3)) + (names.Count > 3 ? ", …" : "");
         }
         static string Tab(string tab) => tab[(tab.LastIndexOf('/') + 1)..];
+        void Say(string line)
+        {
+            if (write) StopsGeneration.Add(new Stop(line, all[^1]));
+            if (!IsSaidInPopup(write)) model.Say(line, NoticeKind.Problem);
+        }
         foreach (var sameTab in problems.Where(problem => problem.Fault == TabRowFault.NoRow).GroupBy(problem => problem.Tab))
-            model.Say(Texts.Count("Files.Run.TabRows.NoRow", sameTab.Count(), ("tab", Tab(sameTab.Key)), ("names", Names(sameTab))), NoticeKind.Problem);
+            Say(Texts.Count("Files.Run.TabRows.NoRow", sameTab.Count(), ("tab", Tab(sameTab.Key)), ("names", Names(sameTab))));
         foreach (var sameTab in problems.Where(problem => problem.Fault == TabRowFault.TooFewSlots).GroupBy(problem => problem.Tab))
         {
             TabRowProblem first = sameTab.First();
-            model.Say(Texts.Count("Files.Run.TabRows.TooFewSlots", sameTab.Count(), ("tab", Tab(sameTab.Key)), ("names", Names(sameTab)),
-                ("packs", first.Count), ("slots", first.Slots)), NoticeKind.Problem);
+            Say(Texts.Count("Files.Run.TabRows.TooFewSlots", sameTab.Count(), ("tab", Tab(sameTab.Key)), ("names", Names(sameTab)),
+                ("packs", first.Count), ("slots", first.Slots)));
         }
     }
 
@@ -438,6 +686,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// </summary>
     private void SayValueErrors(List<FileEntry> finished, bool write)
     {
+        if (IsSaidInPopup(write)) return;
         List<FileEntry> withErrors = [.. finished.Where(entry => entry.LastRun?.ValueErrors.Count > 0)];
         if (withErrors.Count == 0) return;
         bool crashOnly = withErrors.All(entry => entry.LastRun!.ValueErrors.All(error => error.Error.Problem.CrashesGame));
@@ -467,7 +716,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     private static readonly HashSet<string> DeckNameFiles = new(StringComparer.OrdinalIgnoreCase)
         { "DeckSerializer.ndf", "Divisions.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "BuildingDescriptors.ndf", "DefenseProductionsDescriptors.ndf", "Packs.ndf", FxImpactsFile,
           WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf", Data.Weapons.MissileSpeeds.File,
-          Data.Weapons.DamageTableChecks.FamiliesFile, Data.Weapons.DamageTableChecks.ListsFile, Data.Weapons.DamageTableChecks.TableFile };
+          Data.Weapons.DamageTableChecks.FamiliesFile, Data.Weapons.DamageTableChecks.ListsFile, Data.Weapons.DamageTableChecks.TableFile, "DivisionRules.ndf", "CapaciteList.ndf" };
 
     /// <summary>WARNO's weapon sets, which <see cref="CheckWeaponFiles"/> reads with the ammunition and units files.</summary>
     private const string WeaponsFile = "WeaponDescriptor.ndf";
@@ -488,7 +737,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         if (made.Count == 0) return;
         List<(string File, string Line)> problems = await Task.Run(() => WeaponFileProblems(made[0], onList, unchanged));
         if (problems.Count == 0) return;
-        if (write) StopsGeneration.AddRange(problems.Select(problem => problem.Line));
+        if (write) StopsGeneration.AddRange(problems.Select(problem => new Stop(problem.Line, made.FirstOrDefault(entry => entry.Name.Equals(problem.File, StringComparison.OrdinalIgnoreCase)))));
         // the row of the file the first problem is in when it was run, else the weapons file's, else the first of the others
         FileEntry row = made.FirstOrDefault(entry => entry.Name.Equals(problems[0].File, StringComparison.OrdinalIgnoreCase))
             ?? made.FirstOrDefault(entry => entry.Name.Equals(WeaponsFile, StringComparison.OrdinalIgnoreCase)) ?? made[0];
@@ -496,6 +745,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         row.Message = string.Join(" ", problems.Take(3).Select(problem => problem.Line))
             + (problems.Count > 3 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", problems.Count - 3)) : "");
         model.RowChanged(row);
+        if (IsSaidInPopup(write)) return;
         model.Say(Texts.Count(write ? "Files.Run.WeaponChecks.Exported" : "Files.Run.WeaponChecks.Preview", problems.Count, ("count", FileStatus.Count(problems.Count)),
             ("first", problems[0].Line)), NoticeKind.Problem,
             ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(row)) : null);
@@ -599,13 +849,14 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             Data.Weapons.DamageTableProblemKind.RowLength => Texts.Get("Files.Run.DamageTable.RowLength", ("row", problem.First), ("has", problem.Has), ("need", problem.Need)),
             _ => Texts.Get("Files.Run.DamageTable.RowCount", ("has", problem.Has), ("need", problem.Need)),
         })];
-        if (write) StopsGeneration.AddRange(lines);
         // the row of the file the first problem is in when it was run, else the first of the others
         string firstFile = found[0].Kind is Data.Weapons.DamageTableProblemKind.SameNumber or Data.Weapons.DamageTableProblemKind.NotItsPlace ? files[0] : files[2];
         FileEntry row = made.FirstOrDefault(entry => entry.Name.Equals(firstFile, StringComparison.OrdinalIgnoreCase)) ?? made[0];
         row.IsError = true;
         row.Message = string.Join(" ", lines.Take(3)) + (lines.Count > 3 ? " " + Texts.Get("Files.Run.DeckNames.More", ("count", lines.Count - 3)) : "");
         model.RowChanged(row);
+        if (write) StopsGeneration.AddRange(lines.Select(line => new Stop(line, row)));
+        if (IsSaidInPopup(write)) return;
         model.Say(Texts.Count(write ? "Files.Run.DamageTable.Exported" : "Files.Run.DamageTable.Preview", lines.Count, ("count", FileStatus.Count(lines.Count)),
             ("first", lines[0])), NoticeKind.Problem,
             ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(row)) : null);
@@ -628,7 +879,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     /// not in this run are read as the game has them (Steel Division 2's, as its mod has them). Said on
     /// DeckSerializer's row and in a notice; on Export the files are written already.
     /// </summary>
-    private async Task CheckDeckNames(List<FileEntry> finished, bool write, IReadOnlySet<string> onList)
+    private async Task CheckDeckNames(List<FileEntry> finished, bool write, IReadOnlySet<string> onList, IReadOnlyDictionary<string, FileEntry> unchanged)
     {
         FileEntry? deck = finished.FirstOrDefault(entry => entry.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase));
         string? deckText;
@@ -638,12 +889,13 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         bool Unknown(string file)
         {
             lock (madeTexts) if (madeTexts.ContainsKey(file)) return false;
-            return onList.Contains(file);
+            return onList.Contains(file) && !unchanged.ContainsKey(file);
         }
         bool steelDivision = deck.Game == Data.Game.GameTitle.SteelDivision2;
         string? TextOf(string file)
         {
             lock (madeTexts) if (madeTexts.TryGetValue(file, out string? made)) return made;
+            if (unchanged.TryGetValue(file, out FileEntry? asItIs)) return TextAsItIs(asItIs);
             return steelDivision ? SteelDivisionFileText(file, deck) : GameFileText(file, deck);
         }
         List<string> missing = await Task.Run(() => MissingDeckNames(deckText, steelDivision, Unknown, TextOf));
@@ -652,6 +904,9 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         deck.IsError = true;
         deck.Message = Texts.Count("Files.Run.DeckNames.Row", missing.Count, ("count", FileStatus.Count(missing.Count)), ("names", names));
         model.RowChanged(deck);
+        if (write) StopsGeneration.AddRange(missing.Select(name => new Stop("DeckSerializer.ndf: " + name, deck,
+            new Data.Units.MissingName(deck.Name, name, name.StartsWith("Descriptor_Deck_Division_", StringComparison.Ordinal) ? Data.Units.MissingKind.Division : Data.Units.MissingKind.Unit, name))));
+        if (IsSaidInPopup(write)) return;
         model.Say(Texts.Count(write ? "Files.Run.DeckNames.Exported" : "Files.Run.DeckNames.Preview", missing.Count, ("count", FileStatus.Count(missing.Count))), NoticeKind.Problem,
             ShowFilesWithErrors is { } show ? new NoticeAction(Texts.Get("Files.Run.ValueErrors.ShowIt"), () => show(deck)) : null);
     }
@@ -1795,8 +2050,12 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             if (work.IsNamesFile)
             {
                 string? gameMod = GoesIntoGameModFolder(entry) ? namesFileMod : null;
-                RunNamesFile(entry, work.Content, write, gameMod, work.Texts);
-                if (write) WriteModFiles(entry, work.ModFiles, gameMod);
+                if (!write) RunNamesFile(entry, work.Content, write, gameMod, work.Texts);
+                else Write(entry, () =>
+                {
+                    RunNamesFile(entry, work.Content, write, gameMod, work.Texts);
+                    WriteModFiles(entry, work.ModFiles, gameMod);
+                });
                 return;
             }
             List<ModRules> stack = work.Stack;
@@ -1886,7 +2145,7 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             if (write && !settings.HoldBackFailing && text is not null && (result.ParseError != "" || valueErrors.Count > 0))
             {
                 entry.IsError = true;
-                Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text), () => result.ParseError != ""
+                Deliver(entry, Made(text), () => result.ParseError != ""
                     ? Texts.Get("Files.Run.ExportedInvalid", ("problem", result.ParseError))
                     : Texts.Get("Files.Run.ExportedWithErrors", ("edits", Edits()), ("errors", Errors())));
             }
@@ -1906,11 +2165,11 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
             }
             else if (!write) entry.Say(() => Texts.Get("Files.Run.Preview", ("edits", Edits())));
             else if (result.Edits == 0 && !everyFile && HoldsEarlierExport(entry))
-                Deliver(entry, work.Content.Bytes(), () => Texts.Get("Files.Run.Restored"));
+                Deliver(entry, work.Content.Bytes, () => Texts.Get("Files.Run.Restored"));
             else if (result.Edits == 0 && !everyFile) entry.Say(() => Texts.Get("Files.Run.NoChanges"));
-            else if (result.Edits == 0) Deliver(entry, work.Content.Bytes(), () => Texts.Get("Files.Run.UnchangedCopyNoChanges"));
-            else Deliver(entry, System.Text.Encoding.UTF8.GetBytes(text!), Edits);
-            if (write) WriteModFiles(entry, work.ModFiles, null);
+            else if (result.Edits == 0) Deliver(entry, work.Content.Bytes, () => Texts.Get("Files.Run.UnchangedCopyNoChanges"));
+            else Deliver(entry, Made(text!), Edits);
+            if (write) Write(entry, () => WriteModFiles(entry, work.ModFiles, null));
         }
         catch (Exception error)
         {
@@ -1936,8 +2195,8 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
     private void RunWithModsOff(FileEntry entry, FileContent.Snapshot content, bool write, bool everyFile, string openModName)
     {
         if (DeckNameFiles.Contains(entry.Name)) lock (madeTexts) madeTexts[entry.Name] = content.Text();
-        if (write && everyFile) Deliver(entry, content.Bytes(), () => Texts.Get("Files.Run.UnchangedCopy"));
-        else if (write && HoldsEarlierExport(entry)) Deliver(entry, content.Bytes(), () => Texts.Get("Files.Run.Restored"));
+        if (write && everyFile) Deliver(entry, content.Bytes, () => Texts.Get("Files.Run.UnchangedCopy"));
+        else if (write && HoldsEarlierExport(entry)) Deliver(entry, content.Bytes, () => Texts.Get("Files.Run.Restored"));
         else entry.Say(() => Texts.Get("Files.Run.ModOff", ("mod", openModName)));
     }
 
@@ -2239,12 +2498,29 @@ public sealed class FileRunner(FileListModel model, RunSettings settings)
         return (result, exported);
     }
 
+    /// <summary>Writes one file's export, now or once the checks have passed (<see cref="Write"/>); what it writes is made or read then.</summary>
+    private void Deliver(FileEntry entry, Func<byte[]> content, Func<string> what)
+    {
+        // the Export log's line for the file is written before the file is
+        if (held is not null) entry.Message = Texts.Get("Files.Run.Exported", ("what", what()));
+        Write(entry, () =>
+        {
+            // a file unreadable by now is said on its row, as any other that can't be written
+            try { Deliver(entry, content(), what, gameMod: null); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                entry.Message = Texts.Get("Files.Run.Failed", ("problem", error.Message));
+                entry.IsError = true;
+            }
+        });
+    }
+
     /// <summary>
     /// Writes a finished file into its export folder, in the folders it sat in when it was added from a folder.
     /// </summary>
     /// <param name="what">What the status says was written, such as "12 edits" or "unchanged copy", made again after a change of language.</param>
     /// <param name="gameMod">For UNITS.csv, the WARNO mod it is for: it goes into Localisation\&lt;that name&gt;.</param>
-    private void Deliver(FileEntry entry, byte[] content, Func<string> what, string? gameMod = null)
+    private void Deliver(FileEntry entry, byte[] content, Func<string> what, string? gameMod)
     {
         string exportFolder = entry.ExportFolder!;
         string path = ExportPathOf(entry, gameMod);

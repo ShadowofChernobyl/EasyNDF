@@ -167,7 +167,7 @@ public sealed partial class UndoHistory
         foreach (string field in FieldsChanged(was, now))
         {
             if (field is "Descriptor" or "MadeFrom" or "IsDuplicate" or "DeckNumber" or "Prefix") continue;
-            if (field is "Loadout" or "LoadoutFrom")
+            if (field is "Loadout" or "LoadoutFrom" or "LoadoutWas")
             {
                 // the loadout and where it comes from are one change to the turrets
                 if (!turrets) changes.Add(new(3, Texts.Get("Main.Change.Value", ("name", unit), ("field", Texts.Get("Main.Change.Field.Turrets")))));

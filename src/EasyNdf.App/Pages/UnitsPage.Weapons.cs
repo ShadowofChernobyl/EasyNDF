@@ -201,7 +201,7 @@ public partial class UnitsPage : IWeaponActions
     {
         if (WhyWeaponsCannotBeAdded is string reason)
         {
-            _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            _ = TellWhyNot(reason);
             return;
         }
         Dictionary<string, Weapon> weapons = ShownWeapons();
@@ -277,7 +277,7 @@ public partial class UnitsPage : IWeaponActions
     {
         if (WhyWeaponsCannotBeAdded is string reason)
         {
-            _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            _ = TellWhyNot(reason);
             return;
         }
         IEnumerable<string> taken = (loaded?.Catalog.Weapons ?? []).Select(each => each.Descriptor).Concat(OpenMod.Weapons.Select(copy => copy.Descriptor));

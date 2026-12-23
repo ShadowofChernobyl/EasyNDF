@@ -103,15 +103,22 @@ public static partial class OnOrder
     }
 
     /// <summary>
-    /// The lists of orders of the units a mod gives an ability with a button that do not have the order it gives, each
-    /// once: the rule for <see cref="OrdersFile"/> adds it.
+    /// The units a mod gives an ability with a button whose list of orders does not have the order it gives, each with
+    /// that list. They get a copy of it that has the order (<see cref="OwnListEnd"/>), and the list stays as it is: a unit
+    /// made from another shares its list, and generation stops on a unit with the order and no abilities.
     /// </summary>
-    internal static IReadOnlyList<string> ListsWithoutOrder(Mod mod, IReadOnlyList<Unit> gameUnits)
+    internal static Dictionary<string, string> ListsWithoutOrder(Mod mod, IReadOnlyList<Unit> gameUnits)
     {
+        var lists = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!mod.Abilities.Any(Is)) return lists;
         List<Unit> units = UnitsAsLeft(mod, gameUnits);
-        return [.. mod.Abilities.Where(Is).SelectMany(ability => UnitsWith(ability, mod.Specialties, units))
-            .Where(unit => unit.OrderList is not null && !unit.SpecialOrders.HasFlag(SpecialOrders.UseAbility)).Select(unit => unit.OrderList!).Distinct(StringComparer.Ordinal)];
+        foreach (Unit unit in mod.Abilities.Where(Is).SelectMany(ability => UnitsWith(ability, mod.Specialties, units)))
+            if (unit.OrderList is string list && !unit.SpecialOrders.HasFlag(SpecialOrders.UseAbility)) lists.TryAdd(unit.Descriptor, list);
+        return lists;
     }
+
+    /// <summary>What the name of a mod's copy of a list of orders ends with, after the list's own: its first ability with a button, so no two mods' copies share a name.</summary>
+    internal static string OwnListEnd(Mod mod) => "_" + mod.Abilities.First(Is).AbilityName;
 
     /// <summary>The units with the specialties the mod leaves them, and those it adds: only what is read of them here.</summary>
     private static List<Unit> UnitsAsLeft(Mod mod, IReadOnlyList<Unit> gameUnits)
@@ -197,8 +204,9 @@ public static partial class OnOrder
     /// </summary>
     /// <param name="name">A rule's name, from what it does.</param>
     /// <param name="change">The Armory change they belong to.</param>
-    /// <param name="orderLists">The lists of orders that need the order (<see cref="ListsWithoutOrder"/>).</param>
-    internal static IEnumerable<JsonObject> SharedRules(Func<string, string> name, string change, IReadOnlyList<string> orderLists)
+    /// <param name="orderLists">The lists of orders to copy with the order in the copy (<see cref="ListsWithoutOrder"/>).</param>
+    /// <param name="ownListEnd">What each copy's name ends with (<see cref="OwnListEnd"/>).</param>
+    internal static IEnumerable<JsonObject> SharedRules(Func<string, string> name, string change, IReadOnlyList<string> orderLists, string ownListEnd)
     {
         JsonObject Made(string what, string kind, string file, string part, JsonObject parameters, JsonArray? conditions = null, JsonArray? actions = null) => new()
         {
@@ -210,11 +218,16 @@ public static partial class OnOrder
         };
         if (orderLists.Count > 0)
         {
+            // one each: "Each descriptor that passes" finds no lists on their own, as they are constants
+            IEnumerable<JsonObject> copies = orderLists.Select(list => Made("Orders", "Clone", OrdersFile, "", new JsonObject { ["Source"] = list, ["NewName"] = list + ownListEnd }));
             JsonObject orders = Made("Orders", "Edit", OrdersFile, "", new JsonObject { ["Scope"] = "constants" }, null,
-                [.. orderLists.Select(list => DivisionChangeRules.Action(list, "Insert [array]", "LastIndex: EOrderType/" + AbilityOrder))]);
+                [.. orderLists.Select(list => DivisionChangeRules.Action(list + ownListEnd, "Insert [array]", "LastIndex: EOrderType/" + AbilityOrder))]);
             // each mod's own, for its units
-            ((JsonObject)orders[DivisionChangeRules.ArmoryKey]!).Remove(PartKey);
-            yield return orders;
+            foreach (JsonObject own in copies.Append(orders))
+            {
+                ((JsonObject)own[DivisionChangeRules.ArmoryKey]!).Remove(PartKey);
+                yield return own;
+            }
         }
         JsonObject Text(string text) => new() { ["Text"] = text, ["Name"] = "" };
         yield return Made("Menu", "Add", AbilityChangeRules.AbilitiesFile, MenuPart, Text(""));

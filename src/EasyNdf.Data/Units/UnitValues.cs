@@ -116,6 +116,13 @@ public abstract class UnitValues
     /// </summary>
     public string? LoadoutFrom { get; set; }
 
+    /// <summary>
+    /// The weapons <see cref="LoadoutFrom"/> had at each place when the weapon changes were made
+    /// (<see cref="Weapons.LoadoutPlaces.TextOf"/>): after a game update that moved them, the changes follow their weapons
+    /// (<see cref="Weapons.LoadoutPlaces"/>). Null for changes made before it was kept, until the Armory next saves them.
+    /// </summary>
+    public string? LoadoutWas { get; set; }
+
     /// <summary>A stat given, by its field (<see cref="UnitField"/>); null when it is not given, or is not a stat.</summary>
     public double? Given(string field) => field switch
     {
@@ -325,6 +332,7 @@ public abstract class UnitValues
         if (Specialties is not null) json["Specialties"] = new JsonArray([.. Specialties.Select(name => (JsonNode)name)]);
         if (LoadoutChanges.Count > 0) json["Loadout"] = new JsonArray([.. LoadoutChanges.Select(change => (JsonNode)change.ToJson())]);
         AddIfGiven(json, "LoadoutFrom", LoadoutFrom);
+        if (LoadoutChanges.Count > 0) AddIfGiven(json, "LoadoutWas", LoadoutWas);
         AddIfGiven(json, "Prefix", Prefix);
         if (OwnModel is not null) json["OwnModel"] = OwnModel.ToJson();
     }
@@ -356,6 +364,7 @@ public abstract class UnitValues
         Specialties = json["Specialties"] is JsonArray specialties ? [.. specialties.Select(Text).OfType<string>()] : null;
         LoadoutChanges = [.. (json["Loadout"] as JsonArray ?? []).Select(Weapons.LoadoutChange.FromJson).OfType<Weapons.LoadoutChange>()];
         LoadoutFrom = Text(json["LoadoutFrom"]);
+        LoadoutWas = Text(json["LoadoutWas"]);
         Prefix = Text(json["Prefix"]);
         OwnModel = OwnModel.FromJson(json["OwnModel"]);
     }

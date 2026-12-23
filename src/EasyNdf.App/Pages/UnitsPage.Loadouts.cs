@@ -131,7 +131,7 @@ public partial class UnitsPage
     private bool RefusedBeforeOpening()
     {
         if (WhyChangesCannotBeMade() is not string reason) return false;
-        _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+        _ = TellWhyNot(reason);
         return true;
     }
 

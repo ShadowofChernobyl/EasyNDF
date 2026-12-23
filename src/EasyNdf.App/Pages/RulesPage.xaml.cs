@@ -1297,6 +1297,40 @@ public partial class RulesPage : UserControl
     }
 
 
+    /// <summary>Shows a rule on this tab: its mod and rule set open, the rule picked. One that has gone since leaves the tab as it is, with a word about it.</summary>
+    public void ShowRule(Mod mod, System.Text.Json.Nodes.JsonNode rule)
+    {
+        MainView view = MainView.Of(this);
+        if (view.RefusedForOpenRule()) return;
+        // the mod's rules may have been made again since: then the one of the same name
+        (ModPreset Preset, int Index)? place = null;
+        foreach (ModPreset preset in mod.Presets)
+            for (int at = 0; at < preset.Rules.Count; at++)
+                if (ReferenceEquals(preset.Rules[at], rule)) place = (preset, at);
+                else if (place is null && (string?)rule["Kind"] == (string?)preset.Rules[at]?["Kind"] && IsNamed(preset.Rules[at], (string?)rule["Name"] ?? "")) place = (preset, at);
+        view.ShowTab(view.RulesTabItem);
+        Model.OpenModNamed(mod.Name);
+        if (Model.OpenMod.Name != mod.Name) return;
+        if (place is not var (found, index))
+        {
+            Notices.Say(Texts.Get("Files.Details.RuleGone"), NoticeKind.Caution);
+            return;
+        }
+        if (found.IsArmoryPreset) Model.OpenArmoryPart(found.ArmoryPart!.Value);
+        else PickPreset(found, control: false, shift: false);
+        BringToRule(index);
+    }
+
+    private void BringToRule(int index)
+    {
+        Model.GoToRule(index);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            int line = Model.RuleRows.ToList().FindIndex(row => row.Index == index);
+            if (line >= 0) BringLineIntoView(RuleLines, line);
+        });
+    }
+
     /// <summary>
     /// Open Rule in Details: this tab, with the mod and rule set a rule of a file's last run came from open, the rule
     /// picked, and its window open. The mod's rules may have changed since the run: then the rule is looked for by its
@@ -1336,12 +1370,7 @@ public partial class RulesPage : UserControl
             Notices.Say(Texts.Get("Files.Details.RuleGone"), NoticeKind.Caution);
             return;
         }
-        Model.GoToRule(index);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
-        {
-            int line = Model.RuleRows.ToList().FindIndex(row => row.Index == index);
-            if (line >= 0) BringLineIntoView(RuleLines, line);
-        });
+        BringToRule(index);
         if (openWindow) OpenRuleWindow();
     }
 

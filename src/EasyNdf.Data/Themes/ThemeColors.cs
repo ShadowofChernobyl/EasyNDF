@@ -102,8 +102,8 @@ public static partial class ThemeColors
     public static string ScrollTrack(IReadOnlyDictionary<string, string> colors) => Mix(colors["well"], 0.6, colors["lo"]);
 
     /// <summary>
-    /// Adds the colours the app works out from a theme's own: the Tread scrollbars' track, and the Units tab's bars and
-    /// side marks.
+    /// Adds the colours the app works out from a theme's own: the Tread scrollbars' track, the Units tab's bars and side
+    /// marks, the usage readout's, and the change log's Changed, Updated and Fixed.
     /// </summary>
     public static void AddWorkedOut(Dictionary<string, string> colors)
     {
@@ -113,6 +113,7 @@ public static partial class ThemeColors
         colors["usage-waiting"] = Waiting(colors);
         colors["usage-modded"] = Modded(colors);
         colors["usage-outside"] = Outside(colors);
+        (colors["log-changed"], colors["log-updated"], colors["log-fixed"]) = ChangeKinds(colors);
     }
 
     /// <summary>
@@ -126,6 +127,13 @@ public static partial class ThemeColors
 
     /// <summary>The usage readout's colour for the Armory's units as the mods make them: an indigo no other part uses.</summary>
     public static string Modded(IReadOnlyDictionary<string, string> colors) => IsLight(colors["bg"]) ? "#5a46c4" : "#8f7bea";
+
+    /// <summary>
+    /// The change log's headings Changed, Updated and Fixed: a blue, a teal and a lavender, darker on a light theme. The
+    /// editor's colours would not do: in many themes one is also the accent or the "ok" colour.
+    /// </summary>
+    public static (string Changed, string Updated, string Fixed) ChangeKinds(IReadOnlyDictionary<string, string> colors) =>
+        IsLight(colors["bg"]) ? ("#255a92", "#12636d", "#6540ab") : ("#8ab4d8", "#6cc4c4", "#b9a3e3");
 
     /// <summary>
     /// The Units tab's bar colour: the accent, as Slate, Paper and Cartridge show it; but where the accent is the "ok"

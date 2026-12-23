@@ -105,7 +105,7 @@ public partial class NoticeLayer : UserControl
             time.SetResourceReference(TextBlock.ForegroundProperty, "muted");
             DockPanel.SetDock(time, Dock.Right);
             row.Children.Add(time);
-            FrameworkElement words = WithAction(new TextBlock { Text = notice.Text, TextWrapping = TextWrapping.Wrap }, notice.Action, CloseRecent, notice.Second);
+            FrameworkElement words = WithAction(new TextBlock { Text = notice.Text, TextWrapping = TextWrapping.Wrap }, notice.Action, CloseRecent, notice.Second, notice.Details);
             words.Margin = new Thickness(7, 0, 0, 0);
             row.Children.Add(words);
             var line = new Bevel { Edges = new Thickness(0, 0, 0, 1), Child = row };
@@ -115,9 +115,17 @@ public partial class NoticeLayer : UserControl
     }
 
     /// <summary>A notification's words, with its buttons under them when it has any; a button closes what it is on, then acts.</summary>
-    private static FrameworkElement WithAction(TextBlock words, NoticeAction? action, Action close, NoticeAction? second = null)
+    private static FrameworkElement WithAction(TextBlock words, NoticeAction? action, Action close, NoticeAction? second = null, string details = "")
     {
-        if (action is null && second is null) return words;
+        if (action is null && second is null && details == "") return words;
+        var parts = new StackPanel { Children = { words } };
+        if (details != "")
+        {
+            var lines = new TextBlock { Text = details, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            lines.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            parts.Children.Add(lines);
+        }
+        if (action is null && second is null) return parts;
         var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (NoticeAction each in new[] { action, second }.OfType<NoticeAction>())
         {
@@ -130,7 +138,8 @@ public partial class NoticeLayer : UserControl
             };
             buttons.Children.Add(button);
         }
-        return new StackPanel { Children = { words, buttons } };
+        parts.Children.Add(buttons);
+        return parts;
     }
 
     /// <summary>A notification's icon, drawn as the message window's are, in the theme's colours.</summary>
@@ -203,7 +212,7 @@ public partial class NoticeLayer : UserControl
             var parts = new DockPanel();
             parts.Children.Add(close);
             parts.Children.Add(icon);
-            parts.Children.Add(WithAction(words, notice.Action, Remove, notice.Second));
+            parts.Children.Add(WithAction(words, notice.Action, Remove, notice.Second, notice.Details));
             var box = new Bevel { Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 6, 0, 0), Child = parts, Tag = this };
             box.SetResourceReference(Bevel.TopLeftProperty, "hi");
             box.SetResourceReference(Bevel.BottomRightProperty, "lo");

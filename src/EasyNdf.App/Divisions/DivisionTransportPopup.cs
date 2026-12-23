@@ -17,14 +17,14 @@ namespace EasyNdf.App.Divisions;
 /// search box, a nation filter, a choice of order (by name, cost or nation), Tick All and Untick All, and "No
 /// transport needed", as cards (the Armory's tiles) or a table with column headings that sort. It is made for long lists: a freedom deck gives a
 /// unit every transport it can have, dozens of them, so the list scrolls at a fixed height and each kind can be folded
-/// away or ticked at once. Done or Enter keeps the changes, Cancel or Esc leaves them; a click outside does nothing.
+/// away or ticked at once. Done or Enter keeps the changes, Cancel, Esc or a click outside leaves them.
 /// </summary>
 public sealed class DivisionTransportPopup
 {
     /// <summary>The pop-up's width, and the most its list grows to before it scrolls.</summary>
     private const double Width = 419, ListHeight = 495;
 
-    /// <summary>The layer of the app's window the pop-up is drawn on, beside its button (see <see cref="FloatingPanel"/>).</summary>
+    /// <summary>The layer of the app's window the pop-up is drawn on, in the middle over the app dimmed (see <see cref="FloatingPanel"/>).</summary>
     private readonly FloatingPanel floating;
     private readonly DivisionUnit rule;
     private readonly IDivisionEditing editing;
@@ -83,7 +83,7 @@ public sealed class DivisionTransportPopup
         }
     }
 
-    /// <summary>Opens the pop-up at the right of a tile's transport button.</summary>
+    /// <summary>Opens the pop-up from a tile's transport button.</summary>
     /// <param name="button">The button clicked.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="divisionName">The division's name, for the pop-up's second line.</param>
@@ -129,7 +129,7 @@ public sealed class DivisionTransportPopup
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += KeyPressed;
         ShowList();
-        floating.Show(box, button, staysOpen: true);
+        floating.ShowOverApp(box, floating.Close);
         // the keyboard goes to the search box, so typing finds a transport at once and Esc closes the pop-up
         box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => search.Focus());
     }

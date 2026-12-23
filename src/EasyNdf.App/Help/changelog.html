@@ -1,4 +1,131 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.3.0</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Hold Shift on a click or Shift+Delete to skip its OK/Cancel question.</li>
+  <li>Ctrl+wheel zooms more lists, such as Files, Nations and Transports; Ctrl+middle-click goes back to 100%.</li>
+  <li>Ctrl+Shift+U shows or hides the usage readout.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Undo and Redo name the change they undo or redo.</li>
+  <li>Popups open at their usual size, and are drawn smaller when the window is too small for them.</li>
+  <li>The change log groups each version by area.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>German, French, Russian, Chinese and Japanese texts checked and corrected.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Ctrl+Z and Ctrl+Y changed the mod behind some open popups.</li>
+  <li>Home and End switched tabs when a button on the page was in use.</li>
+</ul>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>New Nation: the + beside Nations makes a nation for your mod, with its name, code, side and flag (WARNO).</li>
+  <li>Specialties: tick a unit's specialties, or those of all units shown, in a popup with the game's pictures.</li>
+  <li>New Specialty: make your own, with an icon, tooltip, value changes and abilities, or edit, delete and restore the game's (WARNO).</li>
+  <li>New Ability: effects on the unit, on targets or in an area. An ability On order gets its own button in the unit's order panel.</li>
+  <li>Change 3D Model: change a squad's soldier models one at a time, with T-Pose and Wireframe views.</li>
+  <li>Change 3D Model: Textures shows the model's materials and pictures; checks name missing effect points and parts.</li>
+  <li>Unit pane: Soldiers, Supply, Forward Deploy and ECM can be changed.</li>
+  <li>Divisions list: a sort mode, by dragging or with Ctrl+Up and Ctrl+Down.</li>
+  <li>Transports: Cards and Table views, and Ticked Only.</li>
+  <li>After a WARNO update, a notice lists what the update removed or moved that your mod changes.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Unit and Weapon panes: the buttons are in one "…" menu beside the name.</li>
+  <li>Unit and weapon right-click menus are shorter, with File Editor, 3D Model and Specialties as submenus.</li>
+  <li>Add a Card, Transports and the specialty popups open in the middle of the window.</li>
+  <li>Weapon pane: a kind of projectile brings the values it needs; values that would stop mod generation are not accepted.</li>
+  <li>Card cost popup: keys pick a cost or remove it.</li>
+  <li>Filters and sub-tabs respond faster.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>One unit, weapon or division removed by a WARNO update locked every Armory change of the mod.</li>
+  <li>After an update moved a unit's weapons, your changes went to the wrong weapon.</li>
+  <li>Units with changed weapons or models showed no muzzle flash, and aircraft hung too few rockets and missiles, in the game.</li>
+  <li>An aircraft given another aircraft's model stopped the game from loading.</li>
+  <li>A unit copied from an FOB was never made.</li>
+  <li>Numbers typed as the app shows them were misread (20,000, or 3.600 in German).</li>
+  <li>Emblems, icons and flags chosen in another mod did not show.</li>
+  <li>3D viewer: tank tracks had dark smears, and soldiers from their own .fbx stood still.</li>
+</ul>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A minimap beside the text; Settings can switch it off.</li>
+  <li>Drag file tabs to reorder them.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>The line count and Editable or Read-only are in the bottom strip.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Undoing back to the file's own text still showed it as edited.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A source mod's pictures, models and dictionaries are copied into the exported mod.</li>
+  <li>Checks: many more weapon, squad, turret, unit, division and damage table values that would stop mod generation, and names that don't exist.</li>
+  <li>A notice names files with rules that are missing from the Files tab.</li>
+  <li>Remove unmodified files when generating: a setting answers WARNO's question for you (Ask, Yes or No).</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>A problem that would stop mod generation now stops Export, before any file is written.</li>
+  <li>The Export window keeps its folders for each game.</li>
+  <li>Division emblems that aren't square are written square, so WARNO doesn't stretch them.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Two mods with a specialty, nation or picture of the same name stopped mod generation.</li>
+  <li>Division changes stopped mod generation: a signature unit taken out, or a unit with 0 cards.</li>
+  <li>Turrets aimed 90 degrees up or down stopped mod generation.</li>
+  <li>A game file moved to another folder by an update was no longer read or written.</li>
+  <li>Steel Division 2: changes to ECM, specialties and supply were not exported.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>New Rule Set in a file's right-click menu.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Adding and removing files is on the Source bar; Preview, Export and Save as Zip are on the File List heading.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Reopen Last List reported thousands of duplicates.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>Pages for New Nation, Specialties, On order abilities, squad models, the minimap and Export stopping on problems.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>The tutorial changed your own Ammunition.ndf; it now uses its sample and puts yours back.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Back Up All Mods writes a .zip with each mod's own package, in the background. Earlier backups still restore.</li>
+  <li>Rule popup: a note under Formula says what is wrong with it.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Export Mod and Back Up All Mods left out a unit's own 3D model and textures.</li>
+  <li>Restoring a large backup could run out of memory.</li>
+  <li>Escape while dragging a line dropped it where it was instead of putting it back.</li>
+</ul>
 <h2>1.2.1</h2>
 <h3 data-area="general">General</h3>
 <h4 data-kind="fixed">Fixed</h4>

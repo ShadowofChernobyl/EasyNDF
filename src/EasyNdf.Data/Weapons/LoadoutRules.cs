@@ -564,6 +564,24 @@ public static class LoadoutRules
         return null;
     }
 
+    /// <summary>
+    /// The mounted weapons of several loadouts as <see cref="MountText"/> writes one, by loadout, turret and place: the
+    /// file is read once for all of them.
+    /// </summary>
+    public static Dictionary<string, List<List<string>>> MountTexts(TextReader file, IReadOnlySet<string> loadouts)
+    {
+        var found = new Dictionary<string, List<List<string>>>(StringComparer.Ordinal);
+        foreach ((string name, string text) in UnitReader.DeclarationTexts(file))
+        {
+            if (!loadouts.Contains(name)) continue;
+            foreach (Engine.Ndf.Declaration declaration in Engine.Ndf.Parser.Parse(text).Declarations)
+                if (declaration.Value is Engine.Ndf.ObjectValue manager)
+                    found[name] = [.. NdfValues.ItemsOf(NdfValues.Own(manager, "TurretDescriptorList")).Select(turret => turret is not Engine.Ndf.ObjectValue own ? new List<string>()
+                        : [.. NdfValues.ItemsOf(NdfValues.Own(own, "MountedWeaponDescriptorList")).Select(mount => Engine.Writing.CanonicalWriter.Write(mount).Trim())])];
+        }
+        return found;
+    }
+
     // ---- the rules' actions ----
 
     /// <summary>One action of the rule that changes a unit's own loadout: its target (a path), operator and value.</summary>

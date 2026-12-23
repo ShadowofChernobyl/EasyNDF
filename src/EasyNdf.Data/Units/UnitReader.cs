@@ -160,6 +160,7 @@ public static class UnitReader
             WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files))
         {
             Specialties = UnitSpecialtyReader.Read(files, texts),
+            MissingFiles = game == GameTitle.Warno ? ArmoryFiles.MissingFrom(files) : [],
         };
     }
 

@@ -19,7 +19,8 @@ namespace EasyNdf.App.Units;
 /// part tick and how many have it: a click gives it to all, a second takes it from all, and the specialties not
 /// clicked stay as each unit has them. For a WARNO mod, + opens New Specialty beside it, as the rule popup's conditions
 /// open, and a specialty of the mod's or the game's has Edit Specialty… and Delete Specialty… on its menu; nothing
-/// reaches the mod until Done. Done or Enter keeps the changes; Cancel or Esc leaves them, new specialties too. A click outside does nothing.
+/// reaches the mod until Done. Done or Enter keeps the changes; Cancel, Esc or a click
+/// outside leaves them, new specialties too.
 /// </summary>
 public sealed class SpecialtiesPopup
 {
@@ -99,8 +100,8 @@ public sealed class SpecialtiesPopup
     private static bool byName;
     private static bool onlyTicked;
 
-    /// <summary>Opens the pop-up beside an element.</summary>
-    /// <param name="at">The element clicked: the pop-up opens at its right.</param>
+    /// <summary>Opens the pop-up in the middle of the window, over the app dimmed.</summary>
+    /// <param name="at">The element clicked, whose window it opens in.</param>
     /// <param name="units">The units whose specialties are ticked: one, or the units shown.</param>
     /// <param name="subtitle">The second line: the unit's name, or how many units, and the mod being edited.</param>
     /// <param name="described">The specialties the game and the mods that are on describe, in the game's order.</param>
@@ -151,7 +152,7 @@ public sealed class SpecialtiesPopup
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += KeyPressed;
         ShowList();
-        floating.Show(box, at, staysOpen: true);
+        floating.ShowOverApp(box, () => _ = Cancel());
         // the keyboard goes to the search box, so typing finds a specialty at once and Esc closes the pop-up
         box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => search.Focus());
     }
@@ -629,7 +630,7 @@ public sealed class SpecialtiesPopup
             return null;
         }, CloseBeside, editing is null ? null : specialty => _ = AskDelete(specialty), host, game is null ? null : (game.Title, game.Description, game.More));
         beside = popup;
-        floating.ShowNested(popup.Box);
+        floating.ShowNested(popup.Box, () => _ = popup.Cancel());
     }
 
     /// <summary>
@@ -656,7 +657,7 @@ public sealed class SpecialtiesPopup
             Back(ability is null ? made.AbilityName : null);
             return null;
         }, () => Back(null), ability is null ? null : each => _ = AskDeleteAbility(specialty, each, () => Back(null)), PlaceOf);
-        floating.ShowNested(popup.Box);
+        floating.ShowNested(popup.Box, () => _ = popup.Cancel());
     }
 
     /// <summary>

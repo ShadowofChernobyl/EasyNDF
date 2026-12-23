@@ -386,10 +386,7 @@ public partial class UnitsPage
     private void ShowUnitPaneUnlessDrawn()
     {
         if (IsDrawnFor(unitPaneDrawnFor, UnitPaneDrawnForNow(), mayKeep: true))
-        {
-            UnitPane.ShowShowInUnits(UnitPaneContent.Content, ((IUnitActions)this).OffersShowInUnits);
             return;
-        }
         ShowUnitPane();
     }
 

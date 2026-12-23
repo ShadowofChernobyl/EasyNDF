@@ -121,6 +121,10 @@ public sealed class UnitChangeRules
     /// <summary>The mod's specialties that change values or give abilities, by code name (<see cref="SpecialtyEffects.Of"/>).</summary>
     private IReadOnlyDictionary<string, ModSpecialty> specialties = new Dictionary<string, ModSpecialty>();
 
+    /// <summary>The units that get a copy of their list of orders, with the order an ability's button gives, each with that list; and what the copy's name ends with (<see cref="OnOrder.ListsWithoutOrder"/>).</summary>
+    private IReadOnlyDictionary<string, string> orderLists = new Dictionary<string, string>();
+    private string ownListEnd = "";
+
     /// <summary>The mod's copies of weapons, each with the weapon it is a copy of, and its name.</summary>
     private IReadOnlyList<Weapons.ModWeapon> modWeapons = [];
 
@@ -177,6 +181,8 @@ public sealed class UnitChangeRules
         // what the mod's own specialties do to the values of the units that have them, written as their values
         IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(mod);
         writer.specialties = effects;
+        writer.orderLists = OnOrder.ListsWithoutOrder(mod, game);
+        if (writer.orderLists.Count > 0) writer.ownListEnd = OnOrder.OwnListEnd(mod);
         foreach (UnitEdit given in mod.UnitEdits)
         {
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
@@ -284,6 +290,9 @@ public sealed class UnitChangeRules
         if (game == GameTitle.SteelDivision2 && !defence) actions.Add(Action("UnitName", SetValue, "'" + token + "'"));
         foreach (JsonObject action in ValueActions(unit, madeFrom)) actions.Add(action);
         foreach (JsonObject action in AbilityActions(unit, changed, inherited)) actions.Add(action);
+        // a copy of a unit given the order's list, without the ability itself, has the game's list again
+        if (orderLists.TryGetValue(unit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
+        else if (orderLists.TryGetValue(madeFrom.Descriptor, out string? gameList)) foreach (JsonObject action in OrderListActions(gameList)) actions.Add(action);
         if (unit.PictureFile is not null) actions.Add(Action(defence ? "Vignette" : "ButtonTexture", SetValue, "'" + PictureTexture(unit.Descriptor) + "'"));
         if (unit.OwnModel is OwnModel own) foreach (JsonObject action in OwnModelActions(own, madeFrom)) actions.Add(action);
         if (HasOwnSteelDivisionModel(unit, madeFrom))
@@ -402,6 +411,7 @@ public sealed class UnitChangeRules
         if (edit.Name is not null && game == GameTitle.SteelDivision2 && !defence) actions.Add(Action("UnitName", SetValue, "'" + NameToken(edit.Descriptor) + "'"));
         foreach (JsonObject action in ValueActions(edit, gameUnit)) actions.Add(action);
         foreach (JsonObject action in AbilityActions(edit, gameUnit)) actions.Add(action);
+        if (orderLists.TryGetValue(edit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
         if (edit.PictureFile is not null) actions.Add(Action(defence ? "Vignette" : "ButtonTexture", SetValue, "'" + EditedPictureTexture(edit.Descriptor, edit.NamePrefix) + "'"));
         if (edit.OwnModel is OwnModel own) foreach (JsonObject action in OwnModelActions(own, gameUnit)) actions.Add(action);
         JsonObject rule = Rule(new JsonObject
@@ -414,6 +424,10 @@ public sealed class UnitChangeRules
         // its new name, for the export's dictionary (WARNO's UNITS.csv, Steel Division 2's MODDING.csv)
         if (edit.Name is string name) ((JsonObject)rule[ArmoryKey]!)[TextsKey] = new JsonObject { [NameToken(edit.Descriptor)] = name };
     }
+
+    /// <summary>The list of orders a unit takes, set in both places it names it.</summary>
+    private static IEnumerable<JsonObject> OrderListActions(string list) =>
+        [Action("ValidOrders", SetValue, "~/" + list), Action("UnlockableOrders", SetValue, "~/" + list)];
 
     /// <summary>
     /// The abilities the mod's specialties give a unit, each added to its DefaultSkillList; for a unit with no abilities

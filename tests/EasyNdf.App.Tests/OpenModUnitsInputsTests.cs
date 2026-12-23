@@ -15,6 +15,7 @@ namespace EasyNdf.App.Tests;
 /// written one after the other. The text must stay what it was: each file with the rules run on it, as a JSON list,
 /// the open mod's Armory rules kept by hand before its rule sets' (with their headings), its locked ones left out.
 /// </summary>
+[Collection(AppModsTests.Name)]
 public sealed class OpenModUnitsInputsTests : IDisposable
 {
     private const string GameDataFolder = "GameData/Generated/Gameplay/Gfx";

@@ -130,14 +130,15 @@ internal static class RemovedNamesFix
     /// opens <see cref="Open"/>. Nothing when the run found none.
     /// </summary>
     /// <returns>Whether names were found, so generating is skipped.</returns>
-    public static async Task<bool> AskAfterRun(MessageOverlay messages, IEnumerable<FileEntry> entries, bool generateAsked)
+    public static async Task<bool> AskAfterRun(MessageOverlay messages, IEnumerable<FileEntry> entries, bool generateAsked, bool stopped)
     {
         List<FileEntry> found = [.. entries.Where(entry => entry.RemovedNames is { Count: > 0 })];
         if (found.Count == 0) return false;
         int count = found.Sum(entry => entry.RemovedNames!.Count);
         string message = Texts.Count("Files.Run.RemovedNames.Ask", count, ("count", FileStatus.Count(count)),
             ("first", FileRunner.RemovedLine(found[0].RemovedNames![0])));
-        if (generateAsked) message += "\n\n" + Texts.Get("Files.Run.RemovedNames.NotGenerated");
+        if (stopped) message += "\n\n" + Texts.Get("Files.Run.RemovedNames.NothingExported");
+        else if (generateAsked) message += "\n\n" + Texts.Get("Files.Run.RemovedNames.NotGenerated");
         DialogAnswer answer = await messages.Ask(message, new DialogOptions
         {
             Icon = DialogIcon.Error,
@@ -177,16 +178,21 @@ internal static class RemovedNamesFix
     /// <summary>The backups' folder: Backups beside the Mods folder, as the app keeps no backups of single mods elsewhere.</summary>
     private static string BackupFolder => Path.Combine(AppData.Current.Folders!.Root, "Backups");
 
+    /// <summary>Saves a copy of a mod in the backups' folder, named after it and the time; returns its path. A folder that can't be written to throws.</summary>
+    public static string BackUp(Mod mod)
+    {
+        string backup = Path.Combine(BackupFolder, SafeName(mod.Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".mod.json");
+        Directory.CreateDirectory(BackupFolder);
+        File.WriteAllText(backup, ModFiles.StoredText(mod));
+        return backup;
+    }
+
     /// <summary>Backs up a mod, takes its lines out, saves it, and says so with Undo.</summary>
     private static void TakeOut(ModFix fix)
     {
         Mod mod = fix.Mod;
-        string backup = Path.Combine(BackupFolder, SafeName(mod.Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HHmmss") + ".mod.json");
-        try
-        {
-            Directory.CreateDirectory(BackupFolder);
-            File.WriteAllText(backup, ModFiles.StoredText(mod));
-        }
+        string backup;
+        try { backup = BackUp(mod); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Notices.Say(Texts.Get("Files.Fix.NotBackedUp", ("mod", mod.Name), ("reason", error.Message)), NoticeKind.Problem);

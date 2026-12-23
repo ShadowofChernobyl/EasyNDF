@@ -12,6 +12,7 @@ namespace EasyNdf.App.Tests;
 /// own Localisation folder: the second is joined to the first, not written over it, and the Source's own copies are not
 /// copied into the mod beside it, where their texts (YSM's main menu title) won over the Text rules'.
 /// </summary>
+[Collection(AppModsTests.Name)]
 public sealed class DictionaryJoinTests : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "EasyNdf.App.Tests", Guid.NewGuid().ToString("N"));

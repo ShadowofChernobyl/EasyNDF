@@ -55,7 +55,7 @@ public partial class UnitsPage
     {
         if (WhyChangesCannotBeMade() is string reason)
         {
-            _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            _ = TellWhyNot(reason);
             return;
         }
         var byName = StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true);

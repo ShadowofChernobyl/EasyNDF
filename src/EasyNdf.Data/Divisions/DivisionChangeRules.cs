@@ -318,6 +318,7 @@ public sealed partial class DivisionChangeRules
     /// division's costs, added to both, were declared twice. So a file in a GameData (or CommonData) folder but not
     /// under its Generated folder is left alone; a file whose place shows neither (added on its own from elsewhere) is
     /// written to.
+    /// WARNO has no two files of one name so, and one its update moves out of Generated is still written to.
     /// </summary>
     public static bool WritesTo(FileList.FileEntry entry)
     {
@@ -327,6 +328,7 @@ public sealed partial class DivisionChangeRules
         if (TabChangeRules.ListsTabs(entry.Name)) return true;
         // the interface's, for the buttons of abilities on order
         if (Units.OnOrder.Writes(entry.Name)) return true;
+        if (entry.Game == GameTitle.Warno) return true;
         string[] folders = (entry.Source ?? entry.Folder).Split(['/', '\\', '>'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         // CommonData likewise: Steel Division 2 has a short Gfx/UniteDescriptor.ndf there beside Generated's
         int gameData = Array.FindLastIndex(folders, folder => folder.Equals("GameData", StringComparison.OrdinalIgnoreCase) || folder.Equals("CommonData", StringComparison.OrdinalIgnoreCase));

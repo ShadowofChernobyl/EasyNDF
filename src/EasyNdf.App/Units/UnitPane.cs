@@ -10,7 +10,7 @@ using EasyNdf.Data.Units;
 namespace EasyNdf.App.Units;
 
 /// <summary>
-/// The Unit pane beside or below the list: the selected unit's picture, name and what it is, buttons to show it in
+/// The Unit pane beside or below the list: the selected unit's picture, name and what it is, a ⋯ menu to show it in
 /// the File Editor, make a rule for it, compare or duplicate it, then its sections, each folding as the Division
 /// pane's do: Unit (name, nation, role), Stats, Armor, Weapons, Specialties, Divisions and Files. On the Armory tab a
 /// value reads as text, and a click on it changes it (<see cref="ClickToChange"/>); the change is saved in the open mod.
@@ -32,8 +32,8 @@ public static class UnitPane
 
     /// <summary>
     /// The pane beside the list, or below it when it is narrow: the picture as wide as the pane (up to
-    /// <see cref="PictureWidth"/>), the name and buttons, then every section one under the other, the whole pane wide.
-    /// From 560 pixels (<see cref="PaneLayout"/>) the picture sits beside the name and buttons, and the sections two
+    /// <see cref="PictureWidth"/>), the name with its ⋯, then every section one under the other, the whole pane wide.
+    /// From 560 pixels (<see cref="PaneLayout"/>) the picture sits beside the name, and the sections two
     /// side by side, the weapons across the whole width.
     /// </summary>
     private static StackPanel Stacked(Unit unit, IUnitActions actions)
@@ -59,7 +59,7 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The pane below the list when it is wide, in three columns: the picture, name and buttons at the left, with the
+    /// The pane below the list when it is wide, in three columns: the picture and name at the left, with the
     /// Unit and Files sections under them; the Stats and Armor sections in the middle; the weapons across the rest,
     /// with the specialties and divisions under them.
     /// </summary>
@@ -87,7 +87,7 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The picture (with its ✎ where it can be changed), the name and what the unit is, and the buttons, 10 pixels in
+    /// The picture (with its ✎ where it can be changed), the name and what the unit is, with its ⋯, 10 pixels in
     /// from the pane's sides; from 560 pixels wide, the picture beside the rest (<see cref="PictureBeside"/>).
     /// </summary>
     private static PictureBeside Head(Unit unit, IUnitActions actions, double widest)
@@ -97,7 +97,7 @@ public static class UnitPane
         var head = new PictureBeside
         {
             Margin = new Thickness(10, 10, 10, 12), SideWidth = 300,
-            Children = { WithPencil(picture, unit, actions, widest), Title(unit), Buttons(unit, actions) },
+            Children = { WithPencil(picture, unit, actions, widest), Title(unit, actions) },
         };
         return head;
     }
@@ -183,7 +183,7 @@ public static class UnitPane
         return holder;
     }
 
-    /// <summary>The wide pane's left column (picture, name, buttons), its stats column, and the gap after each.</summary>
+    /// <summary>The wide pane's left column (picture, name), its stats column, and the gap after each.</summary>
     private const double WideIdentityWidth = 220, WideStatsWidth = 330, WideGap = 16;
 
     /// <summary>The pane is this wide at least to be laid out wide: room for the weapons beside the stats, as on Compare.</summary>
@@ -360,12 +360,14 @@ public static class UnitPane
     }
 
     /// <summary>The name, 14 pixels and bold, and under it the nation, side, factory and role, dim.</summary>
-    private static StackPanel Title(Unit unit)
+    private static DockPanel Title(Unit unit, IUnitActions actions)
     {
         var name = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
         ModMarks.Show(name, unit, UnitField.Name, unit.Name, game => game.Name);
         string what = string.Join(" · ", UnitNames.Nation(unit.Nation), UnitNames.Side(unit.Side), UnitNames.Factory(unit.Factory), UnitNames.RoleOf(unit));
-        return new StackPanel { Margin = new Thickness(0, 12, 0, 0), Children = { name, Muted(what, new Thickness(0)) } };
+        DockPanel title = MoreBeside.Title(new StackPanel { Children = { name, Muted(what, new Thickness(0)) } }, Texts.Get("Units.Compare.More.Tip"), () => Choices(unit, actions));
+        title.Margin = new Thickness(0, 12, 0, 0);
+        return title;
     }
 
     /// <summary>
@@ -423,57 +425,20 @@ public static class UnitPane
         }
     }
 
-    /// <summary>Show in File Editor (dim while the unit's file is not on the Files tab), New Rule…, Compare and, where the tab offers it, Duplicate….</summary>
-    private static WrapRow Buttons(Unit unit, IUnitActions actions)
+    /// <summary>The ⋯ menu: Show in Units where the tab offers it, Show in File Editor (dim while the unit's file is not on the Files tab), New Rule…, Compare and, where the tab offers it, Duplicate….</summary>
+    private static IEnumerable<MenuChoice?> Choices(Unit unit, IUnitActions actions)
     {
-        var showInEditor = new Button { Content = Texts.Get("Units.Pane.ShowInEditor"), IsEnabled = actions.CanShowInEditor(unit) };
-        showInEditor.ToolTip = showInEditor.IsEnabled ? Texts.Get("Units.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", unit.File));
-        // a disabled button still shows why
-        ToolTipService.SetShowOnDisabled(showInEditor, true);
-        showInEditor.Click += (_, _) => actions.ShowInEditor(unit);
-        var newRule = new Button { Content = Texts.Get("Units.Pane.NewRule"), ToolTip = Texts.Get("Units.Pane.NewRule.Tip") };
-        newRule.Click += (_, _) => actions.NewRuleFor(unit);
-        var compare = new Button { Content = Texts.Get("Units.Pane.Compare"), ToolTip = Texts.Get("Units.Pane.Compare.Tip") };
-        compare.Click += (_, _) => actions.Compare(unit);
-        var buttons = new WrapRow { Margin = new Thickness(0, 12, 0, 0), Children = { showInEditor, newRule, compare } };
-        if (actions.CanDuplicate(unit))
-        {
-            var duplicate = new Button { Content = Texts.Get("Units.Pane.Duplicate"), ToolTip = Texts.Get("Units.Pane.Duplicate.Tip") };
-            duplicate.Click += (_, _) => actions.Duplicate(unit);
-            buttons.Children.Add(duplicate);
-        }
-        // made always, and hidden where it is not offered, so a sub-tab switch shows or hides it without drawing the pane again
-        var showInUnits = new Button
-        {
-            Content = Texts.Get("Units.Pane.ShowInUnits"), ToolTip = Texts.Get("Units.Pane.ShowInUnits.Tip"), Tag = ShowInUnitsTag,
-            Visibility = actions.OffersShowInUnits ? Visibility.Visible : Visibility.Collapsed,
-        };
-        showInUnits.Click += (_, _) => actions.ShowInUnits(unit);
-        buttons.Children.Insert(0, showInUnits);
-        return buttons;
-    }
-
-    /// <summary>Marks the Show in Units button, so <see cref="ShowShowInUnits"/> finds it.</summary>
-    private static readonly object ShowInUnitsTag = new();
-
-    /// <summary>Shows a pane's Show in Units button where the tab offers it, and hides it elsewhere.</summary>
-    /// <param name="pane">The pane, as <see cref="Build"/> made it.</param>
-    /// <param name="offers">Whether the tab offers it now (not on the Units sub-tab, which shows every unit already).</param>
-    public static void ShowShowInUnits(object? pane, bool offers)
-    {
-        if (pane is not DependencyObject root || FindTagged(root, ShowInUnitsTag) is not Button button) return;
-        button.Visibility = offers ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>The element under another, in the pane as it was built, marked with a tag; null when there is none.</summary>
-    private static FrameworkElement? FindTagged(DependencyObject inside, object tag)
-    {
-        foreach (object child in LogicalTreeHelper.GetChildren(inside))
-        {
-            if (child is FrameworkElement { Tag: var found } element && ReferenceEquals(found, tag)) return element;
-            if (child is DependencyObject deeper && FindTagged(deeper, tag) is FrameworkElement inDeeper) return inDeeper;
-        }
-        return null;
+        bool canShow = actions.CanShowInEditor(unit);
+        return
+        [
+            actions.OffersShowInUnits ? new MenuChoice(Texts.Get("Units.Pane.ShowInUnits"), () => actions.ShowInUnits(unit), Tip: Texts.Get("Units.Pane.ShowInUnits.Tip")) : null,
+            // a dim item still shows why
+            new MenuChoice(Texts.Get("Units.Pane.ShowInEditor"), () => actions.ShowInEditor(unit), canShow,
+                Tip: canShow ? Texts.Get("Units.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", unit.File))),
+            new MenuChoice(Texts.Get("Units.Pane.NewRule"), () => actions.NewRuleFor(unit), Tip: Texts.Get("Units.Pane.NewRule.Tip")),
+            new MenuChoice(Texts.Get("Units.Pane.Compare"), () => actions.Compare(unit), Tip: Texts.Get("Units.Pane.Compare.Tip")),
+            actions.CanDuplicate(unit) ? new MenuChoice(Texts.Get("Units.Pane.Duplicate"), () => actions.Duplicate(unit), Tip: Texts.Get("Units.Pane.Duplicate.Tip")) : null,
+        ];
     }
 
     /// <summary>

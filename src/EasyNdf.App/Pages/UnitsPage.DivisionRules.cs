@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EasyNdf.App.Dialogs;
 using EasyNdf.App.Divisions;
+using EasyNdf.App.Files;
 using EasyNdf.App.Mods;
 using EasyNdf.App.Rules;
 using EasyNdf.App.Text;
@@ -35,7 +36,7 @@ public partial class UnitsPage
         }
         if (WhyChangesCannotBeMade() is string reason)
         {
-            _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            _ = TellWhyNot(reason);
             return false;
         }
         // a game the Armory writes in part only takes some changes: the others would be saved and never written
@@ -44,6 +45,12 @@ public partial class UnitsPage
         if (!UnitChangeRules.WritesEverythingOf(tried))
         {
             _ = MainView.Of(this).Messages.Tell(WhyNotWrittenForThisGame(tried), DialogIcon.Error);
+            return false;
+        }
+        // a change the game's own files have no place for any more would be kept and never written
+        if (GoneFor(tried).Count > 0)
+        {
+            _ = TellFilesGone(GoneFor(tried));
             return false;
         }
         List<string> missing = FilesMissingFor(change);
@@ -103,12 +110,10 @@ public partial class UnitsPage
     /// <item>the open mod is for another game than the source's: the changes would be made to the wrong game's files;</item>
     /// <item>Steel Division 2 lays its files out differently: only changes to its own units', weapons' and divisions'
     /// values can be written as rules yet (<see cref="UnitChangeRules.WritesEverythingOf"/>);</item>
-    /// <item>without the source's divisions no rule can be made;</item>
-    /// <item>a change whose starting division the source does not have (another source chosen, or a game update that
-    /// renamed the division) cannot be written either; nor can a unit the mod adds whose unit it is made from the source
-    /// does not have, nor a change to a unit the source does not have, nor a change to a weapon it does not have, nor a
-    /// copy of one, nor a change to a unit's weapons whose loadout it does not have.</item>
+    /// <item>without the source's divisions no rule can be made.</item>
     /// </list>
+    /// A change to something the source does not have (a game update took it out or renamed it, or another source is
+    /// chosen) stops nothing: the rules it has are kept as they are (<see cref="LostChanges"/>).
     /// </summary>
     /// <summary>Why a change cannot be made in the open mod now, with the reason a person can act on first; null when it can.</summary>
     private string? WhyChangesCannotBeMade() =>
@@ -123,22 +128,27 @@ public partial class UnitsPage
         if (OtherGameReason is string otherGame) return otherGame;
         if (!UnitChangeRules.WritesEverythingOf(OpenMod)) return WhyNotWrittenForThisGame(OpenMod);
         if (GameDivisions.Count == 0) return Texts.Get("Rules.Locked.ArmoryNotRead");
-        ModDivision? lost = OpenMod.Divisions.FirstOrDefault(entry => !GameDivisions.Any(division => division.Descriptor == entry.StartsFrom));
-        if (lost is not null) return Texts.Get("Divisions.StartMissing", ("division", lost.Name != "" ? lost.Name : lost.Descriptor), ("start", lost.StartsFrom));
-        ModUnit? lostUnit = OpenMod.Units.FirstOrDefault(unit => !GameUnits.Any(each => each.Descriptor == unit.MadeFrom));
-        if (lostUnit is not null) return Texts.Get("Units.New.MadeFromMissing", ("unit", lostUnit.Name), ("from", lostUnit.MadeFrom));
-        UnitEdit? lostEdit = OpenMod.UnitEdits.FirstOrDefault(edit => !GameUnits.Any(each => each.Descriptor == edit.Descriptor));
-        if (lostEdit is not null) return Texts.Get("Units.Edit.UnitMissing", ("unit", lostEdit.Name ?? lostEdit.Descriptor));
-        WeaponEdit? lostWeaponEdit = OpenMod.WeaponEdits.FirstOrDefault(edit => !GameWeapons.Any(each => each.Descriptor == edit.Descriptor));
-        if (lostWeaponEdit is not null) return Texts.Get("Weapons.Edit.WeaponMissing", ("weapon", lostWeaponEdit.Descriptor));
-        ModWeapon? lostCopy = OpenMod.Weapons.FirstOrDefault(copy =>
-            !GameWeapons.Any(each => each.Descriptor == copy.MadeFrom) && !OpenMod.Weapons.Any(other => other.Descriptor == copy.MadeFrom));
-        if (lostCopy is not null) return Texts.Get("Weapons.Copy.MadeFromMissing", ("weapon", lostCopy.Name), ("from", lostCopy.MadeFrom));
-        UnitValues? lostLoadout = OpenMod.Units.Cast<UnitValues>().Concat(OpenMod.UnitEdits)
-            .FirstOrDefault(values => values.LoadoutFrom is string from && gameUnits?.Catalog.Loadouts?.ContainsKey(from) != true);
-        if (lostLoadout is not null) return Texts.Get("Weapons.Loadout.Missing", ("loadout", lostLoadout.LoadoutFrom));
+        if (GoneFor(OpenMod) is { Count: > 0 } gone) return FilesGoneText(gone);
         return null;
     }
+
+    // ---- files the game no longer has ----
+
+    /// <summary>The files a mod's Armory changes are written with that the game itself no longer has (<see cref="ArmoryFiles"/>), by name.</summary>
+    private List<string> GoneFor(Mod mod) =>
+        gameUnits is not { Source.Mod: null, Catalog.MissingFiles: { Count: > 0 } missing } || mod.Game != Game ? [] : [.. ArmoryFiles.NeededBy(mod).Intersect(missing, StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>What is said about them where only words can be: "WARNO no longer has DivisionRules.ndf. …".</summary>
+    private string FilesGoneText(IReadOnlyList<string> files) =>
+        Texts.Get("Armory.Update.FileGone.Words", ("game", Game.Name), ("files", string.Join(", ", files))) + " " + Texts.Get("Armory.Update.FileGone.Text");
+
+    private Task TellFilesGone(IReadOnlyList<string> files) =>
+        ListPopup.Show(MainView.Of(this).Messages, DialogIcon.Error, Texts.Count("Armory.Update.FileGone.Title", files.Count, ("game", Game.Name)),
+            Texts.Get("Armory.Update.FileGone.Text"), [.. files.Select(file => new PopupLine(file))]);
+
+    /// <summary>Says why a change can't be made; files the game no longer has in a list of their own.</summary>
+    private Task TellWhyNot(string reason) =>
+        GoneFor(OpenMod) is { Count: > 0 } gone && reason == FilesGoneText(gone) ? TellFilesGone(gone) : MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
 
     /// <summary>
     /// Why the Rules tab cannot change the Armory's rules now (delete them, or make them editable); null when it can.
@@ -153,13 +163,26 @@ public partial class UnitsPage
     {
         // made again without some changes' rules, those changes would go unseen (see WhyRulesCannotBeMade)
         if (WhyRulesCannotBeMade() is not null) return;
+        // still to be looked over since a game or app update: left to LookOver, which moves its weapon changes
+        bool due = MadeBefore(mod);
+        if (!due && GameStampNow is not null) LoadoutPlaces.Remember(mod, GameLoadouts);
         UpdateArmoryPresets(mod);
         AppData.Current.Save(mod);
-        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion);
+        if (!due && GameStampNow is string game) ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, game);
     }
 
-    private void UpdateArmoryPresets(Mod mod) =>
-        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks, gameUnits?.Catalog.ArmorLevels);
+    /// <summary>The game version the Armory shows (<see cref="ArmoryRulesMade.GameStamp"/>); null while a mod's folder is the source.</summary>
+    private string? GameStampNow => gameUnits is { Source.Mod: null } game ? StampOf(game) : null;
+
+    private static string StampOf(LoadedUnits game) => ArmoryRulesMade.GameStamp(Data.Game.GameInstall.BaseZipOf(game.Source.GameFolder));
+
+    private void UpdateArmoryPresets(Mod mod)
+    {
+        if (gameUnits is not null) UpdateArmoryPresets(mod, gameUnits.Catalog, UnitNameOf, ShownTabs());
+    }
+
+    private static void UpdateArmoryPresets(Mod mod, UnitCatalog game, Func<string, string> unitName, IReadOnlyDictionary<string, string>? shownTabs) =>
+        ArmoryPresets.Update(mod, game.Divisions, Texts.Catalog, unitName, ArmoryPartTexts.Name, game.BattlegroupCards, game.Units, game.Weapons ?? [], game.Loadouts, shownTabs, game.Looks, game.SteelDivisionLooks, game.ArmorLevels);
 
     /// <summary>
     /// A mod with division changes made before they were rules has no Armory preset yet, and one saved before the
@@ -177,31 +200,185 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// Whether the open mod's Armory presets were last made by an earlier version of the app. Only from the game itself:
-    /// a mod's folder as the source may have been left behind by a game update.
+    /// Whether a mod's Armory presets were last made by an earlier version of the app, or from another version of the
+    /// game. Only from the game itself: a mod's folder as the source may have been left behind by a game update.
     /// </summary>
-    private bool MadeByAnEarlierVersion() =>
-        gameUnits?.Source.Mod is null && ArmoryPresets.HasAny(OpenMod) && WhyRulesCannotBeMade() is null && ArmoryRulesMade.ByEarlierVersion(OpenMod.Name, MainView.AppVersion);
+    private bool MadeBefore(Mod mod) => gameUnits is { Source.Mod: null } game && IsDue(mod, game);
+
+    /// <summary>Whether a mod is to be looked over (<see cref="LookOver"/>) with a game: its rules can be made from it, and were last made before it or before this version of the app.</summary>
+    private static bool IsDue(Mod mod, LoadedUnits game) =>
+        mod.Game == game.Source.Game && ArmoryPresets.HasAny(mod) && UnitChangeRules.WritesEverythingOf(mod) && game.Catalog.Divisions.Count > 0
+        && !ArmoryFiles.NeededBy(mod).Intersect(game.Catalog.MissingFiles, StringComparer.OrdinalIgnoreCase).Any()
+        && ArmoryRulesMade.AreOlder(mod.Name, MainView.AppVersion, StampOf(game));
+
+    /// <summary>The open mod looked over once the Armory shows it, when it is due.</summary>
+    private async void MakeArmoryPresetsAgainIfDue()
+    {
+        if (gameUnits is { Source.Mod: null } game && IsDue(OpenMod, game)) await LookOver(OpenMod, game, UnitNameOf, ShownTabs);
+    }
 
     /// <summary>
-    /// The open mod's Armory presets an earlier version made, made again by this one, as it may write a change better;
-    /// said when a rule came out another way, and the mod is left as it is when none did. Once the units the mods' rules
-    /// make are known, as the rules are named after them; when one is not (the mod adding it is off), at a later visit.
+    /// Before an export: the mods it runs looked over when they are due, as weapon changes made before a game update would
+    /// hit the weapons that stand in their places now. Mods that change no unit's weapons wait for the Armory. The game is
+    /// read for it when the Armory has not read it, once for a mod and game update.
     /// </summary>
-    private void MakeArmoryPresetsAgainIfDue()
+    public async Task LookOverBeforeExport(IEnumerable<Mod> running)
     {
-        if (!MadeByAnEarlierVersion()) return;
-        Mod mod = OpenMod, made = mod.DeepCopy();
-        UpdateArmoryPresets(made);
-        static int Unnamed(Mod mod) => ArmoryPresets.RulesOf(mod).Count(rule => ((string?)rule?["Name"])?.Contains("Descriptor_", StringComparison.Ordinal) == true);
-        if (Unnamed(made) > Unnamed(mod)) return;
-        if (!ArmoryPresets.SameRules(made, mod))
+        foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in running.Where(mod => ArmoryPresets.HasAny(mod) && !lookedOver.Contains(mod.Name)
+                     && mod.Units.Cast<UnitValues>().Concat(mod.UnitEdits).Any(values => values.LoadoutChanges.Count > 0)).GroupBy(mod => mod.Game).ToList())
         {
-            SaveDivisionChanges();
-            Notices.Say(Texts.Get("Divisions.Rules.MadeAgain", ("mod", mod.Name), ("version", MainView.AppVersion)));
+            LoadedUnits? game = gameUnits is { Source.Mod: null } shown && shown.Source.Game == ofGame.Key ? shown : null;
+            if (game is null)
+            {
+                await sources.LookOnceAsync();
+                if (sources.Sources.FirstOrDefault(source => source.Mod is null && source.Game == ofGame.Key) is not UnitSource source) continue;
+                string stamp = ArmoryRulesMade.GameStamp(Data.Game.GameInstall.BaseZipOf(source.GameFolder));
+                if (!ofGame.Any(mod => ArmoryRulesMade.AreOlder(mod.Name, MainView.AppVersion, stamp))) continue;
+                string cacheRoot = AppData.Current.Folders?.Cache ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "EasyNDF", "Cache");
+                try { game = await Task.Run(() => UnitLibrary.Load(source, cacheRoot)); }
+                catch (Exception problem) when (problem is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException) { continue; }
+            }
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (Unit unit in game.Catalog.Units) names.TryAdd(unit.Descriptor, unit.Name);
+            foreach (ModUnit unit in ModStack.RunningFor(ofGame.Key).SelectMany(mod => mod.Units)) names.TryAdd(unit.Descriptor, unit.Name);
+            bool isShown = ReferenceEquals(game, gameUnits);
+            foreach (Mod mod in ofGame.Where(mod => IsDue(mod, game)))
+                // a tab's rules go by the units it shows, which the Armory alone knows
+                if (isShown || (mod.Tabs.Count == 0 && mod.TabOrder is null))
+                {
+                    lookedOver.Add(mod.Name);
+                    await LookOver(mod, game, descriptor => isShown ? UnitNameOf(descriptor) : names.GetValueOrDefault(descriptor, descriptor), () => isShown ? ShownTabs() : null);
+                }
         }
-        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion);
     }
+
+    /// <summary>The mods looked over for an export since the app started, by name: one that has to wait for the Armory does not have the game read again each time.</summary>
+    private readonly HashSet<string> lookedOver = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A mod's Armory presets an earlier version made, or made before a game update, made again: this version may write a
+    /// change better, and the game may have moved the weapons its changes are for (<see cref="LoadoutPlaces"/>), or taken
+    /// out what they change (<see cref="LostChanges"/>). Each is said, and the mod is left as it is when neither did.
+    /// Once the units the mods' rules make are known, as the rules are named after them; when one is not (the mod adding
+    /// it is off), at a later visit.
+    /// </summary>
+    private async Task LookOver(Mod mod, LoadedUnits game, Func<string, string> unitName, Func<IReadOnlyDictionary<string, string>?> shownTabs)
+    {
+        UnitCatalog catalog = game.Catalog;
+        // the weapons it takes off are found by their whole text, which a game update can change
+        HashSet<string> loadouts = [.. mod.Units.Cast<UnitValues>().Concat(mod.UnitEdits).Where(values => values.LoadoutChanges.Any(change => change.Kind == LoadoutChange.Remove))
+            .Select(values => values.LoadoutFrom).OfType<string>()];
+        HashSet<string> changed = [.. mod.UnitEdits.Where(edit => edit.LoadoutChanges.Count > 0).Select(edit => edit.Descriptor), .. mod.Units.Where(unit => unit.LoadoutChanges.Count > 0).Select(unit => unit.MadeFrom)];
+        loadouts.UnionWith(catalog.Units.Where(unit => changed.Contains(unit.Descriptor)).Select(unit => unit.WeaponSet).OfType<string>());
+        Dictionary<string, List<List<string>>> texts = [];
+        if (loadouts.Count > 0)
+            try
+            {
+                texts = await Task.Run(() =>
+                {
+                    using var files = new GameDataFiles(Data.Game.GameInstall.BaseZipOf(game.Source.GameFolder));
+                    using System.IO.TextReader? file = files.Open("Generated/Gameplay/Gfx/" + UnitChangeRules.LoadoutsFile);
+                    return file is null ? [] : LoadoutRules.MountTexts(file, loadouts);
+                });
+            }
+            catch (Exception problem) when (problem is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or Engine.Ndf.NdfParseException)
+            {
+                return; // the game's file can't be read now: at a later visit
+            }
+        // deleted, or done meanwhile
+        if (!AppData.Current.Mods.Contains(mod) || !IsDue(mod, game)) return;
+        string? MountText(string loadout, int turret, int mount) =>
+            texts.TryGetValue(loadout, out List<List<string>>? turrets) && turret < turrets.Count && mount < turrets[turret].Count ? turrets[turret][mount] : null;
+        // tried on a copy, so a mod nothing changes in is not saved
+        Mod made = mod.DeepCopy();
+        List<LoadoutPlaces.Followed> followed = LoadoutPlaces.Follow(made, catalog.Units, catalog.Loadouts, MountText);
+        bool otherwise = LoadoutPlaces.RefreshTexts(made, MountText) | LoadoutPlaces.Remember(made, catalog.Loadouts);
+        UpdateArmoryPresets(made, catalog, unitName, shownTabs());
+        static int Unnamed(Mod mod) => ArmoryPresets.RulesOf(mod).Count(rule => ((string?)rule?["Name"])?.Contains("Descriptor_", StringComparison.Ordinal) == true);
+        LostChanges lost = LostChanges.Of(mod, catalog.Divisions, catalog.Units, catalog.Weapons ?? [], catalog.Loadouts);
+        if (lost.IsEmpty && Unnamed(made) > Unnamed(mod)) return;
+        bool same = ArmoryPresets.SameRules(made, mod);
+        if (followed.Count > 0)
+            try { SessionLog.Write("Mods", $"{mod.Name}: weapon changes moved after a game update; backup {RemovedNamesFix.BackUp(mod)}"); }
+            catch (Exception problem) when (problem is System.IO.IOException or UnauthorizedAccessException) { return; } // nothing is moved without a copy
+        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, StampOf(game));
+        if (!same || followed.Count > 0 || otherwise)
+        {
+            LoadoutPlaces.Follow(mod, catalog.Units, catalog.Loadouts, MountText);
+            LoadoutPlaces.RefreshTexts(mod, MountText);
+            LoadoutPlaces.Remember(mod, catalog.Loadouts);
+            UpdateArmoryPresets(mod, catalog, unitName, shownTabs());
+            AppData.Current.Save(mod);
+        }
+        if (followed.Count > 0) SayMoved(followed, game, unitName);
+        else if (!same) Notices.Say(Texts.Get("Divisions.Rules.MadeAgain", ("mod", mod.Name), ("version", MainView.AppVersion)));
+        if (!lost.IsEmpty) SayRemoved(mod, lost, game.Source.Game.Name);
+    }
+
+    /// <summary>"WARNO moved weapons on 2 units. Your changes moved too.", with the list behind Show.</summary>
+    private void SayMoved(IReadOnlyList<LoadoutPlaces.Followed> followed, LoadedUnits game, Func<string, string> unitName)
+    {
+        var weaponNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Weapon weapon in game.Catalog.Weapons ?? []) weaponNames.TryAdd(weapon.Descriptor, weapon.Name);
+        string NameOf(LoadoutPlaces.WeaponMove move) => move.Weapon == "" ? Texts.Get("Armory.Update.Turret", ("number", move.Turret + 1)) : weaponNames.GetValueOrDefault(move.Weapon) ?? Weapon.NameOf(move.Weapon);
+        List<PopupLine> lines = [.. followed.SelectMany(unit => unit.Weapons.Select(move => new PopupLine(unitName(unit.Descriptor), Texts.Get("Armory.Update.Turret", ("number", move.Turret + 1)),
+            NameOf(move), IsBad: move.IsGone, End: move.IsGone ? Texts.Get("Armory.Update.Moved.Gone")
+                : move.NowTurret != move.Turret ? Texts.Get("Armory.Update.Moved.Turret", ("from", move.Turret + 1), ("to", move.NowTurret + 1))
+                : Texts.Get("Armory.Update.Moved.Place", ("from", move.Place + 1), ("to", move.NowPlace + 1)))))];
+        Notices.Say(Texts.Count("Armory.Update.Moved", followed.Count, ("game", game.Source.Game.Name)), NoticeKind.Caution, new NoticeAction(Texts.Get("Armory.Update.Show"),
+            () => _ = ListPopup.Show(MainView.Of(this).Messages, DialogIcon.Warning, Texts.Get("Armory.Update.Moved.Title"), "", lines)));
+    }
+
+    /// <summary>"WARNO removed 3 things My Mod changes.", with the list behind Show, each line opening its rule.</summary>
+    private void SayRemoved(Mod mod, LostChanges lost, string game)
+    {
+        Notices.Say(Texts.Count("Armory.Update.Removed", lost.Missing.Count, ("game", game), ("mod", mod.Name)), NoticeKind.Caution, new NoticeAction(Texts.Get("Armory.Update.Show"), () =>
+        {
+            List<PopupLine> lines = [.. lost.Missing.Select(thing =>
+            {
+                List<(System.Text.Json.Nodes.JsonNode Rule, string Heading)> rules = RulesFor(mod, thing);
+                string name = thing.Kind switch
+                {
+                    LostKind.Weapon => Weapon.NameOf(thing.Descriptor),
+                    LostKind.Division => UnitReader.DivisionNameFromDescriptor(thing.Descriptor),
+                    // the heading of a change to the unit itself is its name
+                    LostKind.Unit when rules.FirstOrDefault(each => (string?)each.Rule[DivisionChangeRules.ArmoryKey]?[UnitChangeRules.UnitKey] == thing.Descriptor).Heading is { Length: > 0 } heading => heading,
+                    LostKind.Unit => UnitReader.NameFromDescriptor(thing.Descriptor, thing.Descriptor[(thing.Descriptor.LastIndexOf('_') + 1)..]),
+                    _ => thing.Descriptor,
+                };
+                return new PopupLine(name, KindName(thing.Kind), RulesModel.CountRules(rules.Count), Open: rules.Count == 0 ? null : () => MainView.Of(this).RulesTab.ShowRule(mod, rules[0].Rule));
+            })];
+            _ = ListPopup.Show(MainView.Of(this).Messages, DialogIcon.Warning, Texts.Get("Armory.Update.Removed.Title", ("game", game)), Texts.Get("Armory.Update.Removed.Text"), lines);
+        }));
+    }
+
+    /// <summary>A mod's Armory rules for something the game no longer has, each with the heading it is under.</summary>
+    private static List<(System.Text.Json.Nodes.JsonNode Rule, string Heading)> RulesFor(Mod mod, LostThing thing)
+    {
+        var found = new List<(System.Text.Json.Nodes.JsonNode, string)>();
+        foreach (ModPreset preset in ArmoryPresets.AllOf(mod))
+        {
+            string heading = "";
+            foreach (System.Text.Json.Nodes.JsonNode? rule in preset.Rules)
+            {
+                if ((string?)rule?["Kind"] == "Group") heading = (string?)rule["Name"] ?? "";
+                else if (rule?[DivisionChangeRules.ArmoryKey] is System.Text.Json.Nodes.JsonObject armory && ArmoryPresets.IsLocked(rule)
+                    && (thing.Own.Contains((string?)(armory[UnitChangeRules.UnitKey] ?? armory[WeaponChangeRules.WeaponKey] ?? armory[DivisionChangeRules.DivisionKey]) ?? "")
+                        || ((string?)armory[DivisionChangeRules.ChangeKey])?.StartsWith("Unit:" + thing.Descriptor + ":", StringComparison.Ordinal) == true))
+                    found.Add((rule, heading));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>What kind of thing it is, as the lists say it.</summary>
+    internal static string KindName(LostKind kind) => Texts.Get(kind switch
+    {
+        LostKind.Unit => "Units.Table.Unit",
+        LostKind.Weapon => "Units.Weapons.Weapon",
+        LostKind.Division => "Divisions.Pane.Division",
+        _ => "Armory.Update.Loadout",
+    });
 
     /// <summary>
     /// Whether the open mod's Armory presets are missing for its changes, keep rules in the wrong part's preset, or lack

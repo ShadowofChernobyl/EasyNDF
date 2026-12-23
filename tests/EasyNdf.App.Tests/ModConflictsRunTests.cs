@@ -12,6 +12,7 @@ namespace EasyNdf.App.Tests;
 /// right mod and rule, also when a mod's rules load as more rules than it lists (an "Add descriptor" action becomes an
 /// Add rule of its own), which is what splits the run's logs between the mods.
 /// </summary>
+[Collection(AppModsTests.Name)]
 public sealed class ModConflictsRunTests : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "EasyNdf.App.Tests", Guid.NewGuid().ToString("N"));

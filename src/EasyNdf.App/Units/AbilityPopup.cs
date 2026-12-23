@@ -488,7 +488,7 @@ public sealed class AbilityPopup
     private static string Text(ModAbility ability) => ability.ToJson().ToJsonString();
 
     /// <summary>Cancel or Esc: closes it without its changes, asking first when there are any, as the rule popup does.</summary>
-    private async Task Cancel()
+    public async Task Cancel()
     {
         if (Text(Current()) == asOpened || await MainView.Of(Box).Floating.MayDiscard()) back();
     }

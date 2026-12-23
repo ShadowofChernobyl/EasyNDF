@@ -346,6 +346,9 @@ public sealed record UnitCatalog(
 
     /// <summary>The unit specialties the game describes (UnitSpecialties.ndf), in its order; empty for none (Steel Division 2).</summary>
     public IReadOnlyList<UnitSpecialty> Specialties { get; init; } = [];
+
+    /// <summary>The files the Armory's rules are made with that the game does not have (<see cref="ArmoryFiles"/>), by name; WARNO's only.</summary>
+    public IReadOnlyList<string> MissingFiles { get; init; } = [];
 }
 
 /// <summary>

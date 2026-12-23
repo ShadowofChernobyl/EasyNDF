@@ -112,6 +112,8 @@ public partial class MessageOverlay : UserControl
     private void ShowMessage(string message)
     {
         MessageMore.Children.Clear();
+        // a heading alone leaves no empty line under it
+        Message.Visibility = message == "" ? Visibility.Collapsed : Visibility.Visible;
         string[] lines = message.Split('\n');
         int first = Array.FindIndex(lines, IsCodeLine);
         MessageMore.Visibility = first < 0 ? Visibility.Collapsed : Visibility.Visible;

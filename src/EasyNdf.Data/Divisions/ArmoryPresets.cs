@@ -78,7 +78,8 @@ public static class ArmoryPresets
         IReadOnlyDictionary<string, int>? armorLevels = null)
     {
         Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks, steelDivisionLooks, armorLevels));
-        foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part));
+        LostChanges lost = LostChanges.Of(mod, game, gameUnits ?? [], gameWeapons ?? [], gameLoadouts);
+        foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part), lost);
     }
 
     /// <summary>
@@ -158,10 +159,11 @@ public static class ArmoryPresets
         return names.Count == 0 ? loadout : string.Join(", ", names);
     }
 
-    /// <summary>One part's preset: the rules made for it, then the rules kept by hand in it.</summary>
-    private static void UpdatePart(Mod mod, ArmoryPart part, JsonArray rules, string presetName)
+    /// <summary>One part's preset: the rules made for it, then those it had for what the source no longer has, then the rules kept by hand in it.</summary>
+    private static void UpdatePart(Mod mod, ArmoryPart part, JsonArray rules, string presetName, LostChanges lost)
     {
         ModPreset? preset = Of(mod, part);
+        lost.KeepIn(rules, preset);
         // a locked Text or File rule switched off stays off when made again, so its texts or files stay out of the export
         HashSet<string> off = [.. (preset?.Rules ?? []).Where(rule => IsLocked(rule) && FileAndTextRules.IsTextOrFileRule(rule) && JsonValues.IsFalse(rule!["Enabled"]))
             .Select(ArmoryFileAndTextRules.Identity)];
@@ -446,14 +448,18 @@ public static class ArmoryPresets
             if (entry.IsNew && DivisionChangeRules.PartOf(rule) == ArmoryPart.Battlegroups)
             {
                 LetGoOfBattlegroup(entry);
+                // its rules would be kept while the source lacks the division it starts from (LostChanges)
+                if (Of(mod, ArmoryPart.Battlegroups) is ModPreset battlegroups)
+                    foreach (JsonNode? own in battlegroups.Rules.Where(each => IsLocked(each) && (string?)each?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] == division).ToList())
+                        battlegroups.Rules.Remove(own);
                 continue;
             }
-            if (entry.IsNew)
+            // one whose game division the source no longer has is taken back whole: there are no values to give back
+            if (entry.IsNew || game.FirstOrDefault(each => each.Descriptor == entry.StartsFrom) is not Division start)
             {
                 mod.Divisions.Remove(entry);
                 continue;
             }
-            if (game.FirstOrDefault(each => each.Descriptor == entry.StartsFrom) is not Division start) continue;
             entry.LetGoOf((string?)armory[DivisionChangeRules.ChangeKey] ?? "", start);
             if (entry.ChangesNothing) mod.Divisions.Remove(entry);
         }
@@ -515,6 +521,16 @@ public static class ArmoryPresets
         string change = (string?)armory[DivisionChangeRules.ChangeKey] ?? "";
         ArmoryPart part = DivisionChangeRules.PartOf(rule);
         ModDivision? entry = DivisionChanges.EntryOf(mod, division);
+        Division? start = game.FirstOrDefault(each => each.Descriptor == entry?.StartsFrom);
+        // one whose game division the source no longer has is let go of whole, as its rules can't be made again
+        if (entry is { IsNew: false } && start is null)
+        {
+            foreach (JsonNode? each in RulesOf(mod))
+                if (each?[DivisionChangeRules.ArmoryKey] is JsonObject other && (string?)other[DivisionChangeRules.DivisionKey] == division)
+                    other[DivisionChangeRules.LockedKey] = false;
+            mod.Divisions.Remove(entry);
+            return;
+        }
         // a new division let go of whole takes its battlegroup's rules with it: its deck names the division
         bool wholeNewDivision = entry is { IsNew: true } && part != ArmoryPart.Battlegroups;
         foreach (JsonNode? each in RulesOf(mod))
@@ -535,8 +551,7 @@ public static class ArmoryPresets
             mod.Divisions.Remove(entry);
             return;
         }
-        if (game.FirstOrDefault(each => each.Descriptor == entry.StartsFrom) is not Division start) return;
-        entry.LetGoOf(change, start);
+        entry.LetGoOf(change, start!);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 

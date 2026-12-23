@@ -206,14 +206,34 @@ public class OnOrderTests
     }
 
     [Fact]
-    public void AUnitsListOfOrdersIsGivenTheAbilitysOrderWhenItHasNone()
+    public void AUnitGetsACopyOfItsListWithTheAbilitysOrderWhenItHasNone()
     {
         Unit On(string name, SpecialOrders orders) => new() { Descriptor = name, Name = name, OrderList = "Orders_" + name, SpecialOrders = orders, Specialties = ["_a"] };
         JsonArray rules = Rules(ModWith(Ability("a")), On("T", SpecialOrders.Sell), On("K", SpecialOrders.UseAbility), UnitWith("N", SpecialOrders.None));
         string text = Run(OnOrder.OrdersFile, "Orders_T is [EOrderType/Stop]\nOrders_K is [EOrderType/UseCapacite]\n", rules);
-        Assert.Equal("Orders_T is [EOrderType/Stop, EOrderType/UseCapacite] Orders_K is [EOrderType/UseCapacite]", text);
+        Assert.Equal("Orders_T is [EOrderType/Stop] Orders_T_EZ_a is [EOrderType/Stop, EOrderType/UseCapacite] Orders_K is [EOrderType/UseCapacite]", text);
         // one whose units all have it needs no rule
         Assert.Empty(DivisionChangeRules.ForFile(Rules(ModWith(Ability("a")), On("K", SpecialOrders.UseAbility)), OnOrder.OrdersFile));
+    }
+
+    [Fact]
+    public void EachUnitNamesTheListThatFitsItsAbilities()
+    {
+        Unit tank = new() { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", Side = "NATO", Nation = "US", File = "TacticalUnits.ndf", OrderList = "Orders_T", Specialties = ["_old"] };
+        Mod mod = ModWith(Ability("a"));
+        List<string> ListsOf(string rule) => [.. UnitChangeRules.For(mod, [tank], new Languages.TextCatalog()).Where(each => (string?)each?["Kind"] == rule)
+            .SelectMany(each => (JsonArray)each!["Actions"]!).Where(action => (string?)action?["Target"] is "ValidOrders" or "UnlockableOrders").Select(action => (string)action!["Value"]!)];
+
+        // a new unit with the ability, made from one without: the game's unit keeps its list
+        mod.Units.Add(new ModUnit { Descriptor = "Descriptor_Unit_EZ_New_US", MadeFrom = tank.Descriptor, Name = "NEW", DeckNumber = 5, Specialties = ["_a"] });
+        Assert.Equal(["~/Orders_T_EZ_a", "~/Orders_T_EZ_a"], ListsOf("Clone"));
+        Assert.Empty(ListsOf("Edit"));
+
+        // the other way round: the copy has the game's list again, as the ability is taken out of it
+        mod.Units[0].Specialties = ["_old"];
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = tank.Descriptor, Specialties = ["_old", "_a"] });
+        Assert.Equal(["~/Orders_T_EZ_a", "~/Orders_T_EZ_a"], ListsOf("Edit"));
+        Assert.Equal(["~/Orders_T", "~/Orders_T"], ListsOf("Clone"));
     }
 
     [Fact]

@@ -868,7 +868,8 @@ public partial class FilesPage : UserControl
         new(Model, RunSettings.From(AppData.Current.Settings) is var settings && everyFile ? settings with { ExportEveryFile = true } : settings)
         {
             AskGameMod = AskGameMod, ShowFilesWithErrors = ShowFilesWithErrors,
-            AskRemovedNames = () => RemovedNamesFix.AskAfterRun(Messages, Model.Entries, generateAsked),
+            ShowStops = stops => _ = ShowStops(stops, Texts.Get("Files.Run.ExportWouldStop.Title"), ""),
+            AskRemovedNames = stopped => RemovedNamesFix.AskAfterRun(Messages, Model.Entries, generateAsked, stopped),
             OverwriteSource = overwriteSource, EveryFileToChosenFolder = everyFileToChosenFolder,
         };
 
@@ -1020,6 +1021,8 @@ public partial class FilesPage : UserControl
     /// <summary>Export after the Export window: the divisions' and watermarks' questions, then the run, as chosen there.</summary>
     private async Task ExportChosen(ExportChoice choice)
     {
+        // weapon changes made before a game update follow their weapons first, as the export writes them
+        await MainView.Of(this).UnitsTab.LookOverBeforeExport(Mods.ModStack.RunningOn(FilesToExport()));
         if (!await DivisionsAreChecked() || !await WatermarksAreUpToDate()) return;
         // a game mod folder a game update left behind: said before anything is written into it (not for a .zip)
         if (choice.Zip is null && !await ExportFoldersAreUpToDate(choice.Folder)) return;
@@ -1047,6 +1050,12 @@ public partial class FilesPage : UserControl
         try
         {
             await runner.Run(write: true, () => Task.FromResult(folder), skipped);
+            if (runner.Stopped)
+            {
+                if (!remember) PutBackExportFolders(folders, modFolders);
+                await SayExportStopped(runner);
+                return;
+            }
             string? opened = gathered is null ? MostExportedFolder() : null;
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
@@ -1069,6 +1078,61 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>
+    /// The export stopped before writing any file: what it stopped on, in a popup (<see cref="ShowStops"/>).
+    /// </summary>
+    private async Task SayExportStopped(FileRunner runner)
+    {
+        List<FileRunner.Stop> stops = [.. runner.StopsGeneration];
+        if (stops.Count == 0) return;
+        // the progress card goes: nothing is under way any more
+        Model.IsPreparing = false;
+        await ShowStops(stops, Texts.Get("Files.Run.ExportStopped.Title"),
+            Texts.Count(stops.All(stop => stop.Name is not null) ? "Files.Run.ExportStopped.Names" : "Files.Run.ExportStopped.Problems", stops.Count, ("game", GameOfList().Name)));
+    }
+
+    /// <summary>
+    /// What stops mod generation, in a popup. A click on a line opens the rule that writes the missing name, or shows the
+    /// file the problem is in.
+    /// </summary>
+    private async Task ShowStops(IReadOnlyList<FileRunner.Stop> stops, string title, string text)
+    {
+        List<Mod> running = [.. Mods.ModStack.Running];
+        Action? Opens(FileRunner.Stop stop)
+        {
+            if (stop.Name is { } missing)
+                foreach (Mod mod in running)
+                    if (mod.Presets.SelectMany(preset => preset.Rules).LastOrDefault(rule => (string?)rule?["Kind"] != "Group" && rule?["Enabled"]?.GetValue<bool>() != false
+                            && rule?.ToJsonString().Contains(missing.Name, StringComparison.Ordinal) == true) is System.Text.Json.Nodes.JsonNode rule)
+                        return () => MainView.Of(this).RulesTab.ShowRule(mod, rule);
+            return stop.Row is FileEntry row ? () => ShowFilesWithErrors(row) : null;
+        }
+        List<Dialogs.PopupLine> lines = [.. stops.Select(stop => stop.Name is { } missing
+            ? new Dialogs.PopupLine(NameOf(missing), KindOf(missing.Kind), missing.Name, IsBad: true, Opens(stop))
+            : new Dialogs.PopupLine(stop.Line, Open: Opens(stop)))];
+        await Dialogs.ListPopup.Show(Messages, DialogIcon.Error, title, text, lines);
+    }
+
+    /// <summary>What names a missing thing, as the Armory names it: a unit, by its own name or its loadout's, or a division.</summary>
+    private static string NameOf(Data.Units.MissingName missing)
+    {
+        string name = missing.In.EndsWith("_Rule", StringComparison.Ordinal) ? missing.In[..^"_Rule".Length] : missing.In;
+        if (name.StartsWith("Descriptor_Deck_Division_", StringComparison.Ordinal))
+            return UndoHistory.DivisionNames?.Invoke(name) ?? Data.Units.UnitReader.DivisionNameFromDescriptor(name);
+        string unit = name.StartsWith("WeaponDescriptor_", StringComparison.Ordinal) ? "Descriptor_Unit_" + name["WeaponDescriptor_".Length..].Replace("EZ_", "", StringComparison.Ordinal) : name;
+        if (!unit.StartsWith("Descriptor_Unit_", StringComparison.Ordinal)) return name;
+        return UndoHistory.UnitNames?.Invoke(unit) ?? Data.Units.UnitReader.NameFromDescriptor(unit, unit[(unit.LastIndexOf('_') + 1)..]);
+    }
+
+    private static string KindOf(Data.Units.MissingKind kind) => Texts.Get(kind switch
+    {
+        Data.Units.MissingKind.Unit => "Units.Table.Unit",
+        Data.Units.MissingKind.Weapon => "Units.Weapons.Weapon",
+        Data.Units.MissingKind.Ability => "Armory.Update.Ability",
+        Data.Units.MissingKind.Division => "Divisions.Pane.Division",
+        _ => "Armory.Update.Loadout",
+    });
+
+    /// <summary>
     /// Before "Generate the mod after export": what the export found that stops the game's mod generation (too few
     /// weapons for a squad's soldiers, and the like) is said in a popup, and the mod is not generated.
     /// </summary>
@@ -1076,7 +1140,7 @@ public partial class FilesPage : UserControl
     {
         if (choice.Generate is null || choice.Zip is not null || runner.StopsGeneration.Count == 0) return true;
         int count = runner.StopsGeneration.Count;
-        await Messages.Ask(Texts.Count("Files.Run.GenerationStops.Ask", count, ("count", FileStatus.Count(count)), ("first", runner.StopsGeneration[0]))
+        await Messages.Ask(Texts.Count("Files.Run.GenerationStops.Ask", count, ("count", FileStatus.Count(count)), ("first", runner.StopsGeneration[0].Line))
             + "\n\n" + Texts.Get("Files.Run.GenerationStops.NotGenerated"), new DialogOptions
         {
             Icon = DialogIcon.Error,
@@ -1155,9 +1219,18 @@ public partial class FilesPage : UserControl
     /// </summary>
     private async Task<bool> DivisionsAreChecked()
     {
-        if (divisionCheckHidden) return true;
+        // what stops mod generation stops the export, unless files that fail the safety check are written all the same
+        bool mayGoOn = AppData.Current.Settings["holdBackFailing"]?.GetValue<bool>() == false;
         List<UnitsPage.ModWarnings> warnings = await DivisionWarningsFound();
-        if (warnings.Count == 0) return true;
+        if (!mayGoOn && warnings.Any(mod => mod.Warnings.AnyStops))
+        {
+            await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
+            {
+                Icon = DialogIcon.Error, Title = Texts.Get("Files.Run.ExportStopped.Title"), Extra = WarningList(warnings), InfoOnly = true, Ok = Texts.Get("Files.Run.RemovedNames.Close"),
+            });
+            return false;
+        }
+        if (divisionCheckHidden || warnings.Count == 0) return true;
         DialogAnswer answer = await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
         {
             // one that stops mod generation is an error

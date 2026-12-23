@@ -10,7 +10,8 @@ namespace EasyNdf.App.Dialogs;
 /// A panel shown beside a button, drawn in the app's own window as the ? buttons' popup is, rather than as a WPF Popup:
 /// a Popup is a window of its own, and a large one with a search box and dropdowns was drawn for a moment at the
 /// screen's corner, and closed when a choice was made in one of its dropdowns. A click anywhere outside the panel
-/// closes it, as a popup's would, unless the panel stays open (one with work in it to lose); its own keys (Esc, Enter) are the panel's to handle.
+/// closes it, as a popup's would; its own keys (Esc, Enter) are the panel's to handle. A panel with work in it to lose
+/// is shown as the rule popup is (<see cref="ShowOverApp"/>): in the middle, over the app dimmed.
 /// </summary>
 public sealed class FloatingPanel : Grid
 {
@@ -42,8 +43,10 @@ public sealed class FloatingPanel : Grid
             e.Handled = true;
             // the owner may take a click outside the panel for itself (another of its buttons)
             if (outside?.Invoke(e) == true) return;
-            if (staysOpen || Environment.TickCount64 - shownAt < 400) return;
-            Close();
+            if (Environment.TickCount64 - shownAt < 400) return;
+            // as the rule popup: the one on top is cancelled, which asks first when it has changes to lose
+            if (cancels.LastOrDefault() is Action cancel) cancel();
+            else Close();
         };
         SizeChanged += (_, _) => WindowResized();
     }
@@ -51,8 +54,23 @@ public sealed class FloatingPanel : Grid
     /// <summary>What the owner does with a click outside the panel: true when it took it, so the panel is left to it.</summary>
     private Func<MouseButtonEventArgs, bool>? outside;
 
-    /// <summary>Whether a click outside leaves the panel open: only its own Done, Cancel and Esc close it.</summary>
-    private bool staysOpen;
+    /// <summary>For panels shown over the app dimmed (<see cref="ShowOverApp"/>, <see cref="ShowNested"/>): each one's own Cancel, the one on top last.</summary>
+    private readonly List<Action> cancels = [];
+
+    /// <summary>
+    /// Shows a panel as the rule popup is shown: in the middle of the app's window, over the app dimmed; a click outside
+    /// it does what its Cancel does.
+    /// </summary>
+    /// <param name="content">The panel.</param>
+    /// <param name="cancel">Its Cancel, which may ask first.</param>
+    public void ShowOverApp(FrameworkElement content, Action cancel)
+    {
+        ShowCentered(content);
+        Background = Dimmed;
+        cancels.Add(cancel);
+        KeyboardNavigation.SetTabNavigation(content, KeyboardNavigationMode.Cycle);
+        StayInside(content);
+    }
 
     /// <summary>
     /// Shows a panel in the middle of the app's window.
@@ -87,11 +105,9 @@ public sealed class FloatingPanel : Grid
     /// <param name="content">The panel.</param>
     /// <param name="button">The button it belongs to.</param>
     /// <param name="whenClosed">What to do when it closes.</param>
-    /// <param name="staysOpen">Whether a click outside it leaves it open.</param>
-    public void Show(FrameworkElement content, FrameworkElement button, Action? whenClosed = null, bool staysOpen = false)
+    public void Show(FrameworkElement content, FrameworkElement button, Action? whenClosed = null)
     {
         Close();
-        this.staysOpen = staysOpen;
         panel = content;
         panels.Add(content);
         closed = whenClosed;
@@ -111,13 +127,15 @@ public sealed class FloatingPanel : Grid
     /// middle, over those dimmed too. The panels under it stay as they are until it closes (<see cref="CloseNested"/>).
     /// </summary>
     /// <param name="content">The panel.</param>
-    public void ShowNested(FrameworkElement content)
+    /// <param name="cancel">Its Cancel, which a click outside the panels does while it is on top.</param>
+    public void ShowNested(FrameworkElement content, Action cancel)
     {
         if (panel is null) return;
         panels.Add(content);
+        cancels.Add(cancel);
+        shownAt = Environment.TickCount64;
         hadFocus.Push(Keyboard.FocusedElement as FrameworkElement);
         KeyboardNavigation.SetTabNavigation(content, KeyboardNavigationMode.Cycle);
-        KeyboardNavigation.SetTabNavigation(panel, KeyboardNavigationMode.Cycle);
         if (panels.Count > 2) layer.Children.Add(new System.Windows.Shapes.Rectangle { Fill = Dimmed, Width = ActualWidth, Height = ActualHeight });
         else Background = Dimmed;
         layer.Children.Add(content);
@@ -133,6 +151,7 @@ public sealed class FloatingPanel : Grid
     {
         if (panels.Count < 2 || !ReferenceEquals(panels[^1], content)) return;
         panels.RemoveAt(panels.Count - 1);
+        cancels.RemoveAt(cancels.Count - 1);
         int at = layer.Children.IndexOf(content);
         layer.Children.RemoveAt(at);
         if (layer.Children[at - 1] is System.Windows.Shapes.Rectangle) layer.Children.RemoveAt(at - 1);
@@ -202,6 +221,13 @@ public sealed class FloatingPanel : Grid
             return;
         }
         Size size = panel.DesiredSize;
+        if (cancels.Count > 0)
+        {
+            // one shown over the app dimmed is in the middle of the new size too
+            Canvas.SetLeft(panel, Math.Round(Math.Max(EdgeRoom, (ActualWidth - size.Width) / 2)));
+            Canvas.SetTop(panel, Math.Round(Math.Max(EdgeRoom, (ActualHeight - size.Height) / 2)));
+            return;
+        }
         Canvas.SetLeft(panel, Math.Round(Math.Max(EdgeRoom, Math.Min(Canvas.GetLeft(panel), ActualWidth - EdgeRoom - size.Width))));
         Canvas.SetTop(panel, Math.Round(Math.Max(EdgeRoom, Math.Min(Canvas.GetTop(panel), ActualHeight - EdgeRoom - size.Height))));
     }
@@ -261,7 +287,7 @@ public sealed class FloatingPanel : Grid
         Background = Brushes.Transparent;
         panel = null;
         outside = null;
-        staysOpen = false;
+        cancels.Clear();
         Visibility = Visibility.Collapsed;
         Action? whenClosed = closed;
         closed = null;

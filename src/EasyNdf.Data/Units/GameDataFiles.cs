@@ -80,6 +80,17 @@ public sealed class GameDataFiles : IDisposable
     }
 
     /// <summary>
+    /// One of the game's Generated files a game update moved to another folder (as WARNO v210942 moved its units): the
+    /// only file of base.zip with its name. Asked last, when no file is at the path. Null when there is none, or several.
+    /// </summary>
+    private ZipArchiveEntry? MovedEntry(string endOfPath)
+    {
+        string wanted = endOfPath.Replace('\\', '/').TrimStart('/');
+        return wanted.StartsWith("Generated/", StringComparison.OrdinalIgnoreCase)
+            && entriesByName.TryGetValue(System.IO.Path.GetFileName(wanted), out List<ZipArchiveEntry>? named) && named.Count == 1 ? named[0] : null;
+    }
+
+    /// <summary>
     /// The changed file standing for the game's file whose path ends with <paramref name="endOfPath"/>: one whose path
     /// ends the same way, or else the only one with the same file name (a file added to the Files tab on its own,
     /// outside its game folders). Null when there is none.
@@ -113,7 +124,7 @@ public sealed class GameDataFiles : IDisposable
 
     /// <summary>Whether there is a file whose path ends with <paramref name="endOfPath"/>, without reading it.</summary>
     public bool Has(string endOfPath) =>
-        ChangedFileFor(endOfPath) is not null || EntryEndingWith(endOfPath) is not null || ModOnlyPathEndingWith(endOfPath) is not null;
+        ChangedFileFor(endOfPath) is not null || EntryEndingWith(endOfPath) is not null || ModOnlyPathEndingWith(endOfPath) is not null || MovedEntry(endOfPath) is not null;
 
     /// <summary>
     /// Whether the mod has its own copy of the file whose path ends with <paramref name="endOfPath"/> (or an EasyNDF
@@ -133,7 +144,8 @@ public sealed class GameDataFiles : IDisposable
         if (ChangedFileFor(endOfPath) is ChangedFile changed) return changed.Text;
         ZipArchiveEntry? entry = EntryEndingWith(endOfPath);
         if (entry is not null) return TextOf(entry);
-        return ModOnlyPathEndingWith(endOfPath) is string modOnly && ModPathOf(modOnly) is string path ? File.ReadAllText(path, Encoding.UTF8) : null;
+        if (ModOnlyPathEndingWith(endOfPath) is string modOnly && ModPathOf(modOnly) is string path) return File.ReadAllText(path, Encoding.UTF8);
+        return MovedEntry(endOfPath) is ZipArchiveEntry moved ? TextOf(moved) : null;
     }
 
     /// <summary>
@@ -144,8 +156,9 @@ public sealed class GameDataFiles : IDisposable
     {
         if (ChangedFileFor(endOfPath) is ChangedFile changed) return new StringReader(changed.Text);
         ZipArchiveEntry? entry = EntryEndingWith(endOfPath);
-        if (entry is null)
-            return ModOnlyPathEndingWith(endOfPath) is string modOnly && ModPathOf(modOnly) is string path ? new StreamReader(path, Encoding.UTF8) : null;
+        if (entry is null && ModOnlyPathEndingWith(endOfPath) is string modOnly && ModPathOf(modOnly) is string path) return new StreamReader(path, Encoding.UTF8);
+        entry ??= MovedEntry(endOfPath);
+        if (entry is null) return null;
         if (ModPathOf(entry.FullName) is string own && File.Exists(own)) return new StreamReader(own, Encoding.UTF8);
         return new StreamReader(entry.Open(), Encoding.UTF8);
     }
