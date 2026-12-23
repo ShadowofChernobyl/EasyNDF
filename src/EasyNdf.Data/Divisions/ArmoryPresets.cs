@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EasyNdf.Data.Languages;
+using EasyNdf.Engine.Mods;
 
 namespace EasyNdf.Data.Divisions;
 
@@ -27,6 +28,24 @@ public static class ArmoryPresets
     public static bool HasAny(Mod mod) => mod.Presets.Any(preset => preset.IsArmoryPreset);
 
     /// <summary>
+    /// Whether two mods' Armory rules do the same: the order of a rule's properties, what an imported file writes besides
+    /// (DataTypeToString, a value left as it is) and the names it gives a rule's conditions and actions do not count.
+    /// </summary>
+    public static bool SameRules(Mod one, Mod other) =>
+        AsLoaded(one).Select(rule => Meaning(rule)).SequenceEqual(AsLoaded(other).Select(rule => Meaning(rule)), StringComparer.Ordinal);
+
+    /// <summary>A mod's Armory rules as a mod file's are once read: with what a rule leaves out filled in.</summary>
+    private static JsonArray AsLoaded(Mod mod) => RuleLoading.LoadRules(new JsonArray([.. RulesOf(mod).Select(rule => rule?.DeepClone())]));
+
+    private static string Meaning(JsonNode? node, bool isRow = false) => node switch
+    {
+        JsonObject properties => "{" + string.Join(",", properties.Where(property => property.Key != "DataTypeToString" && !(isRow && property.Key == "Name"))
+            .OrderBy(property => property.Key, StringComparer.Ordinal).Select(property => property.Key + ":" + Meaning(property.Value))) + "}",
+        JsonArray items => "[" + string.Join(",", items.Select(item => Meaning(item, isRow: items.Parent is JsonObject && items.GetPropertyName() is "Conditions" or "Actions"))) + "]",
+        _ => node?.ToJsonString() ?? "null",
+    };
+
+    /// <summary>
     /// Whether a locked rule is in another part's preset, as in mods saved before the Armory had parts, when one
     /// preset kept them all: the presets are then made again, each rule going to its own part's. Division headings
     /// are in every part's preset that has rules for the division.
@@ -51,12 +70,14 @@ public static class ArmoryPresets
     /// <param name="gameUnits">The game's units, which the units the mod adds are made from; none, for a mod that adds none.</param>
     /// <param name="gameWeapons">The game's weapons, which the mod's weapon changes are made on; none, for a mod that changes none.</param>
     /// <param name="gameLoadouts">The game's loadouts, which the mod's changes to units' weapons are made on.</param>
+    /// <param name="armorLevels">How many levels each armour family has (<see cref="Units.UnitCatalog.ArmorLevels"/>), which a specialty's armour changes are held to.</param>
     public static void Update(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName,
         Func<ArmoryPart, string> presetName, IReadOnlySet<string>? gameCards = null, IReadOnlyList<Units.Unit>? gameUnits = null,
         IReadOnlyList<Weapons.Weapon>? gameWeapons = null, IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null,
-        IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null)
+        IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null,
+        IReadOnlyDictionary<string, int>? armorLevels = null)
     {
-        Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks, steelDivisionLooks));
+        Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks, steelDivisionLooks, armorLevels));
         foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part));
     }
 
@@ -66,7 +87,8 @@ public static class ArmoryPresets
     /// </summary>
     public static JsonArray RulesFor(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName,
         IReadOnlySet<string>? gameCards, IReadOnlyList<Units.Unit> gameUnits, IReadOnlyList<Weapons.Weapon> gameWeapons,
-        IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null, IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null)
+        IReadOnlyDictionary<string, Weapons.Loadout>? gameLoadouts = null, IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null,
+        IReadOnlyDictionary<string, int>? armorLevels = null)
     {
         JsonArray rules = DivisionChangeRules.For(mod, game, texts, unitName, gameCards);
         foreach (JsonNode? rule in TabRulesFor(mod, game, texts, gameUnits, shownTabs)) rules.Add(rule!.DeepClone());
@@ -77,7 +99,28 @@ public static class ArmoryPresets
             _ => texts.Get("Divisions.Nations.Rule.Nation", ("nation", nation)),
         }))
             rules.Add(rule!.DeepClone());
-        foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons, looks, steelDivisionLooks)) rules.Add(rule!.DeepClone());
+        foreach (JsonNode? rule in Units.SpecialtyChangeRules.For(mod, texts.Get("Units.Specialties.RuleGroup"), (what, specialty) => what switch
+        {
+            "Icon" => texts.Get("Units.Specialties.Rule.Icon", ("specialty", specialty)),
+            "Bank" => texts.Get("Units.Specialties.Rule.Bank", ("specialty", specialty)),
+            "Removed" => texts.Get("Units.Specialties.Rule.Removed", ("specialty", specialty)),
+            _ => texts.Get("Units.Specialties.Rule.Specialty", ("specialty", specialty)),
+        }))
+            rules.Add(rule!.DeepClone());
+        foreach (JsonNode? rule in Units.AbilityChangeRules.For(mod, texts.Get("Units.Abilities.RuleGroup"), (what, ability) => what switch
+        {
+            "Effects" => texts.Get("Units.Abilities.Rule.Effects", ("ability", ability)),
+            "SelfEffects" => texts.Get("Units.Abilities.Rule.SelfEffects", ("ability", ability)),
+            "Condition" => texts.Get("Units.Abilities.Rule.Condition", ("ability", ability)),
+            "Menu" => texts.Get("Units.Abilities.Rule.Menu"),
+            "Resources" => texts.Get("Units.Abilities.Rule.Resources"),
+            "Names" => texts.Get("Units.Abilities.Rule.Names"),
+            "Message" => texts.Get("Units.Abilities.Rule.Message"),
+            "Orders" => texts.Get("Units.Abilities.Rule.Orders"),
+            _ => texts.Get("Units.Abilities.Rule.Ability", ("ability", ability)),
+        }, gameUnits))
+            rules.Add(rule!.DeepClone());
+        foreach (JsonNode? rule in Units.UnitChangeRules.For(mod, gameUnits, texts, gameLoadouts, unitName, gameWeapons, looks, steelDivisionLooks, armorLevels)) rules.Add(rule!.DeepClone());
         foreach (JsonNode? rule in Weapons.WeaponChangeRules.For(mod, gameWeapons, texts, loadout => UnitsWithLoadout(gameUnits, loadout), gameLoadouts)) rules.Add(rule!.DeepClone());
         // what the changes write besides NDF, each as a Text or File rule of its own
         return ArmoryFileAndTextRules.With(rules, mod.Game);
@@ -372,6 +415,21 @@ public static class ArmoryPresets
             // a tab's rules (Edit Tab, the tab order): the tab's change is taken back whole, its name, tooltip and cost
             // rows together; the order rule gives the game's order back. Without this they were made again at once
             string tabChange = (string?)armory[DivisionChangeRules.ChangeKey] ?? "";
+            // a specialty's rules: the specialty is taken out of the mod, its units keep its name until they are changed
+            if (tabChange.StartsWith(Units.SpecialtyChangeRules.ChangePrefix, StringComparison.Ordinal))
+            {
+                string name = tabChange[Units.SpecialtyChangeRules.ChangePrefix.Length..];
+                mod.Specialties.RemoveAll(each => each.Name == name);
+                continue;
+            }
+            // an ability's rules: the ability is taken out of the mod and off its specialties
+            if (tabChange.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal))
+            {
+                string name = tabChange[Units.AbilityChangeRules.ChangePrefix.Length..];
+                mod.Abilities.RemoveAll(each => each.Name == name);
+                foreach (Units.ModSpecialty specialty in mod.Specialties) specialty.Abilities.Remove(Units.AbilityChangeRules.Prefix + name);
+                continue;
+            }
             if (tabChange == "Order")
             {
                 mod.TabOrder = null;

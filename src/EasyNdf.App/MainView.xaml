@@ -158,6 +158,8 @@
         <dialogs:ExportWindow x:Name="ExportWindow" />
         <!-- the Armory's New Unit window -->
         <dialogs:NewUnitWindow x:Name="NewUnit" />
+        <!-- the Armory's Add a Card window, from the + at the end of a battlegroup's row -->
+        <dialogs:AddCardWindow x:Name="AddCard" />
         <dialogs:OwnModelWindow x:Name="ChangeModel" />
         <!-- the Armory's Add Turret window, from "+ Add Turret…" under a ground vehicle's turrets -->
         <dialogs:AddTurretWindow x:Name="AddTurret" />

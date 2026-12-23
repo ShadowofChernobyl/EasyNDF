@@ -111,6 +111,7 @@ public partial class OwnModelPanel
         SquadTabs.SelectedIndex = 0;
         CardsGrip.Visibility = SourceHeading.Visibility = SourceBox.Visibility = AddButton.Visibility = SquadViewSwitch.Visibility = TPoseSwitch.Visibility = UniqueRow.Visibility = Visibility.Visible;
         ImportButton.Visibility = Visibility.Collapsed;
+        LevelSwitch.Visibility = CheckFixes.Visibility = Visibility.Collapsed;
         SourceTitle.Text = Texts.Get("Units.OwnModel.Squad.PickUnit");
         SourceList.Children.Clear();
         CardsRow.Height = GridLength.Auto;
@@ -149,6 +150,7 @@ public partial class OwnModelPanel
         SquadTabs.Visibility = Visibility.Collapsed;
         CardsGrip.Visibility = SourceHeading.Visibility = SourceBox.Visibility = AddButton.Visibility = SquadViewSwitch.Visibility = TPoseSwitch.Visibility = UniqueRow.Visibility = Visibility.Collapsed;
         ImportButton.Visibility = Visibility.Visible;
+        LevelSwitch.Visibility = Visibility.Visible;
         CardsBox.Height = double.NaN;
         CardsRow.Height = new GridLength(1, GridUnitType.Star);
         SourceRow.Height = GridLength.Auto;
@@ -227,7 +229,7 @@ public partial class OwnModelPanel
     /// </summary>
     public string ChoiceKey => squadMode
         ? "squad\n" + string.Join("\n", squadModels.Select(entry => entry.Model)) + "\nlow " + squadLow?.Model + "\nunique " + squadUnique
-        : "model\n" + own + "\n" + picked?.File + "\n" + gameUnit?.Descriptor;
+        : "model\n" + own + "\n" + picked?.File + "\n" + gameUnit?.Descriptor + "\n" + midFile + "\n" + lowFile + "\n" + gameMid + "\n" + gameLow;
 
     /// <summary>Whether the list differs from the squad's own as the game has it.</summary>
     private bool SquadChanged =>

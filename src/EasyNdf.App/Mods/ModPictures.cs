@@ -31,9 +31,11 @@ public static class ModPictures
         if (mod.CarriedPictures.Count == 0 || AppData.Current.Folders?.Pictures is not string folder) return false;
         Directory.CreateDirectory(folder);
         var moved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // a backup carries the pictures of all its mods: only the mod's own are its to keep
+        HashSet<string> named = ModFiles.PictureNamesOf(mod);
         foreach ((string name, byte[] bytes) in mod.CarriedPictures)
         {
-            if (!ModFiles.IsPictureName(name)) continue;
+            if (!ModFiles.IsPictureName(name) || !named.Contains(name)) continue;
             if (ModFolders.FindPicture(name) is string existing)
             {
                 if (SameBytes(existing, bytes)) continue;

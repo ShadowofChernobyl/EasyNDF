@@ -348,6 +348,7 @@ public sealed class NationPopup
     /// <summary>Esc leaves the nation; Enter keeps it when it can be.</summary>
     private void KeyPressed(object sender, KeyEventArgs e)
     {
+        if (OpenList.Takes(e)) return;
         if (e.Key == Key.Escape)
         {
             e.Handled = true;

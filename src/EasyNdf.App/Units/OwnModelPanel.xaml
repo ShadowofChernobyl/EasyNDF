@@ -38,6 +38,51 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!--
+          a parts row's Match: plain text, as the rows round it; its box and arrow show only while the mouse is over it,
+          it has the keyboard or its list is open. Its text sits where the plain text of the other rows does.
+        -->
+        <Style x:Key="HoverCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid Background="Transparent">
+                            <ToggleButton x:Name="Chrome" Opacity="0" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Focusable="False">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" Edges="1,1,0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="19" />
+                                                </Grid.ColumnDefinitions>
+                                                <controls:DropArrow Grid.Column="1" Margin="4,0,0,0" Fill="{DynamicResource ink}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                                <controls:Bevel Grid.Column="1" Width="1" HorizontalAlignment="Right" Edges="0" Background="{DynamicResource hi}" />
+                                            </Grid>
+                                        </controls:Bevel>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="6,4,22,4" IsHitTestVisible="False" VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                            <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" VerticalOffset="1" AllowsTransparency="True" Focusable="False">
+                                <controls:Bevel TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource well}" Padding="2"
+                                                MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxWidth="560">
+                                    <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </controls:Bevel>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="1" /></Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="1" /></Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="1" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -62,20 +107,34 @@
         <!-- the file when one is imported, the parts, the grip, the checks -->
         <DockPanel x:Name="LeftDock" Grid.Row="1" Grid.Column="0">
             <StackPanel x:Name="FileBox" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,12">
-                <controls:Bevel Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.OwnModel.Heading}" /></controls:Bevel>
+                <!-- Textures inside the heading, over its line and level with its text: it opens the list under the file box -->
+                <controls:Bevel Style="{StaticResource Heading}" Padding="0,0,0,2">
+                    <DockPanel>
+                        <ToggleButton x:Name="TexturesButton" DockPanel.Dock="Right" Style="{StaticResource PressedToggle}" Content="{t:Text Units.OwnModel.Textures}"
+                                      FontWeight="Normal" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="Collapsed" Click="TexturesClicked" />
+                        <TextBlock Text="{t:Text Units.OwnModel.Heading}" VerticalAlignment="Center" />
+                    </DockPanel>
+                </controls:Bevel>
+                <!-- the file's name; its path and the folder it goes into are the box's tooltip -->
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,0" Click="BrowseClicked" />
-                    <controls:Bevel Style="{StaticResource SunkenBox}" >
-                        <controls:PathText x:Name="FilePath" />
+                    <Button x:Name="FileButton" DockPanel.Dock="Right" Content="&#x2026;" Style="{StaticResource IconButton}" Margin="4,0,0,0"
+                            ToolTip="{t:Text Units.OwnModel.Choose.Tip}" Click="BrowseClicked" />
+                    <controls:Bevel x:Name="FileNameBox" Style="{StaticResource SunkenBox}" Height="26">
+                        <TextBlock x:Name="FileName" TextTrimming="CharacterEllipsis" Padding="6,0,0,0" VerticalAlignment="Center" />
                     </controls:Bevel>
                 </DockPanel>
-                <DockPanel Margin="0,4,0,0">
-                    <TextBlock DockPanel.Dock="Left" Text="{t:Text Units.OwnModel.GoesTo}" Foreground="{DynamicResource muted}" Margin="0,0,5,0" />
-                    <controls:PathText x:Name="DestinationPath" />
-                </DockPanel>
-                <controls:Bevel Style="{StaticResource Heading}" Margin="0,12,0,0"><TextBlock Text="{t:Text Units.OwnModel.Levels}" /></controls:Bevel>
+                <!-- the textures: each material's maps, a click on one shows its picture -->
+                <controls:Bevel x:Name="TexturesBox" Style="{StaticResource SunkenBox}" Margin="0,6,0,0" Height="130" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel x:Name="TexturesList" />
+                    </ScrollViewer>
+                </controls:Bevel>
+                <controls:ResizeGrip x:Name="TexturesGrip" Visibility="Collapsed" ToolTip="{t:Text Common.ResizeGrip.Tip}" />
+                <controls:Bevel x:Name="LevelsHeading" Style="{StaticResource Heading}" Margin="0,12,0,0" ToolTip="{t:Text Units.OwnModel.Levels.Note}" Background="Transparent">
+                    <TextBlock Text="{t:Text Units.OwnModel.Levels}" />
+                </controls:Bevel>
                 <!-- one grid for both rows: the labels' column is as wide as the longer label in the language shown -->
-                <Grid>
+                <Grid x:Name="LevelsGrid">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" MinWidth="34" />
                         <ColumnDefinition />
@@ -87,31 +146,22 @@
                         <RowDefinition />
                     </Grid.RowDefinitions>
                     <TextBlock Text="{t:Text Units.OwnModel.Mid}" VerticalAlignment="Center" Margin="0,0,6,4" />
-                    <controls:Bevel Grid.Column="1" Style="{StaticResource SunkenBox}"  Margin="0,0,0,4"><controls:PathText x:Name="MidPath" /></controls:Bevel>
-                    <Button Grid.Column="2" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,4" Tag="Mid" Click="BrowseLevelClicked" />
-                    <Button Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,4" Tag="Mid" Click="ClearLevelClicked"
+                    <controls:Bevel x:Name="MidBox" Grid.Column="1" Style="{StaticResource SunkenBox}" Height="26" Margin="0,0,0,4">
+                        <TextBlock x:Name="MidName" TextTrimming="CharacterEllipsis" Padding="6,0,0,0" VerticalAlignment="Center" />
+                    </controls:Bevel>
+                    <Button Grid.Column="2" Content="&#x2026;" Style="{StaticResource IconButton}" Margin="4,0,0,4" Tag="Mid" Click="BrowseLevelClicked"
+                            ToolTip="{t:Text Units.OwnModel.Choose.Tip}" />
+                    <Button x:Name="MidClear" Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,4" Tag="Mid" Click="ClearLevelClicked"
                             ToolTip="{t:Text Units.OwnModel.ClearLevel.Tip}" />
                     <TextBlock Grid.Row="1" Text="{t:Text Units.OwnModel.Low}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <controls:Bevel Grid.Row="1" Grid.Column="1" Style="{StaticResource SunkenBox}" ><controls:PathText x:Name="LowPath" /></controls:Bevel>
-                    <Button Grid.Row="1" Grid.Column="2" Content="{t:Text Units.OwnModel.Browse}" Margin="6,0,0,0" Tag="Low" Click="BrowseLevelClicked" />
-                    <Button Grid.Row="1" Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,0" Tag="Low" Click="ClearLevelClicked"
+                    <controls:Bevel x:Name="LowBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource SunkenBox}" Height="26">
+                        <TextBlock x:Name="LowName" TextTrimming="CharacterEllipsis" Padding="6,0,0,0" VerticalAlignment="Center" />
+                    </controls:Bevel>
+                    <Button Grid.Row="1" Grid.Column="2" Content="&#x2026;" Style="{StaticResource IconButton}" Margin="4,0,0,0" Tag="Low" Click="BrowseLevelClicked"
+                            ToolTip="{t:Text Units.OwnModel.Choose.Tip}" />
+                    <Button x:Name="LowClear" Grid.Row="1" Grid.Column="3" Content="&#xD7;" Style="{StaticResource IconButton}" Margin="4,0,0,0" Tag="Low" Click="ClearLevelClicked"
                             ToolTip="{t:Text Units.OwnModel.ClearLevel.Tip}" />
                 </Grid>
-                <TextBlock Text="{t:Text Units.OwnModel.Levels.Note}" Foreground="{DynamicResource muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
-                <!-- the textures, and a grip under them sharing the height with the parts list -->
-                <StackPanel x:Name="TexturesArea" Margin="0,12,0,0" Visibility="Collapsed">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="{t:Text Units.OwnModel.Textures}" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button x:Name="TexturesButton" DockPanel.Dock="Right"  Click="TexturesClicked" />
-                        <TextBlock x:Name="TexturesText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    </DockPanel>
-                    <controls:Bevel x:Name="TexturesBox" Style="{StaticResource SunkenBox}" Margin="0,4,0,0" Height="130" Visibility="Collapsed">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                            <StackPanel x:Name="TexturesList" />
-                        </ScrollViewer>
-                    </controls:Bevel>
-                    <controls:ResizeGrip x:Name="TexturesGrip" Visibility="Collapsed" ToolTip="{t:Text Common.ResizeGrip.Tip}" />
-                </StackPanel>
             </StackPanel>
             <controls:Bevel DockPanel.Dock="Top" Style="{StaticResource Heading}"><TextBlock Text="{t:Text Units.OwnModel.Parts}" /></controls:Bevel>
             <controls:Bevel x:Name="PartsBox" DockPanel.Dock="Top" Style="{StaticResource SunkenBox}" Height="230" SizeChanged="SideResized">
@@ -220,7 +270,7 @@
             <DockPanel x:Name="CardsArea">
             <TextBox x:Name="FindBox" DockPanel.Dock="Top" Tag="{t:Text Units.SearchBox.Hint}" ToolTip="{t:Text Units.SearchBox.Tip}" Margin="0,2,0,6" TextChanged="FindChanged" />
             <CheckBox x:Name="MissingSwitch" DockPanel.Dock="Top" Style="{StaticResource Toggle}" Content="{t:Text Units.OwnModel.ShowMissing}"
-                      ToolTip="{t:Text Units.OwnModel.ShowMissing.Tip}" IsChecked="True" Margin="0,0,0,6" Click="MissingSwitchClicked" />
+                      ToolTip="{t:Text Units.OwnModel.ShowMissing.Tip}" Margin="0,0,0,6" Click="MissingSwitchClicked" />
             <!-- for a squad, the units on top and the models of the one picked under them, a grip sharing the height -->
             <Grid x:Name="CardsSplit">
                 <Grid.RowDefinitions>
@@ -271,7 +321,9 @@
         </DockPanel>
 
         <!-- the foot: the window's left cell, the view's buttons and size, the window's right cell (its Done and Cancel) -->
-        <DockPanel Grid.Row="2" Grid.Column="0" Margin="0,8,0,0">
+        <DockPanel Grid.Row="2" Grid.Column="0" Margin="0,8,0,0" VerticalAlignment="Bottom">
+            <!-- the checks' fixes: under the checks' box, never in it, the last row level with Reset View -->
+            <WrapPanel x:Name="CheckFixes" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" Margin="0,-6,0,0" />
             <!-- a squad's: how many of its first soldiers each keep the model of their number, under the parts, level with Reset View -->
             <StackPanel x:Name="UniqueRow" DockPanel.Dock="Left" Orientation="Horizontal" Background="Transparent" Visibility="Collapsed"
                         ToolTip="{t:Text Units.OwnModel.Squad.Unique.Tip}">
@@ -282,7 +334,14 @@
             <ContentPresenter Content="{Binding FootLeft, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" />
         </DockPanel>
         <!-- on a second line when the column is too narrow, so the size and triangle count are never cut off -->
-        <WrapPanel Grid.Row="2" Grid.Column="2" Margin="0,8,0,0">
+        <DockPanel Grid.Row="2" Grid.Column="2" Margin="0,8,0,0" VerticalAlignment="Bottom">
+        <!-- which model is shown: the one up close, or the one used farther away -->
+        <StackPanel x:Name="LevelSwitch" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="12,0,0,0">
+            <ToggleButton x:Name="HighChoice" Style="{StaticResource PressedToggle}" Content="{t:Text Units.OwnModel.High}" IsChecked="True" Tag="High" Click="LevelChoiceClicked" />
+            <ToggleButton x:Name="MidChoice" Style="{StaticResource PressedToggle}" Content="{t:Text Units.OwnModel.Mid}" Margin="-1,0,0,0" Tag="Mid" Click="LevelChoiceClicked" />
+            <ToggleButton x:Name="LowChoice" Style="{StaticResource PressedToggle}" Content="{t:Text Units.OwnModel.Low}" Margin="-1,0,0,0" Tag="Low" Click="LevelChoiceClicked" />
+        </StackPanel>
+        <WrapPanel VerticalAlignment="Bottom">
             <Button x:Name="ResetButton" Content="{t:Text Units.Model.ResetView}" Click="ResetClicked" />
             <CheckBox x:Name="MarksSwitch" Style="{StaticResource Toggle}" Content="{t:Text Units.OwnModel.ShowParts}" ToolTip="{t:Text Units.OwnModel.ShowParts.Tip}"
                       IsChecked="True" VerticalAlignment="Center" Margin="12,0,0,0" Click="MarksSwitchClicked" />
@@ -302,6 +361,7 @@
             <TextBlock x:Name="SizeText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="{t:Text Units.Model.Size.Tip}" />
             <TextBlock x:Name="TriangleText" Foreground="{DynamicResource muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
         </WrapPanel>
-        <ContentPresenter x:Name="FootRightHost" Grid.Row="2" Grid.Column="4" Content="{Binding FootRight, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" Margin="0,8,0,0" />
+        </DockPanel>
+        <ContentPresenter x:Name="FootRightHost" Grid.Row="2" Grid.Column="4" Content="{Binding FootRight, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Bottom" Margin="0,8,0,0" />
     </Grid>
 </UserControl>

@@ -155,6 +155,15 @@ public sealed class Unit
     /// <summary>Its fuel.</summary>
     public double? Fuel { get; init; }
 
+    /// <summary>The supply a supply unit carries (WARNO's SupplyCapacity); null for a unit that carries none.</summary>
+    public double? Supply { get; init; }
+
+    /// <summary>
+    /// How far outside its side's deployment zones it may be placed (WARNO's DeploymentShiftGRU, which the game shows
+    /// as metres); null for a unit without it, which deploys only inside them.
+    /// </summary>
+    public double? ForwardDeploy { get; init; }
+
     /// <summary>
     /// Its ECM: a guided missile's chance to hit it is multiplied by (1 + ECM), so -0.3 leaves 70% of it; WARNO's
     /// HitRollECM, in Steel Division 2 too. 0 for most units; null where a unit has none.
@@ -164,6 +173,18 @@ public sealed class Unit
     /// <summary>Its specialties, as the game names them.</summary>
     public IReadOnlyList<string> Specialties { get; init; } = [];
 
+    /// <summary>
+    /// The abilities it has (TCapaciteModuleDescriptor's DefaultSkillList), each without "Capacite_": "Choc",
+    /// "resolute"; null when it has no abilities module.
+    /// </summary>
+    public IReadOnlyList<string>? Abilities { get; init; }
+
+    /// <summary>The orders of the order panel's Special column it can be given (smoke, unload, sell), for where an ability's button goes.</summary>
+    public SpecialOrders SpecialOrders { get; init; }
+
+    /// <summary>The list of the orders it takes (its ValidOrders): "Descriptor_OrderAvailability_AMX_30_FR"; null when it names none.</summary>
+    public string? OrderList { get; init; }
+
     /// <summary>Its tags (TTagsModuleDescriptor's TagSet), such as "Infanterie" or "Crew": what a transport looks at.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
@@ -172,6 +193,9 @@ public sealed class Unit
     /// needs one to be valid.
     /// </summary>
     public bool IsCommandUnit => Tags.Contains("Commandant");
+
+    /// <summary>Whether it is a plane or a helicopter.</summary>
+    public bool IsAircraft => Tags.Contains("Avion") || Tags.Contains("Helo");
 
     /// <summary>
     /// As a transport, the tags of the units it can carry (its TTransporterModuleDescriptor's TransportableTagSet), such

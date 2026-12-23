@@ -31,8 +31,8 @@ public partial class UnitsPage : IUnitActions
         [
             Menus.Heading(unit.Name),
             Nest(Texts.Get("Editor.FileEditor"), ShowInEditorChoices(unit)),
-            Nest(Texts.Get("Units.OwnModel.Heading"), [ShowModelChoice(unit), ChangeModelChoice(unit)]),
-            Nest(Texts.Get("Units.Pane.Specialties"), SpecialtiesChoices(unit, at), keepOneNested: true),
+            ModelNest(unit),
+            SpecialtiesNest(unit, at),
             Menus.Line,
             onCompare && compared.Contains(unit) && !ReferenceEquals(unit, pinned) ? new MenuChoice(Texts.Get("Units.Menu.Pin"), () => Pin(unit)) : null,
             new MenuChoice(Texts.Get("Units.Menu.Compare"), () => Compare(unit), IsEnabled: !compared.Contains(unit)),
@@ -129,6 +129,22 @@ public partial class UnitsPage : IUnitActions
             1 when !keepOneNested => present[0],
             _ => MenuChoice.Submenu(label, present),
         };
+    }
+
+    /// <summary>The 3D Model menu: a click on its own line shows the model, as Show 3D Model… does.</summary>
+    private MenuChoice? ModelNest(Unit unit)
+    {
+        MenuChoice show = ShowModelChoice(unit);
+        MenuChoice? nest = Nest(Texts.Get("Units.OwnModel.Heading"), [show, ChangeModelChoice(unit)]);
+        return nest?.Choices is { } choices && show.IsEnabled ? MenuChoice.Submenu(nest.Label, choices, show.Run) : nest;
+    }
+
+    /// <summary>The Specialties menu: a click on its own line opens the unit's, as This Unit… does.</summary>
+    private MenuChoice? SpecialtiesNest(Unit unit, FrameworkElement at)
+    {
+        MenuChoice?[] choices = SpecialtiesChoices(unit, at);
+        MenuChoice? nest = Nest(Texts.Get("Units.Pane.Specialties"), choices, keepOneNested: true);
+        return nest is not null && choices[0] is MenuChoice thisUnit ? MenuChoice.Submenu(nest.Label, nest.Choices!, thisUnit.Run) : nest;
     }
 
     /// <summary>Some choices with a line before them; none when there are none.</summary>

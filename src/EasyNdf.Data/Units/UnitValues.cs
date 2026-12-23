@@ -67,8 +67,8 @@ public abstract class UnitValues
     /// <inheritdoc cref="FrontArmor"/>
     public int? TopArmor { get; set; }
 
-    /// <summary>Its speed off road, in km/h; null to keep the unit's.</summary>
-    public int? Speed { get; set; }
+    /// <summary>Its speed off road, in km/h: a whole number in WARNO, with decimals in Steel Division 2; null to keep the unit's.</summary>
+    public double? Speed { get; set; }
 
     /// <summary>Its speed on roads, in km/h; null to keep the unit's.</summary>
     public int? RoadSpeed { get; set; }
@@ -76,11 +76,17 @@ public abstract class UnitValues
     /// <summary>Its fuel; null to keep the unit's.</summary>
     public int? Fuel { get; set; }
 
+    /// <summary>The supply it carries; null to keep the unit's.</summary>
+    public int? Supply { get; set; }
+
     /// <summary>Its optics; null to keep the unit's.</summary>
     public double? Optics { get; set; }
 
     /// <summary>How far it sees; null to keep the unit's.</summary>
     public double? Vision { get; set; }
+
+    /// <summary>How far outside the deployment zones it may be placed; null to keep the unit's.</summary>
+    public double? ForwardDeploy { get; set; }
 
     /// <summary>Its stealth; null to keep the unit's.</summary>
     public double? Stealth { get; set; }
@@ -122,8 +128,10 @@ public abstract class UnitValues
         UnitField.Speed => Speed,
         UnitField.RoadSpeed => RoadSpeed,
         UnitField.Fuel => Fuel,
+        UnitField.Supply => Supply,
         UnitField.Optics => Optics,
         UnitField.Vision => Vision,
+        UnitField.ForwardDeploy => ForwardDeploy,
         UnitField.Stealth => Stealth,
         UnitField.Ecm => Ecm,
         UnitField.Soldiers => Soldiers,
@@ -145,11 +153,13 @@ public abstract class UnitValues
             case UnitField.SideArmor: SideArmor = whole; break;
             case UnitField.RearArmor: RearArmor = whole; break;
             case UnitField.TopArmor: TopArmor = whole; break;
-            case UnitField.Speed: Speed = whole; break;
+            case UnitField.Speed: Speed = value; break;
             case UnitField.RoadSpeed: RoadSpeed = whole; break;
             case UnitField.Fuel: Fuel = whole; break;
+            case UnitField.Supply: Supply = whole; break;
             case UnitField.Optics: Optics = value; break;
             case UnitField.Vision: Vision = value; break;
+            case UnitField.ForwardDeploy: ForwardDeploy = value; break;
             case UnitField.Stealth: Stealth = value; break;
             case UnitField.Ecm: Ecm = value; break;
             case UnitField.Soldiers: Soldiers = whole; break;
@@ -178,8 +188,10 @@ public abstract class UnitValues
         Speed ??= other.Speed;
         RoadSpeed ??= other.RoadSpeed;
         Fuel ??= other.Fuel;
+        Supply ??= other.Supply;
         Optics ??= other.Optics;
         Vision ??= other.Vision;
+        ForwardDeploy ??= other.ForwardDeploy;
         Stealth ??= other.Stealth;
         Ecm ??= other.Ecm;
         Soldiers ??= other.Soldiers;
@@ -236,12 +248,17 @@ public abstract class UnitValues
         RoadSpeed = RoadSpeed ?? unit.RoadSpeed,
         Optics = Optics ?? unit.Optics,
         Vision = Vision ?? unit.Vision,
+        ForwardDeploy = ForwardDeploy ?? unit.ForwardDeploy,
         MetresScale = unit.MetresScale,
         Stealth = Stealth ?? unit.Stealth,
         Fuel = Fuel ?? unit.Fuel,
+        Supply = Supply ?? unit.Supply,
         Ecm = Ecm ?? unit.Ecm,
         Soldiers = Soldiers ?? unit.Soldiers,
         Specialties = Specialties ?? unit.Specialties,
+        Abilities = unit.Abilities,
+        SpecialOrders = unit.SpecialOrders,
+        OrderList = unit.OrderList,
         Tags = unit.Tags,
         CarriesTags = unit.CarriesTags,
         Seats = unit.Seats,
@@ -298,8 +315,10 @@ public abstract class UnitValues
         AddIfGiven(json, "Speed", Speed);
         AddIfGiven(json, "RoadSpeed", RoadSpeed);
         AddIfGiven(json, "Fuel", Fuel);
+        AddIfGiven(json, "Supply", Supply);
         AddIfGiven(json, "Optics", Optics);
         AddIfGiven(json, "Vision", Vision);
+        AddIfGiven(json, "ForwardDeploy", ForwardDeploy);
         AddIfGiven(json, "Stealth", Stealth);
         AddIfGiven(json, "Ecm", Ecm);
         AddIfGiven(json, "Soldiers", Soldiers);
@@ -324,11 +343,13 @@ public abstract class UnitValues
         SideArmor = WholeNumber(json["SideArmor"]);
         RearArmor = WholeNumber(json["RearArmor"]);
         TopArmor = WholeNumber(json["TopArmor"]);
-        Speed = WholeNumber(json["Speed"]);
+        Speed = Number(json["Speed"]);
         RoadSpeed = WholeNumber(json["RoadSpeed"]);
         Fuel = WholeNumber(json["Fuel"]);
+        Supply = WholeNumber(json["Supply"]);
         Optics = Number(json["Optics"]);
         Vision = Number(json["Vision"]);
+        ForwardDeploy = Number(json["ForwardDeploy"]);
         Stealth = Number(json["Stealth"]);
         Ecm = Number(json["Ecm"]);
         Soldiers = WholeNumber(json["Soldiers"]);

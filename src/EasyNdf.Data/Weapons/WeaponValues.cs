@@ -75,15 +75,17 @@ public abstract class WeaponValues
     /// everything else (the units carrying it, and what the Armory does not change) its own. A picture given changes the texture's
     /// name only: where the texture's file is, the game's list says (<see cref="ModWeaponView"/> looks it up).
     /// </summary>
-    protected Weapon Over(Weapon weapon)
+    protected internal Weapon Over(Weapon weapon)
     {
         if (Picture is not null) weapon = weapon with { PictureTexture = Picture, PictureSource = null };
         if (Traits is not null) weapon = weapon with { Traits = Traits };
+        // first, as it says whether the speed is the weapon's own
+        if (Chosen("ProjectileType") is string kind && weapon.FileValue("ProjectileType") is not null) weapon = weapon.OfKind(WeaponLimits.KindOf(kind));
         foreach (WeaponStat stat in WeaponStat.All)
             if (Given(stat.Field) is double value) weapon = stat.Set(weapon, value);
-        // a rule cannot set what the ammunition does not have, so neither does the Armory
+        // a rule cannot set what the ammunition does not have, so neither does the Armory (but for the missile a weapon made a guided one is given)
         foreach (WeaponChoice choice in WeaponChoice.All)
-            if (Chosen(choice.Field) is string written && choice.Read(weapon) is not null) weapon = choice.Set(weapon, written);
+            if (Chosen(choice.Field) is string written && (choice.Read(weapon) is not null || WeaponPartners.Adds(this, choice.Field))) weapon = choice.Set(weapon, written);
         return weapon;
     }
 

@@ -13,10 +13,11 @@
              xmlns:pages="clr-namespace:EasyNdf.App.Pages"
              PreviewMouseDown="PageMouseDown">
     <UserControl.Resources>
-        <!-- the line under each of the three headings, all of one height, so the three lists start level -->
+        <!-- the line under each of the three headings, all of one height, so the three lists start level: as high as a
+             button (26), so Change... is not cut -->
         <Style x:Key="HeadingLine" TargetType="Grid">
-            <Setter Property="Height" Value="22" />
-            <Setter Property="Margin" Value="0,-3,0,5" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Margin" Value="0,-3,0,3" />
         </Style>
         <!-- .rows li: a line of a list, 2 by 4 pixels in; selected lines in the selection colour -->
         <Style x:Key="ListLine" TargetType="Border">

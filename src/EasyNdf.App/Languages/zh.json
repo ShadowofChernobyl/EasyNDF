@@ -570,6 +570,11 @@
       "text": "点击一个单位以添加其卡牌。",
       "machine": true
     },
+    "Divisions.Battlegroup.AddCard.Hint": {
+      "english": "Double-click a unit to add a card of it.",
+      "text": "双击单位即可添加其卡片。",
+      "machine": true
+    },
     "Divisions.Battlegroup.AddCard.Veterancy": {
       "english": "Veterancy",
       "text": "经验等级",
@@ -984,6 +989,21 @@
       "text": "{ticked}个已选中，共{total}个",
       "machine": true
     },
+    "Divisions.Transports.Popup.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "仅已勾选",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.TickedOnly.Tip": {
+      "english": "Show only the transports ticked",
+      "text": "只显示已勾选的运输工具",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.Sort.Tip": {
+      "english": "Sort by this column",
+      "text": "按此列排序",
+      "machine": true
+    },
     "Divisions.Transports.Popup.TickAll": {
       "english": "Tick All",
       "text": "全选",
@@ -1128,6 +1148,16 @@
       "english": "Empty",
       "text": "空",
       "machine": true
+    },
+    "Divisions.Check.ZeroCards": {
+      "english": "{division}: {unit} has 0 cards. GenerateMod will stop on it: give it 1 or more, or take it out.",
+      "text": "{division}：{unit} 的卡牌数为 0。GenerateMod 会因此停止：请至少设为 1，或将其移出。",
+      "machine": false
+    },
+    "Divisions.Check.LostStandout": {
+      "english": "{division}: the signature unit {unit} is no longer in the division. GenerateMod will stop on it: remove it from Signature Units.",
+      "text": "{division}：“标志性单位”中的 {unit} 已不在该师中。GenerateMod 会因此停止：请将其从中移除。",
+      "machine": false
     },
     "Divisions.Check.NoCards": {
       "english": "{division}: {type} has units but no cards to take them with.",
@@ -1490,14 +1520,19 @@
       "machine": true
     },
     "Divisions.New.Ask": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
       "text": "新师名称，属于{nation}。初始拥有50点激活点数，卡位数量与游戏中常规设置相同，无徽章，且仅包含{unit}。",
       "machine": true
     },
     "Divisions.New.AskMany": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
       "text": "新师名称，隶属于{nation}。初始拥有50点激活点数，卡位数量与游戏标准一致，无徽章，且仅包含所选的{count}个单位。",
       "machine": true
+    },
+    "Divisions.Rules.MadeAgain": {
+      "english": "{mod}: its Armory rules were made again by EasyNDF {version}. Its rule sets are unchanged.",
+      "text": "{mod}：其军械库规则已由 EasyNDF {version} 重新生成，规则集未更改。",
+      "machine": false
     },
     "Divisions.New.Name": {
       "english": "New division",
@@ -1595,12 +1630,12 @@
       "machine": true
     },
     "Divisions.NewEmpty.Ask": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
       "text": "新师的名称，属于{nation}：可在“师”面板中更改其所属国家。初始拥有50点激活点数，游戏常规的卡牌槽位，无徽章且无单位：请从单位菜单中添加。",
       "machine": true
     },
     "Divisions.NewEmpty.Ask.FromGameDivision": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
       "text": "新师的名称，属于{nation}：可在“师”面板中更改其所属国家。它初始化时采用该国家游戏师的激活点、卡牌槽、阶段和收入选项，没有徽章也没有单位：请从单位菜单中添加它们。",
       "machine": true
     },
@@ -5471,57 +5506,57 @@
       "machine": true
     },
     "Files.Menu.SortAscending": {
-      "english": "Sort ascending",
+      "english": "Sort Ascending",
       "text": "升序排序",
       "machine": true
     },
     "Files.Menu.SortDescending": {
-      "english": "Sort descending",
+      "english": "Sort Descending",
       "text": "降序排序",
       "machine": true
     },
     "Files.Menu.HideColumn": {
-      "english": "Hide this column",
+      "english": "Hide This Column",
       "text": "隐藏此列",
       "machine": true
     },
     "Files.Menu.ShowEveryColumn": {
-      "english": "Show every column",
+      "english": "Show Every Column",
       "text": "显示所有列",
       "machine": true
     },
     "Files.Menu.ResetColumnWidths": {
-      "english": "Reset column widths",
+      "english": "Reset Column Widths",
       "text": "重置列宽",
       "machine": true
     },
     "Files.Menu.SelectFolderFiles": {
-      "english": "Select its files",
+      "english": "Select Its Files",
       "text": "选择其中的文件",
       "machine": true
     },
     "Files.Menu.SwitchOnFolder": {
-      "english": "Switch on its files",
+      "english": "Switch On Its Files",
       "text": "启用其文件",
       "machine": true
     },
     "Files.Menu.SwitchOffFolder": {
-      "english": "Switch off its files",
+      "english": "Switch Off Its Files",
       "text": "关闭其文件",
       "machine": true
     },
     "Files.Menu.OpenInEditor": {
-      "english": "Open in editor",
+      "english": "Open in Editor",
       "text": "在编辑器中打开",
       "machine": true
     },
     "Files.Menu.ChooseExportFolder": {
-      "english": "Choose export folder…",
+      "english": "Choose Export Folder…",
       "text": "选择导出文件夹…",
       "machine": true
     },
     "Files.Menu.OpenExportFolder": {
-      "english": "Open export folder",
+      "english": "Open Export Folder",
       "text": "打开导出文件夹",
       "machine": true
     },
@@ -5531,42 +5566,42 @@
       "machine": true
     },
     "Files.Menu.CopyExportFolder": {
-      "english": "Copy export folder path",
+      "english": "Copy Export Folder Path",
       "text": "复制导出文件夹路径",
       "machine": true
     },
     "Files.Menu.ClearExportFolder": {
-      "english": "Clear export folder",
+      "english": "Clear Export Folder",
       "text": "清除导出文件夹设置",
       "machine": true
     },
     "Files.Menu.CollapseFolder": {
-      "english": "Collapse this folder",
+      "english": "Collapse This Folder",
       "text": "折叠此文件夹",
       "machine": true
     },
     "Files.Menu.ExpandFolder": {
-      "english": "Expand this folder",
+      "english": "Expand This Folder",
       "text": "展开此文件夹",
       "machine": true
     },
     "Files.Menu.SwitchOff": {
-      "english": "Switch off",
+      "english": "Switch Off",
       "text": "关闭",
       "machine": true
     },
     "Files.Menu.SwitchOn": {
-      "english": "Switch on",
+      "english": "Switch On",
       "text": "开启",
       "machine": true
     },
     "Files.Menu.SwitchOffSeveral": {
-      "english": "Switch off {files}",
+      "english": "Switch Off {files}",
       "text": "关闭{files}",
       "machine": true
     },
     "Files.Menu.SwitchOnSeveral": {
-      "english": "Switch on {files}",
+      "english": "Switch On {files}",
       "text": "启用{files}",
       "machine": true
     },
@@ -6735,6 +6770,21 @@
       "text": "未写入的文件规则文件：{problem}",
       "machine": true
     },
+    "Files.Run.SourceFiles.Copied": {
+      "english": "Copied {count} other file of the source mod (pictures, models) into the mod.|Copied {count} other files of the source mod (pictures, models) into the mod.",
+      "text": "已将源模组的 {count} 个其他文件（图片、模型）复制到模组中。|已将源模组的 {count} 个其他文件（图片、模型）复制到模组中。",
+      "machine": true
+    },
+    "Files.Run.SourceFiles.Failed": {
+      "english": "File of the source mod not copied to {path}: {problem}",
+      "text": "源模组的文件未复制到 {path}：{problem}",
+      "machine": true
+    },
+    "Files.Run.RuleSetsWithoutFile": {
+      "english": "1 rule set did not run: its file is not on the list ({ruleSets}). Add the file to the Files tab.|{count} rule sets did not run: their files are not on the list ({ruleSets}). Add the files to the Files tab.",
+      "text": "1 个规则集未运行：其文件不在列表中（{ruleSets}）。请将该文件添加到“文件”选项卡。|{count} 个规则集未运行：其文件不在列表中（{ruleSets}）。请将这些文件添加到“文件”选项卡。",
+      "machine": true
+    },
     "Files.Run.Generated.NoUnits": {
       "english": "Not exported: generated divisions are made from the units in {file}. Add it to the Files tab.",
       "text": "未导出：生成的师由{file}中的单位组成。将其添加到“文件”选项卡中。",
@@ -6744,6 +6794,16 @@
       "english": "Not exported: generated battlegroups are chosen by the units' weapons, in {file}. Add it to the Files tab.",
       "text": "未导出：生成的战斗群根据单位所配备的武器选定，位于{file}中。将其添加到“文件”选项卡中。",
       "machine": true
+    },
+    "Files.Run.OrderButtons.Missing": {
+      "english": "Not exported: the buttons of abilities on order need {file}. Add it to the Files tab and turn it on.",
+      "text": "未导出：按命令启动的能力按钮需要 {file}。请将其添加到“文件”选项卡并启用。",
+      "machine": false
+    },
+    "Files.Run.OrderButtons.Unlike": {
+      "english": "Not exported: {file} does not have the order panel as WARNO has it, so the buttons of abilities on order cannot be added.",
+      "text": "未导出：{file} 中的命令面板与 WARNO 的不同，因此无法添加按命令启动的能力按钮。",
+      "machine": false
     },
     "Files.Run.DictionariesMade": {
       "english": "Made {files} in {folder}, as the Files tab has none, with {texts} texts from the mods' rules.",
@@ -8069,6 +8129,11 @@
       "english": "the rest of the export that is running: files it has not reached are not exported",
       "text": "正在运行的导出任务的其余部分：尚未处理到的文件将不会被导出",
       "machine": true
+    },
+    "Main.Close.Backup": {
+      "english": "the backup of all mods that is running",
+      "text": "正在进行的所有模组备份",
+      "machine": false
     },
     "Main.Close.Anyway": {
       "english": "Close Anyway",
@@ -10056,6 +10121,11 @@
       "text": "已导入的规则集：{parts}。",
       "machine": true
     },
+    "Rules.Mod.ImportNoMemory": {
+      "english": "Not enough free memory to read it. Close other programs and try again.",
+      "text": "可用内存不足，无法读取。请关闭其他程序后重试。",
+      "machine": false
+    },
     "Rules.Mod.ImportFailed": {
       "english": "Could not import: {problems}",
       "text": "无法导入：{problems}",
@@ -10977,8 +11047,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on UniteDescriptor.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "在“军械库”中创建的单位，以规则形式存在。导出时，它们将在“文件”选项卡中通过 UniteDescriptor.ndf、DeckSerializer.ndf 以及（若使用自定义卡牌图片）ButtonTexturesUnites.ndf 运行。",
+      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
+      "text": "在“军械库”中创建的单位，以规则形式存在。导出时，它们将在“文件”选项卡中通过 TacticalUnits.ndf、DeckSerializer.ndf 以及（若使用自定义卡牌图片）ButtonTexturesUnites.ndf 运行。",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -12126,9 +12196,9 @@
       "machine": true
     },
     "Settings.BackUpAllMods.Tip": {
-      "english": "Save all mods as one file",
-      "text": "将所有模组保存为一个文件",
-      "machine": true
+      "english": "Save all mods in one .zip, a package for each",
+      "text": "将所有模组保存到一个 .zip，每个模组一个包",
+      "machine": false
     },
     "Settings.RestoreBackup": {
       "english": "Restore Backup…",
@@ -12450,14 +12520,24 @@
       "machine": true
     },
     "Settings.Backup.Done": {
-      "english": "Backed up {presets} to \"{file}\".",
-      "text": "已将 {presets} 备份到“{file}”。",
-      "machine": true
+      "english": "Backed up {mods} to \"{file}\".",
+      "text": "已将 {mods} 备份到“{file}”。",
+      "machine": false
     },
-    "Settings.ModFiles": {
-      "english": "Mod files (*.json)|*.json",
-      "text": "模组文件(*.json)|*.json",
-      "machine": true
+    "Settings.Backup.Mods": {
+      "english": "{count} mod|{count} mods",
+      "text": "{count} 个模组",
+      "machine": false
+    },
+    "Settings.Backup.Working": {
+      "english": "Backing up {mod} ({number} of {count})…",
+      "text": "正在备份 {mod}（{number}/{count}）…",
+      "machine": false
+    },
+    "Settings.Backup.Filter": {
+      "english": "EasyNDF backup (*.zip)|*.zip",
+      "text": "EasyNDF 备份 (*.zip)|*.zip",
+      "machine": false
     },
     "Settings.Restore.Title": {
       "english": "Restore Backup",
@@ -13199,6 +13279,11 @@
       "text": "{family}装甲：一个介于{lowest}和{highest}之间的整数，即游戏DamageResistance.ndf文件中为其设定的等级；留空则保留基础单位的原始值",
       "machine": true
     },
+    "Units.Check.DeletedSpecialty": {
+      "english": "{specialty} is deleted, but {count} unit still has it ({units}). WARNO closes with an error when you open its Armory.|{specialty} is deleted, but {count} units still have it ({units}). WARNO closes with an error when you open its Armory.",
+      "text": "{specialty}已删除，但仍有 {count} 个单位拥有它（{units}）。打开 WARNO 的军械库时游戏会报错退出。",
+      "machine": false
+    },
     "Units.Check.Armor": {
       "english": "{unit}: {side} armor {level} is not a level of {family} armor, which goes from {lowest} to {highest}; GenerateMod stops on it.",
       "text": "{unit}：{side}装甲{level}并非{family}装甲的等级，该装甲等级范围从{lowest}到{highest}；GenerateMod会在此处停止。",
@@ -13345,8 +13430,8 @@
       "machine": false
     },
     "Units.Nation.Problem.Code": {
-      "english": "The code must be 2 to 4 capital letters.",
-      "text": "代码必须是 2 到 4 个大写字母。",
+      "english": "Code: 2 to 4 letters.",
+      "text": "代码为 2 到 4 个字母。",
       "machine": false
     },
     "Units.Nation.Problem.Taken": {
@@ -13694,6 +13779,16 @@
       "text": "燃料",
       "machine": true
     },
+    "Units.Pane.Supply": {
+      "english": "Supply",
+      "text": "补给",
+      "machine": true
+    },
+    "Units.Pane.ForwardDeploy": {
+      "english": "Forward Deploy",
+      "text": "前沿部署",
+      "machine": true
+    },
     "Units.Changed.Added.Tip": {
       "english": "Added by {mod}",
       "text": "由 {mod} 添加",
@@ -13752,6 +13847,16 @@
     "Units.Specialties.None": {
       "english": "None",
       "text": "无",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder": {
+      "english": "\"{button}\" hides \"{order}\" on this unit",
+      "text": "“{button}”会隐藏此单位的“{order}”",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder.Tip": {
+      "english": "Both are in the same spot of the order panel. Another spot can be picked in Edit Ability, under Button.",
+      "text": "两者位于命令面板的同一位置。可在编辑能力的“按钮”中选择其他位置。",
       "machine": false
     },
     "Units.Specialties.Button": {
@@ -13877,6 +13982,1396 @@
     "Units.Specialties.NoneFound": {
       "english": "No specialty matches.",
       "text": "没有匹配的专长。",
+      "machine": false
+    },
+    "Units.Specialties.Mod": {
+      "english": "Mod",
+      "text": "模组",
+      "machine": false
+    },
+    "Units.Specialties.Game.Tip": {
+      "english": "WARNO",
+      "text": "WARNO",
+      "machine": false
+    },
+    "Units.Specialties.Deleted": {
+      "english": "Deleted",
+      "text": "已删除",
+      "machine": false
+    },
+    "Units.Specialties.Changed": {
+      "english": "Changed",
+      "text": "已更改",
+      "machine": false
+    },
+    "Units.Specialties.Restore": {
+      "english": "Restore",
+      "text": "恢复",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Deleted.Tip": {
+      "english": "Restore: the game's {specialty} again, on every unit it was taken off",
+      "text": "恢复：重新使用游戏的“{specialty}”，并还给所有被移除它的单位",
+      "machine": false
+    },
+    "Units.Specialties.Restore.DeletedChanged.Tip": {
+      "english": "Restore: {specialty} again, with this mod's changes, on every unit it was taken off",
+      "text": "恢复：重新使用“{specialty}”（保留此模组的更改），并还给所有被移除它的单位",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Changed.Tip": {
+      "english": "Restore: the game's name, icon, texts and effects again",
+      "text": "恢复：重新使用游戏的名称、图标、文本和效果",
+      "machine": false
+    },
+    "Units.Specialties.RuleGroup": {
+      "english": "Specialties",
+      "text": "专长",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Specialty": {
+      "english": "Specialty: {specialty}",
+      "text": "专长：{specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Icon": {
+      "english": "Icon: {specialty}",
+      "text": "图标：{specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Bank": {
+      "english": "Icon in the texture bank: {specialty}",
+      "text": "纹理库中的图标：{specialty}",
+      "machine": false
+    },
+    "Units.Abilities.RuleGroup": {
+      "english": "Abilities",
+      "text": "能力",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Ability": {
+      "english": "Ability: {ability}",
+      "text": "能力：{ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Effects": {
+      "english": "Effects on targets: {ability}",
+      "text": "对目标的效果：{ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.SelfEffects": {
+      "english": "Effects on itself: {ability}",
+      "text": "对自身的效果：{ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Condition": {
+      "english": "Condition: {ability}",
+      "text": "条件：{ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Menu": {
+      "english": "Order panel with the abilities' buttons",
+      "text": "带有能力按钮的命令面板",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Resources": {
+      "english": "In-battle interface: moved to CapaciteList.ndf",
+      "text": "战斗界面：移至 CapaciteList.ndf",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Names": {
+      "english": "In-battle interface: names for its parts",
+      "text": "战斗界面：各部分的名称",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Message": {
+      "english": "Message for an ability's order",
+      "text": "能力命令的消息",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Orders": {
+      "english": "Units' orders: use an ability",
+      "text": "单位命令：使用能力",
+      "machine": false
+    },
+    "Units.Ability.New": {
+      "english": "New Ability…",
+      "text": "新建能力…",
+      "machine": false
+    },
+    "Units.Ability.New.Tip": {
+      "english": "Make an ability of the mod's own",
+      "text": "创建该模组自己的能力",
+      "machine": false
+    },
+    "Units.Ability.Edit": {
+      "english": "Edit…",
+      "text": "编辑…",
+      "machine": false
+    },
+    "Units.Ability.Edit.Tip": {
+      "english": "Change the selected ability",
+      "text": "修改选中的能力",
+      "machine": false
+    },
+    "Units.Ability.Delete": {
+      "english": "Delete…",
+      "text": "删除…",
+      "machine": false
+    },
+    "Units.Ability.Delete.Tip": {
+      "english": "Delete the ability from the mod and from every specialty that gives it",
+      "text": "从模组及所有给予它的专长中删除该能力",
+      "machine": false
+    },
+    "Units.Ability.NotOwn.Tip": {
+      "english": "Only abilities {mod} made can be changed here",
+      "text": "此处只能修改 {mod} 创建的能力",
+      "machine": false
+    },
+    "Units.Ability.SelectFirst": {
+      "english": "Select an ability in the list first",
+      "text": "请先在列表中选择一个能力",
+      "machine": false
+    },
+    "Units.Ability.New.Title": {
+      "english": "New Ability",
+      "text": "新建能力",
+      "machine": false
+    },
+    "Units.Ability.Edit.Title": {
+      "english": "Edit Ability",
+      "text": "编辑能力",
+      "machine": false
+    },
+    "Units.Ability.Delete.Title": {
+      "english": "Delete Ability",
+      "text": "删除能力",
+      "machine": false
+    },
+    "Units.Ability.Delete.Ask": {
+      "english": "Delete {ability}? Every specialty that gives it loses it.",
+      "text": "删除 {ability}？所有给予它的专长都会失去它。",
+      "machine": false
+    },
+    "Units.Ability.Cancel.Tip": {
+      "english": "Back without changing the ability",
+      "text": "返回，不修改能力",
+      "machine": false
+    },
+    "Units.Ability.Name.Hint": {
+      "english": "e.g. Minefield Fear",
+      "text": "例如：地雷恐惧",
+      "machine": false
+    },
+    "Units.Ability.Name.Tip": {
+      "english": "The ability's name, as lists show it",
+      "text": "能力在列表中显示的名称",
+      "machine": false
+    },
+    "Units.Ability.Targets": {
+      "english": "Targets",
+      "text": "目标",
+      "machine": false
+    },
+    "Units.Ability.When": {
+      "english": "When",
+      "text": "时机",
+      "machine": false
+    },
+    "Units.Ability.Button": {
+      "english": "Button",
+      "text": "按钮",
+      "machine": false
+    },
+    "Units.Ability.Button.Text": {
+      "english": "Button",
+      "text": "按钮",
+      "machine": false
+    },
+    "Units.Ability.Button.Text.Tip": {
+      "english": "The button's text; empty for the ability's name",
+      "text": "按钮上的文字；留空则使用能力名称",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip": {
+      "english": "Tooltip",
+      "text": "提示",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Hint": {
+      "english": "What the button does",
+      "text": "按钮的作用",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Tip": {
+      "english": "The text of the button's tooltip in the game",
+      "text": "游戏中按钮提示的文字",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot": {
+      "english": "Spot",
+      "text": "位置",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.Tip": {
+      "english": "Where the button goes in the order panel's Special column. It hides an order in the same spot.",
+      "text": "按钮在命令面板“特殊”列中的位置。它会隐藏同一位置的命令。",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic": {
+      "english": "Automatic",
+      "text": "自动",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic.Free": {
+      "english": "a free one",
+      "text": "空闲位置",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.1": {
+      "english": "1st",
+      "text": "第 1 个",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.2": {
+      "english": "2nd",
+      "text": "第 2 个",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.3": {
+      "english": "3rd",
+      "text": "第 3 个",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.4": {
+      "english": "4th",
+      "text": "第 4 个",
+      "machine": false
+    },
+    "Units.Ability.Button.Special": {
+      "english": "SPECIAL",
+      "text": "特殊",
+      "machine": false
+    },
+    "Units.Ability.Button.Move.Tip": {
+      "english": "Click to put the button here",
+      "text": "点击可将按钮放在这里",
+      "machine": false
+    },
+    "Units.Ability.Button.Smoke": {
+      "english": "Smoke",
+      "text": "烟雾",
+      "machine": false
+    },
+    "Units.Ability.Button.UnloadAt": {
+      "english": "Unload at Position",
+      "text": "在指定位置卸载",
+      "machine": false
+    },
+    "Units.Ability.Button.Evacuate": {
+      "english": "Evacuate",
+      "text": "撤离",
+      "machine": false
+    },
+    "Units.Ability.Button.Unload": {
+      "english": "Unload",
+      "text": "卸载",
+      "machine": false
+    },
+    "Units.Ability.Button.Sell": {
+      "english": "Sell",
+      "text": "出售",
+      "machine": false
+    },
+    "Units.Ability.Effects": {
+      "english": "Effects",
+      "text": "效果",
+      "machine": false
+    },
+    "Units.Ability.Range": {
+      "english": "Range",
+      "text": "范围",
+      "machine": false
+    },
+    "Units.Ability.Range.Unit": {
+      "english": "m (0: itself only)",
+      "text": "米（0：仅自身）",
+      "machine": false
+    },
+    "Units.Ability.Range.Tip": {
+      "english": "How far from the unit targets are found, in meters",
+      "text": "从单位起多远范围内寻找目标（米）",
+      "machine": false
+    },
+    "Units.Ability.Affects": {
+      "english": "Affects",
+      "text": "作用于",
+      "machine": false
+    },
+    "Units.Ability.Affects.Enemy": {
+      "english": "Enemy units",
+      "text": "敌方单位",
+      "machine": false
+    },
+    "Units.Ability.Affects.Allied": {
+      "english": "Allied units",
+      "text": "友方单位",
+      "machine": false
+    },
+    "Units.Ability.Affects.Own": {
+      "english": "The player's own units",
+      "text": "玩家自己的单位",
+      "machine": false
+    },
+    "Units.Ability.Affects.Any": {
+      "english": "Any unit",
+      "text": "任意单位",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged": {
+      "english": "Only tagged",
+      "text": "仅限标签",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged.Tip": {
+      "english": "Only units with this tag can be targets",
+      "text": "只有带此标签的单位可以成为目标",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged": {
+      "english": "Never tagged",
+      "text": "排除标签",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged.Tip": {
+      "english": "Units with this tag are never targets",
+      "text": "带此标签的单位永远不会成为目标",
+      "machine": false
+    },
+    "Units.Ability.AnyUnit": {
+      "english": "(any unit)",
+      "text": "（任意单位）",
+      "machine": false
+    },
+    "Units.Ability.NoTag": {
+      "english": "(none)",
+      "text": "（无）",
+      "machine": false
+    },
+    "Units.Ability.Zone": {
+      "english": "Target is in",
+      "text": "目标所在",
+      "machine": false
+    },
+    "Units.Ability.Zone.Tip": {
+      "english": "Only units standing in this kind of zone can be targets",
+      "text": "只有位于此类区域内的单位才能成为目标",
+      "machine": false
+    },
+    "Units.Ability.Zone.None": {
+      "english": "Anywhere",
+      "text": "任何地方",
+      "machine": false
+    },
+    "Units.Ability.Zone.Any": {
+      "english": "Any held zone",
+      "text": "任意已占区域",
+      "machine": false
+    },
+    "Units.Ability.Zone.Yours": {
+      "english": "Your side's zone",
+      "text": "己方阵营的区域",
+      "machine": false
+    },
+    "Units.Ability.Zone.YoursAlone": {
+      "english": "Your side's zone, not its allies'",
+      "text": "己方阵营的区域，不含其盟友",
+      "machine": false
+    },
+    "Units.Ability.Zone.Theirs": {
+      "english": "The enemy's zone",
+      "text": "敌方的区域",
+      "machine": false
+    },
+    "Units.Ability.Zone.TheirsAlone": {
+      "english": "The enemy's zone, not its allies'",
+      "text": "敌方的区域，不含其盟友",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsEnemys": {
+      "english": "Its enemy's zone",
+      "text": "其敌方的区域",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSides": {
+      "english": "Its side's zone",
+      "text": "其所属阵营的区域",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSidesAlone": {
+      "english": "Its side's zone, not its allies'",
+      "text": "其所属阵营的区域，不含其盟友",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo": {
+      "english": "Itself too",
+      "text": "也包括自身",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Tip": {
+      "english": "The unit is one of its own targets",
+      "text": "单位自身也是目标之一",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Enemy.Tip": {
+      "english": "Off with Enemy units: a unit is never its own enemy",
+      "text": "选择“敌方单位”时不可用：单位永远不是自己的敌人",
+      "machine": false
+    },
+    "Units.Ability.InBuildings": {
+      "english": "In buildings",
+      "text": "建筑内",
+      "machine": false
+    },
+    "Units.Ability.InBuildings.Tip": {
+      "english": "Units in buildings can be targets",
+      "text": "建筑内的单位可以成为目标",
+      "machine": false
+    },
+    "Units.Ability.InTransports": {
+      "english": "In transports",
+      "text": "运输载具内",
+      "machine": false
+    },
+    "Units.Ability.InTransports.Tip": {
+      "english": "Units carried by a transport can be targets",
+      "text": "运输载具中的单位可以成为目标",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries": {
+      "english": "Units it carries",
+      "text": "其搭载的单位",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries.Tip": {
+      "english": "The units this unit carries can be targets",
+      "text": "此单位搭载的单位可以成为目标",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen": {
+      "english": "Only seen",
+      "text": "仅可见",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen.Tip": {
+      "english": "A unit is a target only while it is seen",
+      "text": "单位仅在可见时才是目标",
+      "machine": false
+    },
+    "Units.Ability.FromTransport": {
+      "english": "From a transport",
+      "text": "在运输载具内",
+      "machine": false
+    },
+    "Units.Ability.FromTransport.Tip": {
+      "english": "The ability works while its unit is carried",
+      "text": "单位被运输时能力仍然生效",
+      "machine": false
+    },
+    "Units.Ability.Circle": {
+      "english": "Range circle",
+      "text": "范围圈",
+      "machine": false
+    },
+    "Units.Ability.Circle.Tip": {
+      "english": "When the range circle shows around the unit, and its color",
+      "text": "何时在单位周围显示范围圈，以及其颜色",
+      "machine": false
+    },
+    "Units.Ability.Circle.Selected": {
+      "english": "When selected",
+      "text": "选中时",
+      "machine": false
+    },
+    "Units.Ability.Circle.SelectedAlone": {
+      "english": "When selected alone",
+      "text": "单独选中时",
+      "machine": false
+    },
+    "Units.Ability.Circle.Never": {
+      "english": "Never",
+      "text": "从不",
+      "machine": false
+    },
+    "Units.Ability.Color.Yellow": {
+      "english": "Yellow",
+      "text": "黄色",
+      "machine": false
+    },
+    "Units.Ability.Color.White": {
+      "english": "White",
+      "text": "白色",
+      "machine": false
+    },
+    "Units.Ability.Color.Red": {
+      "english": "Red",
+      "text": "红色",
+      "machine": false
+    },
+    "Units.Ability.Color.Green": {
+      "english": "Green",
+      "text": "绿色",
+      "machine": false
+    },
+    "Units.Ability.Color.Blue": {
+      "english": "Blue",
+      "text": "蓝色",
+      "machine": false
+    },
+    "Units.Ability.Starts": {
+      "english": "Starts",
+      "text": "启动",
+      "machine": false
+    },
+    "Units.Ability.Starts.Tip": {
+      "english": "Whether the ability works on its own or on the player's order",
+      "text": "能力是自动生效还是按玩家命令生效",
+      "machine": false
+    },
+    "Units.Ability.Starts.Auto": {
+      "english": "On its own",
+      "text": "自动",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order": {
+      "english": "On order",
+      "text": "按命令",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order.Tip": {
+      "english": "The player presses a button on the unit, then clicks a target.\nChanges two of WARNO's interface files, so it can clash with interface mods.",
+      "text": "玩家按下单位上的按钮，然后点击目标。\n会更改 WARNO 的两个界面文件，因此可能与界面模组冲突。",
+      "machine": false
+    },
+    "Units.Ability.Delay": {
+      "english": "Delay",
+      "text": "延迟",
+      "machine": false
+    },
+    "Units.Ability.Delay.Unit": {
+      "english": "s",
+      "text": "秒",
+      "machine": false
+    },
+    "Units.Ability.Delay.Tip": {
+      "english": "How long a unit must stay a target before the effects start",
+      "text": "单位须保持为目标多久效果才开始",
+      "machine": false
+    },
+    "Units.Ability.Lasts": {
+      "english": "Lasts",
+      "text": "持续",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Hint": {
+      "english": "always",
+      "text": "始终",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Tip": {
+      "english": "How long the effects last; empty for as long as the unit is a target",
+      "text": "效果持续多久；留空则在单位为目标期间一直持续",
+      "machine": false
+    },
+    "Units.Ability.Seconds": {
+      "english": "seconds",
+      "text": "秒",
+      "machine": false
+    },
+    "Units.Ability.Stacking": {
+      "english": "Stacking",
+      "text": "叠加",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Tip": {
+      "english": "Whether a unit in range of several such units takes the effects more than once",
+      "text": "处于多个此类单位范围内的单位是否多次承受效果",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Once": {
+      "english": "Once",
+      "text": "一次",
+      "machine": false
+    },
+    "Units.Ability.Stacking.EachUnit": {
+      "english": "Once per unit",
+      "text": "每个单位一次",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Always": {
+      "english": "Always",
+      "text": "始终",
+      "machine": false
+    },
+    "Units.Ability.Conditions": {
+      "english": "The unit must be",
+      "text": "单位必须",
+      "machine": false
+    },
+    "Units.Ability.Condition.NotMoving": {
+      "english": "Not moving",
+      "text": "静止",
+      "machine": false
+    },
+    "Units.Ability.Condition.Moving": {
+      "english": "Moving",
+      "text": "移动中",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring": {
+      "english": "Firing within",
+      "text": "开火后",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring.Line": {
+      "english": "Fired in the last {seconds} s",
+      "text": "最近 {seconds} 秒内开过火",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasTag": {
+      "english": "Tagged",
+      "text": "带标签",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasNotTag": {
+      "english": "Not tagged",
+      "text": "不带标签",
+      "machine": false
+    },
+    "Units.Ability.Condition.Add.Tip": {
+      "english": "Add the condition",
+      "text": "添加条件",
+      "machine": false
+    },
+    "Units.Ability.Condition.Remove.Tip": {
+      "english": "Remove the selected condition",
+      "text": "移除选中的条件",
+      "machine": false
+    },
+    "Units.Ability.OnTargets": {
+      "english": "On each target",
+      "text": "对每个目标",
+      "machine": false
+    },
+    "Units.Ability.OnItself": {
+      "english": "On itself, while it has a target",
+      "text": "有目标时对自身",
+      "machine": false
+    },
+    "Units.Ability.Effect.Add.Tip": {
+      "english": "Add the effect",
+      "text": "添加效果",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove.Tip": {
+      "english": "Remove the selected effect",
+      "text": "移除选中的效果",
+      "machine": false
+    },
+    "Units.Ability.How.AddPercent": {
+      "english": "Add %",
+      "text": "加 %",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Tip": {
+      "english": "Health points healed each second",
+      "text": "每秒恢复的生命值",
+      "machine": false
+    },
+    "Units.Ability.Amount.DamageTaken.Tip": {
+      "english": "Percent more damage of this type taken",
+      "text": "此类伤害多承受的百分比",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Tip": {
+      "english": "The armor level the side takes",
+      "text": "该面获得的装甲等级",
+      "machine": false
+    },
+    "Units.Ability.Damage.Suppress": {
+      "english": "Suppression",
+      "text": "压制",
+      "machine": false
+    },
+    "Units.Ability.Damage.Physical": {
+      "english": "Physical",
+      "text": "物理",
+      "machine": false
+    },
+    "Units.Ability.Damage.Stun": {
+      "english": "Stun",
+      "text": "眩晕",
+      "machine": false
+    },
+    "Units.Ability.Side.All": {
+      "english": "All sides",
+      "text": "所有面",
+      "machine": false
+    },
+    "Units.Ability.Side.Front": {
+      "english": "Front",
+      "text": "正面",
+      "machine": false
+    },
+    "Units.Ability.Side.Sides": {
+      "english": "Sides",
+      "text": "侧面",
+      "machine": false
+    },
+    "Units.Ability.Side.Rear": {
+      "english": "Rear",
+      "text": "后部",
+      "machine": false
+    },
+    "Units.Ability.Side.Top": {
+      "english": "Top",
+      "text": "顶部",
+      "machine": false
+    },
+    "Units.Ability.Yes": {
+      "english": "Yes",
+      "text": "是",
+      "machine": false
+    },
+    "Units.Ability.No": {
+      "english": "No",
+      "text": "否",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyMoving": {
+      "english": "Accuracy (moving)",
+      "text": "精度（移动）",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyStopped": {
+      "english": "Accuracy (stopped)",
+      "text": "精度（静止）",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyAgainst": {
+      "english": "Accuracy against it",
+      "text": "被命中精度",
+      "machine": false
+    },
+    "Units.Ability.Effect.AimTime": {
+      "english": "Aiming time",
+      "text": "瞄准时间",
+      "machine": false
+    },
+    "Units.Ability.Effect.Concealment": {
+      "english": "Concealment",
+      "text": "隐蔽",
+      "machine": false
+    },
+    "Units.Ability.Effect.Damage": {
+      "english": "Weapon damage",
+      "text": "武器伤害",
+      "machine": false
+    },
+    "Units.Ability.Effect.Dispersion": {
+      "english": "Dispersion",
+      "text": "散布",
+      "machine": false
+    },
+    "Units.Ability.Effect.DispersionMaxRange": {
+      "english": "Dispersion at max range",
+      "text": "最大射程散布",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeGround": {
+      "english": "Range (ground)",
+      "text": "射程（地面）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeHelicopters": {
+      "english": "Range (helicopters)",
+      "text": "射程（直升机）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangePlanes": {
+      "english": "Range (planes)",
+      "text": "射程（飞机）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeMissiles": {
+      "english": "Range (missiles)",
+      "text": "射程（导弹）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeSmoke": {
+      "english": "Range through smoke",
+      "text": "穿烟射程",
+      "machine": false
+    },
+    "Units.Ability.Effect.Threat": {
+      "english": "Threat",
+      "text": "威胁",
+      "machine": false
+    },
+    "Units.Ability.Effect.SalvoTime": {
+      "english": "Time between salvos",
+      "text": "齐射间隔",
+      "machine": false
+    },
+    "Units.Ability.Effect.ShotTime": {
+      "english": "Time between shots",
+      "text": "射击间隔",
+      "machine": false
+    },
+    "Units.Ability.Effect.Seats": {
+      "english": "Transport seats",
+      "text": "运输座位",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurnSpeed": {
+      "english": "Turn speed",
+      "text": "转向速度",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurretSpeed": {
+      "english": "Turret speed",
+      "text": "炮塔速度",
+      "machine": false
+    },
+    "Units.Ability.Effect.Veterancy": {
+      "english": "Veterancy",
+      "text": "经验",
+      "machine": false
+    },
+    "Units.Ability.Effect.Influence": {
+      "english": "Zone influence",
+      "text": "区域影响",
+      "machine": false
+    },
+    "Units.Ability.Effect.InfluenceMin": {
+      "english": "Zone influence (least)",
+      "text": "区域影响（最小）",
+      "machine": false
+    },
+    "Units.Ability.Effect.SupplyPenalty": {
+      "english": "Supply penalty",
+      "text": "补给惩罚",
+      "machine": false
+    },
+    "Units.Ability.Effect.DamageTaken": {
+      "english": "Damage taken",
+      "text": "承受伤害",
+      "machine": false
+    },
+    "Units.Ability.Effect.Heal": {
+      "english": "Heal",
+      "text": "治疗",
+      "machine": false
+    },
+    "Units.Ability.Effect.ReplaceArmor": {
+      "english": "Armor",
+      "text": "装甲",
+      "machine": false
+    },
+    "Units.Ability.Effect.AddTag": {
+      "english": "Add a tag",
+      "text": "添加标签",
+      "machine": false
+    },
+    "Units.Ability.Effect.Icon": {
+      "english": "Show an icon",
+      "text": "显示图标",
+      "machine": false
+    },
+    "Units.Ability.Effect.ChangeOwner": {
+      "english": "Change owner",
+      "text": "更换所有者",
+      "machine": false
+    },
+    "Units.Ability.Effect.Fatigue": {
+      "english": "Fatigue",
+      "text": "疲劳",
+      "machine": false
+    },
+    "Units.Ability.Effect.LeaveGroups": {
+      "english": "Leave unit groups",
+      "text": "离开单位编组",
+      "machine": false
+    },
+    "Units.Ability.Effect.Selectable": {
+      "english": "Selectable",
+      "text": "可选中",
+      "machine": false
+    },
+    "Units.Ability.Effect.Reveal": {
+      "english": "Reveal",
+      "text": "暴露",
+      "machine": false
+    },
+    "Units.Ability.Effect.StopWithInertia": {
+      "english": "Stop",
+      "text": "停止",
+      "machine": false
+    },
+    "Units.Ability.Effect.Rout": {
+      "english": "Rout",
+      "text": "溃逃",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove": {
+      "english": "Remove from the game",
+      "text": "移出游戏",
+      "machine": false
+    },
+    "Units.Ability.Effect.Kill": {
+      "english": "Destroy",
+      "text": "摧毁",
+      "machine": false
+    },
+    "Units.Ability.Effect.Evacuate": {
+      "english": "Evacuate",
+      "text": "撤离",
+      "machine": false
+    },
+    "Units.Ability.Amount.Number": {
+      "english": "Type a number",
+      "text": "请输入数字",
+      "machine": false
+    },
+    "Units.Ability.Amount.NoChange": {
+      "english": "This amount changes nothing",
+      "text": "这个数值不会改变任何东西",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Range": {
+      "english": "Armor must be from {lowest} to {highest}",
+      "text": "装甲必须在 {lowest} 到 {highest} 之间",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Least": {
+      "english": "Heal must be more than 0",
+      "text": "治疗必须大于 0",
+      "machine": false
+    },
+    "Units.Ability.Condition.Seconds": {
+      "english": "Seconds must be 1 or more",
+      "text": "秒数必须为 1 或以上",
+      "machine": false
+    },
+    "Units.Ability.Problem.Taken": {
+      "english": "Another ability of the mod has this name",
+      "text": "模组的另一个能力已使用此名称",
+      "machine": false
+    },
+    "Units.Ability.Problem.Range": {
+      "english": "Range must be 0 or more",
+      "text": "范围必须为 0 或以上",
+      "machine": false
+    },
+    "Units.Ability.Problem.Delay": {
+      "english": "Delay must be 0 or more",
+      "text": "延迟必须为 0 或以上",
+      "machine": false
+    },
+    "Units.Ability.Problem.Lasts": {
+      "english": "Lasts must be more than 0, or empty",
+      "text": "持续时间必须大于 0 或留空",
+      "machine": false
+    },
+    "Units.Ability.Problem.Effect": {
+      "english": "Add an effect",
+      "text": "请添加一个效果",
+      "machine": false
+    },
+    "Units.Ability.Problem.OrderBoth": {
+      "english": "On order: effects on targets or on itself, not both",
+      "text": "按命令：效果只能作用于目标或自身，不能两者兼有",
+      "machine": false
+    },
+    "Units.Specialty.New.Tip": {
+      "english": "New Specialty",
+      "text": "新专长",
+      "machine": false
+    },
+    "Units.Specialty.New.Title": {
+      "english": "New Specialty",
+      "text": "新专长",
+      "machine": false
+    },
+    "Units.Specialty.Edit.Title": {
+      "english": "Edit Specialty",
+      "text": "编辑专长",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Tip": {
+      "english": "The icon shown in game. Drop a picture here to use your own.",
+      "text": "游戏中显示的图标。把图片拖到这里即可使用自己的图片。",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Change": {
+      "english": "Change the icon",
+      "text": "更改图标",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game": {
+      "english": "Game's…",
+      "text": "游戏的…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game.Tip": {
+      "english": "Pick one of the game's specialty icons",
+      "text": "从游戏的专长图标中选择",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture": {
+      "english": "Picture…",
+      "text": "图片…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Tip": {
+      "english": "A picture of your own, best square. It is made {size} × {size}, as the game's icons.",
+      "text": "自己的图片，最好是正方形。会被做成 {size} × {size}，与游戏图标相同。",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Title": {
+      "english": "Choose an Icon Picture",
+      "text": "选择图标图片",
+      "machine": false
+    },
+    "Units.Specialty.Name": {
+      "english": "Name",
+      "text": "名称",
+      "machine": false
+    },
+    "Units.Specialty.Name.Hint": {
+      "english": "Shown in game, as Shock",
+      "text": "游戏中显示，如“突击”",
+      "machine": false
+    },
+    "Units.Specialty.Name.Tip": {
+      "english": "The name in the specialty's in-game tooltip, the same in every language",
+      "text": "游戏中专长提示里的名称，各语言相同",
+      "machine": false
+    },
+    "Units.Specialty.Code": {
+      "english": "Code name",
+      "text": "代码名",
+      "machine": false
+    },
+    "Units.Specialty.Code.Hint": {
+      "english": "_made_from_the_name",
+      "text": "_由名称生成",
+      "machine": false
+    },
+    "Units.Specialty.Code.Tip": {
+      "english": "The name units list it by. Made from the name; type over it to choose your own.",
+      "text": "单位列出它时用的名称。由名称生成；直接改写即可自定。",
+      "machine": false
+    },
+    "Units.Specialty.Code.Edit.Tip": {
+      "english": "The name units list it by. A new one replaces the old in every unit of this mod that has it.",
+      "text": "单位列出它时用的名称。改名后，本模组中所有拥有它的单位都会随之更新。",
+      "machine": false
+    },
+    "Units.Specialty.Description": {
+      "english": "Description",
+      "text": "描述",
+      "machine": false
+    },
+    "Units.Specialty.Description.Hint": {
+      "english": "Shown under the name in its in-game tooltip",
+      "text": "显示在游戏提示中名称下方",
+      "machine": false
+    },
+    "Units.Specialty.Description.Tip": {
+      "english": "The text under the name in the in-game tooltip, the same in every language",
+      "text": "游戏提示中名称下方的文字，各语言相同",
+      "machine": false
+    },
+    "Units.Specialty.More.Hint": {
+      "english": "Shown at the bottom of its in-game tooltip",
+      "text": "显示在游戏内提示的底部",
+      "machine": false
+    },
+    "Units.Specialty.More.Tip": {
+      "english": "The longer text at the bottom of the in-game tooltip, the same in every language",
+      "text": "游戏内提示底部的较长文本，所有语言中相同",
+      "machine": false
+    },
+    "Units.Specialty.Characters": {
+      "english": "{count} character|{count} characters",
+      "text": "{count} 个字符|{count} 个字符",
+      "machine": false
+    },
+    "Units.Specialty.Cancel.Tip": {
+      "english": "Back to Specialties without this",
+      "text": "不保留此项，返回专长",
+      "machine": false
+    },
+    "Units.Specialty.Delete": {
+      "english": "Delete…",
+      "text": "删除…",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Tip": {
+      "english": "Delete the specialty: asks first, then takes it off every unit of this mod",
+      "text": "删除专长：先确认，再从本模组的所有单位上移除",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Title": {
+      "english": "Delete Specialty",
+      "text": "删除专长",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Ask": {
+      "english": "Delete {specialty}? It is taken off every unit of this mod that has it. Cancel in Specialties still brings it back.",
+      "text": "删除 {specialty}？本模组中拥有它的单位都会失去它。在专长中点“取消”仍可恢复。",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Still": {
+      "english": "{count} unit outside this mod's changes has it too. If a unit keeps it, WARNO closes with an error when you open its Armory.|{count} units outside this mod's changes have it too. If a unit keeps it, WARNO closes with an error when you open its Armory.",
+      "text": "此模组更改之外还有 {count} 个单位拥有它。如果仍有单位保留它，打开 WARNO 的军械库时游戏就会报错退出。",
+      "machine": false
+    },
+    "Units.Specialty.Delete.TakeOff": {
+      "english": "Take it off that unit too|Take it off those units too",
+      "text": "也从这些单位上移除",
+      "machine": false
+    },
+    "Units.Specialty.Code.Game.Tip": {
+      "english": "A game specialty keeps its code name: units name it so",
+      "text": "游戏专长保留其代码名：单位以此名称引用它",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Removed": {
+      "english": "Removed: {specialty}",
+      "text": "已移除：{specialty}",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Name": {
+      "english": "Type a name.",
+      "text": "请输入名称。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Code": {
+      "english": "Code name: letters, digits and _ only.",
+      "text": "代码名：仅限字母、数字和 _。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} 已被占用。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Icon": {
+      "english": "Choose an icon.",
+      "text": "请选择图标。",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Edit": {
+      "english": "Edit Specialty…",
+      "text": "编辑专长…",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Delete": {
+      "english": "Delete Specialty…",
+      "text": "删除专长…",
+      "machine": false
+    },
+    "Units.Specialty.Effects": {
+      "english": "Effects",
+      "text": "效果",
+      "machine": false
+    },
+    "Units.Specialty.Values": {
+      "english": "Values",
+      "text": "数值",
+      "machine": false
+    },
+    "Units.Specialty.Values.None": {
+      "english": "None",
+      "text": "无",
+      "machine": false
+    },
+    "Units.Specialty.Value.Tip": {
+      "english": "The value to change. Units without it (Soldiers on a tank) are left as they are.",
+      "text": "要更改的数值。没有该数值的单位（如坦克的士兵）保持不变。",
+      "machine": false
+    },
+    "Units.Specialty.How.Multiply": {
+      "english": "Multiply",
+      "text": "乘以",
+      "machine": false
+    },
+    "Units.Specialty.How.Add": {
+      "english": "Add",
+      "text": "加上",
+      "machine": false
+    },
+    "Units.Specialty.How.Set": {
+      "english": "Set to",
+      "text": "设为",
+      "machine": false
+    },
+    "Units.Specialty.Value.Add.Tip": {
+      "english": "Add the change: every unit with the specialty gets it",
+      "text": "添加更改：拥有此专长的每个单位都会获得",
+      "machine": false
+    },
+    "Units.Specialty.Value.Remove.Tip": {
+      "english": "Remove the selected change",
+      "text": "移除选中的更改",
+      "machine": false
+    },
+    "Units.Specialty.Values.Note": {
+      "english": "Set to first, then Add, then Multiply. A value edited in the Armory for a unit keeps that edit.",
+      "text": "先“设为”，再“加上”，最后“乘以”。在军械库中为单位编辑过的数值保留该编辑。",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip": {
+      "english": "List in Tooltip",
+      "text": "在提示中列出",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip.Tip": {
+      "english": "Lists the value changes and abilities under the description in the in-game tooltip, in English",
+      "text": "在游戏提示的描述下方用英文列出数值更改和能力",
+      "machine": false
+    },
+    "Units.Specialty.Abilities": {
+      "english": "Abilities",
+      "text": "能力",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Tip": {
+      "english": "The game's ability to give. Abilities the game pairs with it (Shock's feedback, Sniper's no-snipe) are added with it.",
+      "text": "要给予的游戏能力。游戏与其配套的能力（突击的反馈、狙击手的免狙击）会一并添加。",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Add.Tip": {
+      "english": "Give the ability to every unit with the specialty",
+      "text": "将该能力给予拥有此专长的每个单位",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Remove.Tip": {
+      "english": "Take the selected ability off the specialty",
+      "text": "从专长中移除选中的能力",
+      "machine": false
+    },
+    "Units.Ability.Choc": {
+      "english": "Shock",
+      "text": "突击",
+      "machine": false
+    },
+    "Units.Ability.resolute": {
+      "english": "Resolute",
+      "text": "坚毅",
+      "machine": false
+    },
+    "Units.Ability.reserviste": {
+      "english": "Reservist",
+      "text": "预备役",
+      "machine": false
+    },
+    "Units.Ability.militia": {
+      "english": "Militia",
+      "text": "民兵",
+      "machine": false
+    },
+    "Units.Ability.security": {
+      "english": "Security",
+      "text": "警卫",
+      "machine": false
+    },
+    "Units.Ability.MilitaryPolice": {
+      "english": "Military Police",
+      "text": "宪兵",
+      "machine": false
+    },
+    "Units.Ability.IFV": {
+      "english": "IFV",
+      "text": "步兵战车",
+      "machine": false
+    },
+    "Units.Ability.sniper": {
+      "english": "Sniper",
+      "text": "狙击手",
+      "machine": false
+    },
+    "Units.Ability.InstructorINF": {
+      "english": "Instructor (infantry)",
+      "text": "教官（步兵）",
+      "machine": false
+    },
+    "Units.Ability.InstructorTNK": {
+      "english": "Instructor (tanks)",
+      "text": "教官（坦克）",
+      "machine": false
+    },
+    "Units.Ability.GSR": {
+      "english": "Ground Surveillance Radar",
+      "text": "地面监视雷达",
+      "machine": false
+    },
+    "Units.Ability.CounterBatteryRadar": {
+      "english": "Counter-Battery Radar",
+      "text": "反炮兵雷达",
+      "machine": false
+    },
+    "Units.Ability.SigintClose": {
+      "english": "SIGINT (close)",
+      "text": "信号情报（近）",
+      "machine": false
+    },
+    "Units.Ability.SigintFar": {
+      "english": "SIGINT (far)",
+      "text": "信号情报（远）",
+      "machine": false
+    },
+    "Units.Ability.ElectronicWarfare": {
+      "english": "Electronic Warfare",
+      "text": "电子战",
+      "machine": false
+    },
+    "Units.Ability.jammer": {
+      "english": "Jammer",
+      "text": "干扰器",
+      "machine": false
+    },
+    "Units.Ability.JammerArty": {
+      "english": "Jammer (artillery)",
+      "text": "干扰器（炮兵）",
+      "machine": false
+    },
+    "Units.Ability.JammerGsr": {
+      "english": "Jammer (radar)",
+      "text": "干扰器（雷达）",
+      "machine": false
+    },
+    "Units.Ability.UAV": {
+      "english": "UAV",
+      "text": "无人机",
+      "machine": false
+    },
+    "Units.Ability.EoDazzler": {
+      "english": "Electro-optical Dazzler",
+      "text": "光电致盲器",
+      "machine": false
+    },
+    "Units.Ability.GunshipPlane": {
+      "english": "Gunship",
+      "text": "炮艇机",
+      "machine": false
+    },
+    "Units.Ability.ArtillerieTagOnShoot": {
+      "english": "Marked When Firing",
+      "text": "开火时被标记",
       "machine": false
     },
     "Units.Pane.Divisions": {
@@ -15544,6 +17039,11 @@
       "text": "它必须部署后才能发射，而此处的武器并不具备这一特性。",
       "machine": true
     },
+    "Weapons.Swap.NoArc": {
+      "english": "Planes and helicopters can't fire artillery shells or grenades.",
+      "text": "飞机和直升机不能发射炮弹或榴弹。",
+      "machine": false
+    },
     "Weapons.Swap.BombsOnly": {
       "english": "Only a bomb can go here.",
       "text": "这里只能装炸弹。",
@@ -15563,6 +17063,11 @@
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "它必须展开才能开火，而该炮塔上的任何武器都不具备这一特性。",
       "machine": true
+    },
+    "Weapons.Add.OneBomb": {
+      "english": "A bomb turret holds one weapon only: change the one it has instead.",
+      "text": "投弹炮塔只能装一件武器：请改为更换现有的武器。",
+      "machine": false
     },
     "Weapons.Add.BombsOnly": {
       "english": "This turret drops bombs only.",
@@ -16548,6 +18053,46 @@
       "text": "一个数字，0 或更大；-1 表示关闭",
       "machine": true
     },
+    "Weapons.Pane.Limits.Now": {
+      "english": "For this weapon: {limits}",
+      "text": "此武器：{limits}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Separator": {
+      "english": ", ",
+      "text": "，",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtLeast": {
+      "english": "at least {number}",
+      "text": "至少 {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Above": {
+      "english": "above {number}",
+      "text": "大于 {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtMost": {
+      "english": "at most {number}",
+      "text": "至多 {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Below": {
+      "english": "below {number}",
+      "text": "小于 {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Step": {
+      "english": "in steps of {number}",
+      "text": "步长 {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.OrZero": {
+      "english": "or 0 for none",
+      "text": "或 0 表示无",
+      "machine": false
+    },
     "Weapons.Pane.FromOne.Tip": {
       "english": "A whole number, 1 or more",
       "text": "整数，1 或更大",
@@ -16683,7 +18228,7 @@
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armour: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
+      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
       "text": "串联弹头，游戏中PzF 3、RPG-29、Vikhr和Ataka等17种武器均配备此弹头。仅对配备反应装甲的单位有效：此时游戏会根据伤害类型调整该弹头的伤害值。对其他单位无效。",
       "machine": true
     },
@@ -16818,7 +18363,7 @@
       "machine": true
     },
     "Weapons.About.AccuracyTargeted": {
-      "english": "Always 0 in the game. Not used by the hit, armour-piercing or critical rolls in WARNO.",
+      "english": "Always 0 in the game. Not used by the hit, armor-piercing or critical rolls in WARNO.",
       "text": "在游戏中始终为0。WARNO中的命中、穿甲或暴击检定不使用该数值。",
       "machine": true
     },
@@ -17107,11 +18652,6 @@
       "text": "未找到本单位的模型，因此无法与其他模型比较。",
       "machine": true
     },
-    "Units.OwnModel.Browse": {
-      "english": "Browse…",
-      "text": "浏览…",
-      "machine": true
-    },
     "Units.OwnModel.Textures": {
       "english": "Textures",
       "text": "纹理",
@@ -17207,34 +18747,14 @@
       "text": "未选择文件",
       "machine": true
     },
-    "Units.OwnModel.None": {
-      "english": "None",
-      "text": "无",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.Missing": {
-      "english": "{missing} of {count} materials missing maps",
-      "text": "{count} 个材质中有 {missing} 个缺少贴图",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.All": {
-      "english": "{count} material, all found|{count} materials, all found",
-      "text": "{count} 个材质，全部找到",
-      "machine": true
-    },
-    "Units.OwnModel.Show": {
-      "english": "Show",
-      "text": "显示",
-      "machine": true
-    },
-    "Units.OwnModel.Hide": {
-      "english": "Hide",
-      "text": "隐藏",
-      "machine": true
-    },
     "Units.OwnModel.Colour": {
-      "english": "colour",
+      "english": "color",
       "text": "颜色",
+      "machine": true
+    },
+    "Units.OwnModel.MapNone": {
+      "english": "None for this material",
+      "text": "此材质没有",
       "machine": true
     },
     "Units.OwnModel.MapMissing": {
@@ -17253,8 +18773,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.None": {
-      "english": "— Not in the file —",
-      "text": "— 文件中没有 —",
+      "english": "Not in the file",
+      "text": "不在文件中",
       "machine": true
     },
     "Units.OwnModel.Part.GunsEnd": {
@@ -17263,8 +18783,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.Similar": {
-      "english": "picked by a similar name",
-      "text": "按相似名称选择",
+      "english": "Picked by a similar name.",
+      "text": "按相似名称选取。",
       "machine": true
     },
     "Units.OwnModel.Part.Hull": {
@@ -17280,6 +18800,11 @@
     "Units.OwnModel.Part.GunMount": {
       "english": "Gun mount {number}",
       "text": "武器座 {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Part.TurretBase": {
+      "english": "Turret base {number}",
+      "text": "炮塔底座 {number}",
       "machine": true
     },
     "Units.OwnModel.Part.Gun": {
@@ -17358,8 +18883,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoFiringPoint": {
-      "english": "No firing point for turret {turret}: shots would start at the model's center.",
-      "text": "炮塔 {turret} 没有射击点：射击将从模型中心发出。",
+      "english": "No firing point for turret {turret} ({name}): the game won't load the model.",
+      "text": "炮塔 {turret} 没有射击点 ({name})：游戏不会加载该模型。",
       "machine": true
     },
     "Units.OwnModel.Fix.GunsEnd": {
@@ -17388,18 +18913,23 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoTurret": {
-      "english": "No turret {turret}: it won't turn.",
-      "text": "没有炮塔 {turret}：它不会转动。",
+      "english": "No turret {turret} ({name}): the game won't load the model.",
+      "text": "没有炮塔 {turret} ({name})：游戏不会加载该模型。",
       "machine": true
     },
     "Units.OwnModel.Check.NoMount": {
-      "english": "No gun mount {turret}: its gun won't aim up and down.",
-      "text": "没有武器座 {turret}：火炮不会上下俯仰。",
+      "english": "No gun mount {turret} ({name}): the game won't load the model.",
+      "text": "没有武器座 {turret} ({name})：游戏不会加载该模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.NoTurretBase": {
+      "english": "No turret base {turret} ({name}): the game won't load the model.",
+      "text": "没有炮塔底座 {turret} ({name})：游戏不会加载该模型。",
       "machine": true
     },
     "Units.OwnModel.Check.NoGun": {
-      "english": "No gun {turret}: it won't move when firing.",
-      "text": "没有火炮 {turret}：射击时不会运动。",
+      "english": "No gun {turret} ({name}): the game won't load the model.",
+      "text": "没有火炮 {turret} ({name})：游戏不会加载该模型。",
       "machine": true
     },
     "Units.OwnModel.Check.Wheels": {
@@ -17418,8 +18948,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.Effects": {
-      "english": "Effect points: {found} of {count} found. Missing ones may show their effects in the wrong place.",
-      "text": "特效点：找到 {found}/{count}。缺少的特效可能出现在错误位置。",
+      "english": "Effect points: {found} of {count} found. Add the missing ones in your 3D tool: the game may not load the model without them.",
+      "text": "特效点：找到 {found}/{count}。请在 3D 工具中补上缺少的特效点：缺少它们时，游戏可能无法加载模型。",
       "machine": true
     },
     "Units.OwnModel.Check.AllParts": {
@@ -17727,6 +19257,11 @@
       "text": "武器已更改（{count}）",
       "machine": true
     },
+    "Units.Rule.AttackStrategiesLost": {
+      "english": "no longer attacks with weapons it doesn't have",
+      "text": "不再用没有的武器攻击",
+      "machine": false
+    },
     "Units.Rule.AttackStrategies": {
       "english": "can attack with its added weapons",
       "text": "可使用新增武器进行攻击",
@@ -17929,7 +19464,7 @@
     },
     "Units.New.Kept.Weapons": {
       "english": "Its weapons and specialties",
-      "text": "其武器和特长",
+      "text": "其武器和专长",
       "machine": true
     },
     "Units.New.NotCopied": {
@@ -18257,9 +19792,14 @@
       "text": "一个整数，0 或更大",
       "machine": true
     },
+    "Units.Pane.Stat.AboveZero.Tip": {
+      "english": "A number above 0",
+      "text": "大于 0 的数字",
+      "machine": false
+    },
     "Units.Pane.Stat.Decimal.Tip": {
       "english": "A number, 0 or more",
-      "text": "一个数字，0 个或更多",
+      "text": "一个数字，0 或更大",
       "machine": true
     },
     "Units.Pane.Stat.Armor.Tip": {
@@ -18607,7 +20147,7 @@
       "text": "{length} × {width} × {height} m"
     },
     "Units.Model.Size.Tip": {
-      "english": "Length × width × height, measured from the model (215 model units a metre)",
+      "english": "Length × width × height, measured from the model (215 model units a meter)",
       "text": "长度 × 宽度 × 高度，以模型为基准测量（1米=215模型单位）",
       "machine": true
     },
@@ -18731,7 +20271,7 @@
       "machine": true
     },
     "Units.Model.Grid.Tip": {
-      "english": "Lines 6 metres apart on the ground, every fifth one stronger, to judge size",
+      "english": "Lines 6 meters apart on the ground, every fifth one stronger, to judge size",
       "text": "地面上每隔6米画一条线，每第五条更粗，用于判断尺寸",
       "machine": true
     },
@@ -20020,26 +21560,6 @@
       "text": "新建模组…",
       "machine": true
     },
-    "Units.OwnModel.Parts.UnitPart": {
-      "english": "Unit Part",
-      "text": "单位部件",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.FilePart": {
-      "english": "Part in Your File",
-      "text": "文件中的部件",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.Found": {
-      "english": "Found",
-      "text": "已找到",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.ModelPart": {
-      "english": "Model Part",
-      "text": "模型部件",
-      "machine": true
-    },
     "Settings.AddSourceFiles": {
       "english": "Add the source's files",
       "text": "添加来源的文件",
@@ -20686,9 +22206,9 @@
       "machine": true
     },
     "Settings.ModFilesAndPackages": {
-      "english": "Mod files and packages (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "text": "模组文件和模组包 (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "machine": true
+      "english": "Mod files, packages and backups (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "text": "模组文件、包和备份 (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "machine": false
     },
     "Files.Details.RuleDoubleClickTip": {
       "english": "Double-click to show it on the Mods tab",
@@ -20761,7 +22281,7 @@
       "machine": true
     },
     "Rules.Row.ValuePopup.Open.Tip": {
-      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "english": "Open the value in its own popup, with the File Editor's colors, tips and checks (Ctrl+E)",
       "text": "在单独的弹出窗口中打开该值，带有文件编辑器的颜色、提示和检查（Ctrl+E）",
       "machine": true
     },
@@ -20781,7 +22301,7 @@
       "machine": true
     },
     "Rules.CutCancelled": {
-      "english": "Cut cancelled: nothing moved.",
+      "english": "Cut canceled: nothing moved.",
       "text": "已取消剪切：没有移动任何内容。",
       "machine": true
     },
@@ -21465,6 +22985,116 @@
       "text": "{loadout}：弹药箱 {box} 上的武器每轮齐射的发射数不同：{shots}。",
       "machine": false
     },
+    "Files.Run.WeaponLimits.Below": {
+      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
+      "text": "{weapon}：{name} ({value}) 必须小于 {limit}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtMost": {
+      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
+      "text": "{weapon}：{name} ({value}) 不能大于 {limit}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Between": {
+      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
+      "text": "{weapon}：{name} ({value}) 必须在 0 到 {limit} 之间。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Step": {
+      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
+      "text": "{weapon}：{name} ({value}) 必须是 {limit} 的倍数。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZeroWith": {
+      "english": "{weapon}: {name} must be above 0 with {other}.",
+      "text": "{weapon}：{other} 时，{name} 必须大于 0。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ZeroWith": {
+      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
+      "text": "{weapon}：{other} 时，{name} ({value}) 必须为 0。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OnWith": {
+      "english": "{weapon}: {name} must be on with {other}.",
+      "text": "{weapon}：{other} 时，{name} 必须开启。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ChosenWith": {
+      "english": "{weapon}: {name} must be chosen with {other}.",
+      "text": "{weapon}：{other} 时，必须选择{name}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OffWith": {
+      "english": "{weapon}: {name} must be off with {other}.",
+      "text": "{weapon}：{other} 时，{name} 必须关闭。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NothingToDeploy": {
+      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
+      "text": "{unit} 需要展开才能开火，但没有任何武器必须展开。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.BombTurret": {
+      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
+      "text": "{loadout}：投弹炮塔只能装一枚炸弹，不能装 {weapons}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoBombTrajectory": {
+      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
+      "text": "{loadout}：{weapon} 是炸弹，只有携带炸弹的飞机的武器配置才能使用。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.RangeInsideCircle": {
+      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
+      "text": "{unit} 会绕目标盘旋，因此 {weapon} 的射程必须大于其转弯半径 (AgilityRadiusGRU)。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotAttack": {
+      "english": "{unit}: none of its weapons fits {way}.",
+      "text": "{unit}：没有武器适合 {way}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ArcOnAircraft": {
+      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
+      "text": "{unit}：{weapon} 为曲射武器，飞机和直升机无法使用。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoArtillery": {
+      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
+      "text": "{unit} 拥有命令 {order}，但没有发射炮弹的武器。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.TurretAim": {
+      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
+      "text": "{loadout}：炮塔 {turret} 的射界或俯仰范围太小。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.LostMaster": {
+      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
+      "text": "{loadout}：炮塔 {turret} 随炮塔 {master} 转动，但后者不存在。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotDeploy": {
+      "english": "{unit}: {weapon} must deploy, but the unit can't.",
+      "text": "{unit}：{weapon} 必须展开，但该单位无法展开。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtLeast": {
+      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
+      "text": "{weapon}：{name} ({value}) 至少为 {limit}。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZero": {
+      "english": "{weapon}: {name} must be above 0.",
+      "text": "{weapon}：{name} 必须大于 0。",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.TooManyWeapons": {
+      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
+      "text": "{unit}：{loadout} 中有 {weapons} 件武器，但 {soldiers} 名士兵每人最多携带 {most} 件。",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.TooFewWeapons": {
       "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
       "text": "{unit}：{loadout} 中有 {weapons} 件武器，但有 {soldiers} 名士兵。",
@@ -21520,9 +23150,24 @@
       "text": "模组生成会因 {count} 个伤害表问题而停止：{first}|模组生成会因 {count} 个伤害表问题而停止。第一个：{first}",
       "machine": true
     },
+    "Weapons.Checks.LostMaster": {
+      "english": "Turret {turret} is mounted on turret {master}, so turret {master} needs a weapon: the game won't make the mod.",
+      "text": "炮塔 {turret} 安装在炮塔 {master} 上，因此炮塔 {master} 需要一件武器：游戏将无法生成模组。",
+      "machine": false
+    },
+    "Weapons.Checks.NothingToDeploy": {
+      "english": "This unit deploys to fire, so one of its weapons must be one that must deploy: the game won't make the mod.",
+      "text": "该单位需要展开才能开火，因此至少要有一件必须展开的武器：游戏将无法生成模组。",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyWeapons": {
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
+      "text": "{weapons} 件武器对应 {soldiers} 名士兵，每人最多携带 {most} 件：游戏将无法生成模组。",
+      "machine": false
+    },
     "Weapons.Checks.TooFewWeapons": {
-      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
-      "text": "{weapons} 件武器对应 {soldiers} 名士兵：游戏将无法生成模组。请增加某件武器的数量，让每名士兵都有一件。",
+      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one. Weapons on one turret share its soldiers.",
+      "text": "{weapons} 件武器对应 {soldiers} 名士兵：游戏将无法生成模组。请增加某件武器的数量，让每名士兵都有一件。同一炮塔的武器由相同的士兵使用。",
       "machine": false
     },
     "Units.Model.Soldiers": {
@@ -21733,6 +23378,126 @@
     "Editor.Strip.ChangesTip": {
       "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
       "text": "删除的行标为 −，添加的行标为 +。\n“仅更改内容”返回到完整导出。",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Tip": {
+      "english": "Choose a file.",
+      "text": "选择文件。",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Own": {
+      "english": "Choose a file to use your own model.",
+      "text": "选择文件以使用你自己的模型。",
+      "machine": true
+    },
+    "Units.OwnModel.File": {
+      "english": "File",
+      "text": "文件",
+      "machine": true
+    },
+    "Units.OwnModel.GameModel": {
+      "english": "Game model",
+      "text": "游戏模型",
+      "machine": true
+    },
+    "Units.OwnModel.GamePart": {
+      "english": "Game part",
+      "text": "游戏部件",
+      "machine": true
+    },
+    "Units.OwnModel.GameParts": {
+      "english": "Game parts",
+      "text": "游戏部件",
+      "machine": true
+    },
+    "Units.OwnModel.MainModel": {
+      "english": "Main model",
+      "text": "主模型",
+      "machine": true
+    },
+    "Units.OwnModel.High": {
+      "english": "High",
+      "text": "高",
+      "machine": true
+    },
+    "Units.OwnModel.And": {
+      "english": "and",
+      "text": "和",
+      "machine": true
+    },
+    "Units.OwnModel.Level.Hidden": {
+      "english": "Turret {turrets} is hidden at this distance.|Turrets {turrets} are hidden at this distance.",
+      "text": "在此距离隐藏炮塔 {turrets}。|在此距离隐藏炮塔 {turrets}。",
+      "machine": true
+    },
+    "Units.OwnModel.Level.NoModel": {
+      "english": "No {level} model: the main model is used.",
+      "text": "没有{level}模型：使用主模型。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part": {
+      "english": "Part",
+      "text": "部件",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part.Tip": {
+      "english": "The unit's part.",
+      "text": "单位的部件。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match": {
+      "english": "Match",
+      "text": "对应",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.Tip": {
+      "english": "The part in your file used for it.",
+      "text": "你的文件中用于它的部件。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.GameTip": {
+      "english": "The part in the model used for it.",
+      "text": "模型中用于它的部件。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status": {
+      "english": "Status",
+      "text": "状态",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status.Tip": {
+      "english": "Found, missing, or a problem.",
+      "text": "已找到、缺失或有问题。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Textures": {
+      "english": "Textures: {count} material, all found.|Textures: {count} materials, all found.",
+      "text": "纹理：{count} 个材质，全部找到。|纹理：{count} 个材质，全部找到。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.EffectsNeeded": {
+      "english": "No effect point {name}: the game won't load the model.",
+      "text": "没有效果点 {name}：游戏不会加载该模型。",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Title": {
+      "english": "Missing Parts",
+      "text": "缺少部件",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Ask": {
+      "english": "The model has no {name}. WARNO closes with an error when it starts with such a mod. Choose the parts under Parts, or add them in your 3D tool and pick the file again.",
+      "text": "该模型缺少 {name}。使用这样的模组时，WARNO 启动时会报错退出。请在“部件”中选择，或在 3D 工具中添加后重新选择文件。",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Anyway": {
+      "english": "Done Anyway",
+      "text": "仍然完成",
+      "machine": true
+    },
+    "Files.Run.OwnModel.NoPoint": {
+      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
+      "text": "{unit}：其 3D 模型没有效果点 {name}，因此游戏不会加载它。",
       "machine": true
     }
   }

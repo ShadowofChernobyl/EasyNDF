@@ -74,8 +74,29 @@ public class GenerationChecksTests
     public void A_squad_with_fewer_weapons_than_soldiers_is_found_and_a_unit_with_no_soldiers_is_not()
     {
         ShortSquad squad = Assert.Single(GenerationChecks.TooFewWeapons(Units, GenerationChecks.WeaponCounts(Weapons)));
-        Assert.Equal(new ShortSquad("Descriptor_Unit_Squad_US", "WeaponDescriptor_Squad_US", 4, 5), squad);
-        Assert.Empty(GenerationChecks.TooFewWeapons(Units.Replace("SoldierCount = 5", "SoldierCount = 4", StringComparison.Ordinal), GenerationChecks.WeaponCounts(Weapons)));
+        Assert.Equal(new ShortSquad("Descriptor_Unit_Squad_US", "WeaponDescriptor_Squad_US", 3, 5), squad);
+        Assert.Empty(GenerationChecks.TooManyWeapons(Units, GenerationChecks.WeaponCounts(Weapons)));
+        Assert.Empty(GenerationChecks.TooFewWeapons(Units.Replace("SoldierCount = 5", "SoldierCount = 3", StringComparison.Ordinal), GenerationChecks.WeaponCounts(Weapons)));
+    }
+
+    /// <summary>Each a squad WARNO's generation was tried with.</summary>
+    [Theory]
+    [InlineData(10, 9, 8, 1)]
+    [InlineData(10, 19, 8, 1, 12)]
+    [InlineData(10, 21, 10, 10, 1)]
+    [InlineData(10, 11, 20, 1)]
+    [InlineData(1, 3, 6, 1, 1)]
+    public void A_soldier_carries_one_of_a_weapon_so_no_turret_counts_for_more_than_the_soldiers(int soldiers, int carried, params int[] turrets) =>
+        Assert.Equal(carried, GenerationChecks.Carried(turrets, soldiers));
+
+    [Fact]
+    public void A_squad_with_more_than_two_weapons_a_soldier_is_found()
+    {
+        static string Squad(params int[] turrets) => "export WeaponDescriptor_Squad_US is TWeaponManagerModuleDescriptor\n(\n"
+            + string.Concat(turrets.Select(count => "TTurretInfanterieDescriptor ( TMountedWeaponDescriptor\n(\n    Ammunition = $/GFX/Weapon/Ammo_Rifle\n    NbWeapons = " + count + "\n    ) )\n")) + "\n)\n";
+        Assert.Empty(GenerationChecks.TooManyWeapons(Units, GenerationChecks.WeaponCounts(Squad(5, 5))));
+        Assert.Empty(GenerationChecks.TooManyWeapons(Units, GenerationChecks.WeaponCounts(Squad(12, 5))));
+        Assert.Equal(11, Assert.Single(GenerationChecks.TooManyWeapons(Units, GenerationChecks.WeaponCounts(Squad(5, 5, 1)))).Weapons);
     }
 
     [Fact]
@@ -87,8 +108,9 @@ public class GenerationChecksTests
         Dictionary<string, double> shots = GenerationChecks.ShotsPerSalvo([File.ReadAllText(Path.Combine(gameplay, "Gfx", "Ammunition.ndf")), File.ReadAllText(Path.Combine(gameplay, "Gfx", "AmmunitionMissiles.ndf"))]);
         Assert.True(shots.Count > 1000);
         Assert.Empty(GenerationChecks.MixedShots(weapons, shots));
-        Dictionary<string, int> counts = GenerationChecks.WeaponCounts(weapons);
+        Dictionary<string, IReadOnlyList<int>> counts = GenerationChecks.WeaponCounts(weapons);
         Assert.True(counts.Count > 1000);
+        Assert.Empty(GenerationChecks.TooManyWeapons(File.ReadAllText(Path.Combine(gameplay, "TacticalUnits.ndf")), counts));
         Assert.Empty(GenerationChecks.TooFewWeapons(File.ReadAllText(Path.Combine(gameplay, "TacticalUnits.ndf")), counts));
     }
 }

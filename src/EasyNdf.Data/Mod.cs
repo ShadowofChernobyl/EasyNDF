@@ -71,6 +71,12 @@ public sealed class Mod
     /// <summary>The nations the mod adds to WARNO, made with the Armory's New Nation pop-up.</summary>
     public List<Divisions.ModNation> Nations { get; set; } = [];
 
+    /// <summary>The specialties the mod adds to WARNO, made with the Specialties pop-up's New Specialty.</summary>
+    public List<Units.ModSpecialty> Specialties { get; set; } = [];
+
+    /// <summary>The abilities the mod adds to WARNO, for its specialties to give, made with New Ability.</summary>
+    public List<Units.ModAbility> Abilities { get; set; } = [];
+
     /// <summary>The mod's changes to the game's own weapons, made in the Armory's Weapon pane.</summary>
     public List<Weapons.WeaponEdit> WeaponEdits { get; set; } = [];
 
@@ -141,6 +147,8 @@ public sealed class Mod
         Tabs = [.. Tabs.Select(tab => tab.Copy())],
         TabOrder = TabOrder is null ? null : [.. TabOrder],
         Nations = [.. Nations.Select(nation => nation.Copy())],
+        Specialties = [.. Specialties.Select(specialty => specialty.Copy())],
+        Abilities = [.. Abilities.Select(ability => ability.Copy())],
         WeaponEdits = [.. WeaponEdits.Select(edit => edit.Copy())],
         Weapons = [.. Weapons.Select(weapon => weapon.Copy())],
         UnitDeckNumbers = new(UnitDeckNumbers, StringComparer.Ordinal),

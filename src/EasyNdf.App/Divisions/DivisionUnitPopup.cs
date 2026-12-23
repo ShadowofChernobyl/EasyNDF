@@ -68,7 +68,7 @@ public sealed class DivisionUnitPopup
         var parts = new StackPanel();
         parts.Children.Add(Title(unit.Name, divisionName));
         string unitName = rule.Unit;
-        parts.Children.Add(NumberRow(Texts.Get("Divisions.Column.Cards"), cards, least: 0, changed => cards = changed,
+        parts.Children.Add(NumberRow(Texts.Get("Divisions.Column.Cards"), cards, DivisionTableColumns.FewestCards(rule), changed => cards = changed,
             DivisionMarks.UnitChanges(unitName, "Cards"), division => DivisionMarks.UnitIn(division, unitName)?.Cards.ToString(Texts.Catalog.Culture) ?? ""));
         if (unitsByPhase.Length == 0)
             parts.Children.Add(NumberRow(Texts.Get("Divisions.Column.PerCard"), unitsPerCard, least: 1, changed =>

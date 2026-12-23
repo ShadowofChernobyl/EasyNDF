@@ -311,15 +311,32 @@ public sealed class ModFileViews
                 {
                     // a change in case only: through a name of its own, as Windows sees both as the same folder
                     string between = from + ".renaming";
-                    Directory.Move(from, between);
-                    Directory.Move(between, to);
+                    MoveFolder(from, between);
+                    MoveFolder(between, to);
                 }
-                else if (!Directory.Exists(to)) Directory.Move(from, to);
+                else if (!Directory.Exists(to)) MoveFolder(from, to);
             }
             catch (Exception problem) when (problem is IOException or UnauthorizedAccessException) { }
             finally
             {
                 lock (indexGate) index = null;
+            }
+        }
+    }
+
+    /// <summary>Moves a folder, trying again for up to a quarter of a second while a file just written in it is held, as a virus scanner does.</summary>
+    private static void MoveFolder(string from, string to)
+    {
+        for (int tries = 1; ; tries++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception problem) when (tries < 6 && (problem is IOException or UnauthorizedAccessException))
+            {
+                Thread.Sleep(50);
             }
         }
     }

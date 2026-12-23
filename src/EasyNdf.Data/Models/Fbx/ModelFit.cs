@@ -9,7 +9,7 @@ namespace EasyNdf.Data.Models.Fbx;
 /// helicopter's rotors (hub and blades); a soldier's weapon points (where a weapon is held); and the groups: wheels,
 /// tracks, armor skirts, effect points, and an aircraft's pylons.
 /// </summary>
-public enum PartRole { Hull, Turret, GunMount, Gun, FiringPoint, Wheels, Tracks, Skirts, Effects, Rotor, WeaponPoint, Pylons }
+public enum PartRole { Hull, Turret, GunMount, Gun, FiringPoint, Wheels, Tracks, Skirts, Effects, Rotor, WeaponPoint, Pylons, TurretBase }
 
 /// <summary>
 /// A part the copied unit's depiction moves or fires from, as its model names it ("tourelle_01"), and the file's part
@@ -78,6 +78,9 @@ public sealed partial class ModelFit
         {
             int number = Number(name);
             Expected.Add(new ExpectedPart(PartRole.Turret, number, [name]));
+            // where a turret's own look (a weapon's sub-model) hangs: the game won't load the model without it
+            foreach (string turretBase in names.Where(each => TurretBase().Match(each) is { Success: true } m && int.Parse(m.Groups[1].Value) == number))
+                Expected.Add(new ExpectedPart(PartRole.TurretBase, number, [turretBase]));
             foreach (string mount in names.Where(each => GunMount().Match(each) is { Success: true } m && int.Parse(m.Groups[1].Value) == number))
                 Expected.Add(new ExpectedPart(PartRole.GunMount, number, [mount]));
             foreach (string gun in names.Where(each => Gun().Match(each) is { Success: true } m && int.Parse(m.Groups[1].Value) == number))
@@ -121,6 +124,12 @@ public sealed partial class ModelFit
         var has = new HashSet<string>(names.Select(name => name.ToLowerInvariant()), StringComparer.Ordinal);
         return [.. expected.Where(part => part.IsGroup ? NeedsSome(part) && !part.Names.Any(has.Contains) : !part.Names.All(has.Contains))];
     }
+
+    /// <summary>
+    /// Whether the game won't load a model without the part: a turret, its gun mount, its gun and its base (the game
+    /// stops at "Missing bone ... requested by operator").
+    /// </summary>
+    public static bool IsRequired(ExpectedPart part) => part.Role is PartRole.Turret or PartRole.GunMount or PartRole.Gun or PartRole.TurretBase;
 
     /// <summary>Whether a group must have at least one of its parts in another model: wheels, tracks and pylons.</summary>
     public static bool NeedsSome(ExpectedPart part) => part.Role is PartRole.Wheels or PartRole.Tracks or PartRole.Pylons;
@@ -166,6 +175,27 @@ public sealed partial class ModelFit
         }
     }
 
+    /// <summary>The effect points the game won't load a model without, when the copied unit's model has them.</summary>
+    public static readonly IReadOnlyList<string> NeededPoints = ["fx_eau"];
+
+    /// <summary>The <see cref="NeededPoints"/> the copied unit's model has.</summary>
+    public List<string> NeededOfCopied => [.. NeededPoints.Where(point => Expected.Any(part => part.Role == PartRole.Effects
+        && part.Names.Contains(point, StringComparer.OrdinalIgnoreCase)))];
+
+    /// <summary>The <see cref="NeededPoints"/> the copied unit's model has and the file lacks.</summary>
+    public List<string> MissingNeeded => [.. NeededOfCopied.Where(point => FilePart(point) is null)];
+
+    /// <summary>
+    /// Everything the file lacks that WARNO won't start without: the turrets, gun mounts, guns, turret bases and firing
+    /// points not found or chosen, and the <see cref="MissingNeeded"/>. Generating the mod does not notice them.
+    /// </summary>
+    public List<string> MissingRequired => [.. Expected.Where((part, at) => !part.IsGroup && !IsMet(at) && (IsRequired(part) || part.Role == PartRole.FiringPoint))
+        .Select(part => part.Names[0]).Concat(MissingNeeded)];
+
+    /// <summary>Of the given needed points, those a file lacks.</summary>
+    public static List<string> MissingIn(FbxScene scene, IEnumerable<string> needed) =>
+        [.. needed.Where(point => !scene.Parts.Any(part => string.Equals(part.Name, point, StringComparison.OrdinalIgnoreCase)))];
+
     /// <summary>The file's part of a name, in any case; null when it has none.</summary>
     public FbxPart? FilePart(string name) => scene.Parts.FirstOrDefault(part => string.Equals(part.Name, name, StringComparison.OrdinalIgnoreCase));
 
@@ -206,7 +236,7 @@ public sealed partial class ModelFit
             ExpectedPart part = Expected[i];
             if (part.Role != PartRole.FiringPoint || IsMet(i)) continue;
             bool gunFound = Expected.Select((each, at) => (each, at)).Any(x => x.each.Role == PartRole.Gun && x.each.Number == part.Number && Chosen.ContainsKey(x.at));
-            checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NoFiringPoint", [("turret", part.Number)],
+            checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.NoFiringPoint", [("turret", part.Number), ("name", part.Names[0])],
                 gunFound ? "Units.OwnModel.Fix.GunsEnd" : null, gunFound ? "GunsEnd:" + i : null));
         }
         double length = FileLength(shown) * Scale, theirs = CopiedLength;
@@ -224,8 +254,13 @@ public sealed partial class ModelFit
         foreach (var (part, at) in Expected.Select((part, at) => (part, at)))
         {
             if (part.IsGroup || IsMet(at) || part.Role is PartRole.Hull or PartRole.FiringPoint) continue;
-            string key = part.Role switch { PartRole.Turret => "Units.OwnModel.Check.NoTurret", PartRole.Gun => "Units.OwnModel.Check.NoGun", _ => "Units.OwnModel.Check.NoMount" };
-            checks.Add(new FitCheck(CheckLevel.Caution, key, [("turret", part.Number)]));
+            // the game won't load a model missing a part the unit's look turns, aims or hangs a turret on
+            string key = part.Role switch
+            {
+                PartRole.Turret => "Units.OwnModel.Check.NoTurret", PartRole.Gun => "Units.OwnModel.Check.NoGun",
+                PartRole.TurretBase => "Units.OwnModel.Check.NoTurretBase", _ => "Units.OwnModel.Check.NoMount",
+            };
+            checks.Add(new FitCheck(IsRequired(part) ? CheckLevel.Problem : CheckLevel.Caution, key, [("turret", part.Number), ("name", part.Names[0])]));
         }
         foreach (ExpectedPart group in Expected.Where(part => part.IsGroup))
         {
@@ -238,6 +273,8 @@ public sealed partial class ModelFit
             };
             checks.Add(new FitCheck(CheckLevel.Caution, key, [("found", found), ("count", group.Names.Count)]));
         }
+        // the game won't load the model without these
+        foreach (string point in MissingNeeded) checks.Add(new FitCheck(CheckLevel.Problem, "Units.OwnModel.Check.EffectsNeeded", [("name", point)]));
         if (scene.HasLargerFaces) checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Triangulated", []));
         int singles = Expected.Count(part => !part.IsGroup);
         int met = Enumerable.Range(0, Expected.Count).Count(i => !Expected[i].IsGroup && IsMet(i));
@@ -284,6 +321,9 @@ public sealed partial class ModelFit
 
     [GeneratedRegex(@"^axe_canon_?0*(\d+)$")]
     private static partial Regex GunMount();
+
+    [GeneratedRegex(@"^base_tourelle_?0*(\d+)$")]
+    private static partial Regex TurretBase();
 
     [GeneratedRegex(@"^canon_?0*(\d+)$")]
     private static partial Regex Gun();

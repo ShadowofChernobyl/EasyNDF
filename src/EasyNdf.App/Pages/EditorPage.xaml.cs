@@ -241,7 +241,7 @@ public partial class EditorPage : UserControl
     // ---- opening a file ----
 
     /// <summary>
-    /// "Open in editor" and a double-click on the Files tab (the HTML app's <c>edOpenJob</c>): the row's file opens in a
+    /// "Open in Editor" and a double-click on the Files tab (the HTML app's <c>edOpenJob</c>): the row's file opens in a
     /// tab of its own, or its tab is shown when it is open already.
     /// </summary>
     public async Task Open(FileEntry entry) => await Open(entry, showTab: true);

@@ -25,12 +25,16 @@ public sealed record EditableStat(string Field, Func<Unit, double?> Read, bool I
         new(UnitField.Strength, unit => unit.Strength, IsWhole: true),
         // a squad's soldiers at full strength: 1 or more, and never changed with the strength
         new(UnitField.Soldiers, unit => unit.Soldiers, IsWhole: true, Range: (1, int.MaxValue)),
-        new(UnitField.Speed, unit => unit.Speed, IsWhole: true),
+        new(UnitField.Speed, unit => unit.Speed, IsWhole: false, WholeInGames: [GameTitle.Warno]),
         new(UnitField.RoadSpeed, unit => unit.RoadSpeed, IsWhole: true),
         new(UnitField.Optics, unit => unit.Optics, IsWhole: false, WholeInGames: [GameTitle.SteelDivision2]),
         new(UnitField.Stealth, unit => unit.Stealth, IsWhole: false),
         new(UnitField.Fuel, unit => unit.Fuel, IsWhole: true),
+        // a supply unit's supply: 0 or more
+        new(UnitField.Supply, unit => unit.Supply, IsWhole: true, Range: (0, int.MaxValue)),
         new(UnitField.Vision, unit => unit.Vision, IsWhole: false),
+        // how far outside the deployment zones: 0 or more
+        new(UnitField.ForwardDeploy, unit => unit.ForwardDeploy, IsWhole: false, Range: (0, int.MaxValue)),
         // a guided missile's chance to hit is multiplied by (1 + ECM): the game's own are from -0.6 to 0
         new(UnitField.Ecm, unit => unit.Ecm, IsWhole: false, Range: (-1, 1), IsPercent: true),
         new(UnitField.FrontArmor, unit => unit.Armor.Front, IsWhole: true, families => families.Front),
@@ -51,6 +55,9 @@ public sealed record EditableStat(string Field, Func<Unit, double?> Read, bool I
     /// <summary>Whether it takes any whole number of 1 or more, with no highest (a squad's soldiers).</summary>
     public bool IsOneOrMore => Range is (1, >= int.MaxValue);
 
+    /// <summary>Whether WARNO takes it only above 0.</summary>
+    public bool NeverZeroInWarno => Field is UnitField.Supply or UnitField.Stealth;
+
     /// <summary>
     /// A value typed for the stat of a unit, when the game takes it; null when it does not. Typed as the app writes
     /// numbers in its language, or with a "." for the decimals; a percentage in percent, with or without "%".
@@ -66,11 +73,11 @@ public sealed record EditableStat(string Field, Func<Unit, double?> Read, bool I
         // the minus sign the app shows ("−20%") is taken as well as the keyboard's
         string trimmed = text.Trim().Replace('−', '-');
         if (IsPercent && trimmed.EndsWith('%')) trimmed = trimmed[..^1].TrimEnd();
-        bool read = double.TryParse(trimmed, NumberStyles.Float, culture ?? CultureInfo.InvariantCulture, out double value)
-            || double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-        if (!read || double.IsInfinity(value) || double.IsNaN(value)) return null;
+        if (TypedNumber.Read(trimmed, culture) is not double value) return null;
         if (IsPercent) value = Math.Round(value / 100, 10);
         if (Range is (double lowest, double highest) ? value < lowest || value > highest : value < 0) return null;
+        // generation stops on a WARNO unit with no supply to give or no stealth (WeaponLimits.NeverZeroInUnits)
+        if (value == 0 && NeverZeroInWarno && game != GameTitle.SteelDivision2) return null;
         if (IsWholeIn(game) && (value != Math.Floor(value) || value > int.MaxValue)) return null;
         // an armour side takes a level its family allows, and none when its kind of armour has no levels
         if (FamilyOf(unit) is string family && (ArmorLevels.HasNone(levels, family) || !ArmorLevels.Allows(levels, family, (int)value))) return null;

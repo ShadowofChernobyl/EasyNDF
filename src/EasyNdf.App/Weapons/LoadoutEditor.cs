@@ -692,8 +692,19 @@ public static class LoadoutEditor
             panel.Children.Add(line);
         }
         // a squad needs a weapon for each soldier, or the game stops making the mod ("Too few weapons")
-        if (facts.Soldiers is int soldiers && soldiers > 0 && (changes.Count > 0 || facts.SoldiersChanged) && changed.Mounts.Sum(mount => mount.Count) is int carried && carried < soldiers)
+        if (facts.Soldiers is int soldiers && soldiers > 0 && (changes.Count > 0 || facts.SoldiersChanged) && GenerationChecks.Carried(changed, soldiers) is int carried && carried < soldiers)
             panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooFewWeapons", ("weapons", carried), ("soldiers", soldiers))));
+        // and no more than each can carry ("Too many weapons")
+        if (facts.Soldiers is int carriers and > 0 && (changes.Count > 0 || facts.SoldiersChanged) && GenerationChecks.Carried(changed, carriers) is int all && all > carriers * GenerationChecks.MostWeaponsASoldier)
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooManyWeapons", ("weapons", all), ("soldiers", carriers), ("most", GenerationChecks.MostWeaponsASoldier))));
+        // a unit that deploys keeps a weapon that must, or WARNO stops making the mod (Steel Division 2, whose boxes may differ, has no such module)
+        bool Deploys(Loadout loadout) => loadout.Mounts.Any(mount => weapons.GetValueOrDefault(mount.Ammunition)?.MustDeploy == true);
+        if (!facts.SharedBoxesMayDiffer && changes.Count > 0 && Deploys(original) && !Deploys(changed))
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.NothingToDeploy")));
+        // a turret set on one that is taken out turns with nothing, and the game stops making the mod
+        foreach (LoadoutTurret set in changed.Turrets.Where(turret => turret.Master is int && !emptied.Contains(turret.Index)))
+            if (original.Turrets.FirstOrDefault(turret => turret.Bone == set.Master) is LoadoutTurret master && emptied.Contains(master.Index))
+                panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.LostMaster", ("turret", set.Index + 1), ("master", master.Index + 1))));
         // a turret of the unit's own given another arc or aim
         static string Degrees(double? radians) => radians is double value ? Math.Min(180, Math.Round(Math.Abs(value) * 180 / Math.PI)).ToString(CultureInfo.CurrentCulture) + "°" : "–";
         foreach (int turret in changes.Where(change => change.Kind == LoadoutChange.Aim && change.Turret < changed.Turrets.Count).Select(change => change.Turret).Distinct())

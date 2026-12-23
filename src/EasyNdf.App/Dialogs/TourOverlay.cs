@@ -92,6 +92,9 @@ public sealed partial class TourOverlay : Grid
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private List<Step> steps = [];
     private int at;
+
+    /// <summary>Each chapter's counted steps, as the chapter first showed in this run.</summary>
+    private readonly Dictionary<Chapter, List<Step>> counted = [];
     private MainView? view;
 
     /// <summary>Gone back to by the user: its Done waits for Next, or the step would go straight on again.</summary>
@@ -199,6 +202,7 @@ public sealed partial class TourOverlay : Grid
         // the tutorial points at the tabs and their pages in the main window
         view.ReturnAllTabs();
         steps = AllSteps(view);
+        counted.Clear();
         // nothing is exported during a tutorial: the Export window only shows what would be written
         view.ExportWindow.TourOnly = true;
         if (Window.GetWindow(this) is Window window)
@@ -218,7 +222,12 @@ public sealed partial class TourOverlay : Grid
     {
         timer.Stop();
         Visibility = Visibility.Collapsed;
-        if (view is not null) view.ExportWindow.TourOnly = false;
+        if (view is not null)
+        {
+            view.ExportWindow.TourOnly = false;
+            // the user's own Ammunition.ndf, set aside for the sample, comes back
+            view.FilesTab.PutBackAfterTutorial();
+        }
         if (Window.GetWindow(this) is Window window) window.PreviewKeyDown -= KeyPressed;
     }
 
@@ -243,11 +252,14 @@ public sealed partial class TourOverlay : Grid
         shown.Show?.Invoke();
         // gone back to a step that is done already: it waits for Next (or for its work to be undone, and done again)
         held = byUser && shown.Done?.Invoke() == true;
-        // "Chapter 2 of 5: Mods and Rules · Step 3 of 21", the steps counted within the chapter
-        // steps passed over now are not counted, so the count has no gap
-        List<Step> inChapter = [.. steps.Where(each => each.Chapter == shown.Chapter && (each == shown || each.SkipIf?.Invoke() != true))];
+        // "Chapter 2 of 5: Mods and Rules · Step 3 of 21", the steps counted within the chapter: those not passed over
+        // as the chapter first shows. The count stays as first shown; a step passed over later counts as done, so the
+        // number only goes up
+        if (!counted.TryGetValue(shown.Chapter, out List<Step>? inChapter))
+            counted[shown.Chapter] = inChapter = [.. steps.Where(each => each.Chapter == shown.Chapter && (each == shown || each.SkipIf?.Invoke() != true))];
+        int number = inChapter.Count(each => steps.IndexOf(each) <= at);
         counter.Text = Texts.Get("Tour.Counter", ("chapter", (int)shown.Chapter + 1), ("chapters", Enum.GetValues<Chapter>().Length),
-            ("name", NameOf(shown.Chapter)), ("step", inChapter.IndexOf(shown) + 1), ("count", inChapter.Count));
+            ("name", NameOf(shown.Chapter)), ("step", Math.Clamp(number, 1, inChapter.Count)), ("count", inChapter.Count));
         // a part only to look at takes no clicks: the card says so, or a click there seems not to work
         if (shown.Done is null && shown.LookOnly && shown.Target() is not null) counter.Text += " · " + Texts.Get("Tour.LookOnly");
         if (!byUser) shown.OnEnter?.Invoke();

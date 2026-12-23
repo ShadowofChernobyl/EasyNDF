@@ -14,12 +14,16 @@ namespace EasyNdf.App.Controls;
 /// <param name="SymbolColour">The theme colour the symbol is drawn in.</param>
 /// <param name="IsHeading">A heading at the top of the menu rather than an item (see <see cref="Menus.Heading"/>).</param>
 /// <param name="Choices">The items of a menu of its own, opened at its right; null for an item that does something.</param>
+/// <param name="HeaderRuns">For an item with a menu of its own: a click on it (or Enter) does <paramref name="Run"/>, its main choice, while hovering still opens its menu.</param>
 public sealed record MenuChoice(string Label, Action Run, bool IsEnabled = true, string Key = "", string Tip = "", string Symbol = "", string SymbolColour = "ink", bool IsHeading = false,
-    IReadOnlyList<MenuChoice?>? Choices = null)
+    IReadOnlyList<MenuChoice?>? Choices = null, bool HeaderRuns = false)
 {
-    /// <summary>An item that opens a menu of its own, at its right, with <paramref name="choices"/>.</summary>
-    public static MenuChoice Submenu(string label, IReadOnlyList<MenuChoice?> choices) =>
-        new(label, () => { }, IsEnabled: choices.Any(choice => choice is not null), Choices: choices);
+    /// <summary>
+    /// An item that opens a menu of its own, at its right, with <paramref name="choices"/>; with <paramref name="onClick"/>,
+    /// a click on the item itself does that (its menu's main choice).
+    /// </summary>
+    public static MenuChoice Submenu(string label, IReadOnlyList<MenuChoice?> choices, Action? onClick = null) =>
+        new(label, onClick ?? (() => { }), IsEnabled: choices.Any(choice => choice is not null), Choices: choices, HeaderRuns: onClick is not null);
 }
 
 /// <summary>
@@ -119,10 +123,50 @@ public static class Menus
             if (item.Tip != "") entry.ToolTip = item.Tip;
             // a dim item's tip says why it is dim, such as which file to add first
             ToolTipService.SetShowOnDisabled(entry, true);
-            if (item.Choices is not null) AddItems(entry.Items, item.Choices);
+            if (item.Choices is not null)
+            {
+                AddItems(entry.Items, item.Choices);
+                if (item.HeaderRuns) RunOnHeaderClick(entry, item.Run);
+            }
             else entry.Click += (_, _) => item.Run();
             into.Add(entry);
         }
+    }
+
+    /// <summary>
+    /// Makes a click on an item with a menu of its own (or Enter on it) do <paramref name="run"/> and close the menu;
+    /// clicks inside its own menu and hovering, which opens that menu, are left as they are.
+    /// </summary>
+    private static void RunOnHeaderClick(MenuItem entry, Action run)
+    {
+        void Run()
+        {
+            DependencyObject? at = entry;
+            while (at is not null and not ContextMenu) at = LogicalTreeHelper.GetParent(at) ?? System.Windows.Media.VisualTreeHelper.GetParent(at);
+            if (at is ContextMenu menu) menu.IsOpen = false;
+            run();
+        }
+        entry.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            // only the item's own line, not an item of its menu
+            if (OwnerOf(e.OriginalSource as DependencyObject) != entry) return;
+            e.Handled = true;
+            Run();
+        };
+        entry.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter || e.OriginalSource != entry) return;
+            e.Handled = true;
+            Run();
+        };
+    }
+
+    /// <summary>The menu item a part of a menu belongs to (the nearest one above it); null for none.</summary>
+    private static MenuItem? OwnerOf(DependencyObject? part)
+    {
+        while (part is not null and not MenuItem)
+            part = part is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(part) : LogicalTreeHelper.GetParent(part);
+        return part as MenuItem;
     }
 
     /// <summary>

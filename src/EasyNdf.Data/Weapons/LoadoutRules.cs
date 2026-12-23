@@ -186,8 +186,8 @@ public static class LoadoutRules
         var text = new System.Text.StringBuilder(type).Append("\n(\n");
         if (type == TurningTurret) text.Append("    AngleRotationBase = 0\n    AngleRotationBasePitch = 0\n");
         text.Append("    AngleRotationMax = ").Append(Number(arc)).Append('\n')
-            .Append("    AngleRotationMaxPitch = ").Append(Number(up)).Append('\n')
-            .Append("    AngleRotationMinPitch = ").Append(Number(-down)).Append('\n')
+            .Append("    AngleRotationMaxPitch = ").Append(Number(Pitch(up))).Append('\n')
+            .Append("    AngleRotationMinPitch = ").Append(Number(Pitch(-down))).Append('\n')
             .Append("    MountedWeaponDescriptorList = []\n");
         if (type == TurningTurret) text.Append("    OutOfRangeTrackingDuration = 3.5\n");
         text.Append("    Tag = \"tourelle").Append(ordinal).Append("\"\n");
@@ -326,13 +326,15 @@ public static class LoadoutRules
     /// <param name="weapons">Every weapon by descriptor, for those mounted now.</param>
     /// <param name="showsOwn">Whether the unit shows a weapon as itself (<see cref="Units.WeaponLooks.ShowsOwn"/>); none for a vehicle.</param>
     /// <param name="sharedBoxesMayDiffer">Whether weapons sharing an ammo box may fire different numbers per salvo, as Steel Division 2's own units do (a fighter's air and ground cannon rounds).</param>
+    /// <param name="aircraft">Whether the unit is a WARNO plane or helicopter, which takes no artillery shells or grenades (<see cref="HasArc"/>).</param>
     /// <returns>How it fits, and for one that cannot go there, the text key of the reason, with what the reason names.</returns>
     public static (Fit Fit, string Reason, string Other, double? Shots) FitOf(Loadout loadout, LoadoutMount mount, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons,
-        Func<Weapon, bool?>? showsOwn = null, bool sharedBoxesMayDiffer = false)
+        Func<Weapon, bool?>? showsOwn = null, bool sharedBoxesMayDiffer = false, bool aircraft = false)
     {
         Weapon? now = weapons.GetValueOrDefault(mount.Ammunition);
         if (candidate.Missile is not null && now?.Missile is null) return (Fit.CannotGoThere, "Weapons.Swap.NeedsLauncher", "", null);
         if (candidate.MustDeploy && now?.MustDeploy != true) return (Fit.CannotGoThere, "Weapons.Swap.MustDeploy", "", null);
+        if (aircraft && HasArc(candidate)) return (Fit.CannotGoThere, "Weapons.Swap.NoArc", "", null);
         if (DropsBombsOnly(loadout.Turrets.FirstOrDefault(turret => turret.Index == mount.Turret)) && !IsBomb(candidate))
             return (Fit.CannotGoThere, "Weapons.Swap.BombsOnly", "", null);
         foreach (LoadoutMount sharing in loadout.Mounts.Where(other => !sharedBoxesMayDiffer && other != mount && other.AmmoBox == mount.AmmoBox))
@@ -364,13 +366,17 @@ public static class LoadoutRules
     /// that must deploy only where one that must is.
     /// </summary>
     /// <param name="addedTurret">Whether the turret is one added to the unit: it takes a missile, firing from the point it was given.</param>
+    /// <param name="aircraft">Whether the unit is a WARNO plane or helicopter, which takes no artillery shells or grenades (<see cref="HasArc"/>).</param>
     /// <returns>The text key of the reason; null when it can.</returns>
-    public static string? WhyNotAdd(LoadoutTurret turret, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons, bool addedTurret = false)
+    public static string? WhyNotAdd(LoadoutTurret turret, Weapon candidate, IReadOnlyDictionary<string, Weapon> weapons, bool addedTurret = false, bool aircraft = false)
     {
         IEnumerable<Weapon> mounted = turret.Mounts.Select(mount => weapons.GetValueOrDefault(mount.Ammunition)).OfType<Weapon>();
         if (!addedTurret && candidate.Missile is not null && !mounted.Any(weapon => weapon.Missile is not null)) return "Weapons.Add.NeedsLauncher";
         if (candidate.MustDeploy && !mounted.Any(weapon => weapon.MustDeploy)) return "Weapons.Add.MustDeploy";
+        if (aircraft && HasArc(candidate)) return "Weapons.Swap.NoArc";
         if (DropsBombsOnly(turret) && !IsBomb(candidate)) return "Weapons.Add.BombsOnly";
+        // WARNO's generation stops on a bomb bay with more than one weapon
+        if (DropsBombsOnly(turret) && turret.Mounts.Count > 0) return "Weapons.Add.OneBomb";
         return null;
     }
 
@@ -379,6 +385,9 @@ public static class LoadoutRules
     /// on one.
     /// </summary>
     private static bool DropsBombsOnly(LoadoutTurret? turret) => turret?.Type == BombTurret;
+
+    /// <summary>Whether a weapon fires in an arc, as artillery shells and grenades do: WARNO refuses to generate a mod with one on a plane or a helicopter.</summary>
+    public static bool HasArc(Weapon weapon) => WeaponLimits.Arcing.Contains(WeaponLimits.KindOf(weapon.FileValue("ProjectileType") ?? ""));
 
     /// <summary>Whether a weapon is a bomb (ProjectileType EProjectileType/Bombe).</summary>
     public static bool IsBomb(Weapon weapon) => weapon.FileValue("ProjectileType") is string type && type.EndsWith("/Bombe", StringComparison.Ordinal);
@@ -407,6 +416,19 @@ public static class LoadoutRules
                 : weapon.PlaneRange > 0 ? new("DogfightAttackStrategyDescriptor", null, "FirstIndex") : null;
         return reachesGround ? new(Dive, null, "Before " + GroundMissile) : null;
     }
+
+    /// <summary>
+    /// Whether a plane can have a way to attack with the weapons it carries: bombing needs a bomb and firing missiles at
+    /// the ground a guided missile of any kind, or WARNO's generation stops; the others (dogfighting, diving) need none.
+    /// </summary>
+    /// <param name="way">The way, such as "BombAttackStrategyDescriptor".</param>
+    /// <param name="projectiles">Its weapons' kinds of projectile (ProjectileType).</param>
+    public static bool CanAttack(string way, IEnumerable<string> projectiles) => way switch
+    {
+        "BombAttackStrategyDescriptor" or "DiveBombAttackStrategyDescriptor" => projectiles.Any(kind => kind.EndsWith("/Bombe", StringComparison.Ordinal)),
+        "AirGroundMissileAttackStrategyDescriptor" => projectiles.Any(kind => kind.EndsWith("/GuidedMissile", StringComparison.Ordinal)),
+        _ => true,
+    };
 
     /// <summary>
     /// A weapon added to a loadout, as NDF: a mounted weapon of its own ammo box and the loadout's next weapon number
@@ -613,7 +635,7 @@ public static class LoadoutRules
             else mountActions.Add(new LoadoutAction(MountListPath(add.Turret), "Insert [array]", "LastIndex: " + mount));
         }
         foreach (LoadoutChange turret in turrets)
-            actions.Add(new LoadoutAction("TurretDescriptorList", "Insert [array]", "LastIndex: " + WithMounts(turret.MountText, turretMounts[turret.Turret])));
+            actions.Add(new LoadoutAction("TurretDescriptorList", "Insert [array]", "LastIndex: " + WithMounts(WithinRightAngle(turret.MountText), turretMounts[turret.Turret])));
         actions.AddRange(mountActions);
         // WARNO refuses a loadout holding bombs that does not say how they fall: one given its first gets the game's own
         if ((game ?? GameTitle.Warno) == GameTitle.Warno && !loadout.HasBombTrajectory && isBomb is not null
@@ -708,8 +730,20 @@ public static class LoadoutRules
     private static IEnumerable<(string Property, double Value, bool Had)> AimValues(LoadoutTurret turret, LoadoutChange aim)
     {
         foreach ((string property, double? had) in new[] { (ArcProperty, turret.Motion?.TurnLimit), (UpProperty, turret.Motion?.HighestPitch), (DownProperty, turret.Motion?.LowestPitch) })
-            if (AimValue(aim.MountText, property) is double value) yield return (property, value, had is not null);
+            if (AimValue(aim.MountText, property) is double value) yield return (property, property == ArcProperty ? value : Pitch(value), had is not null);
     }
+
+    /// <summary>
+    /// An aim up or down held to a right angle: WARNO's generation stops above it, and 90° rounded to 4 decimals (1.5708)
+    /// is above it.
+    /// </summary>
+    private static double Pitch(double angle) => Math.Clamp(angle, -Math.PI / 2, Math.PI / 2);
+
+    /// <summary>A turret added's text with its aim held to a right angle (<see cref="Pitch"/>), as a mod made before may have it above.</summary>
+    private static string WithinRightAngle(string turretText) =>
+        Regex.Replace(turretText, @"(?m)^(\s*AngleRotationM(?:ax|in)Pitch\s*=\s*)(-?[0-9.]+)", line =>
+            double.TryParse(line.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double angle) && Math.Abs(angle) > Math.PI / 2
+                ? line.Groups[1].Value + Decimal(Pitch(angle)) : line.Value);
 
     private static double? AimValue(string text, string property) =>
         Regex.Match(text, @"(?m)^\s*" + property + @"\s*=\s*(-?[0-9.eE+-]+)") is { Success: true } match

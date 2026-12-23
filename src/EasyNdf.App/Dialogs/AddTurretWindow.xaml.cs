@@ -29,9 +29,10 @@ public partial class AddTurretWindow : UserControl
     /// <summary>
     /// A turret being edited: its place in the loadout; where it fires from (a turret added's point, or for one of the
     /// unit's own the start of its points' names, "fx_tourelle1_tir_"); whether it turns; whether only its arc and aim
-    /// can change (one of the unit's own: its point and kind are its model's); and its arc and aim, in degrees.
+    /// can change (one of the unit's own: its point and kind are its model's); its arc and aim; and how far up its gun
+    /// rests, in degrees.
     /// </summary>
-    public sealed record Editing(int Turret, string? Point, bool Turns, bool Locked, double Arc, double Up, double Down);
+    public sealed record Editing(int Turret, string? Point, bool Turns, bool Locked, double Arc, double Up, double Down, double Rest = 0);
 
     /// <summary>
     /// An aircraft's own: whether it is a helicopter, and how many weapons its carriage hangs already, besides air-to-air
@@ -233,6 +234,7 @@ public partial class AddTurretWindow : UserControl
             else if (!now.Turns && arc == 180) arc = 30;
         }
         before = now;
+        KeepWithinLimits();
         if (typing is not null) Finish(keep: true);
         Refresh();
     }
@@ -248,7 +250,26 @@ public partial class AddTurretWindow : UserControl
             case TurretGraph.UpValue: up = Math.Clamp(degrees, 0, 90); break;
             default: down = Math.Clamp(degrees, 0, 90); break;
         }
+        KeepWithinLimits();
         Refresh();
+    }
+
+    /// <summary>
+    /// The least WARNO's generation takes: a turning turret aims at least a degree above and below where its gun rests;
+    /// a fixed one has an arc, and aims up or down.
+    /// </summary>
+    private void KeepWithinLimits()
+    {
+        if (game == Data.Game.GameTitle.SteelDivision2 || Picked.Bombs) return;
+        if (Picked.Turns)
+        {
+            double rest = Math.Round(editing?.Rest ?? 0, 2);
+            up = Math.Max(up, Math.Floor(rest) + 1);
+            if (rest <= 0) down = Math.Max(down, Math.Floor(-rest) + 1);
+            return;
+        }
+        arc = Math.Max(arc, 1);
+        if (up == 0 && down == 0) up = 1;
     }
 
     private double Get(string value) => value switch { TurretGraph.ArcValue => arc, TurretGraph.UpValue => up, _ => down };
@@ -323,7 +344,7 @@ public partial class AddTurretWindow : UserControl
         if (typing is not { } now || now.Box != sender) return;
         // the depression is drawn as "−15°" and the arc as "±30°", so "-45" typed there means 45°, as "45" does
         string text = now.Box.Text.Trim().TrimEnd('°').TrimStart('±').Replace('−', '-');
-        if (double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double degrees))
+        if (Data.TypedNumber.Read(text, Texts.Catalog.Culture) is double degrees)
             Set(now.Value, Math.Round(now.Value == TurretGraph.UpValue ? degrees : Math.Abs(degrees)));
     }
 

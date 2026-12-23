@@ -570,6 +570,11 @@
       "text": "Klicken Sie auf eine Einheit, um eine Karte davon hinzuzufügen.",
       "machine": true
     },
+    "Divisions.Battlegroup.AddCard.Hint": {
+      "english": "Double-click a unit to add a card of it.",
+      "text": "Doppelklicken Sie auf eine Einheit, um eine Karte davon hinzuzufügen.",
+      "machine": true
+    },
     "Divisions.Battlegroup.AddCard.Veterancy": {
       "english": "Veterancy",
       "text": "Erfahrung",
@@ -984,6 +989,21 @@
       "text": "{ticked} von {total} markiert",
       "machine": true
     },
+    "Divisions.Transports.Popup.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "Nur angekreuzte",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.TickedOnly.Tip": {
+      "english": "Show only the transports ticked",
+      "text": "Nur die angekreuzten Transporte zeigen",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.Sort.Tip": {
+      "english": "Sort by this column",
+      "text": "Nach dieser Spalte sortieren",
+      "machine": true
+    },
     "Divisions.Transports.Popup.TickAll": {
       "english": "Tick All",
       "text": "Alle markieren",
@@ -1128,6 +1148,16 @@
       "english": "Empty",
       "text": "Leer",
       "machine": true
+    },
+    "Divisions.Check.ZeroCards": {
+      "english": "{division}: {unit} has 0 cards. GenerateMod will stop on it: give it 1 or more, or take it out.",
+      "text": "{division}: {unit} hat 0 Karten. GenerateMod bricht daran ab: Geben Sie ihr mindestens 1 oder nehmen Sie sie heraus.",
+      "machine": false
+    },
+    "Divisions.Check.LostStandout": {
+      "english": "{division}: the signature unit {unit} is no longer in the division. GenerateMod will stop on it: remove it from Signature Units.",
+      "text": "{division}: Die charakteristische Einheit {unit} ist nicht mehr in der Division. GenerateMod bricht daran ab: Entfernen Sie sie aus den charakteristischen Einheiten.",
+      "machine": false
     },
     "Divisions.Check.NoCards": {
       "english": "{division}: {type} has units but no cards to take them with.",
@@ -1490,14 +1520,19 @@
       "machine": true
     },
     "Divisions.New.Ask": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
-      "text": "Name der neuen Division, einer aus {nation}. Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und nur mit {unit}.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
+      "text": "Name der neuen Division (Nation: {nation}). Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und nur mit {unit}.",
+      "machine": false
     },
     "Divisions.New.AskMany": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
-      "text": "Name der neuen Division, einer aus {nation}. Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und nur mit den ausgewählten {count} Einheiten.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
+      "text": "Name der neuen Division (Nation: {nation}). Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und nur mit den {count} ausgewählten Einheiten.",
+      "machine": false
+    },
+    "Divisions.Rules.MadeAgain": {
+      "english": "{mod}: its Armory rules were made again by EasyNDF {version}. Its rule sets are unchanged.",
+      "text": "{mod}: Seine Rüstkammer-Regeln wurden von EasyNDF {version} neu erstellt. Seine Regelsätze sind unverändert.",
+      "machine": false
     },
     "Divisions.New.Name": {
       "english": "New division",
@@ -1595,14 +1630,14 @@
       "machine": true
     },
     "Divisions.NewEmpty.Ask": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
-      "text": "Name der neuen Division, eine {nation}-Division: Ihre Nation kann im Divisionsfenster geändert werden. Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und ohne Einheiten: Fügen Sie diese über das Menü einer Einheit hinzu.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
+      "text": "Name der neuen Division (Nation: {nation}, im Bereich „Division“ änderbar). Sie beginnt mit 50 Aktivierungspunkten, den im Spiel üblichen Kartenplätzen, ohne Emblem und ohne Einheiten: Fügen Sie diese über das Menü einer Einheit hinzu.",
+      "machine": false
     },
     "Divisions.NewEmpty.Ask.FromGameDivision": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
-      "text": "Name der neuen Division, eine {nation}-Division: Die Nation kann im Bereich „Division“ geändert werden. Sie beginnt mit den Aktivierungspunkten, Kartenplätzen, Phasen und Einkommensoptionen einer Spieldivision ihrer Nation, ohne Emblem und ohne Einheiten: Fügen Sie diese über das Menü einer Einheit hinzu.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
+      "text": "Name der neuen Division (Nation: {nation}, im Bereich „Division“ änderbar). Sie beginnt mit den Aktivierungspunkten, Kartenplätzen, Phasen und Einkommensoptionen einer Spieldivision ihrer Nation, ohne Emblem und ohne Einheiten: Fügen Sie diese über das Menü einer Einheit hinzu.",
+      "machine": false
     },
     "Divisions.NoDivisionsYet.Off": {
       "english": "Choose a source with divisions first",
@@ -5471,57 +5506,57 @@
       "machine": true
     },
     "Files.Menu.SortAscending": {
-      "english": "Sort ascending",
+      "english": "Sort Ascending",
       "text": "Aufsteigend sortieren",
       "machine": true
     },
     "Files.Menu.SortDescending": {
-      "english": "Sort descending",
+      "english": "Sort Descending",
       "text": "Absteigend sortieren",
       "machine": true
     },
     "Files.Menu.HideColumn": {
-      "english": "Hide this column",
+      "english": "Hide This Column",
       "text": "Diese Spalte ausblenden",
       "machine": true
     },
     "Files.Menu.ShowEveryColumn": {
-      "english": "Show every column",
+      "english": "Show Every Column",
       "text": "Alle Spalten anzeigen",
       "machine": true
     },
     "Files.Menu.ResetColumnWidths": {
-      "english": "Reset column widths",
+      "english": "Reset Column Widths",
       "text": "Spaltenbreiten zurücksetzen",
       "machine": true
     },
     "Files.Menu.SelectFolderFiles": {
-      "english": "Select its files",
+      "english": "Select Its Files",
       "text": "Dateien auswählen",
       "machine": true
     },
     "Files.Menu.SwitchOnFolder": {
-      "english": "Switch on its files",
+      "english": "Switch On Its Files",
       "text": "Dateien aktivieren",
       "machine": true
     },
     "Files.Menu.SwitchOffFolder": {
-      "english": "Switch off its files",
+      "english": "Switch Off Its Files",
       "text": "Dateien deaktivieren",
       "machine": true
     },
     "Files.Menu.OpenInEditor": {
-      "english": "Open in editor",
+      "english": "Open in Editor",
       "text": "Im Editor öffnen",
       "machine": true
     },
     "Files.Menu.ChooseExportFolder": {
-      "english": "Choose export folder…",
+      "english": "Choose Export Folder…",
       "text": "Exportordner auswählen…",
       "machine": true
     },
     "Files.Menu.OpenExportFolder": {
-      "english": "Open export folder",
+      "english": "Open Export Folder",
       "text": "Exportordner öffnen",
       "machine": true
     },
@@ -5531,42 +5566,42 @@
       "machine": true
     },
     "Files.Menu.CopyExportFolder": {
-      "english": "Copy export folder path",
+      "english": "Copy Export Folder Path",
       "text": "Pfad des Exportordners kopieren",
       "machine": true
     },
     "Files.Menu.ClearExportFolder": {
-      "english": "Clear export folder",
+      "english": "Clear Export Folder",
       "text": "Exportordner entfernen",
       "machine": true
     },
     "Files.Menu.CollapseFolder": {
-      "english": "Collapse this folder",
+      "english": "Collapse This Folder",
       "text": "Diesen Ordner einklappen",
       "machine": true
     },
     "Files.Menu.ExpandFolder": {
-      "english": "Expand this folder",
+      "english": "Expand This Folder",
       "text": "Diesen Ordner aufklappen",
       "machine": true
     },
     "Files.Menu.SwitchOff": {
-      "english": "Switch off",
+      "english": "Switch Off",
       "text": "Deaktivieren",
       "machine": true
     },
     "Files.Menu.SwitchOn": {
-      "english": "Switch on",
+      "english": "Switch On",
       "text": "Aktivieren",
       "machine": true
     },
     "Files.Menu.SwitchOffSeveral": {
-      "english": "Switch off {files}",
+      "english": "Switch Off {files}",
       "text": "{files} deaktivieren",
       "machine": true
     },
     "Files.Menu.SwitchOnSeveral": {
-      "english": "Switch on {files}",
+      "english": "Switch On {files}",
       "text": "{files} aktivieren",
       "machine": true
     },
@@ -6735,6 +6770,21 @@
       "text": "Dateien der Dateiregeln wurden nicht geschrieben: {problem}",
       "machine": true
     },
+    "Files.Run.SourceFiles.Copied": {
+      "english": "Copied {count} other file of the source mod (pictures, models) into the mod.|Copied {count} other files of the source mod (pictures, models) into the mod.",
+      "text": "{count} weitere Datei der Quell-Mod (Bilder, Modelle) wurde in die Mod kopiert.|{count} weitere Dateien der Quell-Mod (Bilder, Modelle) wurden in die Mod kopiert.",
+      "machine": true
+    },
+    "Files.Run.SourceFiles.Failed": {
+      "english": "File of the source mod not copied to {path}: {problem}",
+      "text": "Datei der Quell-Mod nicht nach {path} kopiert: {problem}",
+      "machine": true
+    },
+    "Files.Run.RuleSetsWithoutFile": {
+      "english": "1 rule set did not run: its file is not on the list ({ruleSets}). Add the file to the Files tab.|{count} rule sets did not run: their files are not on the list ({ruleSets}). Add the files to the Files tab.",
+      "text": "1 Regelsatz wurde nicht ausgeführt: Seine Datei ist nicht in der Liste ({ruleSets}). Fügen Sie die Datei zur Registerkarte „Dateien“ hinzu.|{count} Regelsätze wurden nicht ausgeführt: Ihre Dateien sind nicht in der Liste ({ruleSets}). Fügen Sie die Dateien zur Registerkarte „Dateien“ hinzu.",
+      "machine": true
+    },
     "Files.Run.Generated.NoUnits": {
       "english": "Not exported: generated divisions are made from the units in {file}. Add it to the Files tab.",
       "text": "Nicht exportiert: Generierte Divisionen werden aus den Einheiten in {file} gebildet. Fügen Sie dies zur Registerkarte „Dateien“ hinzu.",
@@ -6744,6 +6794,16 @@
       "english": "Not exported: generated battlegroups are chosen by the units' weapons, in {file}. Add it to the Files tab.",
       "text": "Nicht exportiert: Generierte Kampfgruppen werden anhand der Waffen der Einheiten in {file} ausgewählt. Fügen Sie dies zur Registerkarte „Dateien“ hinzu.",
       "machine": true
+    },
+    "Files.Run.OrderButtons.Missing": {
+      "english": "Not exported: the buttons of abilities on order need {file}. Add it to the Files tab and turn it on.",
+      "text": "Nicht exportiert: Die Schaltflächen der Fähigkeiten auf Befehl brauchen {file}. Füge die Datei im Dateien-Tab hinzu und schalte sie ein.",
+      "machine": false
+    },
+    "Files.Run.OrderButtons.Unlike": {
+      "english": "Not exported: {file} does not have the order panel as WARNO has it, so the buttons of abilities on order cannot be added.",
+      "text": "Nicht exportiert: {file} enthält das Befehlsfeld nicht so wie WARNO, daher können die Schaltflächen der Fähigkeiten auf Befehl nicht hinzugefügt werden.",
+      "machine": false
     },
     "Files.Run.DictionariesMade": {
       "english": "Made {files} in {folder}, as the Files tab has none, with {texts} texts from the mods' rules.",
@@ -8069,6 +8129,11 @@
       "english": "the rest of the export that is running: files it has not reached are not exported",
       "text": "der verbleibende Teil des laufenden Exports: Dateien, die noch nicht erreicht wurden, werden nicht exportiert",
       "machine": true
+    },
+    "Main.Close.Backup": {
+      "english": "the backup of all mods that is running",
+      "text": "die laufende Sicherung aller Mods",
+      "machine": false
     },
     "Main.Close.Anyway": {
       "english": "Close Anyway",
@@ -10056,6 +10121,11 @@
       "text": "Importierte Regelsätze: {parts}.",
       "machine": true
     },
+    "Rules.Mod.ImportNoMemory": {
+      "english": "Not enough free memory to read it. Close other programs and try again.",
+      "text": "Nicht genug freier Arbeitsspeicher zum Lesen. Schließen Sie andere Programme und versuchen Sie es erneut.",
+      "machine": false
+    },
     "Rules.Mod.ImportFailed": {
       "english": "Could not import: {problems}",
       "text": "Konnte nicht importiert werden: {problems}",
@@ -10977,8 +11047,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on UniteDescriptor.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "Die in der „Rüstkammer“ erstellten Einheiten als Regeln. Sie werden beim Export auf der Registerkarte „Dateien“ in den Dateien „UniteDescriptor.ndf“, „DeckSerializer.ndf“ und – für ein eigenes Kartenbild – „ButtonTexturesUnites.ndf“ ausgeführt.",
+      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
+      "text": "Die in der „Rüstkammer“ erstellten Einheiten als Regeln. Sie werden beim Export auf der Registerkarte „Dateien“ in den Dateien „TacticalUnits.ndf“, „DeckSerializer.ndf“ und – für ein eigenes Kartenbild – „ButtonTexturesUnites.ndf“ ausgeführt.",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -12126,9 +12196,9 @@
       "machine": true
     },
     "Settings.BackUpAllMods.Tip": {
-      "english": "Save all mods as one file",
-      "text": "Alle Mods als eine Datei speichern",
-      "machine": true
+      "english": "Save all mods in one .zip, a package for each",
+      "text": "Alle Mods in einer .zip speichern, ein Paket für jede",
+      "machine": false
     },
     "Settings.RestoreBackup": {
       "english": "Restore Backup…",
@@ -12450,14 +12520,24 @@
       "machine": true
     },
     "Settings.Backup.Done": {
-      "english": "Backed up {presets} to \"{file}\".",
-      "text": "{presets} wurden in „{file}“ gesichert.",
-      "machine": true
+      "english": "Backed up {mods} to \"{file}\".",
+      "text": "{mods} in „{file}“ gesichert.",
+      "machine": false
     },
-    "Settings.ModFiles": {
-      "english": "Mod files (*.json)|*.json",
-      "text": "Mod-Dateien (*.json)|*.json",
-      "machine": true
+    "Settings.Backup.Mods": {
+      "english": "{count} mod|{count} mods",
+      "text": "{count} Mod|{count} Mods",
+      "machine": false
+    },
+    "Settings.Backup.Working": {
+      "english": "Backing up {mod} ({number} of {count})…",
+      "text": "{mod} wird gesichert ({number} von {count})…",
+      "machine": false
+    },
+    "Settings.Backup.Filter": {
+      "english": "EasyNDF backup (*.zip)|*.zip",
+      "text": "EasyNDF-Sicherung (*.zip)|*.zip",
+      "machine": false
     },
     "Settings.Restore.Title": {
       "english": "Restore Backup",
@@ -13199,6 +13279,11 @@
       "text": "{family}-Panzerung: eine ganze Zahl zwischen {lowest} und {highest}, die Werte, die die Datei „DamageResistance.ndf“ des Spiels zuweist; wenn das Feld leer ist, wird der Wert der Basiseinheit beibehalten",
       "machine": true
     },
+    "Units.Check.DeletedSpecialty": {
+      "english": "{specialty} is deleted, but {count} unit still has it ({units}). WARNO closes with an error when you open its Armory.|{specialty} is deleted, but {count} units still have it ({units}). WARNO closes with an error when you open its Armory.",
+      "text": "{specialty} ist gelöscht, aber {count} Einheit hat sie noch ({units}). WARNO schließt sich mit einem Fehler, wenn man seine Rüstkammer öffnet.|{specialty} ist gelöscht, aber {count} Einheiten haben sie noch ({units}). WARNO schließt sich mit einem Fehler, wenn man seine Rüstkammer öffnet.",
+      "machine": false
+    },
     "Units.Check.Armor": {
       "english": "{unit}: {side} armor {level} is not a level of {family} armor, which goes from {lowest} to {highest}; GenerateMod stops on it.",
       "text": "{unit}: {side}-Panzerung {level} ist keine Stufe der {family}-Panzerung, die von {lowest} bis {highest} reicht; GenerateMod bricht an dieser Stelle ab.",
@@ -13341,12 +13426,12 @@
     },
     "Units.Nation.Problem.Name": {
       "english": "Type a name.",
-      "text": "Geben Sie einen Namen ein.",
+      "text": "Name eingeben.",
       "machine": false
     },
     "Units.Nation.Problem.Code": {
-      "english": "The code must be 2 to 4 capital letters.",
-      "text": "Der Code muss aus 2 bis 4 Großbuchstaben bestehen.",
+      "english": "Code: 2 to 4 letters.",
+      "text": "Code: 2 bis 4 Buchstaben.",
       "machine": false
     },
     "Units.Nation.Problem.Taken": {
@@ -13361,7 +13446,7 @@
     },
     "Units.Nation.Problem.Picture": {
       "english": "That picture can't be read.",
-      "text": "Dieses Bild kann nicht gelesen werden.",
+      "text": "Bild nicht lesbar.",
       "machine": false
     },
     "Units.Nation.Menu.Edit": {
@@ -13694,6 +13779,16 @@
       "text": "Treibstoff",
       "machine": true
     },
+    "Units.Pane.Supply": {
+      "english": "Supply",
+      "text": "Nachschub",
+      "machine": true
+    },
+    "Units.Pane.ForwardDeploy": {
+      "english": "Forward Deploy",
+      "text": "Vorausstationierung",
+      "machine": true
+    },
     "Units.Changed.Added.Tip": {
       "english": "Added by {mod}",
       "text": "Hinzugefügt von {mod}",
@@ -13752,6 +13847,16 @@
     "Units.Specialties.None": {
       "english": "None",
       "text": "Keine",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder": {
+      "english": "\"{button}\" hides \"{order}\" on this unit",
+      "text": "„{button}“ verdeckt „{order}“ bei dieser Einheit",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder.Tip": {
+      "english": "Both are in the same spot of the order panel. Another spot can be picked in Edit Ability, under Button.",
+      "text": "Beide stehen am selben Platz im Befehlsfeld. Ein anderer Platz lässt sich in „Fähigkeit bearbeiten“ unter „Schaltfläche“ wählen.",
       "machine": false
     },
     "Units.Specialties.Button": {
@@ -13877,6 +13982,1396 @@
     "Units.Specialties.NoneFound": {
       "english": "No specialty matches.",
       "text": "Keine Spezialisierung passt.",
+      "machine": false
+    },
+    "Units.Specialties.Mod": {
+      "english": "Mod",
+      "text": "Mod",
+      "machine": false
+    },
+    "Units.Specialties.Game.Tip": {
+      "english": "WARNO",
+      "text": "WARNO",
+      "machine": false
+    },
+    "Units.Specialties.Deleted": {
+      "english": "Deleted",
+      "text": "Gelöscht",
+      "machine": false
+    },
+    "Units.Specialties.Changed": {
+      "english": "Changed",
+      "text": "Geändert",
+      "machine": false
+    },
+    "Units.Specialties.Restore": {
+      "english": "Restore",
+      "text": "Wiederherstellen",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Deleted.Tip": {
+      "english": "Restore: the game's {specialty} again, on every unit it was taken off",
+      "text": "Wiederherstellen: wieder {specialty} aus dem Spiel, bei jeder Einheit, der es genommen wurde",
+      "machine": false
+    },
+    "Units.Specialties.Restore.DeletedChanged.Tip": {
+      "english": "Restore: {specialty} again, with this mod's changes, on every unit it was taken off",
+      "text": "Wiederherstellen: wieder {specialty}, mit den Änderungen dieser Mod, bei jeder Einheit, der es genommen wurde",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Changed.Tip": {
+      "english": "Restore: the game's name, icon, texts and effects again",
+      "text": "Wiederherstellen: wieder Name, Symbol, Texte und Effekte aus dem Spiel",
+      "machine": false
+    },
+    "Units.Specialties.RuleGroup": {
+      "english": "Specialties",
+      "text": "Spezialisierungen",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Specialty": {
+      "english": "Specialty: {specialty}",
+      "text": "Spezialisierung: {specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Icon": {
+      "english": "Icon: {specialty}",
+      "text": "Symbol: {specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Bank": {
+      "english": "Icon in the texture bank: {specialty}",
+      "text": "Symbol in der Texturbank: {specialty}",
+      "machine": false
+    },
+    "Units.Abilities.RuleGroup": {
+      "english": "Abilities",
+      "text": "Fähigkeiten",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Ability": {
+      "english": "Ability: {ability}",
+      "text": "Fähigkeit: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Effects": {
+      "english": "Effects on targets: {ability}",
+      "text": "Wirkung auf Ziele: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.SelfEffects": {
+      "english": "Effects on itself: {ability}",
+      "text": "Wirkung auf sich selbst: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Condition": {
+      "english": "Condition: {ability}",
+      "text": "Bedingung: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Menu": {
+      "english": "Order panel with the abilities' buttons",
+      "text": "Befehlsfeld mit den Schaltflächen der Fähigkeiten",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Resources": {
+      "english": "In-battle interface: moved to CapaciteList.ndf",
+      "text": "Gefechtsoberfläche: nach CapaciteList.ndf verschoben",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Names": {
+      "english": "In-battle interface: names for its parts",
+      "text": "Gefechtsoberfläche: Namen für ihre Teile",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Message": {
+      "english": "Message for an ability's order",
+      "text": "Meldung für den Befehl einer Fähigkeit",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Orders": {
+      "english": "Units' orders: use an ability",
+      "text": "Befehle der Einheiten: Fähigkeit einsetzen",
+      "machine": false
+    },
+    "Units.Ability.New": {
+      "english": "New Ability…",
+      "text": "Neue Fähigkeit…",
+      "machine": false
+    },
+    "Units.Ability.New.Tip": {
+      "english": "Make an ability of the mod's own",
+      "text": "Eine eigene Fähigkeit der Mod erstellen",
+      "machine": false
+    },
+    "Units.Ability.Edit": {
+      "english": "Edit…",
+      "text": "Bearbeiten…",
+      "machine": false
+    },
+    "Units.Ability.Edit.Tip": {
+      "english": "Change the selected ability",
+      "text": "Gewählte Fähigkeit ändern",
+      "machine": false
+    },
+    "Units.Ability.Delete": {
+      "english": "Delete…",
+      "text": "Löschen…",
+      "machine": false
+    },
+    "Units.Ability.Delete.Tip": {
+      "english": "Delete the ability from the mod and from every specialty that gives it",
+      "text": "Fähigkeit aus der Mod und aus jeder Spezialisierung löschen, die sie gibt",
+      "machine": false
+    },
+    "Units.Ability.NotOwn.Tip": {
+      "english": "Only abilities {mod} made can be changed here",
+      "text": "Nur von {mod} erstellte Fähigkeiten lassen sich hier ändern",
+      "machine": false
+    },
+    "Units.Ability.SelectFirst": {
+      "english": "Select an ability in the list first",
+      "text": "Zuerst eine Fähigkeit in der Liste wählen",
+      "machine": false
+    },
+    "Units.Ability.New.Title": {
+      "english": "New Ability",
+      "text": "Neue Fähigkeit",
+      "machine": false
+    },
+    "Units.Ability.Edit.Title": {
+      "english": "Edit Ability",
+      "text": "Fähigkeit bearbeiten",
+      "machine": false
+    },
+    "Units.Ability.Delete.Title": {
+      "english": "Delete Ability",
+      "text": "Fähigkeit löschen",
+      "machine": false
+    },
+    "Units.Ability.Delete.Ask": {
+      "english": "Delete {ability}? Every specialty that gives it loses it.",
+      "text": "{ability} löschen? Jede Spezialisierung, die sie gibt, verliert sie.",
+      "machine": false
+    },
+    "Units.Ability.Cancel.Tip": {
+      "english": "Back without changing the ability",
+      "text": "Zurück, ohne die Fähigkeit zu ändern",
+      "machine": false
+    },
+    "Units.Ability.Name.Hint": {
+      "english": "e.g. Minefield Fear",
+      "text": "z. B. Minenangst",
+      "machine": false
+    },
+    "Units.Ability.Name.Tip": {
+      "english": "The ability's name, as lists show it",
+      "text": "Name der Fähigkeit, wie Listen ihn zeigen",
+      "machine": false
+    },
+    "Units.Ability.Targets": {
+      "english": "Targets",
+      "text": "Ziele",
+      "machine": false
+    },
+    "Units.Ability.When": {
+      "english": "When",
+      "text": "Wann",
+      "machine": false
+    },
+    "Units.Ability.Button": {
+      "english": "Button",
+      "text": "Schaltfläche",
+      "machine": false
+    },
+    "Units.Ability.Button.Text": {
+      "english": "Button",
+      "text": "Schaltfläche",
+      "machine": false
+    },
+    "Units.Ability.Button.Text.Tip": {
+      "english": "The button's text; empty for the ability's name",
+      "text": "Der Text der Schaltfläche; leer für den Namen der Fähigkeit",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip": {
+      "english": "Tooltip",
+      "text": "Tooltip",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Hint": {
+      "english": "What the button does",
+      "text": "Was die Schaltfläche tut",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Tip": {
+      "english": "The text of the button's tooltip in the game",
+      "text": "Der Text im Tooltip der Schaltfläche im Spiel",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot": {
+      "english": "Spot",
+      "text": "Platz",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.Tip": {
+      "english": "Where the button goes in the order panel's Special column. It hides an order in the same spot.",
+      "text": "Wo die Schaltfläche in der Spalte Spezial des Befehlsfelds steht. Sie verdeckt einen Befehl am selben Platz.",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic": {
+      "english": "Automatic",
+      "text": "Automatisch",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic.Free": {
+      "english": "a free one",
+      "text": "ein freier",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.1": {
+      "english": "1st",
+      "text": "1.",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.2": {
+      "english": "2nd",
+      "text": "2.",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.3": {
+      "english": "3rd",
+      "text": "3.",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.4": {
+      "english": "4th",
+      "text": "4.",
+      "machine": false
+    },
+    "Units.Ability.Button.Special": {
+      "english": "SPECIAL",
+      "text": "SPEZIAL",
+      "machine": false
+    },
+    "Units.Ability.Button.Move.Tip": {
+      "english": "Click to put the button here",
+      "text": "Klicken, um die Schaltfläche hierher zu setzen",
+      "machine": false
+    },
+    "Units.Ability.Button.Smoke": {
+      "english": "Smoke",
+      "text": "Rauch",
+      "machine": false
+    },
+    "Units.Ability.Button.UnloadAt": {
+      "english": "Unload at Position",
+      "text": "An Position ausladen",
+      "machine": false
+    },
+    "Units.Ability.Button.Evacuate": {
+      "english": "Evacuate",
+      "text": "Evakuieren",
+      "machine": false
+    },
+    "Units.Ability.Button.Unload": {
+      "english": "Unload",
+      "text": "Ausladen",
+      "machine": false
+    },
+    "Units.Ability.Button.Sell": {
+      "english": "Sell",
+      "text": "Verkaufen",
+      "machine": false
+    },
+    "Units.Ability.Effects": {
+      "english": "Effects",
+      "text": "Wirkung",
+      "machine": false
+    },
+    "Units.Ability.Range": {
+      "english": "Range",
+      "text": "Reichweite",
+      "machine": false
+    },
+    "Units.Ability.Range.Unit": {
+      "english": "m (0: itself only)",
+      "text": "m (0: nur sich selbst)",
+      "machine": false
+    },
+    "Units.Ability.Range.Tip": {
+      "english": "How far from the unit targets are found, in meters",
+      "text": "Wie weit von der Einheit Ziele gefunden werden, in Metern",
+      "machine": false
+    },
+    "Units.Ability.Affects": {
+      "english": "Affects",
+      "text": "Wirkt auf",
+      "machine": false
+    },
+    "Units.Ability.Affects.Enemy": {
+      "english": "Enemy units",
+      "text": "Feindliche Einheiten",
+      "machine": false
+    },
+    "Units.Ability.Affects.Allied": {
+      "english": "Allied units",
+      "text": "Verbündete Einheiten",
+      "machine": false
+    },
+    "Units.Ability.Affects.Own": {
+      "english": "The player's own units",
+      "text": "Eigene Einheiten des Spielers",
+      "machine": false
+    },
+    "Units.Ability.Affects.Any": {
+      "english": "Any unit",
+      "text": "Jede Einheit",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged": {
+      "english": "Only tagged",
+      "text": "Nur mit Tag",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged.Tip": {
+      "english": "Only units with this tag can be targets",
+      "text": "Nur Einheiten mit diesem Tag können Ziele sein",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged": {
+      "english": "Never tagged",
+      "text": "Nie mit Tag",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged.Tip": {
+      "english": "Units with this tag are never targets",
+      "text": "Einheiten mit diesem Tag sind nie Ziele",
+      "machine": false
+    },
+    "Units.Ability.AnyUnit": {
+      "english": "(any unit)",
+      "text": "(jede Einheit)",
+      "machine": false
+    },
+    "Units.Ability.NoTag": {
+      "english": "(none)",
+      "text": "(keiner)",
+      "machine": false
+    },
+    "Units.Ability.Zone": {
+      "english": "Target is in",
+      "text": "Ziel steht in",
+      "machine": false
+    },
+    "Units.Ability.Zone.Tip": {
+      "english": "Only units standing in this kind of zone can be targets",
+      "text": "Nur Einheiten, die in dieser Art Zone stehen, können Ziele sein",
+      "machine": false
+    },
+    "Units.Ability.Zone.None": {
+      "english": "Anywhere",
+      "text": "Überall",
+      "machine": false
+    },
+    "Units.Ability.Zone.Any": {
+      "english": "Any held zone",
+      "text": "Jede gehaltene Zone",
+      "machine": false
+    },
+    "Units.Ability.Zone.Yours": {
+      "english": "Your side's zone",
+      "text": "Zone deiner Seite",
+      "machine": false
+    },
+    "Units.Ability.Zone.YoursAlone": {
+      "english": "Your side's zone, not its allies'",
+      "text": "Zone deiner Seite, nicht ihrer Verbündeten",
+      "machine": false
+    },
+    "Units.Ability.Zone.Theirs": {
+      "english": "The enemy's zone",
+      "text": "Zone des Gegners",
+      "machine": false
+    },
+    "Units.Ability.Zone.TheirsAlone": {
+      "english": "The enemy's zone, not its allies'",
+      "text": "Zone des Gegners, nicht seiner Verbündeten",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsEnemys": {
+      "english": "Its enemy's zone",
+      "text": "Zone ihres Gegners",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSides": {
+      "english": "Its side's zone",
+      "text": "Zone ihrer Seite",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSidesAlone": {
+      "english": "Its side's zone, not its allies'",
+      "text": "Zone ihrer Seite, nicht ihrer Verbündeten",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo": {
+      "english": "Itself too",
+      "text": "Auch sich selbst",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Tip": {
+      "english": "The unit is one of its own targets",
+      "text": "Die Einheit ist auch eines ihrer Ziele",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Enemy.Tip": {
+      "english": "Off with Enemy units: a unit is never its own enemy",
+      "text": "Aus bei „Feindliche Einheiten“: eine Einheit ist nie ihr eigener Feind",
+      "machine": false
+    },
+    "Units.Ability.InBuildings": {
+      "english": "In buildings",
+      "text": "In Gebäuden",
+      "machine": false
+    },
+    "Units.Ability.InBuildings.Tip": {
+      "english": "Units in buildings can be targets",
+      "text": "Einheiten in Gebäuden können Ziele sein",
+      "machine": false
+    },
+    "Units.Ability.InTransports": {
+      "english": "In transports",
+      "text": "In Transportern",
+      "machine": false
+    },
+    "Units.Ability.InTransports.Tip": {
+      "english": "Units carried by a transport can be targets",
+      "text": "Von Transportern beförderte Einheiten können Ziele sein",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries": {
+      "english": "Units it carries",
+      "text": "Beförderte Einheiten",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries.Tip": {
+      "english": "The units this unit carries can be targets",
+      "text": "Die von dieser Einheit beförderten Einheiten können Ziele sein",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen": {
+      "english": "Only seen",
+      "text": "Nur gesehene",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen.Tip": {
+      "english": "A unit is a target only while it is seen",
+      "text": "Eine Einheit ist nur ein Ziel, solange sie gesehen wird",
+      "machine": false
+    },
+    "Units.Ability.FromTransport": {
+      "english": "From a transport",
+      "text": "Aus Transporter",
+      "machine": false
+    },
+    "Units.Ability.FromTransport.Tip": {
+      "english": "The ability works while its unit is carried",
+      "text": "Die Fähigkeit wirkt, während die Einheit befördert wird",
+      "machine": false
+    },
+    "Units.Ability.Circle": {
+      "english": "Range circle",
+      "text": "Reichweitenkreis",
+      "machine": false
+    },
+    "Units.Ability.Circle.Tip": {
+      "english": "When the range circle shows around the unit, and its color",
+      "text": "Wann der Reichweitenkreis um die Einheit erscheint, und seine Farbe",
+      "machine": false
+    },
+    "Units.Ability.Circle.Selected": {
+      "english": "When selected",
+      "text": "Wenn ausgewählt",
+      "machine": false
+    },
+    "Units.Ability.Circle.SelectedAlone": {
+      "english": "When selected alone",
+      "text": "Wenn allein ausgewählt",
+      "machine": false
+    },
+    "Units.Ability.Circle.Never": {
+      "english": "Never",
+      "text": "Nie",
+      "machine": false
+    },
+    "Units.Ability.Color.Yellow": {
+      "english": "Yellow",
+      "text": "Gelb",
+      "machine": false
+    },
+    "Units.Ability.Color.White": {
+      "english": "White",
+      "text": "Weiß",
+      "machine": false
+    },
+    "Units.Ability.Color.Red": {
+      "english": "Red",
+      "text": "Rot",
+      "machine": false
+    },
+    "Units.Ability.Color.Green": {
+      "english": "Green",
+      "text": "Grün",
+      "machine": false
+    },
+    "Units.Ability.Color.Blue": {
+      "english": "Blue",
+      "text": "Blau",
+      "machine": false
+    },
+    "Units.Ability.Starts": {
+      "english": "Starts",
+      "text": "Startet",
+      "machine": false
+    },
+    "Units.Ability.Starts.Tip": {
+      "english": "Whether the ability works on its own or on the player's order",
+      "text": "Ob die Fähigkeit von selbst oder auf Befehl des Spielers wirkt",
+      "machine": false
+    },
+    "Units.Ability.Starts.Auto": {
+      "english": "On its own",
+      "text": "Von selbst",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order": {
+      "english": "On order",
+      "text": "Auf Befehl",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order.Tip": {
+      "english": "The player presses a button on the unit, then clicks a target.\nChanges two of WARNO's interface files, so it can clash with interface mods.",
+      "text": "Der Spieler drückt eine Schaltfläche der Einheit und klickt dann ein Ziel an.\nÄndert zwei Oberflächendateien von WARNO und kann daher mit Oberflächen-Mods kollidieren.",
+      "machine": false
+    },
+    "Units.Ability.Delay": {
+      "english": "Delay",
+      "text": "Verzögerung",
+      "machine": false
+    },
+    "Units.Ability.Delay.Unit": {
+      "english": "s",
+      "text": "s",
+      "machine": false
+    },
+    "Units.Ability.Delay.Tip": {
+      "english": "How long a unit must stay a target before the effects start",
+      "text": "Wie lange eine Einheit Ziel sein muss, bevor die Wirkung beginnt",
+      "machine": false
+    },
+    "Units.Ability.Lasts": {
+      "english": "Lasts",
+      "text": "Dauer",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Hint": {
+      "english": "always",
+      "text": "immer",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Tip": {
+      "english": "How long the effects last; empty for as long as the unit is a target",
+      "text": "Wie lange die Wirkung anhält; leer, solange die Einheit Ziel ist",
+      "machine": false
+    },
+    "Units.Ability.Seconds": {
+      "english": "seconds",
+      "text": "Sekunden",
+      "machine": false
+    },
+    "Units.Ability.Stacking": {
+      "english": "Stacking",
+      "text": "Stapeln",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Tip": {
+      "english": "Whether a unit in range of several such units takes the effects more than once",
+      "text": "Ob eine Einheit in Reichweite mehrerer solcher Einheiten die Wirkung mehrfach erhält",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Once": {
+      "english": "Once",
+      "text": "Einmal",
+      "machine": false
+    },
+    "Units.Ability.Stacking.EachUnit": {
+      "english": "Once per unit",
+      "text": "Einmal je Einheit",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Always": {
+      "english": "Always",
+      "text": "Immer",
+      "machine": false
+    },
+    "Units.Ability.Conditions": {
+      "english": "The unit must be",
+      "text": "Die Einheit muss",
+      "machine": false
+    },
+    "Units.Ability.Condition.NotMoving": {
+      "english": "Not moving",
+      "text": "Stehen",
+      "machine": false
+    },
+    "Units.Ability.Condition.Moving": {
+      "english": "Moving",
+      "text": "Fahren",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring": {
+      "english": "Firing within",
+      "text": "Gefeuert binnen",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring.Line": {
+      "english": "Fired in the last {seconds} s",
+      "text": "In den letzten {seconds} s gefeuert",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasTag": {
+      "english": "Tagged",
+      "text": "Mit Tag",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasNotTag": {
+      "english": "Not tagged",
+      "text": "Ohne Tag",
+      "machine": false
+    },
+    "Units.Ability.Condition.Add.Tip": {
+      "english": "Add the condition",
+      "text": "Bedingung hinzufügen",
+      "machine": false
+    },
+    "Units.Ability.Condition.Remove.Tip": {
+      "english": "Remove the selected condition",
+      "text": "Gewählte Bedingung entfernen",
+      "machine": false
+    },
+    "Units.Ability.OnTargets": {
+      "english": "On each target",
+      "text": "Auf jedes Ziel",
+      "machine": false
+    },
+    "Units.Ability.OnItself": {
+      "english": "On itself, while it has a target",
+      "text": "Auf sich selbst, solange es ein Ziel gibt",
+      "machine": false
+    },
+    "Units.Ability.Effect.Add.Tip": {
+      "english": "Add the effect",
+      "text": "Wirkung hinzufügen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove.Tip": {
+      "english": "Remove the selected effect",
+      "text": "Gewählte Wirkung entfernen",
+      "machine": false
+    },
+    "Units.Ability.How.AddPercent": {
+      "english": "Add %",
+      "text": "% addieren",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Tip": {
+      "english": "Health points healed each second",
+      "text": "Pro Sekunde geheilte Lebenspunkte",
+      "machine": false
+    },
+    "Units.Ability.Amount.DamageTaken.Tip": {
+      "english": "Percent more damage of this type taken",
+      "text": "Prozent mehr erlittener Schaden dieser Art",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Tip": {
+      "english": "The armor level the side takes",
+      "text": "Panzerungsstufe, die die Seite erhält",
+      "machine": false
+    },
+    "Units.Ability.Damage.Suppress": {
+      "english": "Suppression",
+      "text": "Unterdrückung",
+      "machine": false
+    },
+    "Units.Ability.Damage.Physical": {
+      "english": "Physical",
+      "text": "Physisch",
+      "machine": false
+    },
+    "Units.Ability.Damage.Stun": {
+      "english": "Stun",
+      "text": "Betäubung",
+      "machine": false
+    },
+    "Units.Ability.Side.All": {
+      "english": "All sides",
+      "text": "Alle Seiten",
+      "machine": false
+    },
+    "Units.Ability.Side.Front": {
+      "english": "Front",
+      "text": "Front",
+      "machine": false
+    },
+    "Units.Ability.Side.Sides": {
+      "english": "Sides",
+      "text": "Seiten",
+      "machine": false
+    },
+    "Units.Ability.Side.Rear": {
+      "english": "Rear",
+      "text": "Heck",
+      "machine": false
+    },
+    "Units.Ability.Side.Top": {
+      "english": "Top",
+      "text": "Oben",
+      "machine": false
+    },
+    "Units.Ability.Yes": {
+      "english": "Yes",
+      "text": "Ja",
+      "machine": false
+    },
+    "Units.Ability.No": {
+      "english": "No",
+      "text": "Nein",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyMoving": {
+      "english": "Accuracy (moving)",
+      "text": "Präzision (Fahrt)",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyStopped": {
+      "english": "Accuracy (stopped)",
+      "text": "Präzision (Stand)",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyAgainst": {
+      "english": "Accuracy against it",
+      "text": "Präzision gegen sie",
+      "machine": false
+    },
+    "Units.Ability.Effect.AimTime": {
+      "english": "Aiming time",
+      "text": "Zielzeit",
+      "machine": false
+    },
+    "Units.Ability.Effect.Concealment": {
+      "english": "Concealment",
+      "text": "Tarnung",
+      "machine": false
+    },
+    "Units.Ability.Effect.Damage": {
+      "english": "Weapon damage",
+      "text": "Waffenschaden",
+      "machine": false
+    },
+    "Units.Ability.Effect.Dispersion": {
+      "english": "Dispersion",
+      "text": "Streuung",
+      "machine": false
+    },
+    "Units.Ability.Effect.DispersionMaxRange": {
+      "english": "Dispersion at max range",
+      "text": "Streuung auf Maximalreichweite",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeGround": {
+      "english": "Range (ground)",
+      "text": "Reichweite (Boden)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeHelicopters": {
+      "english": "Range (helicopters)",
+      "text": "Reichweite (Hubschrauber)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangePlanes": {
+      "english": "Range (planes)",
+      "text": "Reichweite (Flugzeuge)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeMissiles": {
+      "english": "Range (missiles)",
+      "text": "Reichweite (Flugkörper)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeSmoke": {
+      "english": "Range through smoke",
+      "text": "Reichweite durch Rauch",
+      "machine": false
+    },
+    "Units.Ability.Effect.Threat": {
+      "english": "Threat",
+      "text": "Bedrohung",
+      "machine": false
+    },
+    "Units.Ability.Effect.SalvoTime": {
+      "english": "Time between salvos",
+      "text": "Zeit zwischen Salven",
+      "machine": false
+    },
+    "Units.Ability.Effect.ShotTime": {
+      "english": "Time between shots",
+      "text": "Zeit zwischen Schüssen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Seats": {
+      "english": "Transport seats",
+      "text": "Transportplätze",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurnSpeed": {
+      "english": "Turn speed",
+      "text": "Drehgeschwindigkeit",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurretSpeed": {
+      "english": "Turret speed",
+      "text": "Turmgeschwindigkeit",
+      "machine": false
+    },
+    "Units.Ability.Effect.Veterancy": {
+      "english": "Veterancy",
+      "text": "Erfahrung",
+      "machine": false
+    },
+    "Units.Ability.Effect.Influence": {
+      "english": "Zone influence",
+      "text": "Zoneneinfluss",
+      "machine": false
+    },
+    "Units.Ability.Effect.InfluenceMin": {
+      "english": "Zone influence (least)",
+      "text": "Zoneneinfluss (mindestens)",
+      "machine": false
+    },
+    "Units.Ability.Effect.SupplyPenalty": {
+      "english": "Supply penalty",
+      "text": "Versorgungsmalus",
+      "machine": false
+    },
+    "Units.Ability.Effect.DamageTaken": {
+      "english": "Damage taken",
+      "text": "Erlittener Schaden",
+      "machine": false
+    },
+    "Units.Ability.Effect.Heal": {
+      "english": "Heal",
+      "text": "Heilen",
+      "machine": false
+    },
+    "Units.Ability.Effect.ReplaceArmor": {
+      "english": "Armor",
+      "text": "Panzerung",
+      "machine": false
+    },
+    "Units.Ability.Effect.AddTag": {
+      "english": "Add a tag",
+      "text": "Tag hinzufügen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Icon": {
+      "english": "Show an icon",
+      "text": "Symbol zeigen",
+      "machine": false
+    },
+    "Units.Ability.Effect.ChangeOwner": {
+      "english": "Change owner",
+      "text": "Besitzer wechseln",
+      "machine": false
+    },
+    "Units.Ability.Effect.Fatigue": {
+      "english": "Fatigue",
+      "text": "Ermüdung",
+      "machine": false
+    },
+    "Units.Ability.Effect.LeaveGroups": {
+      "english": "Leave unit groups",
+      "text": "Einheitengruppen verlassen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Selectable": {
+      "english": "Selectable",
+      "text": "Auswählbar",
+      "machine": false
+    },
+    "Units.Ability.Effect.Reveal": {
+      "english": "Reveal",
+      "text": "Aufdecken",
+      "machine": false
+    },
+    "Units.Ability.Effect.StopWithInertia": {
+      "english": "Stop",
+      "text": "Anhalten",
+      "machine": false
+    },
+    "Units.Ability.Effect.Rout": {
+      "english": "Rout",
+      "text": "In die Flucht schlagen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove": {
+      "english": "Remove from the game",
+      "text": "Aus dem Spiel nehmen",
+      "machine": false
+    },
+    "Units.Ability.Effect.Kill": {
+      "english": "Destroy",
+      "text": "Zerstören",
+      "machine": false
+    },
+    "Units.Ability.Effect.Evacuate": {
+      "english": "Evacuate",
+      "text": "Evakuieren",
+      "machine": false
+    },
+    "Units.Ability.Amount.Number": {
+      "english": "Type a number",
+      "text": "Zahl eingeben",
+      "machine": false
+    },
+    "Units.Ability.Amount.NoChange": {
+      "english": "This amount changes nothing",
+      "text": "Dieser Wert ändert nichts",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Range": {
+      "english": "Armor must be from {lowest} to {highest}",
+      "text": "Panzerung muss von {lowest} bis {highest} sein",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Least": {
+      "english": "Heal must be more than 0",
+      "text": "Heilen muss über 0 liegen",
+      "machine": false
+    },
+    "Units.Ability.Condition.Seconds": {
+      "english": "Seconds must be 1 or more",
+      "text": "Sekunden müssen 1 oder mehr sein",
+      "machine": false
+    },
+    "Units.Ability.Problem.Taken": {
+      "english": "Another ability of the mod has this name",
+      "text": "Dieser Name ist schon vergeben",
+      "machine": false
+    },
+    "Units.Ability.Problem.Range": {
+      "english": "Range must be 0 or more",
+      "text": "Reichweite muss 0 oder mehr sein",
+      "machine": false
+    },
+    "Units.Ability.Problem.Delay": {
+      "english": "Delay must be 0 or more",
+      "text": "Verzögerung muss 0 oder mehr sein",
+      "machine": false
+    },
+    "Units.Ability.Problem.Lasts": {
+      "english": "Lasts must be more than 0, or empty",
+      "text": "Dauer muss über 0 liegen oder leer sein",
+      "machine": false
+    },
+    "Units.Ability.Problem.Effect": {
+      "english": "Add an effect",
+      "text": "Eine Wirkung hinzufügen",
+      "machine": false
+    },
+    "Units.Ability.Problem.OrderBoth": {
+      "english": "On order: effects on targets or on itself, not both",
+      "text": "Auf Befehl: Effekte auf Ziele oder auf sich selbst, nicht beides",
+      "machine": false
+    },
+    "Units.Specialty.New.Tip": {
+      "english": "New Specialty",
+      "text": "Neue Spezialisierung",
+      "machine": false
+    },
+    "Units.Specialty.New.Title": {
+      "english": "New Specialty",
+      "text": "Neue Spezialisierung",
+      "machine": false
+    },
+    "Units.Specialty.Edit.Title": {
+      "english": "Edit Specialty",
+      "text": "Spezialisierung bearbeiten",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Tip": {
+      "english": "The icon shown in game. Drop a picture here to use your own.",
+      "text": "Das Symbol im Spiel. Ziehen Sie ein Bild hierher, um ein eigenes zu nutzen.",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Change": {
+      "english": "Change the icon",
+      "text": "Symbol ändern",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game": {
+      "english": "Game's…",
+      "text": "Aus dem Spiel…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game.Tip": {
+      "english": "Pick one of the game's specialty icons",
+      "text": "Eines der Spezialisierungssymbole des Spiels wählen",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture": {
+      "english": "Picture…",
+      "text": "Bild…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Tip": {
+      "english": "A picture of your own, best square. It is made {size} × {size}, as the game's icons.",
+      "text": "Ein eigenes Bild, am besten quadratisch. Es wird {size} × {size} groß, wie die Symbole des Spiels.",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Title": {
+      "english": "Choose an Icon Picture",
+      "text": "Symbolbild wählen",
+      "machine": false
+    },
+    "Units.Specialty.Name": {
+      "english": "Name",
+      "text": "Name",
+      "machine": false
+    },
+    "Units.Specialty.Name.Hint": {
+      "english": "Shown in game, as Shock",
+      "text": "Im Spiel gezeigt, wie Schock",
+      "machine": false
+    },
+    "Units.Specialty.Name.Tip": {
+      "english": "The name in the specialty's in-game tooltip, the same in every language",
+      "text": "Der Name im Tooltip der Spezialisierung im Spiel, in jeder Sprache gleich",
+      "machine": false
+    },
+    "Units.Specialty.Code": {
+      "english": "Code name",
+      "text": "Codename",
+      "machine": false
+    },
+    "Units.Specialty.Code.Hint": {
+      "english": "_made_from_the_name",
+      "text": "_aus_dem_namen",
+      "machine": false
+    },
+    "Units.Specialty.Code.Tip": {
+      "english": "The name units list it by. Made from the name; type over it to choose your own.",
+      "text": "Der Name, unter dem Einheiten sie führen. Aus dem Namen gemacht; überschreibe ihn für einen eigenen.",
+      "machine": false
+    },
+    "Units.Specialty.Code.Edit.Tip": {
+      "english": "The name units list it by. A new one replaces the old in every unit of this mod that has it.",
+      "text": "Der Name, unter dem Einheiten sie führen. Ein neuer ersetzt den alten in jeder Einheit dieses Mods, die sie hat.",
+      "machine": false
+    },
+    "Units.Specialty.Description": {
+      "english": "Description",
+      "text": "Beschreibung",
+      "machine": false
+    },
+    "Units.Specialty.Description.Hint": {
+      "english": "Shown under the name in its in-game tooltip",
+      "text": "Im Tooltip im Spiel unter dem Namen gezeigt",
+      "machine": false
+    },
+    "Units.Specialty.Description.Tip": {
+      "english": "The text under the name in the in-game tooltip, the same in every language",
+      "text": "Der Text unter dem Namen im Tooltip im Spiel, in jeder Sprache gleich",
+      "machine": false
+    },
+    "Units.Specialty.More.Hint": {
+      "english": "Shown at the bottom of its in-game tooltip",
+      "text": "Wird unten in seinem Tooltip im Spiel angezeigt",
+      "machine": false
+    },
+    "Units.Specialty.More.Tip": {
+      "english": "The longer text at the bottom of the in-game tooltip, the same in every language",
+      "text": "Der längere Text unten im Tooltip im Spiel, in jeder Sprache derselbe",
+      "machine": false
+    },
+    "Units.Specialty.Characters": {
+      "english": "{count} character|{count} characters",
+      "text": "{count} Zeichen|{count} Zeichen",
+      "machine": false
+    },
+    "Units.Specialty.Cancel.Tip": {
+      "english": "Back to Specialties without this",
+      "text": "Ohne dies zurück zu den Spezialisierungen",
+      "machine": false
+    },
+    "Units.Specialty.Delete": {
+      "english": "Delete…",
+      "text": "Löschen…",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Tip": {
+      "english": "Delete the specialty: asks first, then takes it off every unit of this mod",
+      "text": "Spezialisierung löschen: fragt zuerst, nimmt sie dann jeder Einheit dieses Mods weg",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Title": {
+      "english": "Delete Specialty",
+      "text": "Spezialisierung löschen",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Ask": {
+      "english": "Delete {specialty}? It is taken off every unit of this mod that has it. Cancel in Specialties still brings it back.",
+      "text": "{specialty} löschen? Sie wird jeder Einheit dieses Mods weggenommen, die sie hat. Abbrechen in den Spezialisierungen holt sie noch zurück.",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Still": {
+      "english": "{count} unit outside this mod's changes has it too. If a unit keeps it, WARNO closes with an error when you open its Armory.|{count} units outside this mod's changes have it too. If a unit keeps it, WARNO closes with an error when you open its Armory.",
+      "text": "{count} Einheit außerhalb der Änderungen dieses Mods hat sie auch. Behält eine Einheit sie, schließt sich WARNO mit einem Fehler, wenn man seine Rüstkammer öffnet.|{count} Einheiten außerhalb der Änderungen dieses Mods haben sie auch. Behält eine Einheit sie, schließt sich WARNO mit einem Fehler, wenn man seine Rüstkammer öffnet.",
+      "machine": false
+    },
+    "Units.Specialty.Delete.TakeOff": {
+      "english": "Take it off that unit too|Take it off those units too",
+      "text": "Auch dieser Einheit wegnehmen|Auch diesen Einheiten wegnehmen",
+      "machine": false
+    },
+    "Units.Specialty.Code.Game.Tip": {
+      "english": "A game specialty keeps its code name: units name it so",
+      "text": "Eine Spezialisierung des Spiels behält ihren Codenamen: Einheiten nennen sie so",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Removed": {
+      "english": "Removed: {specialty}",
+      "text": "Entfernt: {specialty}",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Name": {
+      "english": "Type a name.",
+      "text": "Geben Sie einen Namen ein.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Code": {
+      "english": "Code name: letters, digits and _ only.",
+      "text": "Codename: nur Buchstaben, Ziffern, _.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} ist vergeben.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Icon": {
+      "english": "Choose an icon.",
+      "text": "Wählen Sie ein Symbol.",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Edit": {
+      "english": "Edit Specialty…",
+      "text": "Spezialisierung bearbeiten…",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Delete": {
+      "english": "Delete Specialty…",
+      "text": "Spezialisierung löschen…",
+      "machine": false
+    },
+    "Units.Specialty.Effects": {
+      "english": "Effects",
+      "text": "Wirkungen",
+      "machine": false
+    },
+    "Units.Specialty.Values": {
+      "english": "Values",
+      "text": "Werte",
+      "machine": false
+    },
+    "Units.Specialty.Values.None": {
+      "english": "None",
+      "text": "Keine",
+      "machine": false
+    },
+    "Units.Specialty.Value.Tip": {
+      "english": "The value to change. Units without it (Soldiers on a tank) are left as they are.",
+      "text": "Der zu ändernde Wert. Einheiten ohne ihn (Soldaten bei einem Panzer) bleiben, wie sie sind.",
+      "machine": false
+    },
+    "Units.Specialty.How.Multiply": {
+      "english": "Multiply",
+      "text": "Multiplizieren",
+      "machine": false
+    },
+    "Units.Specialty.How.Add": {
+      "english": "Add",
+      "text": "Addieren",
+      "machine": false
+    },
+    "Units.Specialty.How.Set": {
+      "english": "Set to",
+      "text": "Setzen auf",
+      "machine": false
+    },
+    "Units.Specialty.Value.Add.Tip": {
+      "english": "Add the change: every unit with the specialty gets it",
+      "text": "Änderung hinzufügen: jede Einheit mit der Spezialisierung erhält sie",
+      "machine": false
+    },
+    "Units.Specialty.Value.Remove.Tip": {
+      "english": "Remove the selected change",
+      "text": "Gewählte Änderung entfernen",
+      "machine": false
+    },
+    "Units.Specialty.Values.Note": {
+      "english": "Set to first, then Add, then Multiply. A value edited in the Armory for a unit keeps that edit.",
+      "text": "Erst Setzen, dann Addieren, dann Multiplizieren. Ein in der Rüstkammer für eine Einheit bearbeiteter Wert behält diese Bearbeitung.",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip": {
+      "english": "List in Tooltip",
+      "text": "Im Tooltip auflisten",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip.Tip": {
+      "english": "Lists the value changes and abilities under the description in the in-game tooltip, in English",
+      "text": "Listet die Wertänderungen und Fähigkeiten im Tooltip im Spiel unter der Beschreibung auf, auf Englisch",
+      "machine": false
+    },
+    "Units.Specialty.Abilities": {
+      "english": "Abilities",
+      "text": "Fähigkeiten",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Tip": {
+      "english": "The game's ability to give. Abilities the game pairs with it (Shock's feedback, Sniper's no-snipe) are added with it.",
+      "text": "Die zu gebende Fähigkeit des Spiels. Fähigkeiten, die das Spiel mit ihr koppelt (Rückmeldung bei Schock, kein Gegen-Scharfschützenfeuer bei Scharfschütze), kommen mit.",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Add.Tip": {
+      "english": "Give the ability to every unit with the specialty",
+      "text": "Die Fähigkeit jeder Einheit mit der Spezialisierung geben",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Remove.Tip": {
+      "english": "Take the selected ability off the specialty",
+      "text": "Gewählte Fähigkeit von der Spezialisierung entfernen",
+      "machine": false
+    },
+    "Units.Ability.Choc": {
+      "english": "Shock",
+      "text": "Schock",
+      "machine": false
+    },
+    "Units.Ability.resolute": {
+      "english": "Resolute",
+      "text": "Entschlossen",
+      "machine": false
+    },
+    "Units.Ability.reserviste": {
+      "english": "Reservist",
+      "text": "Reservist",
+      "machine": false
+    },
+    "Units.Ability.militia": {
+      "english": "Militia",
+      "text": "Miliz",
+      "machine": false
+    },
+    "Units.Ability.security": {
+      "english": "Security",
+      "text": "Sicherung",
+      "machine": false
+    },
+    "Units.Ability.MilitaryPolice": {
+      "english": "Military Police",
+      "text": "Militärpolizei",
+      "machine": false
+    },
+    "Units.Ability.IFV": {
+      "english": "IFV",
+      "text": "SPz",
+      "machine": false
+    },
+    "Units.Ability.sniper": {
+      "english": "Sniper",
+      "text": "Scharfschütze",
+      "machine": false
+    },
+    "Units.Ability.InstructorINF": {
+      "english": "Instructor (infantry)",
+      "text": "Ausbilder (Infanterie)",
+      "machine": false
+    },
+    "Units.Ability.InstructorTNK": {
+      "english": "Instructor (tanks)",
+      "text": "Ausbilder (Panzer)",
+      "machine": false
+    },
+    "Units.Ability.GSR": {
+      "english": "Ground Surveillance Radar",
+      "text": "Bodenüberwachungsradar",
+      "machine": false
+    },
+    "Units.Ability.CounterBatteryRadar": {
+      "english": "Counter-Battery Radar",
+      "text": "Artillerieortungsradar",
+      "machine": false
+    },
+    "Units.Ability.SigintClose": {
+      "english": "SIGINT (close)",
+      "text": "SIGINT (nah)",
+      "machine": false
+    },
+    "Units.Ability.SigintFar": {
+      "english": "SIGINT (far)",
+      "text": "SIGINT (fern)",
+      "machine": false
+    },
+    "Units.Ability.ElectronicWarfare": {
+      "english": "Electronic Warfare",
+      "text": "Elektronische Kampfführung",
+      "machine": false
+    },
+    "Units.Ability.jammer": {
+      "english": "Jammer",
+      "text": "Störsender",
+      "machine": false
+    },
+    "Units.Ability.JammerArty": {
+      "english": "Jammer (artillery)",
+      "text": "Störsender (Artillerie)",
+      "machine": false
+    },
+    "Units.Ability.JammerGsr": {
+      "english": "Jammer (radar)",
+      "text": "Störsender (Radar)",
+      "machine": false
+    },
+    "Units.Ability.UAV": {
+      "english": "UAV",
+      "text": "Drohne",
+      "machine": false
+    },
+    "Units.Ability.EoDazzler": {
+      "english": "Electro-optical Dazzler",
+      "text": "Elektrooptischer Blender",
+      "machine": false
+    },
+    "Units.Ability.GunshipPlane": {
+      "english": "Gunship",
+      "text": "Gunship",
+      "machine": false
+    },
+    "Units.Ability.ArtillerieTagOnShoot": {
+      "english": "Marked When Firing",
+      "text": "Beim Feuern markiert",
       "machine": false
     },
     "Units.Pane.Divisions": {
@@ -15544,6 +17039,11 @@
       "text": "Sie muss zum Feuern ausgefahren werden, was bei der Waffe an dieser Stelle nicht der Fall ist.",
       "machine": true
     },
+    "Weapons.Swap.NoArc": {
+      "english": "Planes and helicopters can't fire artillery shells or grenades.",
+      "text": "Flugzeuge und Hubschrauber können keine Artilleriegranaten oder Granaten verschießen.",
+      "machine": false
+    },
     "Weapons.Swap.BombsOnly": {
       "english": "Only a bomb can go here.",
       "text": "Hier kann nur eine Bombe hin.",
@@ -15563,6 +17063,11 @@
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "Sie muss ausgefahren werden, um feuern zu können, was bei keiner Waffe dieses Turms der Fall ist.",
       "machine": true
+    },
+    "Weapons.Add.OneBomb": {
+      "english": "A bomb turret holds one weapon only: change the one it has instead.",
+      "text": "Ein Bombenturm nimmt nur eine Waffe auf: Ändern Sie stattdessen die vorhandene.",
+      "machine": false
     },
     "Weapons.Add.BombsOnly": {
       "english": "This turret drops bombs only.",
@@ -16548,6 +18053,46 @@
       "text": "Eine Zahl, 0 oder mehr; -1 für „aus“",
       "machine": true
     },
+    "Weapons.Pane.Limits.Now": {
+      "english": "For this weapon: {limits}",
+      "text": "Bei dieser Waffe: {limits}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Separator": {
+      "english": ", ",
+      "text": ", ",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtLeast": {
+      "english": "at least {number}",
+      "text": "mindestens {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Above": {
+      "english": "above {number}",
+      "text": "über {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtMost": {
+      "english": "at most {number}",
+      "text": "höchstens {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Below": {
+      "english": "below {number}",
+      "text": "unter {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Step": {
+      "english": "in steps of {number}",
+      "text": "in Schritten von {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.OrZero": {
+      "english": "or 0 for none",
+      "text": "oder 0 für keine",
+      "machine": false
+    },
     "Weapons.Pane.FromOne.Tip": {
       "english": "A whole number, 1 or more",
       "text": "Eine ganze Zahl, 1 oder mehr",
@@ -16683,7 +18228,7 @@
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armour: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
+      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
       "text": "Ein Tandem-Sprengkopf, wie er im Spiel dem PzF 3, der RPG-29, dem Vikhr und dem Ataka zugewiesen ist (17 Waffen). Spielt nur gegen Einheiten mit reaktiver Panzerung eine Rolle: Dort wird der Schaden des Schusses vom Spiel entsprechend seiner Schadensart angepasst. Gegen andere Einheiten hat er keine Wirkung.",
       "machine": true
     },
@@ -16818,7 +18363,7 @@
       "machine": true
     },
     "Weapons.About.AccuracyTargeted": {
-      "english": "Always 0 in the game. Not used by the hit, armour-piercing or critical rolls in WARNO.",
+      "english": "Always 0 in the game. Not used by the hit, armor-piercing or critical rolls in WARNO.",
       "text": "Im Spiel immer 0. Wird bei den Treffer-, panzerbrechenden oder kritischen Würfen in WARNO nicht verwendet.",
       "machine": true
     },
@@ -17107,11 +18652,6 @@
       "text": "Das Modell dieser Einheit wurde nicht gefunden, daher lassen sich andere Modelle nicht damit vergleichen.",
       "machine": true
     },
-    "Units.OwnModel.Browse": {
-      "english": "Browse…",
-      "text": "Durchsuchen…",
-      "machine": true
-    },
     "Units.OwnModel.Textures": {
       "english": "Textures",
       "text": "Texturen",
@@ -17207,34 +18747,14 @@
       "text": "Keine Datei gewählt",
       "machine": true
     },
-    "Units.OwnModel.None": {
-      "english": "None",
-      "text": "Keine",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.Missing": {
-      "english": "{missing} of {count} materials missing maps",
-      "text": "{missing} von {count} Materialien ohne einige Maps",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.All": {
-      "english": "{count} material, all found|{count} materials, all found",
-      "text": "{count} Material, alles gefunden|{count} Materialien, alles gefunden",
-      "machine": true
-    },
-    "Units.OwnModel.Show": {
-      "english": "Show",
-      "text": "Zeigen",
-      "machine": true
-    },
-    "Units.OwnModel.Hide": {
-      "english": "Hide",
-      "text": "Ausblenden",
-      "machine": true
-    },
     "Units.OwnModel.Colour": {
-      "english": "colour",
+      "english": "color",
       "text": "Farbe",
+      "machine": true
+    },
+    "Units.OwnModel.MapNone": {
+      "english": "None for this material",
+      "text": "Keine für dieses Material",
       "machine": true
     },
     "Units.OwnModel.MapMissing": {
@@ -17253,8 +18773,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.None": {
-      "english": "— Not in the file —",
-      "text": "— Nicht in der Datei —",
+      "english": "Not in the file",
+      "text": "Nicht in der Datei",
       "machine": true
     },
     "Units.OwnModel.Part.GunsEnd": {
@@ -17263,8 +18783,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.Similar": {
-      "english": "picked by a similar name",
-      "text": "nach ähnlichem Namen gewählt",
+      "english": "Picked by a similar name.",
+      "text": "Nach ähnlichem Namen gewählt.",
       "machine": true
     },
     "Units.OwnModel.Part.Hull": {
@@ -17280,6 +18800,11 @@
     "Units.OwnModel.Part.GunMount": {
       "english": "Gun mount {number}",
       "text": "Waffenlagerung {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Part.TurretBase": {
+      "english": "Turret base {number}",
+      "text": "Turmbasis {number}",
       "machine": true
     },
     "Units.OwnModel.Part.Gun": {
@@ -17358,8 +18883,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoFiringPoint": {
-      "english": "No firing point for turret {turret}: shots would start at the model's center.",
-      "text": "Kein Feuerpunkt für Turm {turret}: Schüsse würden aus der Mitte des Modells kommen.",
+      "english": "No firing point for turret {turret} ({name}): the game won't load the model.",
+      "text": "Kein Feuerpunkt für Turm {turret} ({name}): Das Spiel lädt das Modell nicht.",
       "machine": true
     },
     "Units.OwnModel.Fix.GunsEnd": {
@@ -17388,18 +18913,23 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoTurret": {
-      "english": "No turret {turret}: it won't turn.",
-      "text": "Kein Turm {turret}: Er dreht sich nicht.",
+      "english": "No turret {turret} ({name}): the game won't load the model.",
+      "text": "Kein Turm {turret} ({name}): Das Spiel lädt das Modell nicht.",
       "machine": true
     },
     "Units.OwnModel.Check.NoMount": {
-      "english": "No gun mount {turret}: its gun won't aim up and down.",
-      "text": "Keine Waffenlagerung {turret}: Ihr Geschütz richtet sich nicht in der Höhe.",
+      "english": "No gun mount {turret} ({name}): the game won't load the model.",
+      "text": "Keine Waffenlagerung {turret} ({name}): Das Spiel lädt das Modell nicht.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.NoTurretBase": {
+      "english": "No turret base {turret} ({name}): the game won't load the model.",
+      "text": "Keine Turmbasis {turret} ({name}): Das Spiel lädt das Modell nicht.",
       "machine": true
     },
     "Units.OwnModel.Check.NoGun": {
-      "english": "No gun {turret}: it won't move when firing.",
-      "text": "Kein Geschütz {turret}: Es bewegt sich beim Schießen nicht.",
+      "english": "No gun {turret} ({name}): the game won't load the model.",
+      "text": "Kein Geschütz {turret} ({name}): Das Spiel lädt das Modell nicht.",
       "machine": true
     },
     "Units.OwnModel.Check.Wheels": {
@@ -17418,8 +18948,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.Effects": {
-      "english": "Effect points: {found} of {count} found. Missing ones may show their effects in the wrong place.",
-      "text": "Effektpunkte: {found} von {count} gefunden. Bei fehlenden können Effekte an der falschen Stelle erscheinen.",
+      "english": "Effect points: {found} of {count} found. Add the missing ones in your 3D tool: the game may not load the model without them.",
+      "text": "Effektpunkte: {found} von {count} gefunden. Fügen Sie die fehlenden in Ihrem 3D-Programm hinzu: Ohne sie lädt das Spiel das Modell womöglich nicht.",
       "machine": true
     },
     "Units.OwnModel.Check.AllParts": {
@@ -17726,6 +19256,11 @@
       "english": "weapons changed ({count})",
       "text": "Waffen geändert ({count})",
       "machine": true
+    },
+    "Units.Rule.AttackStrategiesLost": {
+      "english": "no longer attacks with weapons it doesn't have",
+      "text": "greift nicht mehr mit Waffen an, die sie nicht hat",
+      "machine": false
     },
     "Units.Rule.AttackStrategies": {
       "english": "can attack with its added weapons",
@@ -18257,6 +19792,11 @@
       "text": "Eine ganze Zahl, 0 oder mehr",
       "machine": true
     },
+    "Units.Pane.Stat.AboveZero.Tip": {
+      "english": "A number above 0",
+      "text": "Eine Zahl über 0",
+      "machine": false
+    },
     "Units.Pane.Stat.Decimal.Tip": {
       "english": "A number, 0 or more",
       "text": "Eine Zahl, 0 oder mehr",
@@ -18607,7 +20147,7 @@
       "text": "{length} × {width} × {height} m"
     },
     "Units.Model.Size.Tip": {
-      "english": "Length × width × height, measured from the model (215 model units a metre)",
+      "english": "Length × width × height, measured from the model (215 model units a meter)",
       "text": "Länge × Breite × Höhe, gemessen am Modell (215 Modelleinheiten pro Meter)",
       "machine": true
     },
@@ -18731,7 +20271,7 @@
       "machine": true
     },
     "Units.Model.Grid.Tip": {
-      "english": "Lines 6 metres apart on the ground, every fifth one stronger, to judge size",
+      "english": "Lines 6 meters apart on the ground, every fifth one stronger, to judge size",
       "text": "Linien im Abstand von 6 Metern auf dem Boden, jede fünfte stärker, um die Größe einzuschätzen",
       "machine": true
     },
@@ -20020,26 +21560,6 @@
       "text": "Neuer Mod…",
       "machine": true
     },
-    "Units.OwnModel.Parts.UnitPart": {
-      "english": "Unit Part",
-      "text": "Teil der Einheit",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.FilePart": {
-      "english": "Part in Your File",
-      "text": "Teil in Ihrer Datei",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.Found": {
-      "english": "Found",
-      "text": "Gefunden",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.ModelPart": {
-      "english": "Model Part",
-      "text": "Modellteil",
-      "machine": true
-    },
     "Settings.AddSourceFiles": {
       "english": "Add the source's files",
       "text": "Dateien der Quelle hinzufügen",
@@ -20686,9 +22206,9 @@
       "machine": true
     },
     "Settings.ModFilesAndPackages": {
-      "english": "Mod files and packages (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "text": "Mod-Dateien und -Pakete (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "machine": true
+      "english": "Mod files, packages and backups (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "text": "Mod-Dateien, Pakete und Sicherungen (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "machine": false
     },
     "Files.Details.RuleDoubleClickTip": {
       "english": "Double-click to show it on the Mods tab",
@@ -20761,7 +22281,7 @@
       "machine": true
     },
     "Rules.Row.ValuePopup.Open.Tip": {
-      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "english": "Open the value in its own popup, with the File Editor's colors, tips and checks (Ctrl+E)",
       "text": "Den Wert in einem eigenen Popup öffnen, mit den Farben, Tipps und Prüfungen des Datei-Editors (Strg+E)",
       "machine": true
     },
@@ -20781,7 +22301,7 @@
       "machine": true
     },
     "Rules.CutCancelled": {
-      "english": "Cut cancelled: nothing moved.",
+      "english": "Cut canceled: nothing moved.",
       "text": "Ausschneiden abgebrochen: Nichts wurde verschoben.",
       "machine": true
     },
@@ -21465,6 +22985,116 @@
       "text": "{loadout}: Die Waffen an Munitionskiste {box} feuern unterschiedlich viele Schüsse pro Salve: {shots}.",
       "machine": false
     },
+    "Files.Run.WeaponLimits.Below": {
+      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
+      "text": "{weapon}: {name} ({value}) muss kleiner sein als {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtMost": {
+      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
+      "text": "{weapon}: {name} ({value}) darf nicht größer sein als {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Between": {
+      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
+      "text": "{weapon}: {name} ({value}) muss von 0 bis {limit} sein.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Step": {
+      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
+      "text": "{weapon}: {name} ({value}) muss ein Vielfaches von {limit} sein.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZeroWith": {
+      "english": "{weapon}: {name} must be above 0 with {other}.",
+      "text": "{weapon}: {name} muss über 0 liegen bei {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ZeroWith": {
+      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
+      "text": "{weapon}: {name} ({value}) muss 0 sein bei {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OnWith": {
+      "english": "{weapon}: {name} must be on with {other}.",
+      "text": "{weapon}: {name} muss an sein bei {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ChosenWith": {
+      "english": "{weapon}: {name} must be chosen with {other}.",
+      "text": "{weapon}: {name} muss gewählt sein bei {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OffWith": {
+      "english": "{weapon}: {name} must be off with {other}.",
+      "text": "{weapon}: {name} muss aus sein bei {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NothingToDeploy": {
+      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
+      "text": "{unit} geht zum Feuern in Stellung, aber keine seiner Waffen muss das.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.BombTurret": {
+      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
+      "text": "{loadout}: Ein Bombenturm nimmt eine Bombe auf, nicht {weapons}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoBombTrajectory": {
+      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
+      "text": "{loadout}: {weapon} ist eine Bombe, und nur Bewaffnungen von Flugzeugen, die Bomben tragen, nehmen eine auf.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.RangeInsideCircle": {
+      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
+      "text": "{unit} umkreist sein Ziel, daher braucht {weapon} eine Reichweite über dem Wenderadius (AgilityRadiusGRU).",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotAttack": {
+      "english": "{unit}: none of its weapons fits {way}.",
+      "text": "{unit}: Keine seiner Waffen passt zu {way}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ArcOnAircraft": {
+      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
+      "text": "{unit}: {weapon} feuert im Bogen, das können Luftfahrzeuge nicht.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoArtillery": {
+      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
+      "text": "{unit} hat den Befehl {order}, aber keine Waffe, die Artilleriegranaten verschießt.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.TurretAim": {
+      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
+      "text": "{loadout}: Der Feuerbereich oder Höhenbereich von Turm {turret} ist zu klein.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.LostMaster": {
+      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
+      "text": "{loadout}: Turm {turret} dreht sich mit Turm {master}, den es nicht gibt.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotDeploy": {
+      "english": "{unit}: {weapon} must deploy, but the unit can't.",
+      "text": "{unit}: {weapon} muss in Stellung gehen, die Einheit kann das aber nicht.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtLeast": {
+      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
+      "text": "{weapon}: {name} ({value}) muss mindestens {limit} sein.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZero": {
+      "english": "{weapon}: {name} must be above 0.",
+      "text": "{weapon}: {name} muss über 0 liegen.",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.TooManyWeapons": {
+      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
+      "text": "{unit}: {weapons} Waffen in {loadout} für {soldiers} Soldaten, die je höchstens {most} tragen.",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.TooFewWeapons": {
       "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
       "text": "{unit}: {weapons} Waffen in {loadout} für {soldiers} Soldaten.",
@@ -21520,9 +23150,24 @@
       "text": "Die Mod-Generierung würde bei {count} Problem der Schadenstabelle abbrechen: {first}|Die Mod-Generierung würde bei {count} Problemen der Schadenstabelle abbrechen. Das erste: {first}",
       "machine": true
     },
+    "Weapons.Checks.LostMaster": {
+      "english": "Turret {turret} is mounted on turret {master}, so turret {master} needs a weapon: the game won't make the mod.",
+      "text": "Turm {turret} sitzt auf Turm {master}, deshalb braucht Turm {master} eine Waffe: Das Spiel erstellt den Mod nicht.",
+      "machine": false
+    },
+    "Weapons.Checks.NothingToDeploy": {
+      "english": "This unit deploys to fire, so one of its weapons must be one that must deploy: the game won't make the mod.",
+      "text": "Diese Einheit geht zum Feuern in Stellung, also muss eine ihrer Waffen das auch müssen: Das Spiel erstellt den Mod nicht.",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyWeapons": {
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
+      "text": "{weapons} Waffen für {soldiers} Soldaten, die je höchstens {most} tragen: Das Spiel erstellt den Mod nicht.",
+      "machine": false
+    },
     "Weapons.Checks.TooFewWeapons": {
-      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
-      "text": "{weapons} Waffen für {soldiers} Soldaten: Das Spiel erstellt den Mod nicht. Erhöhen Sie die Anzahl einer Waffe, damit jeder Soldat eine hat.",
+      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one. Weapons on one turret share its soldiers.",
+      "text": "{weapons} Waffen für {soldiers} Soldaten: Das Spiel erstellt den Mod nicht. Erhöhen Sie die Anzahl einer Waffe, damit jeder Soldat eine hat. Waffen in einem Turm teilen sich dessen Soldaten.",
       "machine": false
     },
     "Units.Model.Soldiers": {
@@ -21733,6 +23378,126 @@
     "Editor.Strip.ChangesTip": {
       "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
       "text": "Entfernte Zeilen sind mit − markiert, hinzugefügte mit +.\n„Nur Änderungen“ kehrt zum ganzen Export zurück.",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Tip": {
+      "english": "Choose a file.",
+      "text": "Datei wählen.",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Own": {
+      "english": "Choose a file to use your own model.",
+      "text": "Wählen Sie eine Datei, um Ihr eigenes Modell zu verwenden.",
+      "machine": true
+    },
+    "Units.OwnModel.File": {
+      "english": "File",
+      "text": "Datei",
+      "machine": true
+    },
+    "Units.OwnModel.GameModel": {
+      "english": "Game model",
+      "text": "Spielmodell",
+      "machine": true
+    },
+    "Units.OwnModel.GamePart": {
+      "english": "Game part",
+      "text": "Spielteil",
+      "machine": true
+    },
+    "Units.OwnModel.GameParts": {
+      "english": "Game parts",
+      "text": "Spielteile",
+      "machine": true
+    },
+    "Units.OwnModel.MainModel": {
+      "english": "Main model",
+      "text": "Hauptmodell",
+      "machine": true
+    },
+    "Units.OwnModel.High": {
+      "english": "High",
+      "text": "Hoch",
+      "machine": true
+    },
+    "Units.OwnModel.And": {
+      "english": "and",
+      "text": "und",
+      "machine": true
+    },
+    "Units.OwnModel.Level.Hidden": {
+      "english": "Turret {turrets} is hidden at this distance.|Turrets {turrets} are hidden at this distance.",
+      "text": "Turm {turrets} ist auf diese Entfernung ausgeblendet.|Türme {turrets} sind auf diese Entfernung ausgeblendet.",
+      "machine": true
+    },
+    "Units.OwnModel.Level.NoModel": {
+      "english": "No {level} model: the main model is used.",
+      "text": "Kein Modell für {level}: Das Hauptmodell wird verwendet.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part": {
+      "english": "Part",
+      "text": "Teil",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part.Tip": {
+      "english": "The unit's part.",
+      "text": "Das Teil der Einheit.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match": {
+      "english": "Match",
+      "text": "Treffer",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.Tip": {
+      "english": "The part in your file used for it.",
+      "text": "Das Teil Ihrer Datei, das dafür verwendet wird.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.GameTip": {
+      "english": "The part in the model used for it.",
+      "text": "Das Teil des Modells, das dafür verwendet wird.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status": {
+      "english": "Status",
+      "text": "Status",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status.Tip": {
+      "english": "Found, missing, or a problem.",
+      "text": "Gefunden, fehlt oder ein Problem.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Textures": {
+      "english": "Textures: {count} material, all found.|Textures: {count} materials, all found.",
+      "text": "Texturen: {count} Material, alles gefunden.|Texturen: {count} Materialien, alles gefunden.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.EffectsNeeded": {
+      "english": "No effect point {name}: the game won't load the model.",
+      "text": "Kein Effektpunkt {name}: Das Spiel lädt das Modell nicht.",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Title": {
+      "english": "Missing Parts",
+      "text": "Fehlende Teile",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Ask": {
+      "english": "The model has no {name}. WARNO closes with an error when it starts with such a mod. Choose the parts under Parts, or add them in your 3D tool and pick the file again.",
+      "text": "Dem Modell fehlt: {name}. WARNO schließt sich beim Start mit einem solchen Mod mit einem Fehler. Wählen Sie die Teile unter „Teile“ oder fügen Sie sie in Ihrem 3D-Programm hinzu und wählen Sie die Datei erneut.",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Anyway": {
+      "english": "Done Anyway",
+      "text": "Trotzdem fertig",
+      "machine": true
+    },
+    "Files.Run.OwnModel.NoPoint": {
+      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
+      "text": "{unit}: Sein 3D-Modell hat keinen Effektpunkt {name}, daher lädt das Spiel es nicht.",
       "machine": true
     }
   }

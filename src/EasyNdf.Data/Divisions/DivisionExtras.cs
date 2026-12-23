@@ -79,9 +79,13 @@ public static class DivisionExtras
         return texts;
     }
 
-    /// <summary>Whether a rule is for an Armory tab's name and tooltip (<see cref="TabChangeRules"/>) and keeps texts for them.</summary>
+    /// <summary>
+    /// Whether a rule is for an Armory tab's name and tooltip (<see cref="TabChangeRules"/>), a nation's or an ability's
+    /// button (<see cref="Units.OnOrder"/>), and keeps texts for them.
+    /// </summary>
     private static bool GivesTabTexts(JsonNode? rule) =>
-        ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey]) is string change && (change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith(NationChangeRules.ChangePrefix, StringComparison.Ordinal))
+        ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey]) is string change && (change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith(NationChangeRules.ChangePrefix, StringComparison.Ordinal)
+            || change.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal))
         && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 }
         || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
@@ -182,8 +186,11 @@ public static class DivisionExtras
     /// <summary>Whether a rule adds a descriptor: its texts are kept by token, as it has no action to name them.</summary>
     private static bool IsAddRule(JsonNode? rule) => (string?)rule?["Kind"] == "Add";
 
-    /// <summary>Whether every text a rule keeps by token goes into the names file: a rule that adds a descriptor.</summary>
-    private static bool KeepsItsTexts(JsonNode? rule) => IsAddRule(rule);
+    /// <summary>
+    /// Whether every text a rule keeps by token goes into the names file: a rule that adds a descriptor, and a
+    /// specialty's entry (its tokens are inside the value it inserts, not an action's whole value).
+    /// </summary>
+    private static bool KeepsItsTexts(JsonNode? rule) => (IsAddRule(rule) && !Units.AbilityChangeRules.IsAbilityRule(rule)) || Units.SpecialtyChangeRules.IsSpecialtyRule(rule);
 
     /// <summary>
     /// A UNITS.csv with the texts of the Armory presets' rules that are on: a line "TOKEN";"Text" for each, as the

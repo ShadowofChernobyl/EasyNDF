@@ -11,7 +11,7 @@ namespace EasyNdf.App.Pages;
 
 /// <summary>
 /// The division list's sort mode (⮃ in its heading) and zoom. While sorting, the list shows each side's divisions
-/// without their nations, and a division is moved within its group (its side, or the open mod's own) by dragging it, by Ctrl+Up and Ctrl+Down on the division chosen, or by Move on its
+/// without their nations, the open mod's own among the game's as the game lists them, and a division is moved within its side by dragging it, by Ctrl+Up and Ctrl+Down on the division chosen, or by Move on its
 /// menu; the group's "Place in list" values are traded among its divisions, so the others keep theirs. Ctrl and the
 /// wheel over the list zoom it.
 /// </summary>
@@ -52,8 +52,8 @@ public partial class UnitsPage
         WhyNotThisModsDivision(division.Descriptor) is null && !DivisionsMadeByRuleSets().Contains(division.Descriptor);
 
     /// <summary>
-    /// The rows a row can trade places with, itself among them, as the list shows them: those under the same heading
-    /// (its side, or the open mod's name) that can be moved.
+    /// The rows a row can trade places with, itself among them, as the list shows them: those under the same side
+    /// heading that can be moved.
     /// </summary>
     private List<DivisionListRow> SortGroupOf(DivisionListRow row)
     {

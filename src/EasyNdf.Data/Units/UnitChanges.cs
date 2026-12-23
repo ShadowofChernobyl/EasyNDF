@@ -35,6 +35,12 @@ public static class UnitField
     /// <summary>The optics, vision, stealth and fuel.</summary>
     public const string Optics = "Optics", Vision = "Vision", Stealth = "Stealth", Fuel = "Fuel";
 
+    /// <summary>The supply a supply unit carries (<see cref="Unit.Supply"/>).</summary>
+    public const string Supply = "Supply";
+
+    /// <summary>How far outside the deployment zones a unit may be placed (<see cref="Unit.ForwardDeploy"/>).</summary>
+    public const string ForwardDeploy = "ForwardDeploy";
+
     /// <summary>The ECM (<see cref="Unit.Ecm"/>).</summary>
     public const string Ecm = "Ecm";
 
@@ -227,6 +233,8 @@ public sealed class UnitChanges
         Compare(UnitField.Vision, game.Vision, changed.Vision);
         Compare(UnitField.Stealth, game.Stealth, changed.Stealth);
         Compare(UnitField.Fuel, game.Fuel, changed.Fuel);
+        Compare(UnitField.Supply, game.Supply, changed.Supply);
+        Compare(UnitField.ForwardDeploy, game.ForwardDeploy, changed.ForwardDeploy);
         Compare(UnitField.Ecm, game.Ecm, changed.Ecm);
         Compare(UnitField.LongestRange, game.LongestRange, changed.LongestRange);
         Compare(UnitField.Weapons, game.Weapons.Count, changed.Weapons.Count);
@@ -360,6 +368,8 @@ public sealed class UnitChanges
         UnitField.Vision => ["VisionRangesGRU"],
         UnitField.Stealth => ["UnitConcealmentBonus"],
         UnitField.Fuel => ["FuelCapacity"],
+        UnitField.Supply => ["SupplyCapacity"],
+        UnitField.ForwardDeploy => ["DeploymentShiftGRU"],
         UnitField.Ecm => ["HitRollECM"],
         UnitField.Specialties => ["SpecialtiesList"],
         _ => [],

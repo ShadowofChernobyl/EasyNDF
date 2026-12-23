@@ -149,7 +149,7 @@ public sealed class WeaponChangeRules
                 : mod.Weapons.FirstOrDefault(each => each.Descriptor == weapon.MadeFrom)?.Name ?? weapon.MadeFrom;
             writer.Group(weapon.Name);
             Weapon? gameWeapon = GameWeaponOf(weapon, mod, byDescriptor);
-            writer.CloneRule(weapon, madeFromName, gameWeapon);
+            writer.CloneRule(weapon, madeFromName, gameWeapon, AsCopied(weapon, mod, byDescriptor));
             foreach (string loadout in weapon.Loadouts)
             {
                 writer.LoadoutRule(weapon, loadout, loadoutName(loadout));
@@ -160,6 +160,14 @@ public sealed class WeaponChangeRules
             }
         }
         return writer.rules;
+    }
+
+    /// <summary>The weapon a copy is made of as it is by then: the game's with the mod's change to it, or an earlier copy; null when it is not found.</summary>
+    private static Weapon? AsCopied(ModWeapon copy, Mod mod, Dictionary<string, Weapon> game, int depth = 0)
+    {
+        if (game.TryGetValue(copy.MadeFrom, out Weapon? original)) return WeaponEdit.Of(mod, copy.MadeFrom)?.Apply(original) ?? original;
+        return depth < mod.Weapons.Count && mod.Weapons.FirstOrDefault(each => each.Descriptor == copy.MadeFrom) is ModWeapon earlier
+            && AsCopied(earlier, mod, game, depth + 1) is Weapon from ? earlier.Apply(from) : null;
     }
 
     /// <summary>
@@ -310,6 +318,9 @@ public sealed class WeaponChangeRules
     {
         var actions = new JsonArray();
         if (game == GameTitle.SteelDivision2 || !gameWeapon.SpeedInMissile || gameWeapon.Missile is null) return actions;
+        // given another missile, the weapon has that one's speed: the old missile is left as the game has it
+        if (values.Chosen("MissileDescriptor") is string other && other != gameWeapon.Missile) return actions;
+        if (!values.Over(gameWeapon).SpeedInMissile) return actions;
         foreach (string field in MissileSpeeds.Fields)
             if (values.Given(field) is double value) actions.Add(Action(MissileSpeeds.Target(field), SetValue, MissileSpeeds.Written(value)));
         return actions;
@@ -321,12 +332,13 @@ public sealed class WeaponChangeRules
     /// missile and the rest.
     /// </summary>
     /// <param name="gameWeapon">The game's weapon it is made from, for Steel Division 2's scale and kind of damage.</param>
-    private void CloneRule(ModWeapon weapon, string madeFromName, Weapon? gameWeapon) => Rule(new JsonObject
+    /// <param name="copied">Its original as it is when copied, with the mod's changes; null when not known.</param>
+    private void CloneRule(ModWeapon weapon, string madeFromName, Weapon? gameWeapon, Weapon? copied) => Rule(new JsonObject
     {
         ["Name"] = CopyRuleName(weapon, madeFromName, texts),
         ["Kind"] = "Clone",
         ["Params"] = new JsonObject { ["Source"] = weapon.MadeFrom, ["NewName"] = weapon.Descriptor },
-        ["Actions"] = game == GameTitle.SteelDivision2 && gameWeapon is not null ? SteelDivisionValueActions(weapon, gameWeapon) : WarnoValueActions(weapon, gameWeapon?.ShownOnMount == true, gameWeapon?.SpeedInMissile == true),
+        ["Actions"] = game == GameTitle.SteelDivision2 && gameWeapon is not null ? SteelDivisionValueActions(weapon, gameWeapon) : WarnoValueActions(weapon, copied, gameWeapon?.ShownOnMount == true, gameWeapon?.SpeedInMissile == true),
     }, weapon.File, weapon.Descriptor, "Clone", NewChange);
 
     /// <summary>
@@ -351,7 +363,7 @@ public sealed class WeaponChangeRules
     /// <param name="values">The values given.</param>
     /// <param name="gameWeapon">The weapon they are given to, as the game has it: its scale, and its kind of damage.</param>
     private JsonArray ValueActions(WeaponValues values, Weapon gameWeapon) =>
-        game == GameTitle.SteelDivision2 ? SteelDivisionValueActions(values, gameWeapon) : WarnoValueActions(values, gameWeapon.ShownOnMount, gameWeapon.SpeedInMissile);
+        game == GameTitle.SteelDivision2 ? SteelDivisionValueActions(values, gameWeapon) : WarnoValueActions(values, gameWeapon, gameWeapon.ShownOnMount, gameWeapon.SpeedInMissile);
 
     /// <summary>
     /// WARNO's actions for the values given, on its ammunition's properties, written as WARNO writes them. A weapon shown
@@ -359,18 +371,28 @@ public sealed class WeaponChangeRules
     /// (<see cref="MountRules"/>), so they are left out here; so are a speed and acceleration kept in its missile
     /// (<paramref name="speedInMissile"/>, <see cref="MissileRule"/>).
     /// </summary>
-    private static JsonArray WarnoValueActions(WeaponValues values, bool shownOnMount = false, bool speedInMissile = false)
+    private static JsonArray WarnoValueActions(WeaponValues values, Weapon? before, bool shownOnMount = false, bool speedInMissile = false)
     {
         var actions = new JsonArray();
+        // a weapon that is no guided missile any more has a speed of its own
+        if (speedInMissile && before is not null) (speedInMissile, before) = values.Over(before).SpeedInMissile ? (true, before) : (false, before.OfKind(""));
         if (!shownOnMount && values.Picture is string picture) actions.Add(Action("InterfaceWeaponTexture", SetValue, "\"" + picture + "\""));
         // the traits as the game writes them: ['MOTION', 'F&F', 'HEAT']
         if (!shownOnMount && values.Traits is IReadOnlyList<string> traits)
             actions.Add(Action("TraitsToken", SetList, "[" + string.Join(", ", traits.Select(token => "'" + token + "'")) + "]"));
         foreach (WeaponStat stat in WeaponStat.All)
-            if (values.Given(stat.Field) is double value && !(speedInMissile && MissileSpeeds.IsField(stat.Field)))
-                actions.Add(Action(stat.Target, SetValue, stat.Written(value)));
+            if (values.Given(stat.Field) is double value && !(speedInMissile && MissileSpeeds.IsField(stat.Field)) && (before is null || stat.Field != WeaponChoice.SalvosOnPosition))
+                // a value its ammunition does not have is added to it: the arc of a shell made an artillery one
+                actions.Add(Action(stat.Target, before is not null && stat.Read(before) is null && !stat.Target.Contains(ActionApplier.PathSeparator) ? "Add Property" : SetValue, stat.Written(value)));
         foreach (WeaponChoice choice in WeaponChoice.All)
-            if (values.Chosen(choice.Field) is string written) actions.Add(Action(choice.Field, SetValue, written));
+            if (values.Chosen(choice.Field) is string written) actions.Add(Action(choice.Field, before is not null && choice.Read(before) is null && WeaponPartners.Adds(values, choice.Field) ? "Add Property" : SetValue, written));
+        if (before is null) return actions;
+        // the values that go with a switch, as the weapon has them once it is changed (WeaponChoice.Set)
+        Weapon after = values.Over(before);
+        string? had = before.FileValue(WeaponChoice.SalvosOnPosition), has = after.FileValue(WeaponChoice.SalvosOnPosition);
+        if (had != has) actions.Add(Action(WeaponChoice.SalvosOnPosition, has is null ? ActionApplier.RemovePropertyOperator : had is null ? "Add Property" : SetValue, has ?? ""));
+        if (values.Chosen(WeaponChoice.NoReflexOnPriority) is null && after.FileValue(WeaponChoice.NoReflexOnPriority) is string reflex && reflex != before.FileValue(WeaponChoice.NoReflexOnPriority))
+            actions.Add(Action(WeaponChoice.NoReflexOnPriority, SetValue, reflex));
         return actions;
     }
 

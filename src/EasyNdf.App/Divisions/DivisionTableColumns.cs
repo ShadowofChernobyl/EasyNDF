@@ -57,11 +57,14 @@ public static class DivisionTableColumns
         return boxes;
     }
 
-    /// <summary>The cards of the unit the division has (MaxPackNumber): a whole number, 0 or more.</summary>
+    /// <summary>The fewest cards of a unit: 1 in WARNO, whose generation stops on 0; a unit with units per card is WARNO's.</summary>
+    internal static int FewestCards(DivisionUnit rule) => rule.UnitsPerCard is null ? 0 : 1;
+
+    /// <summary>The cards of the unit the division has (MaxPackNumber): a whole number, <see cref="FewestCards"/> or more.</summary>
     private static EditBox CardsBox(DivisionUnit rule, Func<DivisionUnit, bool> keep) =>
         new(Texts.Number(rule.Cards), WholeNumberWidth, typed =>
         {
-            if (ReadWholeNumber(typed, least: 0) is not int cards) return false;
+            if (ReadWholeNumber(typed, FewestCards(rule)) is not int cards) return false;
             return keep(rule with { Cards = cards });
         });
 
@@ -140,8 +143,7 @@ public static class DivisionTableColumns
     /// whatever their language; null for anything else.
     /// </summary>
     internal static double? ReadDecimal(string typed) =>
-        double.TryParse(typed, NumberStyles.Float, Texts.Catalog.Culture, out double number)
-        || double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out number) ? number : null;
+        Data.TypedNumber.Read(typed, Texts.Catalog.Culture);
 
     /// <summary>
     /// The units in one card, as a number to sort and draw a bar by; in Steel Division 2, which counts them by phase,

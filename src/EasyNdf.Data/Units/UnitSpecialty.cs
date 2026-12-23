@@ -26,6 +26,21 @@ public enum SpecialtyGroup
 /// <param name="PictureSource">Its picture's path in the game ("GameData:/…/cmd.png"); null when it is not known.</param>
 public sealed record UnitSpecialty(string Name, string Title, string Description, string? PictureSource)
 {
+    /// <summary>Its icon's texture, as the file names it ("Texture_Speciality_Icon_AA"); null when it is not known.</summary>
+    public string? Texture { get; init; }
+
+    /// <summary>Whether the file gives it no line for its name, or for its hint, as nine of the infantry roles have no name.</summary>
+    public bool HasNoTitleLine { get; init; }
+
+    /// <inheritdoc cref="HasNoTitleLine"/>
+    public bool HasNoDescriptionLine { get; init; }
+
+    /// <summary>The longer text at the bottom of its tooltip in the game; empty when it has none.</summary>
+    public string More { get; init; } = "";
+
+    /// <summary>Whether the file gives it no line for its longer text, as most have none.</summary>
+    public bool HasNoMoreLine { get; init; }
+
     /// <summary>Its group in the popup: traits start with "_", tank grades with "tank_", the rest are roles.</summary>
     public SpecialtyGroup Group => Name.StartsWith('_') ? SpecialtyGroup.Trait
         : Name.StartsWith("tank_", StringComparison.Ordinal) ? SpecialtyGroup.Grade : SpecialtyGroup.Role;
@@ -59,10 +74,12 @@ public static class UnitSpecialtyReader
             if (!seen.Add(name)) continue;
             string body = specialty.Groups[2].Value;
             string? texture = Value(body, "SpecialtyTextureName");
-            string title = Plain(texts.Get(Value(body, "SpecialtyHintTitleToken")) ?? "");
-            string description = Plain(texts.Get(Value(body, "SpecialtyHintBodyToken")) ?? "");
+            string? titleToken = Value(body, "SpecialtyHintTitleToken"), bodyToken = Value(body, "SpecialtyHintBodyToken"), moreToken = Value(body, "SpecialtyHintExtendedToken");
+            string title = Plain(texts.Get(titleToken) ?? "");
+            string description = Plain(texts.Get(bodyToken) ?? "");
             specialties.Add(new UnitSpecialty(name, title == "" ? Readable(name) : title, description,
-                texture is null ? null : textures.GetValueOrDefault(texture)));
+                texture is null ? null : textures.GetValueOrDefault(texture)) 
+                { Texture = texture, HasNoTitleLine = titleToken is null, HasNoDescriptionLine = bodyToken is null, HasNoMoreLine = moreToken is null, More = Plain(texts.Get(moreToken) ?? "") });
         }
         return specialties;
     }

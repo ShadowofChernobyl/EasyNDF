@@ -573,6 +573,11 @@
       "text": "ユニットをクリックするとそのカードを追加します。",
       "machine": true
     },
+    "Divisions.Battlegroup.AddCard.Hint": {
+      "english": "Double-click a unit to add a card of it.",
+      "text": "ユニットをダブルクリックすると、そのカードを追加します。",
+      "machine": true
+    },
     "Divisions.Battlegroup.AddCard.Veterancy": {
       "english": "Veterancy",
       "text": "練度",
@@ -988,6 +993,21 @@
       "text": "{total}中{ticked}をチェック",
       "machine": true
     },
+    "Divisions.Transports.Popup.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "チェック済みのみ",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.TickedOnly.Tip": {
+      "english": "Show only the transports ticked",
+      "text": "チェックした輸送手段だけを表示",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.Sort.Tip": {
+      "english": "Sort by this column",
+      "text": "この列で並べ替え",
+      "machine": true
+    },
     "Divisions.Transports.Popup.TickAll": {
       "english": "Tick All",
       "text": "全チェック",
@@ -1132,6 +1152,16 @@
       "english": "Empty",
       "text": "空",
       "machine": true
+    },
+    "Divisions.Check.ZeroCards": {
+      "english": "{division}: {unit} has 0 cards. GenerateMod will stop on it: give it 1 or more, or take it out.",
+      "text": "{division}: {unit}のカードが0枚です。GenerateModが止まるので、1以上にするか、外してください。",
+      "machine": false
+    },
+    "Divisions.Check.LostStandout": {
+      "english": "{division}: the signature unit {unit} is no longer in the division. GenerateMod will stop on it: remove it from Signature Units.",
+      "text": "{division}: 「代表ユニット」の{unit}はもう師団にいません。GenerateModが止まるので、「代表ユニット」から外してください。",
+      "machine": false
     },
     "Divisions.Check.NoCards": {
       "english": "{division}: {type} has units but no cards to take them with.",
@@ -1494,14 +1524,19 @@
       "machine": true
     },
     "Divisions.New.Ask": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
       "text": "新規師団 ({nation}) の名前。編成ポイント50、ゲーム標準のカード枠、エンブレムなし、{unit}のみで始まります。",
       "machine": true
     },
     "Divisions.New.AskMany": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
       "text": "新規師団 ({nation}) の名前。編成ポイント50、ゲーム標準のカード枠、エンブレムなし、選択した{count}ユニットのみで始まります。",
       "machine": true
+    },
+    "Divisions.Rules.MadeAgain": {
+      "english": "{mod}: its Armory rules were made again by EasyNDF {version}. Its rule sets are unchanged.",
+      "text": "{mod}: 兵器庫のルールをEasyNDF {version}で作り直しました。ルールセットは変わっていません。",
+      "machine": false
     },
     "Divisions.New.Name": {
       "english": "New division",
@@ -1599,12 +1634,12 @@
       "machine": true
     },
     "Divisions.NewEmpty.Ask": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
       "text": "新規師団 ({nation}) の名前。国家は師団パネルで変更できます。編成ポイント50、ゲーム標準のカード枠、エンブレムなし、ユニットなしで始まります。ユニットはユニットのメニューから追加してください。",
       "machine": true
     },
     "Divisions.NewEmpty.Ask.FromGameDivision": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
       "text": "新規師団 ({nation}) の名前。国家は師団パネルで変更できます。同じ国家のゲームの師団の編成ポイント、カード枠、フェーズ、収入の選択肢で、エンブレムなし、ユニットなしで始まります。ユニットはユニットのメニューから追加してください。",
       "machine": true
     },
@@ -5484,57 +5519,57 @@
       "machine": true
     },
     "Files.Menu.SortAscending": {
-      "english": "Sort ascending",
+      "english": "Sort Ascending",
       "text": "昇順で並べ替え",
       "machine": true
     },
     "Files.Menu.SortDescending": {
-      "english": "Sort descending",
+      "english": "Sort Descending",
       "text": "降順で並べ替え",
       "machine": true
     },
     "Files.Menu.HideColumn": {
-      "english": "Hide this column",
+      "english": "Hide This Column",
       "text": "この列を隠す",
       "machine": true
     },
     "Files.Menu.ShowEveryColumn": {
-      "english": "Show every column",
+      "english": "Show Every Column",
       "text": "全列を表示",
       "machine": true
     },
     "Files.Menu.ResetColumnWidths": {
-      "english": "Reset column widths",
+      "english": "Reset Column Widths",
       "text": "列幅をリセット",
       "machine": true
     },
     "Files.Menu.SelectFolderFiles": {
-      "english": "Select its files",
+      "english": "Select Its Files",
       "text": "中のファイルを選択",
       "machine": true
     },
     "Files.Menu.SwitchOnFolder": {
-      "english": "Switch on its files",
+      "english": "Switch On Its Files",
       "text": "中のファイルをON",
       "machine": true
     },
     "Files.Menu.SwitchOffFolder": {
-      "english": "Switch off its files",
+      "english": "Switch Off Its Files",
       "text": "中のファイルをOFF",
       "machine": true
     },
     "Files.Menu.OpenInEditor": {
-      "english": "Open in editor",
+      "english": "Open in Editor",
       "text": "エディタで開く",
       "machine": true
     },
     "Files.Menu.ChooseExportFolder": {
-      "english": "Choose export folder…",
+      "english": "Choose Export Folder…",
       "text": "出力先を選択…",
       "machine": true
     },
     "Files.Menu.OpenExportFolder": {
-      "english": "Open export folder",
+      "english": "Open Export Folder",
       "text": "出力先を開く",
       "machine": true
     },
@@ -5544,42 +5579,42 @@
       "machine": true
     },
     "Files.Menu.CopyExportFolder": {
-      "english": "Copy export folder path",
+      "english": "Copy Export Folder Path",
       "text": "出力先のパスをコピー",
       "machine": true
     },
     "Files.Menu.ClearExportFolder": {
-      "english": "Clear export folder",
+      "english": "Clear Export Folder",
       "text": "出力先をクリア",
       "machine": true
     },
     "Files.Menu.CollapseFolder": {
-      "english": "Collapse this folder",
+      "english": "Collapse This Folder",
       "text": "このフォルダを折りたたむ",
       "machine": true
     },
     "Files.Menu.ExpandFolder": {
-      "english": "Expand this folder",
+      "english": "Expand This Folder",
       "text": "このフォルダを展開",
       "machine": true
     },
     "Files.Menu.SwitchOff": {
-      "english": "Switch off",
+      "english": "Switch Off",
       "text": "OFFにする",
       "machine": true
     },
     "Files.Menu.SwitchOn": {
-      "english": "Switch on",
+      "english": "Switch On",
       "text": "ONにする",
       "machine": true
     },
     "Files.Menu.SwitchOffSeveral": {
-      "english": "Switch off {files}",
+      "english": "Switch Off {files}",
       "text": "{files}をOFF",
       "machine": true
     },
     "Files.Menu.SwitchOnSeveral": {
-      "english": "Switch on {files}",
+      "english": "Switch On {files}",
       "text": "{files}をON",
       "machine": true
     },
@@ -6753,6 +6788,21 @@
       "text": "Fileルールのファイル未書込: {problem}",
       "machine": true
     },
+    "Files.Run.SourceFiles.Copied": {
+      "english": "Copied {count} other file of the source mod (pictures, models) into the mod.|Copied {count} other files of the source mod (pictures, models) into the mod.",
+      "text": "ソースMODのその他のファイル {count} 件（画像、モデル）をMODにコピーしました。|ソースMODのその他のファイル {count} 件（画像、モデル）をMODにコピーしました。",
+      "machine": true
+    },
+    "Files.Run.SourceFiles.Failed": {
+      "english": "File of the source mod not copied to {path}: {problem}",
+      "text": "ソースMODのファイルを {path} にコピーできませんでした: {problem}",
+      "machine": true
+    },
+    "Files.Run.RuleSetsWithoutFile": {
+      "english": "1 rule set did not run: its file is not on the list ({ruleSets}). Add the file to the Files tab.|{count} rule sets did not run: their files are not on the list ({ruleSets}). Add the files to the Files tab.",
+      "text": "1 個のルールセットが実行されませんでした：そのファイルがリストにありません（{ruleSets}）。ファイルを［ファイル］タブに追加してください。|{count} 個のルールセットが実行されませんでした：それらのファイルがリストにありません（{ruleSets}）。ファイルを［ファイル］タブに追加してください。",
+      "machine": true
+    },
     "Files.Run.Generated.NoUnits": {
       "english": "Not exported: generated divisions are made from the units in {file}. Add it to the Files tab.",
       "text": "未出力: 生成師団は{file}のユニットから作られます。ファイルタブに追加してください。",
@@ -6762,6 +6812,16 @@
       "english": "Not exported: generated battlegroups are chosen by the units' weapons, in {file}. Add it to the Files tab.",
       "text": "未出力: 生成戦闘団は{file}にあるユニットの武器で選ばれます。ファイルタブに追加してください。",
       "machine": true
+    },
+    "Files.Run.OrderButtons.Missing": {
+      "english": "Not exported: the buttons of abilities on order need {file}. Add it to the Files tab and turn it on.",
+      "text": "エクスポートしていません: 命令で始まるアビリティのボタンには {file} が必要です。「ファイル」タブに追加してオンにしてください。",
+      "machine": false
+    },
+    "Files.Run.OrderButtons.Unlike": {
+      "english": "Not exported: {file} does not have the order panel as WARNO has it, so the buttons of abilities on order cannot be added.",
+      "text": "エクスポートしていません: {file} の命令パネルが WARNO のものと異なるため、命令で始まるアビリティのボタンを追加できません。",
+      "machine": false
     },
     "Files.Run.DictionariesMade": {
       "english": "Made {files} in {folder}, as the Files tab has none, with {texts} texts from the mods' rules.",
@@ -8087,6 +8147,11 @@
       "english": "the rest of the export that is running: files it has not reached are not exported",
       "text": "実行中の出力の残り(未処理のファイルは出力されません)",
       "machine": true
+    },
+    "Main.Close.Backup": {
+      "english": "the backup of all mods that is running",
+      "text": "実行中の全MODのバックアップ",
+      "machine": false
     },
     "Main.Close.Anyway": {
       "english": "Close Anyway",
@@ -10078,6 +10143,11 @@
       "text": "読み込んだルールセット: {parts}。",
       "machine": true
     },
+    "Rules.Mod.ImportNoMemory": {
+      "english": "Not enough free memory to read it. Close other programs and try again.",
+      "text": "読み込むための空きメモリが足りません。ほかのプログラムを閉じてからもう一度お試しください。",
+      "machine": false
+    },
     "Rules.Mod.ImportFailed": {
       "english": "Could not import: {problems}",
       "text": "読み込めませんでした: {problems}",
@@ -10999,8 +11069,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on UniteDescriptor.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "兵器庫で作成したユニット (ルールとして)。出力時にファイルタブのUniteDescriptor.ndf、DeckSerializer.ndf、独自のカード画像があればButtonTexturesUnites.ndfで実行されます。",
+      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
+      "text": "兵器庫で作成したユニット (ルールとして)。出力時にファイルタブのTacticalUnits.ndf、DeckSerializer.ndf、独自のカード画像があればButtonTexturesUnites.ndfで実行されます。",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -12149,9 +12219,9 @@
       "machine": true
     },
     "Settings.BackUpAllMods.Tip": {
-      "english": "Save all mods as one file",
-      "text": "全MODを1つのファイルに保存",
-      "machine": true
+      "english": "Save all mods in one .zip, a package for each",
+      "text": "すべてのMODを1つの.zipに保存 (MODごとに1パッケージ)",
+      "machine": false
     },
     "Settings.RestoreBackup": {
       "english": "Restore Backup…",
@@ -12474,14 +12544,24 @@
       "machine": true
     },
     "Settings.Backup.Done": {
-      "english": "Backed up {presets} to \"{file}\".",
-      "text": "{presets}を「{file}」にバックアップ。",
-      "machine": true
+      "english": "Backed up {mods} to \"{file}\".",
+      "text": "{mods}を「{file}」にバックアップしました。",
+      "machine": false
     },
-    "Settings.ModFiles": {
-      "english": "Mod files (*.json)|*.json",
-      "text": "MODファイル (*.json)|*.json",
-      "machine": true
+    "Settings.Backup.Mods": {
+      "english": "{count} mod|{count} mods",
+      "text": "MOD {count}個",
+      "machine": false
+    },
+    "Settings.Backup.Working": {
+      "english": "Backing up {mod} ({number} of {count})…",
+      "text": "{mod}をバックアップ中 ({number}/{count})…",
+      "machine": false
+    },
+    "Settings.Backup.Filter": {
+      "english": "EasyNDF backup (*.zip)|*.zip",
+      "text": "EasyNDFのバックアップ (*.zip)|*.zip",
+      "machine": false
     },
     "Settings.Restore.Title": {
       "english": "Restore Backup",
@@ -13223,6 +13303,11 @@
       "text": "{family}装甲: {lowest}～{highest}の整数 (ゲームのDamageResistance.ndfが定める段階)。空欄でベースユニットの値を保持",
       "machine": true
     },
+    "Units.Check.DeletedSpecialty": {
+      "english": "{specialty} is deleted, but {count} unit still has it ({units}). WARNO closes with an error when you open its Armory.|{specialty} is deleted, but {count} units still have it ({units}). WARNO closes with an error when you open its Armory.",
+      "text": "{specialty}は削除済みですが、ユニット{count}個がまだ持っています（{units}）。WARNOの兵器庫を開くとゲームがエラーで終了します。",
+      "machine": false
+    },
     "Units.Check.Armor": {
       "english": "{unit}: {side} armor {level} is not a level of {family} armor, which goes from {lowest} to {highest}; GenerateMod stops on it.",
       "text": "{unit}: {side}装甲{level}は{family}装甲の段階 ({lowest}～{highest}) にありません。GenerateModはここで停止します。",
@@ -13369,8 +13454,8 @@
       "machine": false
     },
     "Units.Nation.Problem.Code": {
-      "english": "The code must be 2 to 4 capital letters.",
-      "text": "コードは大文字2～4文字にしてください。",
+      "english": "Code: 2 to 4 letters.",
+      "text": "コード: 英字2～4文字",
       "machine": false
     },
     "Units.Nation.Problem.Taken": {
@@ -13385,7 +13470,7 @@
     },
     "Units.Nation.Problem.Picture": {
       "english": "That picture can't be read.",
-      "text": "その画像を読み込めません。",
+      "text": "画像を読み込めません。",
       "machine": false
     },
     "Units.Nation.Menu.Edit": {
@@ -13718,6 +13803,16 @@
       "text": "燃料",
       "machine": true
     },
+    "Units.Pane.Supply": {
+      "english": "Supply",
+      "text": "補給",
+      "machine": true
+    },
+    "Units.Pane.ForwardDeploy": {
+      "english": "Forward Deploy",
+      "text": "前方展開",
+      "machine": true
+    },
     "Units.Changed.Added.Tip": {
       "english": "Added by {mod}",
       "text": "{mod}が追加",
@@ -13776,6 +13871,16 @@
     "Units.Specialties.None": {
       "english": "None",
       "text": "なし",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder": {
+      "english": "\"{button}\" hides \"{order}\" on this unit",
+      "text": "このユニットでは「{button}」が「{order}」を隠します",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder.Tip": {
+      "english": "Both are in the same spot of the order panel. Another spot can be picked in Edit Ability, under Button.",
+      "text": "どちらも命令パネルの同じ位置にあります。アビリティの編集の「ボタン」で別の位置を選べます。",
       "machine": false
     },
     "Units.Specialties.Button": {
@@ -13901,6 +14006,1396 @@
     "Units.Specialties.NoneFound": {
       "english": "No specialty matches.",
       "text": "一致する特性はありません。",
+      "machine": false
+    },
+    "Units.Specialties.Mod": {
+      "english": "Mod",
+      "text": "MOD",
+      "machine": false
+    },
+    "Units.Specialties.Game.Tip": {
+      "english": "WARNO",
+      "text": "WARNO",
+      "machine": false
+    },
+    "Units.Specialties.Deleted": {
+      "english": "Deleted",
+      "text": "削除済み",
+      "machine": false
+    },
+    "Units.Specialties.Changed": {
+      "english": "Changed",
+      "text": "変更済み",
+      "machine": false
+    },
+    "Units.Specialties.Restore": {
+      "english": "Restore",
+      "text": "元に戻す",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Deleted.Tip": {
+      "english": "Restore: the game's {specialty} again, on every unit it was taken off",
+      "text": "元に戻す：ゲームの「{specialty}」を、外されたすべてのユニットに戻します",
+      "machine": false
+    },
+    "Units.Specialties.Restore.DeletedChanged.Tip": {
+      "english": "Restore: {specialty} again, with this mod's changes, on every unit it was taken off",
+      "text": "元に戻す：「{specialty}」を、このMODの変更を残したまま、外されたすべてのユニットに戻します",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Changed.Tip": {
+      "english": "Restore: the game's name, icon, texts and effects again",
+      "text": "元に戻す：名前、アイコン、テキスト、効果をゲームのものに戻します",
+      "machine": false
+    },
+    "Units.Specialties.RuleGroup": {
+      "english": "Specialties",
+      "text": "特性",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Specialty": {
+      "english": "Specialty: {specialty}",
+      "text": "特性：{specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Icon": {
+      "english": "Icon: {specialty}",
+      "text": "アイコン：{specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Bank": {
+      "english": "Icon in the texture bank: {specialty}",
+      "text": "テクスチャバンクのアイコン：{specialty}",
+      "machine": false
+    },
+    "Units.Abilities.RuleGroup": {
+      "english": "Abilities",
+      "text": "能力",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Ability": {
+      "english": "Ability: {ability}",
+      "text": "能力: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Effects": {
+      "english": "Effects on targets: {ability}",
+      "text": "対象への効果: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.SelfEffects": {
+      "english": "Effects on itself: {ability}",
+      "text": "自身への効果: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Condition": {
+      "english": "Condition: {ability}",
+      "text": "条件: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Menu": {
+      "english": "Order panel with the abilities' buttons",
+      "text": "アビリティのボタンが付いた命令パネル",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Resources": {
+      "english": "In-battle interface: moved to CapaciteList.ndf",
+      "text": "戦闘中のインターフェース: CapaciteList.ndf へ移動",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Names": {
+      "english": "In-battle interface: names for its parts",
+      "text": "戦闘中のインターフェース: 各部品の名前",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Message": {
+      "english": "Message for an ability's order",
+      "text": "アビリティの命令のメッセージ",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Orders": {
+      "english": "Units' orders: use an ability",
+      "text": "ユニットの命令: アビリティを使う",
+      "machine": false
+    },
+    "Units.Ability.New": {
+      "english": "New Ability…",
+      "text": "新しい能力…",
+      "machine": false
+    },
+    "Units.Ability.New.Tip": {
+      "english": "Make an ability of the mod's own",
+      "text": "このMod独自の能力を作る",
+      "machine": false
+    },
+    "Units.Ability.Edit": {
+      "english": "Edit…",
+      "text": "編集…",
+      "machine": false
+    },
+    "Units.Ability.Edit.Tip": {
+      "english": "Change the selected ability",
+      "text": "選んだ能力を変更する",
+      "machine": false
+    },
+    "Units.Ability.Delete": {
+      "english": "Delete…",
+      "text": "削除…",
+      "machine": false
+    },
+    "Units.Ability.Delete.Tip": {
+      "english": "Delete the ability from the mod and from every specialty that gives it",
+      "text": "Modと、それを与える全ての特性から能力を削除する",
+      "machine": false
+    },
+    "Units.Ability.NotOwn.Tip": {
+      "english": "Only abilities {mod} made can be changed here",
+      "text": "ここで変更できるのは {mod} が作った能力だけです",
+      "machine": false
+    },
+    "Units.Ability.SelectFirst": {
+      "english": "Select an ability in the list first",
+      "text": "先にリストで能力を選んでください",
+      "machine": false
+    },
+    "Units.Ability.New.Title": {
+      "english": "New Ability",
+      "text": "新しい能力",
+      "machine": false
+    },
+    "Units.Ability.Edit.Title": {
+      "english": "Edit Ability",
+      "text": "能力を編集",
+      "machine": false
+    },
+    "Units.Ability.Delete.Title": {
+      "english": "Delete Ability",
+      "text": "能力を削除",
+      "machine": false
+    },
+    "Units.Ability.Delete.Ask": {
+      "english": "Delete {ability}? Every specialty that gives it loses it.",
+      "text": "{ability} を削除しますか？それを与える全ての特性から外れます。",
+      "machine": false
+    },
+    "Units.Ability.Cancel.Tip": {
+      "english": "Back without changing the ability",
+      "text": "能力を変えずに戻る",
+      "machine": false
+    },
+    "Units.Ability.Name.Hint": {
+      "english": "e.g. Minefield Fear",
+      "text": "例: 地雷への恐怖",
+      "machine": false
+    },
+    "Units.Ability.Name.Tip": {
+      "english": "The ability's name, as lists show it",
+      "text": "リストに表示される能力の名前",
+      "machine": false
+    },
+    "Units.Ability.Targets": {
+      "english": "Targets",
+      "text": "対象",
+      "machine": false
+    },
+    "Units.Ability.When": {
+      "english": "When",
+      "text": "条件",
+      "machine": false
+    },
+    "Units.Ability.Button": {
+      "english": "Button",
+      "text": "ボタン",
+      "machine": false
+    },
+    "Units.Ability.Button.Text": {
+      "english": "Button",
+      "text": "ボタン",
+      "machine": false
+    },
+    "Units.Ability.Button.Text.Tip": {
+      "english": "The button's text; empty for the ability's name",
+      "text": "ボタンの文字。空ならアビリティの名前",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip": {
+      "english": "Tooltip",
+      "text": "ツールチップ",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Hint": {
+      "english": "What the button does",
+      "text": "ボタンの働き",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Tip": {
+      "english": "The text of the button's tooltip in the game",
+      "text": "ゲーム内のボタンのツールチップの文字",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot": {
+      "english": "Spot",
+      "text": "位置",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.Tip": {
+      "english": "Where the button goes in the order panel's Special column. It hides an order in the same spot.",
+      "text": "命令パネルの「特殊」列でのボタンの位置。同じ位置の命令は隠れます。",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic": {
+      "english": "Automatic",
+      "text": "自動",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic.Free": {
+      "english": "a free one",
+      "text": "空いている位置",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.1": {
+      "english": "1st",
+      "text": "1 番目",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.2": {
+      "english": "2nd",
+      "text": "2 番目",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.3": {
+      "english": "3rd",
+      "text": "3 番目",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.4": {
+      "english": "4th",
+      "text": "4 番目",
+      "machine": false
+    },
+    "Units.Ability.Button.Special": {
+      "english": "SPECIAL",
+      "text": "特殊",
+      "machine": false
+    },
+    "Units.Ability.Button.Move.Tip": {
+      "english": "Click to put the button here",
+      "text": "クリックするとボタンをここに置きます",
+      "machine": false
+    },
+    "Units.Ability.Button.Smoke": {
+      "english": "Smoke",
+      "text": "煙幕",
+      "machine": false
+    },
+    "Units.Ability.Button.UnloadAt": {
+      "english": "Unload at Position",
+      "text": "指定位置で降車",
+      "machine": false
+    },
+    "Units.Ability.Button.Evacuate": {
+      "english": "Evacuate",
+      "text": "撤収",
+      "machine": false
+    },
+    "Units.Ability.Button.Unload": {
+      "english": "Unload",
+      "text": "降車",
+      "machine": false
+    },
+    "Units.Ability.Button.Sell": {
+      "english": "Sell",
+      "text": "売却",
+      "machine": false
+    },
+    "Units.Ability.Effects": {
+      "english": "Effects",
+      "text": "効果",
+      "machine": false
+    },
+    "Units.Ability.Range": {
+      "english": "Range",
+      "text": "範囲",
+      "machine": false
+    },
+    "Units.Ability.Range.Unit": {
+      "english": "m (0: itself only)",
+      "text": "m（0: 自身のみ）",
+      "machine": false
+    },
+    "Units.Ability.Range.Tip": {
+      "english": "How far from the unit targets are found, in meters",
+      "text": "ユニットから対象を探す距離（メートル）",
+      "machine": false
+    },
+    "Units.Ability.Affects": {
+      "english": "Affects",
+      "text": "影響先",
+      "machine": false
+    },
+    "Units.Ability.Affects.Enemy": {
+      "english": "Enemy units",
+      "text": "敵ユニット",
+      "machine": false
+    },
+    "Units.Ability.Affects.Allied": {
+      "english": "Allied units",
+      "text": "味方ユニット",
+      "machine": false
+    },
+    "Units.Ability.Affects.Own": {
+      "english": "The player's own units",
+      "text": "プレイヤー自身のユニット",
+      "machine": false
+    },
+    "Units.Ability.Affects.Any": {
+      "english": "Any unit",
+      "text": "全てのユニット",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged": {
+      "english": "Only tagged",
+      "text": "限定タグ",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged.Tip": {
+      "english": "Only units with this tag can be targets",
+      "text": "このタグを持つユニットだけが対象になる",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged": {
+      "english": "Never tagged",
+      "text": "除外タグ",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged.Tip": {
+      "english": "Units with this tag are never targets",
+      "text": "このタグを持つユニットは対象にならない",
+      "machine": false
+    },
+    "Units.Ability.AnyUnit": {
+      "english": "(any unit)",
+      "text": "（全ユニット）",
+      "machine": false
+    },
+    "Units.Ability.NoTag": {
+      "english": "(none)",
+      "text": "（なし）",
+      "machine": false
+    },
+    "Units.Ability.Zone": {
+      "english": "Target is in",
+      "text": "目標の位置",
+      "machine": false
+    },
+    "Units.Ability.Zone.Tip": {
+      "english": "Only units standing in this kind of zone can be targets",
+      "text": "この種類のゾーンにいるユニットだけが目標になります",
+      "machine": false
+    },
+    "Units.Ability.Zone.None": {
+      "english": "Anywhere",
+      "text": "どこでも",
+      "machine": false
+    },
+    "Units.Ability.Zone.Any": {
+      "english": "Any held zone",
+      "text": "保持された全ゾーン",
+      "machine": false
+    },
+    "Units.Ability.Zone.Yours": {
+      "english": "Your side's zone",
+      "text": "味方陣営のゾーン",
+      "machine": false
+    },
+    "Units.Ability.Zone.YoursAlone": {
+      "english": "Your side's zone, not its allies'",
+      "text": "味方陣営のゾーン（同盟は除く）",
+      "machine": false
+    },
+    "Units.Ability.Zone.Theirs": {
+      "english": "The enemy's zone",
+      "text": "敵のゾーン",
+      "machine": false
+    },
+    "Units.Ability.Zone.TheirsAlone": {
+      "english": "The enemy's zone, not its allies'",
+      "text": "敵のゾーン（同盟は除く）",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsEnemys": {
+      "english": "Its enemy's zone",
+      "text": "目標から見た敵のゾーン",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSides": {
+      "english": "Its side's zone",
+      "text": "目標の陣営のゾーン",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSidesAlone": {
+      "english": "Its side's zone, not its allies'",
+      "text": "目標の陣営のゾーン（同盟は除く）",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo": {
+      "english": "Itself too",
+      "text": "自身も",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Tip": {
+      "english": "The unit is one of its own targets",
+      "text": "ユニット自身も対象に含める",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Enemy.Tip": {
+      "english": "Off with Enemy units: a unit is never its own enemy",
+      "text": "「敵ユニット」では使えません：ユニットは自分自身の敵になりません",
+      "machine": false
+    },
+    "Units.Ability.InBuildings": {
+      "english": "In buildings",
+      "text": "建物内",
+      "machine": false
+    },
+    "Units.Ability.InBuildings.Tip": {
+      "english": "Units in buildings can be targets",
+      "text": "建物内のユニットも対象になる",
+      "machine": false
+    },
+    "Units.Ability.InTransports": {
+      "english": "In transports",
+      "text": "輸送中",
+      "machine": false
+    },
+    "Units.Ability.InTransports.Tip": {
+      "english": "Units carried by a transport can be targets",
+      "text": "輸送されているユニットも対象になる",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries": {
+      "english": "Units it carries",
+      "text": "搭載ユニット",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries.Tip": {
+      "english": "The units this unit carries can be targets",
+      "text": "このユニットが搭載しているユニットも対象になる",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen": {
+      "english": "Only seen",
+      "text": "視認のみ",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen.Tip": {
+      "english": "A unit is a target only while it is seen",
+      "text": "視認されている間だけ対象になる",
+      "machine": false
+    },
+    "Units.Ability.FromTransport": {
+      "english": "From a transport",
+      "text": "輸送中も発動",
+      "machine": false
+    },
+    "Units.Ability.FromTransport.Tip": {
+      "english": "The ability works while its unit is carried",
+      "text": "ユニットが輸送されている間も能力が働く",
+      "machine": false
+    },
+    "Units.Ability.Circle": {
+      "english": "Range circle",
+      "text": "範囲円",
+      "machine": false
+    },
+    "Units.Ability.Circle.Tip": {
+      "english": "When the range circle shows around the unit, and its color",
+      "text": "ユニットの周りに範囲円を表示するタイミングと色",
+      "machine": false
+    },
+    "Units.Ability.Circle.Selected": {
+      "english": "When selected",
+      "text": "選択時",
+      "machine": false
+    },
+    "Units.Ability.Circle.SelectedAlone": {
+      "english": "When selected alone",
+      "text": "単独選択時",
+      "machine": false
+    },
+    "Units.Ability.Circle.Never": {
+      "english": "Never",
+      "text": "表示しない",
+      "machine": false
+    },
+    "Units.Ability.Color.Yellow": {
+      "english": "Yellow",
+      "text": "黄",
+      "machine": false
+    },
+    "Units.Ability.Color.White": {
+      "english": "White",
+      "text": "白",
+      "machine": false
+    },
+    "Units.Ability.Color.Red": {
+      "english": "Red",
+      "text": "赤",
+      "machine": false
+    },
+    "Units.Ability.Color.Green": {
+      "english": "Green",
+      "text": "緑",
+      "machine": false
+    },
+    "Units.Ability.Color.Blue": {
+      "english": "Blue",
+      "text": "青",
+      "machine": false
+    },
+    "Units.Ability.Starts": {
+      "english": "Starts",
+      "text": "開始",
+      "machine": false
+    },
+    "Units.Ability.Starts.Tip": {
+      "english": "Whether the ability works on its own or on the player's order",
+      "text": "能力が自動で働くか、プレイヤーの命令で働くか",
+      "machine": false
+    },
+    "Units.Ability.Starts.Auto": {
+      "english": "On its own",
+      "text": "自動",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order": {
+      "english": "On order",
+      "text": "命令で",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order.Tip": {
+      "english": "The player presses a button on the unit, then clicks a target.\nChanges two of WARNO's interface files, so it can clash with interface mods.",
+      "text": "プレイヤーがユニットのボタンを押し、目標をクリックします。\nWARNO のインターフェースファイルを 2 つ変更するため、インターフェース MOD と競合することがあります。",
+      "machine": false
+    },
+    "Units.Ability.Delay": {
+      "english": "Delay",
+      "text": "遅延",
+      "machine": false
+    },
+    "Units.Ability.Delay.Unit": {
+      "english": "s",
+      "text": "秒",
+      "machine": false
+    },
+    "Units.Ability.Delay.Tip": {
+      "english": "How long a unit must stay a target before the effects start",
+      "text": "効果が始まるまで対象であり続ける必要がある時間",
+      "machine": false
+    },
+    "Units.Ability.Lasts": {
+      "english": "Lasts",
+      "text": "持続",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Hint": {
+      "english": "always",
+      "text": "常時",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Tip": {
+      "english": "How long the effects last; empty for as long as the unit is a target",
+      "text": "効果の持続時間。空欄なら対象である間ずっと",
+      "machine": false
+    },
+    "Units.Ability.Seconds": {
+      "english": "seconds",
+      "text": "秒",
+      "machine": false
+    },
+    "Units.Ability.Stacking": {
+      "english": "Stacking",
+      "text": "重複",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Tip": {
+      "english": "Whether a unit in range of several such units takes the effects more than once",
+      "text": "複数の同じユニットの範囲内にいる時、効果を重ねて受けるか",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Once": {
+      "english": "Once",
+      "text": "1回",
+      "machine": false
+    },
+    "Units.Ability.Stacking.EachUnit": {
+      "english": "Once per unit",
+      "text": "ユニットごとに1回",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Always": {
+      "english": "Always",
+      "text": "常に",
+      "machine": false
+    },
+    "Units.Ability.Conditions": {
+      "english": "The unit must be",
+      "text": "ユニットの条件",
+      "machine": false
+    },
+    "Units.Ability.Condition.NotMoving": {
+      "english": "Not moving",
+      "text": "停止中",
+      "machine": false
+    },
+    "Units.Ability.Condition.Moving": {
+      "english": "Moving",
+      "text": "移動中",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring": {
+      "english": "Firing within",
+      "text": "射撃後",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring.Line": {
+      "english": "Fired in the last {seconds} s",
+      "text": "直近 {seconds} 秒以内に射撃",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasTag": {
+      "english": "Tagged",
+      "text": "タグあり",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasNotTag": {
+      "english": "Not tagged",
+      "text": "タグなし",
+      "machine": false
+    },
+    "Units.Ability.Condition.Add.Tip": {
+      "english": "Add the condition",
+      "text": "条件を追加",
+      "machine": false
+    },
+    "Units.Ability.Condition.Remove.Tip": {
+      "english": "Remove the selected condition",
+      "text": "選んだ条件を外す",
+      "machine": false
+    },
+    "Units.Ability.OnTargets": {
+      "english": "On each target",
+      "text": "各対象に",
+      "machine": false
+    },
+    "Units.Ability.OnItself": {
+      "english": "On itself, while it has a target",
+      "text": "対象がいる間、自身に",
+      "machine": false
+    },
+    "Units.Ability.Effect.Add.Tip": {
+      "english": "Add the effect",
+      "text": "効果を追加",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove.Tip": {
+      "english": "Remove the selected effect",
+      "text": "選んだ効果を外す",
+      "machine": false
+    },
+    "Units.Ability.How.AddPercent": {
+      "english": "Add %",
+      "text": "% 加算",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Tip": {
+      "english": "Health points healed each second",
+      "text": "毎秒回復する耐久値",
+      "machine": false
+    },
+    "Units.Ability.Amount.DamageTaken.Tip": {
+      "english": "Percent more damage of this type taken",
+      "text": "この種類で受けるダメージの増加率（%）",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Tip": {
+      "english": "The armor level the side takes",
+      "text": "その面が持つ装甲値",
+      "machine": false
+    },
+    "Units.Ability.Damage.Suppress": {
+      "english": "Suppression",
+      "text": "制圧",
+      "machine": false
+    },
+    "Units.Ability.Damage.Physical": {
+      "english": "Physical",
+      "text": "物理",
+      "machine": false
+    },
+    "Units.Ability.Damage.Stun": {
+      "english": "Stun",
+      "text": "スタン",
+      "machine": false
+    },
+    "Units.Ability.Side.All": {
+      "english": "All sides",
+      "text": "全面",
+      "machine": false
+    },
+    "Units.Ability.Side.Front": {
+      "english": "Front",
+      "text": "前面",
+      "machine": false
+    },
+    "Units.Ability.Side.Sides": {
+      "english": "Sides",
+      "text": "側面",
+      "machine": false
+    },
+    "Units.Ability.Side.Rear": {
+      "english": "Rear",
+      "text": "後面",
+      "machine": false
+    },
+    "Units.Ability.Side.Top": {
+      "english": "Top",
+      "text": "上面",
+      "machine": false
+    },
+    "Units.Ability.Yes": {
+      "english": "Yes",
+      "text": "はい",
+      "machine": false
+    },
+    "Units.Ability.No": {
+      "english": "No",
+      "text": "いいえ",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyMoving": {
+      "english": "Accuracy (moving)",
+      "text": "命中率（移動中）",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyStopped": {
+      "english": "Accuracy (stopped)",
+      "text": "命中率（停止中）",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyAgainst": {
+      "english": "Accuracy against it",
+      "text": "被命中率",
+      "machine": false
+    },
+    "Units.Ability.Effect.AimTime": {
+      "english": "Aiming time",
+      "text": "照準時間",
+      "machine": false
+    },
+    "Units.Ability.Effect.Concealment": {
+      "english": "Concealment",
+      "text": "隠蔽",
+      "machine": false
+    },
+    "Units.Ability.Effect.Damage": {
+      "english": "Weapon damage",
+      "text": "武器ダメージ",
+      "machine": false
+    },
+    "Units.Ability.Effect.Dispersion": {
+      "english": "Dispersion",
+      "text": "散布",
+      "machine": false
+    },
+    "Units.Ability.Effect.DispersionMaxRange": {
+      "english": "Dispersion at max range",
+      "text": "最大射程での散布",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeGround": {
+      "english": "Range (ground)",
+      "text": "射程（地上）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeHelicopters": {
+      "english": "Range (helicopters)",
+      "text": "射程（ヘリ）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangePlanes": {
+      "english": "Range (planes)",
+      "text": "射程（航空機）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeMissiles": {
+      "english": "Range (missiles)",
+      "text": "射程（ミサイル）",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeSmoke": {
+      "english": "Range through smoke",
+      "text": "煙越しの射程",
+      "machine": false
+    },
+    "Units.Ability.Effect.Threat": {
+      "english": "Threat",
+      "text": "脅威度",
+      "machine": false
+    },
+    "Units.Ability.Effect.SalvoTime": {
+      "english": "Time between salvos",
+      "text": "斉射間隔",
+      "machine": false
+    },
+    "Units.Ability.Effect.ShotTime": {
+      "english": "Time between shots",
+      "text": "射撃間隔",
+      "machine": false
+    },
+    "Units.Ability.Effect.Seats": {
+      "english": "Transport seats",
+      "text": "輸送座席",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurnSpeed": {
+      "english": "Turn speed",
+      "text": "旋回速度",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurretSpeed": {
+      "english": "Turret speed",
+      "text": "砲塔旋回速度",
+      "machine": false
+    },
+    "Units.Ability.Effect.Veterancy": {
+      "english": "Veterancy",
+      "text": "練度",
+      "machine": false
+    },
+    "Units.Ability.Effect.Influence": {
+      "english": "Zone influence",
+      "text": "ゾーン影響力",
+      "machine": false
+    },
+    "Units.Ability.Effect.InfluenceMin": {
+      "english": "Zone influence (least)",
+      "text": "ゾーン影響力（最小）",
+      "machine": false
+    },
+    "Units.Ability.Effect.SupplyPenalty": {
+      "english": "Supply penalty",
+      "text": "補給ペナルティ",
+      "machine": false
+    },
+    "Units.Ability.Effect.DamageTaken": {
+      "english": "Damage taken",
+      "text": "被ダメージ",
+      "machine": false
+    },
+    "Units.Ability.Effect.Heal": {
+      "english": "Heal",
+      "text": "回復",
+      "machine": false
+    },
+    "Units.Ability.Effect.ReplaceArmor": {
+      "english": "Armor",
+      "text": "装甲",
+      "machine": false
+    },
+    "Units.Ability.Effect.AddTag": {
+      "english": "Add a tag",
+      "text": "タグを付ける",
+      "machine": false
+    },
+    "Units.Ability.Effect.Icon": {
+      "english": "Show an icon",
+      "text": "アイコンを表示",
+      "machine": false
+    },
+    "Units.Ability.Effect.ChangeOwner": {
+      "english": "Change owner",
+      "text": "所有者を変更",
+      "machine": false
+    },
+    "Units.Ability.Effect.Fatigue": {
+      "english": "Fatigue",
+      "text": "疲労",
+      "machine": false
+    },
+    "Units.Ability.Effect.LeaveGroups": {
+      "english": "Leave unit groups",
+      "text": "ユニットグループから外す",
+      "machine": false
+    },
+    "Units.Ability.Effect.Selectable": {
+      "english": "Selectable",
+      "text": "選択可能",
+      "machine": false
+    },
+    "Units.Ability.Effect.Reveal": {
+      "english": "Reveal",
+      "text": "露見させる",
+      "machine": false
+    },
+    "Units.Ability.Effect.StopWithInertia": {
+      "english": "Stop",
+      "text": "停止させる",
+      "machine": false
+    },
+    "Units.Ability.Effect.Rout": {
+      "english": "Rout",
+      "text": "敗走させる",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove": {
+      "english": "Remove from the game",
+      "text": "ゲームから除去",
+      "machine": false
+    },
+    "Units.Ability.Effect.Kill": {
+      "english": "Destroy",
+      "text": "撃破",
+      "machine": false
+    },
+    "Units.Ability.Effect.Evacuate": {
+      "english": "Evacuate",
+      "text": "撤退させる",
+      "machine": false
+    },
+    "Units.Ability.Amount.Number": {
+      "english": "Type a number",
+      "text": "数値を入力してください",
+      "machine": false
+    },
+    "Units.Ability.Amount.NoChange": {
+      "english": "This amount changes nothing",
+      "text": "この値では何も変わりません",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Range": {
+      "english": "Armor must be from {lowest} to {highest}",
+      "text": "装甲は{lowest}から{highest}までにしてください",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Least": {
+      "english": "Heal must be more than 0",
+      "text": "回復は0より大きくしてください",
+      "machine": false
+    },
+    "Units.Ability.Condition.Seconds": {
+      "english": "Seconds must be 1 or more",
+      "text": "秒数は1以上にしてください",
+      "machine": false
+    },
+    "Units.Ability.Problem.Taken": {
+      "english": "Another ability of the mod has this name",
+      "text": "この名前は既に使われています",
+      "machine": false
+    },
+    "Units.Ability.Problem.Range": {
+      "english": "Range must be 0 or more",
+      "text": "範囲は0以上にしてください",
+      "machine": false
+    },
+    "Units.Ability.Problem.Delay": {
+      "english": "Delay must be 0 or more",
+      "text": "遅延は0以上にしてください",
+      "machine": false
+    },
+    "Units.Ability.Problem.Lasts": {
+      "english": "Lasts must be more than 0, or empty",
+      "text": "持続は0より大きいか空欄にしてください",
+      "machine": false
+    },
+    "Units.Ability.Problem.Effect": {
+      "english": "Add an effect",
+      "text": "効果を追加してください",
+      "machine": false
+    },
+    "Units.Ability.Problem.OrderBoth": {
+      "english": "On order: effects on targets or on itself, not both",
+      "text": "命令で: 効果は目標か自分自身のどちらか一方のみ",
+      "machine": false
+    },
+    "Units.Specialty.New.Tip": {
+      "english": "New Specialty",
+      "text": "新しい特性",
+      "machine": false
+    },
+    "Units.Specialty.New.Title": {
+      "english": "New Specialty",
+      "text": "新しい特性",
+      "machine": false
+    },
+    "Units.Specialty.Edit.Title": {
+      "english": "Edit Specialty",
+      "text": "特性を編集",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Tip": {
+      "english": "The icon shown in game. Drop a picture here to use your own.",
+      "text": "ゲーム内に表示されるアイコン。自分の画像はここにドロップします。",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Change": {
+      "english": "Change the icon",
+      "text": "アイコンを変更",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game": {
+      "english": "Game's…",
+      "text": "ゲームから…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game.Tip": {
+      "english": "Pick one of the game's specialty icons",
+      "text": "ゲームの特性アイコンから選ぶ",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture": {
+      "english": "Picture…",
+      "text": "画像…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Tip": {
+      "english": "A picture of your own, best square. It is made {size} × {size}, as the game's icons.",
+      "text": "自分の画像（正方形がおすすめ）。ゲームのアイコンと同じ {size} × {size} になります。",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Title": {
+      "english": "Choose an Icon Picture",
+      "text": "アイコン画像を選ぶ",
+      "machine": false
+    },
+    "Units.Specialty.Name": {
+      "english": "Name",
+      "text": "名前",
+      "machine": false
+    },
+    "Units.Specialty.Name.Hint": {
+      "english": "Shown in game, as Shock",
+      "text": "ゲーム内に表示（例：突撃）",
+      "machine": false
+    },
+    "Units.Specialty.Name.Tip": {
+      "english": "The name in the specialty's in-game tooltip, the same in every language",
+      "text": "ゲーム内の特性ツールチップに出る名前。どの言語でも同じです",
+      "machine": false
+    },
+    "Units.Specialty.Code": {
+      "english": "Code name",
+      "text": "コード名",
+      "machine": false
+    },
+    "Units.Specialty.Code.Hint": {
+      "english": "_made_from_the_name",
+      "text": "_名前から作成",
+      "machine": false
+    },
+    "Units.Specialty.Code.Tip": {
+      "english": "The name units list it by. Made from the name; type over it to choose your own.",
+      "text": "ユニットが特性を記載する名前。名前から作られます。上書きすると自分で決められます。",
+      "machine": false
+    },
+    "Units.Specialty.Code.Edit.Tip": {
+      "english": "The name units list it by. A new one replaces the old in every unit of this mod that has it.",
+      "text": "ユニットが特性を記載する名前。変えると、このMODでこの特性を持つ全ユニットで置き換わります。",
+      "machine": false
+    },
+    "Units.Specialty.Description": {
+      "english": "Description",
+      "text": "説明",
+      "machine": false
+    },
+    "Units.Specialty.Description.Hint": {
+      "english": "Shown under the name in its in-game tooltip",
+      "text": "ゲーム内ツールチップの名前の下に表示",
+      "machine": false
+    },
+    "Units.Specialty.Description.Tip": {
+      "english": "The text under the name in the in-game tooltip, the same in every language",
+      "text": "ゲーム内ツールチップの名前の下の文。どの言語でも同じです",
+      "machine": false
+    },
+    "Units.Specialty.More.Hint": {
+      "english": "Shown at the bottom of its in-game tooltip",
+      "text": "ゲーム内ツールチップの一番下に表示されます",
+      "machine": false
+    },
+    "Units.Specialty.More.Tip": {
+      "english": "The longer text at the bottom of the in-game tooltip, the same in every language",
+      "text": "ゲーム内ツールチップの一番下に出る長めのテキスト。どの言語でも同じです",
+      "machine": false
+    },
+    "Units.Specialty.Characters": {
+      "english": "{count} character|{count} characters",
+      "text": "{count} 文字|{count} 文字",
+      "machine": false
+    },
+    "Units.Specialty.Cancel.Tip": {
+      "english": "Back to Specialties without this",
+      "text": "これを残さずに特性一覧へ戻る",
+      "machine": false
+    },
+    "Units.Specialty.Delete": {
+      "english": "Delete…",
+      "text": "削除…",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Tip": {
+      "english": "Delete the specialty: asks first, then takes it off every unit of this mod",
+      "text": "特性を削除：先に確認し、このMODの全ユニットから外します",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Title": {
+      "english": "Delete Specialty",
+      "text": "特性を削除",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Ask": {
+      "english": "Delete {specialty}? It is taken off every unit of this mod that has it. Cancel in Specialties still brings it back.",
+      "text": "{specialty} を削除しますか？ このMODでこれを持つ全ユニットから外されます。特性一覧でキャンセルすれば元に戻せます。",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Still": {
+      "english": "{count} unit outside this mod's changes has it too. If a unit keeps it, WARNO closes with an error when you open its Armory.|{count} units outside this mod's changes have it too. If a unit keeps it, WARNO closes with an error when you open its Armory.",
+      "text": "このMODの変更外のユニット{count}個もこれを持っています。持ったままのユニットがあると、WARNOの兵器庫を開いたときにゲームがエラーで終了します。",
+      "machine": false
+    },
+    "Units.Specialty.Delete.TakeOff": {
+      "english": "Take it off that unit too|Take it off those units too",
+      "text": "これらのユニットからも外す",
+      "machine": false
+    },
+    "Units.Specialty.Code.Game.Tip": {
+      "english": "A game specialty keeps its code name: units name it so",
+      "text": "ゲームの特性はコード名を変えられません。ユニットがその名前で参照しています",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Removed": {
+      "english": "Removed: {specialty}",
+      "text": "削除：{specialty}",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Name": {
+      "english": "Type a name.",
+      "text": "名前を入力してください。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Code": {
+      "english": "Code name: letters, digits and _ only.",
+      "text": "コード名：英字・数字・_ のみ。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} は使用済みです。",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Icon": {
+      "english": "Choose an icon.",
+      "text": "アイコンを選んでください。",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Edit": {
+      "english": "Edit Specialty…",
+      "text": "特性を編集…",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Delete": {
+      "english": "Delete Specialty…",
+      "text": "特性を削除…",
+      "machine": false
+    },
+    "Units.Specialty.Effects": {
+      "english": "Effects",
+      "text": "効果",
+      "machine": false
+    },
+    "Units.Specialty.Values": {
+      "english": "Values",
+      "text": "値",
+      "machine": false
+    },
+    "Units.Specialty.Values.None": {
+      "english": "None",
+      "text": "なし",
+      "machine": false
+    },
+    "Units.Specialty.Value.Tip": {
+      "english": "The value to change. Units without it (Soldiers on a tank) are left as they are.",
+      "text": "変える値。その値を持たないユニット（戦車の兵士など）はそのままです。",
+      "machine": false
+    },
+    "Units.Specialty.How.Multiply": {
+      "english": "Multiply",
+      "text": "掛ける",
+      "machine": false
+    },
+    "Units.Specialty.How.Add": {
+      "english": "Add",
+      "text": "足す",
+      "machine": false
+    },
+    "Units.Specialty.How.Set": {
+      "english": "Set to",
+      "text": "設定",
+      "machine": false
+    },
+    "Units.Specialty.Value.Add.Tip": {
+      "english": "Add the change: every unit with the specialty gets it",
+      "text": "変更を追加：この特性を持つ全ユニットに適用",
+      "machine": false
+    },
+    "Units.Specialty.Value.Remove.Tip": {
+      "english": "Remove the selected change",
+      "text": "選んだ変更を削除",
+      "machine": false
+    },
+    "Units.Specialty.Values.Note": {
+      "english": "Set to first, then Add, then Multiply. A value edited in the Armory for a unit keeps that edit.",
+      "text": "設定、足す、掛けるの順。兵器庫でユニットごとに編集した値はその編集が優先されます。",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip": {
+      "english": "List in Tooltip",
+      "text": "ツールチップに表示",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip.Tip": {
+      "english": "Lists the value changes and abilities under the description in the in-game tooltip, in English",
+      "text": "ゲーム内ツールチップの説明の下に値の変更と能力を英語で表示します",
+      "machine": false
+    },
+    "Units.Specialty.Abilities": {
+      "english": "Abilities",
+      "text": "能力",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Tip": {
+      "english": "The game's ability to give. Abilities the game pairs with it (Shock's feedback, Sniper's no-snipe) are added with it.",
+      "text": "与えるゲームの能力。ゲームが組にしている能力（突撃のフィードバック、狙撃兵の対狙撃無効など）も一緒に追加されます。",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Add.Tip": {
+      "english": "Give the ability to every unit with the specialty",
+      "text": "この特性を持つ全ユニットに能力を与える",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Remove.Tip": {
+      "english": "Take the selected ability off the specialty",
+      "text": "選んだ能力を特性から外す",
+      "machine": false
+    },
+    "Units.Ability.Choc": {
+      "english": "Shock",
+      "text": "突撃",
+      "machine": false
+    },
+    "Units.Ability.resolute": {
+      "english": "Resolute",
+      "text": "不屈",
+      "machine": false
+    },
+    "Units.Ability.reserviste": {
+      "english": "Reservist",
+      "text": "予備役",
+      "machine": false
+    },
+    "Units.Ability.militia": {
+      "english": "Militia",
+      "text": "民兵",
+      "machine": false
+    },
+    "Units.Ability.security": {
+      "english": "Security",
+      "text": "警備",
+      "machine": false
+    },
+    "Units.Ability.MilitaryPolice": {
+      "english": "Military Police",
+      "text": "憲兵",
+      "machine": false
+    },
+    "Units.Ability.IFV": {
+      "english": "IFV",
+      "text": "IFV",
+      "machine": false
+    },
+    "Units.Ability.sniper": {
+      "english": "Sniper",
+      "text": "狙撃兵",
+      "machine": false
+    },
+    "Units.Ability.InstructorINF": {
+      "english": "Instructor (infantry)",
+      "text": "教官（歩兵）",
+      "machine": false
+    },
+    "Units.Ability.InstructorTNK": {
+      "english": "Instructor (tanks)",
+      "text": "教官（戦車）",
+      "machine": false
+    },
+    "Units.Ability.GSR": {
+      "english": "Ground Surveillance Radar",
+      "text": "地上監視レーダー",
+      "machine": false
+    },
+    "Units.Ability.CounterBatteryRadar": {
+      "english": "Counter-Battery Radar",
+      "text": "対砲兵レーダー",
+      "machine": false
+    },
+    "Units.Ability.SigintClose": {
+      "english": "SIGINT (close)",
+      "text": "SIGINT（近距離）",
+      "machine": false
+    },
+    "Units.Ability.SigintFar": {
+      "english": "SIGINT (far)",
+      "text": "SIGINT（遠距離）",
+      "machine": false
+    },
+    "Units.Ability.ElectronicWarfare": {
+      "english": "Electronic Warfare",
+      "text": "電子戦",
+      "machine": false
+    },
+    "Units.Ability.jammer": {
+      "english": "Jammer",
+      "text": "ジャマー",
+      "machine": false
+    },
+    "Units.Ability.JammerArty": {
+      "english": "Jammer (artillery)",
+      "text": "ジャマー（砲兵）",
+      "machine": false
+    },
+    "Units.Ability.JammerGsr": {
+      "english": "Jammer (radar)",
+      "text": "ジャマー（レーダー）",
+      "machine": false
+    },
+    "Units.Ability.UAV": {
+      "english": "UAV",
+      "text": "UAV",
+      "machine": false
+    },
+    "Units.Ability.EoDazzler": {
+      "english": "Electro-optical Dazzler",
+      "text": "電子光学ダズラー",
+      "machine": false
+    },
+    "Units.Ability.GunshipPlane": {
+      "english": "Gunship",
+      "text": "ガンシップ",
+      "machine": false
+    },
+    "Units.Ability.ArtillerieTagOnShoot": {
+      "english": "Marked When Firing",
+      "text": "射撃時にマーク",
       "machine": false
     },
     "Units.Pane.Divisions": {
@@ -15573,6 +17068,11 @@
       "text": "射撃に展開が必要ですが、この位置の武器は展開しません。",
       "machine": true
     },
+    "Weapons.Swap.NoArc": {
+      "english": "Planes and helicopters can't fire artillery shells or grenades.",
+      "text": "航空機とヘリコプターは砲弾や擲弾を撃てません。",
+      "machine": false
+    },
     "Weapons.Swap.BombsOnly": {
       "english": "Only a bomb can go here.",
       "text": "ここには爆弾しか搭載できません。",
@@ -15592,6 +17092,11 @@
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "射撃に展開が必要ですが、この砲塔には展開する武器がありません。",
       "machine": true
+    },
+    "Weapons.Add.OneBomb": {
+      "english": "A bomb turret holds one weapon only: change the one it has instead.",
+      "text": "爆弾用の砲塔に積める武器は1つだけです。今ある武器を変更してください。",
+      "machine": false
     },
     "Weapons.Add.BombsOnly": {
       "english": "This turret drops bombs only.",
@@ -16578,6 +18083,46 @@
       "text": "0以上の数値。-1でOFF",
       "machine": true
     },
+    "Weapons.Pane.Limits.Now": {
+      "english": "For this weapon: {limits}",
+      "text": "この武器では: {limits}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Separator": {
+      "english": ", ",
+      "text": "、",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtLeast": {
+      "english": "at least {number}",
+      "text": "{number}以上",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Above": {
+      "english": "above {number}",
+      "text": "{number}より大きい",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtMost": {
+      "english": "at most {number}",
+      "text": "{number}以下",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Below": {
+      "english": "below {number}",
+      "text": "{number}未満",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Step": {
+      "english": "in steps of {number}",
+      "text": "{number}刻み",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.OrZero": {
+      "english": "or 0 for none",
+      "text": "または0 (なし)",
+      "machine": false
+    },
     "Weapons.Pane.FromOne.Tip": {
       "english": "A whole number, 1 or more",
       "text": "1以上の整数",
@@ -16714,7 +18259,7 @@
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armour: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
+      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
       "text": "タンデム弾頭 (ゲームではPzF 3、RPG-29、Vikhr、Atakaなど17武器)。爆発反応装甲を持つユニットにのみ関係し、その場合はダメージ種別に応じてゲームが弾のダメージを変えます。他のユニットには効果なし。",
       "machine": true
     },
@@ -16849,7 +18394,7 @@
       "machine": true
     },
     "Weapons.About.AccuracyTargeted": {
-      "english": "Always 0 in the game. Not used by the hit, armour-piercing or critical rolls in WARNO.",
+      "english": "Always 0 in the game. Not used by the hit, armor-piercing or critical rolls in WARNO.",
       "text": "ゲームでは常に0。WARNOでは命中、徹甲、クリティカルの判定に使われません。",
       "machine": true
     },
@@ -17138,11 +18683,6 @@
       "text": "このユニットのモデルが見つからないため、ほかのモデルと比べられません。",
       "machine": true
     },
-    "Units.OwnModel.Browse": {
-      "english": "Browse…",
-      "text": "参照…",
-      "machine": true
-    },
     "Units.OwnModel.Textures": {
       "english": "Textures",
       "text": "テクスチャ",
@@ -17238,34 +18778,14 @@
       "text": "ファイル未選択",
       "machine": true
     },
-    "Units.OwnModel.None": {
-      "english": "None",
-      "text": "なし",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.Missing": {
-      "english": "{missing} of {count} materials missing maps",
-      "text": "{count}個中{missing}個のマテリアルにマップがありません",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.All": {
-      "english": "{count} material, all found|{count} materials, all found",
-      "text": "マテリアル{count}個、すべて検出",
-      "machine": true
-    },
-    "Units.OwnModel.Show": {
-      "english": "Show",
-      "text": "表示",
-      "machine": true
-    },
-    "Units.OwnModel.Hide": {
-      "english": "Hide",
-      "text": "隠す",
-      "machine": true
-    },
     "Units.OwnModel.Colour": {
-      "english": "colour",
+      "english": "color",
       "text": "色",
+      "machine": true
+    },
+    "Units.OwnModel.MapNone": {
+      "english": "None for this material",
+      "text": "この素材にはありません",
       "machine": true
     },
     "Units.OwnModel.MapMissing": {
@@ -17284,8 +18804,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.None": {
-      "english": "— Not in the file —",
-      "text": "— ファイルにない —",
+      "english": "Not in the file",
+      "text": "ファイルにありません",
       "machine": true
     },
     "Units.OwnModel.Part.GunsEnd": {
@@ -17294,8 +18814,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.Similar": {
-      "english": "picked by a similar name",
-      "text": "類似名で選択",
+      "english": "Picked by a similar name.",
+      "text": "似た名前で選ばれました。",
       "machine": true
     },
     "Units.OwnModel.Part.Hull": {
@@ -17311,6 +18831,11 @@
     "Units.OwnModel.Part.GunMount": {
       "english": "Gun mount {number}",
       "text": "砲架{number}",
+      "machine": true
+    },
+    "Units.OwnModel.Part.TurretBase": {
+      "english": "Turret base {number}",
+      "text": "砲塔基部{number}",
       "machine": true
     },
     "Units.OwnModel.Part.Gun": {
@@ -17389,8 +18914,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoFiringPoint": {
-      "english": "No firing point for turret {turret}: shots would start at the model's center.",
-      "text": "砲塔{turret}の発射点がありません: 弾はモデルの中心から出ます。",
+      "english": "No firing point for turret {turret} ({name}): the game won't load the model.",
+      "text": "砲塔{turret}の発射点 ({name})がありません: ゲームがモデルを読み込みません。",
       "machine": true
     },
     "Units.OwnModel.Fix.GunsEnd": {
@@ -17419,18 +18944,23 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoTurret": {
-      "english": "No turret {turret}: it won't turn.",
-      "text": "砲塔{turret}がありません: 旋回しません。",
+      "english": "No turret {turret} ({name}): the game won't load the model.",
+      "text": "砲塔{turret} ({name})がありません: ゲームがモデルを読み込みません。",
       "machine": true
     },
     "Units.OwnModel.Check.NoMount": {
-      "english": "No gun mount {turret}: its gun won't aim up and down.",
-      "text": "砲架{turret}がありません: 砲が上下に照準しません。",
+      "english": "No gun mount {turret} ({name}): the game won't load the model.",
+      "text": "砲架{turret} ({name})がありません: ゲームがモデルを読み込みません。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.NoTurretBase": {
+      "english": "No turret base {turret} ({name}): the game won't load the model.",
+      "text": "砲塔基部{turret} ({name})がありません: ゲームがモデルを読み込みません。",
       "machine": true
     },
     "Units.OwnModel.Check.NoGun": {
-      "english": "No gun {turret}: it won't move when firing.",
-      "text": "砲{turret}がありません: 射撃時に動きません。",
+      "english": "No gun {turret} ({name}): the game won't load the model.",
+      "text": "砲{turret} ({name})がありません: ゲームがモデルを読み込みません。",
       "machine": true
     },
     "Units.OwnModel.Check.Wheels": {
@@ -17449,8 +18979,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.Effects": {
-      "english": "Effect points: {found} of {count} found. Missing ones may show their effects in the wrong place.",
-      "text": "エフェクト点: {count}個中{found}個検出。ないものはエフェクトが誤った位置に出る場合があります。",
+      "english": "Effect points: {found} of {count} found. Add the missing ones in your 3D tool: the game may not load the model without them.",
+      "text": "エフェクト点: {count}個中{found}個検出。足りないものは3Dツールで追加してください。ないとゲームがモデルを読み込めない場合があります。",
       "machine": true
     },
     "Units.OwnModel.Check.AllParts": {
@@ -17757,6 +19287,11 @@
       "english": "weapons changed ({count})",
       "text": "武器を変更 ({count})",
       "machine": true
+    },
+    "Units.Rule.AttackStrategiesLost": {
+      "english": "no longer attacks with weapons it doesn't have",
+      "text": "持っていない武器ではもう攻撃しない",
+      "machine": false
     },
     "Units.Rule.AttackStrategies": {
       "english": "can attack with its added weapons",
@@ -18288,6 +19823,11 @@
       "text": "0以上の整数",
       "machine": true
     },
+    "Units.Pane.Stat.AboveZero.Tip": {
+      "english": "A number above 0",
+      "text": "0より大きい数値",
+      "machine": false
+    },
     "Units.Pane.Stat.Decimal.Tip": {
       "english": "A number, 0 or more",
       "text": "0以上の数値",
@@ -18639,7 +20179,7 @@
       "machine": true
     },
     "Units.Model.Size.Tip": {
-      "english": "Length × width × height, measured from the model (215 model units a metre)",
+      "english": "Length × width × height, measured from the model (215 model units a meter)",
       "text": "長さ × 幅 × 高さ。モデルから計測 (1メートル = モデル単位215)",
       "machine": true
     },
@@ -18764,7 +20304,7 @@
       "machine": true
     },
     "Units.Model.Grid.Tip": {
-      "english": "Lines 6 metres apart on the ground, every fifth one stronger, to judge size",
+      "english": "Lines 6 meters apart on the ground, every fifth one stronger, to judge size",
       "text": "地面に6メートル間隔の線 (5本ごとに太線) を表示し、大きさの目安に",
       "machine": true
     },
@@ -20053,26 +21593,6 @@
       "text": "新規MOD…",
       "machine": true
     },
-    "Units.OwnModel.Parts.UnitPart": {
-      "english": "Unit Part",
-      "text": "ユニットの部位",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.FilePart": {
-      "english": "Part in Your File",
-      "text": "ファイル内の部位",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.Found": {
-      "english": "Found",
-      "text": "検出",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.ModelPart": {
-      "english": "Model Part",
-      "text": "モデルの部位",
-      "machine": true
-    },
     "Settings.AddSourceFiles": {
       "english": "Add the source's files",
       "text": "ソースのファイルを追加",
@@ -20719,9 +22239,9 @@
       "machine": true
     },
     "Settings.ModFilesAndPackages": {
-      "english": "Mod files and packages (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "text": "MODファイルとパッケージ (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "machine": true
+      "english": "Mod files, packages and backups (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "text": "MODファイル、パッケージ、バックアップ (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "machine": false
     },
     "Files.Details.RuleDoubleClickTip": {
       "english": "Double-click to show it on the Mods tab",
@@ -20794,7 +22314,7 @@
       "machine": true
     },
     "Rules.Row.ValuePopup.Open.Tip": {
-      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "english": "Open the value in its own popup, with the File Editor's colors, tips and checks (Ctrl+E)",
       "text": "エディタの色分け・ヒント・検査付きの別画面で値を開く (Ctrl+E)",
       "machine": true
     },
@@ -20814,7 +22334,7 @@
       "machine": true
     },
     "Rules.CutCancelled": {
-      "english": "Cut cancelled: nothing moved.",
+      "english": "Cut canceled: nothing moved.",
       "text": "切り取りをキャンセル: 何も移動していません。",
       "machine": true
     },
@@ -21498,6 +23018,116 @@
       "text": "{loadout}: 弾薬箱{box}の武器は斉射弾数が異なります: {shots}。",
       "machine": false
     },
+    "Files.Run.WeaponLimits.Below": {
+      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
+      "text": "{weapon}: {name} ({value})は{limit}より小さくしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtMost": {
+      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
+      "text": "{weapon}: {name} ({value})は{limit}以下にしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Between": {
+      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
+      "text": "{weapon}: {name} ({value})は0から{limit}までにしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Step": {
+      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
+      "text": "{weapon}: {name} ({value})は{limit}の倍数にしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZeroWith": {
+      "english": "{weapon}: {name} must be above 0 with {other}.",
+      "text": "{weapon}: {other}のとき、{name}は0より大きくしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ZeroWith": {
+      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
+      "text": "{weapon}: {other}のとき、{name} ({value})は0にしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OnWith": {
+      "english": "{weapon}: {name} must be on with {other}.",
+      "text": "{weapon}: {other}のとき、{name}はオンにしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ChosenWith": {
+      "english": "{weapon}: {name} must be chosen with {other}.",
+      "text": "{weapon}: {other}のとき、{name}を選んでください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OffWith": {
+      "english": "{weapon}: {name} must be off with {other}.",
+      "text": "{weapon}: {other}のとき、{name}はオフにしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NothingToDeploy": {
+      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
+      "text": "{unit}は射撃のために展開しますが、展開が必要な武器がありません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.BombTurret": {
+      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
+      "text": "{loadout}: 爆弾用の砲塔に積めるのは爆弾1つだけです ({weapons}は不可)。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoBombTrajectory": {
+      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
+      "text": "{loadout}: {weapon}は爆弾です。爆弾を積む航空機の兵装にしか使えません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.RangeInsideCircle": {
+      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
+      "text": "{unit}は目標の周りを旋回するため、{weapon}の射程は旋回半径 (AgilityRadiusGRU) より長くしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotAttack": {
+      "english": "{unit}: none of its weapons fits {way}.",
+      "text": "{unit}: {way}に合う武器がありません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ArcOnAircraft": {
+      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
+      "text": "{unit}: {weapon}は曲射なので、航空機には積めません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoArtillery": {
+      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
+      "text": "{unit}には命令{order}がありますが、砲弾を撃つ武器がありません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.TurretAim": {
+      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
+      "text": "{loadout}: 砲塔{turret}の射界または俯仰角が狭すぎます。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.LostMaster": {
+      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
+      "text": "{loadout}: 砲塔{turret}は砲塔{master}と一緒に回りますが、その砲塔がありません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotDeploy": {
+      "english": "{unit}: {weapon} must deploy, but the unit can't.",
+      "text": "{unit}: {weapon}は展開が必要ですが、このユニットは展開できません。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtLeast": {
+      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
+      "text": "{weapon}: {name} ({value})は{limit}以上にしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZero": {
+      "english": "{weapon}: {name} must be above 0.",
+      "text": "{weapon}: {name}は0より大きくしてください。",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.TooManyWeapons": {
+      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
+      "text": "{unit}: {loadout} の武器は{weapons}個ですが、兵士{soldiers}人が持てるのは1人{most}個までです。",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.TooFewWeapons": {
       "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
       "text": "{unit}: {loadout} の武器は{weapons}個ですが、兵士は{soldiers}人です。",
@@ -21553,9 +23183,24 @@
       "text": "ダメージ表の問題 {count} 件でMODの生成が止まるでしょう: {first}|ダメージ表の問題 {count} 件でMODの生成が止まるでしょう。最初の問題: {first}",
       "machine": true
     },
+    "Weapons.Checks.LostMaster": {
+      "english": "Turret {turret} is mounted on turret {master}, so turret {master} needs a weapon: the game won't make the mod.",
+      "text": "砲塔{turret}は砲塔{master}の上にあるので、砲塔{master}にも武器が必要です: ゲームはMODを生成しません。",
+      "machine": false
+    },
+    "Weapons.Checks.NothingToDeploy": {
+      "english": "This unit deploys to fire, so one of its weapons must be one that must deploy: the game won't make the mod.",
+      "text": "このユニットは射撃のために展開するので、展開が必要な武器が1つ必要です: ゲームはMODを生成しません。",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyWeapons": {
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
+      "text": "兵士{soldiers}人に対して武器が{weapons}個です (1人{most}個まで): ゲームはMODを生成しません。",
+      "machine": false
+    },
     "Weapons.Checks.TooFewWeapons": {
-      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
-      "text": "兵士{soldiers}人に対して武器が{weapons}個です: ゲームはMODを生成しません。武器の数を増やして、全員が1つずつ持てるようにしてください。",
+      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one. Weapons on one turret share its soldiers.",
+      "text": "兵士{soldiers}人に対して武器が{weapons}個です: ゲームはMODを生成しません。武器の数を増やして、全員が1つずつ持てるようにしてください。同じ砲塔の武器は同じ兵士が使います。",
       "machine": false
     },
     "Units.Model.Soldiers": {
@@ -21766,6 +23411,126 @@
     "Editor.Strip.ChangesTip": {
       "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
       "text": "削除された行は −、追加された行は + で示されます。\n「変更のみ」で出力全体に戻ります。",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Tip": {
+      "english": "Choose a file.",
+      "text": "ファイルを選択します。",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Own": {
+      "english": "Choose a file to use your own model.",
+      "text": "ファイルを選択すると独自のモデルを使用できます。",
+      "machine": true
+    },
+    "Units.OwnModel.File": {
+      "english": "File",
+      "text": "ファイル",
+      "machine": true
+    },
+    "Units.OwnModel.GameModel": {
+      "english": "Game model",
+      "text": "ゲームのモデル",
+      "machine": true
+    },
+    "Units.OwnModel.GamePart": {
+      "english": "Game part",
+      "text": "ゲームのパーツ",
+      "machine": true
+    },
+    "Units.OwnModel.GameParts": {
+      "english": "Game parts",
+      "text": "ゲームのパーツ",
+      "machine": true
+    },
+    "Units.OwnModel.MainModel": {
+      "english": "Main model",
+      "text": "メインモデル",
+      "machine": true
+    },
+    "Units.OwnModel.High": {
+      "english": "High",
+      "text": "高",
+      "machine": true
+    },
+    "Units.OwnModel.And": {
+      "english": "and",
+      "text": "と",
+      "machine": true
+    },
+    "Units.OwnModel.Level.Hidden": {
+      "english": "Turret {turrets} is hidden at this distance.|Turrets {turrets} are hidden at this distance.",
+      "text": "この距離では砲塔{turrets}は表示されません。|この距離では砲塔{turrets}は表示されません。",
+      "machine": true
+    },
+    "Units.OwnModel.Level.NoModel": {
+      "english": "No {level} model: the main model is used.",
+      "text": "{level}のモデルなし：メインモデルが使われます。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part": {
+      "english": "Part",
+      "text": "パーツ",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part.Tip": {
+      "english": "The unit's part.",
+      "text": "ユニットのパーツ。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match": {
+      "english": "Match",
+      "text": "対応",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.Tip": {
+      "english": "The part in your file used for it.",
+      "text": "そのために使われる、あなたのファイルのパーツ。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.GameTip": {
+      "english": "The part in the model used for it.",
+      "text": "そのために使われる、モデルのパーツ。",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status": {
+      "english": "Status",
+      "text": "状態",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status.Tip": {
+      "english": "Found, missing, or a problem.",
+      "text": "見つかった、ない、または問題あり。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Textures": {
+      "english": "Textures: {count} material, all found.|Textures: {count} materials, all found.",
+      "text": "テクスチャ：{count}個のマテリアル、すべて見つかりました。|テクスチャ：{count}個のマテリアル、すべて見つかりました。",
+      "machine": true
+    },
+    "Units.OwnModel.Check.EffectsNeeded": {
+      "english": "No effect point {name}: the game won't load the model.",
+      "text": "エフェクトポイント{name}がありません：ゲームはモデルを読み込みません。",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Title": {
+      "english": "Missing Parts",
+      "text": "部位がありません",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Ask": {
+      "english": "The model has no {name}. WARNO closes with an error when it starts with such a mod. Choose the parts under Parts, or add them in your 3D tool and pick the file again.",
+      "text": "モデルに{name}がありません。このようなMODではWARNOが起動時にエラーで終了します。「部位」で選ぶか、3Dツールで追加してからファイルをもう一度選んでください。",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Anyway": {
+      "english": "Done Anyway",
+      "text": "このまま完了",
+      "machine": true
+    },
+    "Files.Run.OwnModel.NoPoint": {
+      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
+      "text": "{unit}：3Dモデルにエフェクトポイント{name}がないため、ゲームは読み込みません。",
       "machine": true
     }
   }

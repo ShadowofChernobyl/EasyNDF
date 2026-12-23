@@ -230,7 +230,7 @@ public static class UnitPane
     {
         if (actions.Specialties.Count > 0)
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
-                SpecialtyChips(unit, actions), FoldsKey));
+                WithHiddenOrders(SpecialtyChips(unit, actions), unit, actions), FoldsKey));
         else if (unit.Specialties.Count > 0)
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
@@ -285,6 +285,21 @@ public static class UnitPane
             values.Add(new(Texts.Get("Units.Pane.WeaponSet"), weaponSet, () => actions.ShowInEditor(weaponSet, UnitFiles.WeaponSets),
                 actions.CanShowInEditor(UnitFiles.WeaponSets), UnitFiles.WeaponSets));
         return new FoldSection("files", Texts.Get("Units.Pane.Files"), "", FileValueRows.Build(values), FoldsKey, foldedAtFirst: true);
+    }
+
+    /// <summary>The specialties, and under them a caution for each order the button of an ability they give hides on the unit.</summary>
+    private static FrameworkElement WithHiddenOrders(FrameworkElement chips, Unit unit, IUnitActions actions)
+    {
+        IReadOnlyList<string> hidden = actions.HiddenOrders(unit);
+        if (hidden.Count == 0) return chips;
+        var parts = new StackPanel { Children = { chips } };
+        foreach (string each in hidden)
+        {
+            var caution = new TextBlock { Text = "⚠ " + each, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), ToolTip = Texts.Get("Units.Pane.HidesOrder.Tip") };
+            caution.SetResourceReference(TextBlock.ForegroundProperty, "caution");
+            parts.Children.Add(caution);
+        }
+        return parts;
     }
 
     /// <summary>
@@ -486,9 +501,13 @@ public static class UnitPane
         Add("Units.Stat.Optics", UnitField.Optics, each => each.Optics);
         Add("Units.Stat.Stealth", UnitField.Stealth, each => each.Stealth);
         Add("Units.Pane.Fuel", UnitField.Fuel, each => each.Fuel);
+        // supply units only: others carry none
+        Add("Units.Pane.Supply", UnitField.Supply, each => each.Supply);
         // aircraft, and any other unit the game or a mod gives ECM; 0 on every other unit says nothing
         if (unit.Flies || unit.Ecm is not (0 or null)) Add("Units.Stat.Ecm", UnitField.Ecm, each => each.Ecm, UnitNumbers.Percent);
         Add("Units.Pane.Vision", UnitField.Vision, each => each.Vision, unit.MetresScale is not null ? Metres : null);
+        // units that may deploy outside the deployment zones only; in metres, as the game shows the number
+        Add("Units.Pane.ForwardDeploy", UnitField.ForwardDeploy, each => each.ForwardDeploy, distance => Metres(distance is double exact ? Math.Round(exact) : null));
         if (pairs.Count % 2 == 1) pairs.Add(("", "", _ => ""));
 
         bool canChange = actions.CanChangeUnit(unit);
@@ -547,6 +566,7 @@ public static class UnitPane
             return stat.IsPercent
                 ? Texts.Get("Units.Pane.Stat.Percent.Tip", ("lowest", UnitNumbers.Of(least * 100, 0)), ("highest", UnitNumbers.Of(most * 100, 0)))
                 : Texts.Get("Units.Pane.Stat.Range.Tip", ("lowest", UnitNumbers.Of(least)), ("highest", UnitNumbers.Of(most)));
+        if (stat.NeverZeroInWarno && actions.Game != Data.Game.GameTitle.SteelDivision2) return Texts.Get("Units.Pane.Stat.AboveZero.Tip");
         return Texts.Get(stat.IsWholeIn(actions.Game) ? "Units.Pane.Stat.Whole.Tip" : "Units.Pane.Stat.Decimal.Tip");
     }
 

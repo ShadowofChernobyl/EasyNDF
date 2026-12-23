@@ -8,8 +8,8 @@ namespace EasyNdf.Data;
 
 /// <summary>
 /// A mod as a .mod.zip: its mod file ("mod.json", as Export Mod writes it, without the files inside it), the files of
-/// its File rules ("files/", under their stored names) and the pictures its Armory changes name ("pictures/", by file
-/// name). Read back, only those three kinds of entry are taken, each checked, within size limits, so a package cannot
+/// its File rules ("files/", under their stored names) and the pictures and 3D models its Armory changes name ("pictures/", by
+/// file name). Read back, only those three kinds of entry are taken, each checked, within size limits, so a package cannot
 /// put anything anywhere else or fill the disk.
 /// </summary>
 public static class ModPackage
@@ -46,7 +46,7 @@ public static class ModPackage
                 if (store.Read(name) is byte[] content)
                     using (Stream entry = zip.CreateEntry(FilesFolder + name, CompressionLevel.Optimal).Open()) entry.Write(content);
         if (picture is not null)
-            foreach ((string name, byte[] bytes) in ModFiles.PicturesOf(JsonNode.Parse(text), picture))
+            foreach ((string name, byte[] bytes) in ModFiles.PicturesOf(mod, picture))
                 using (Stream entry = zip.CreateEntry(PicturesFolder + name, CompressionLevel.NoCompression).Open()) entry.Write(bytes);
     }
 
@@ -75,7 +75,7 @@ public static class ModPackage
                 else if (name.StartsWith(PicturesFolder, StringComparison.Ordinal) && ModFiles.IsPictureName(name[PicturesFolder.Length..]))
                 {
                     byte[] bytes = ReadEntry(entry, ModFiles.MostPictureBytes, ref total);
-                    if (ModFiles.IsPng(bytes)) pictures[name[PicturesFolder.Length..]] = bytes;
+                    if (ModFiles.IsCarried(name, bytes)) pictures[name[PicturesFolder.Length..]] = bytes;
                 }
                 // anything else in the package is not read
             }

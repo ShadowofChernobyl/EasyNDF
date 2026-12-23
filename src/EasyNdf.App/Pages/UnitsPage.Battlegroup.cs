@@ -29,7 +29,7 @@ public partial class UnitsPage : IBattlegroupEditing
         battlegroupColumns = CardRowView.ColumnsFor(RoomIn(BattlegroupScroller));
         bool hasPlace = chosenDivision.Battlegroup is not null || IsNewInMod(chosenDivision);
         BattlegroupContent.Content = BattlegroupView.Build(WithTabRows(chosenDivision), unitsByDescriptor, Game, selection, battlegroupColumns, this,
-            (button, type) => BattlegroupCardPopup.Open(button, type, () => chosenDivision, unitsByDescriptor, ((IUnitActions)this).IsFirstSide, this),
+            (button, type) => MainView.Of(button).AddCard.Open(type, () => chosenDivision, unitsByDescriptor, ((IUnitActions)this).IsFirstSide, Game, this),
             foldedBattlegroupCategories, BattlegroupFoldClicked, hasPlace, cardsTried, WhyChosen, TabsShown());
     }
 

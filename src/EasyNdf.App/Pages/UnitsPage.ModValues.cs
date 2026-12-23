@@ -147,6 +147,8 @@ public partial class UnitsPage
         {
             StopApplyingMods(modValueReads);
         }
+        // once they are drawn: saving tells every tab, this one too
+        if (ArmoryShowsModChanges) _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, MakeArmoryPresetsAgainIfDue);
     }
 
     /// <summary>A text's fingerprint: the same for the same text, short whatever its length.</summary>
@@ -175,7 +177,8 @@ public partial class UnitsPage
         string.Join("\n", new[] { "shown " + ShowsOpenMod }.Concat(OpenMod.Units.Select(unit => unit.ToJson().ToJsonString())
             .Concat(OpenMod.UnitEdits.Select(edit => "edit " + edit.ToJson().ToJsonString()))
             .Concat(OpenMod.WeaponEdits.Select(edit => "weapon edit " + edit.ToJson().ToJsonString()))
-            .Concat(OpenMod.Weapons.Select(weapon => "weapon " + weapon.ToJson().ToJsonString()))));
+            .Concat(OpenMod.Weapons.Select(weapon => "weapon " + weapon.ToJson().ToJsonString()))
+            .Concat(OpenMod.Specialties.Select(specialty => "specialty " + specialty.ToJson().ToJsonString()))));
 
     /// <summary>
     /// Shows the units as the open mod's rules make them, with the units it adds in the Armory; nothing is drawn again
@@ -203,7 +206,10 @@ public partial class UnitsPage
     /// <param name="game">The units as the source has them, before any rule, for the marks.</param>
     private ModUnits WithEditedUnits(ModUnits byRules, UnitCatalog game)
     {
-        if (!ShowsOpenMod || OpenMod.UnitEdits.Count == 0) return byRules;
+        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
+        // a game specialty the mod changes reaches every unit that has it, whether or not the mod changes the unit
+        HashSet<string> gameSpecialties = [.. effects.Values.Where(specialty => specialty.EditsGame && specialty.Values.Count > 0).Select(specialty => specialty.Name)];
+        if (!ShowsOpenMod || (OpenMod.UnitEdits.Count == 0 && gameSpecialties.Count == 0)) return byRules;
         var gameByDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in game.Units) gameByDescriptor.TryAdd(unit.Descriptor, unit);
         var editsByDescriptor = new Dictionary<string, UnitEdit>(StringComparer.Ordinal);
@@ -214,7 +220,10 @@ public partial class UnitsPage
         Dictionary<string, Weapon> weapons = WeaponsByDescriptor(byRules.Catalog);
         foreach (Unit unit in byRules.Catalog.Units)
         {
-            if (!editsByDescriptor.TryGetValue(unit.Descriptor, out UnitEdit? edit) || !gameByDescriptor.TryGetValue(unit.Descriptor, out Unit? gameUnit))
+            UnitEdit? own = editsByDescriptor.GetValueOrDefault(unit.Descriptor);
+            if ((own is null && !(gameSpecialties.Count > 0 && unit.Specialties.Any(gameSpecialties.Contains))) || !gameByDescriptor.TryGetValue(unit.Descriptor, out Unit? gameUnit)
+                // with what its specialties do, as the rules write it
+                || SpecialtyEffects.GivenToUnit(own, gameUnit, effects, gameUnits?.Catalog.ArmorLevels) is not UnitEdit edit || (own is null && edit.ChangesNothing))
             {
                 units.Add(unit);
                 continue;
@@ -252,7 +261,7 @@ public partial class UnitsPage
             if (byDescriptor.TryGetValue(unit.Descriptor, out Unit? byArmoryRules) && byRules.RunWithArmoryRules.Contains(byArmoryRules.File))
                 made.TryAdd(unit.Descriptor, byArmoryRules.WithNameAndPicture(unit.Name, PictureFileOf(unit.PictureFile)));
             else if (byDescriptor.TryGetValue(unit.MadeFrom, out Unit? madeFrom))
-                made.TryAdd(unit.Descriptor, unit.WithLoadoutChanges(unit.Apply(madeFrom), unit.Descriptor, byRules.Catalog.Loadouts, weapons));
+                made.TryAdd(unit.Descriptor, unit.WithLoadoutChanges(WithItsSpecialties(unit, madeFrom).Apply(madeFrom), unit.Descriptor, byRules.Catalog.Loadouts, weapons));
         if (made.Count == 0) return byRules;
 
         // an earlier export of a unit gives way to the unit as the mod has it, where the export put it
@@ -260,6 +269,18 @@ public partial class UnitsPage
         units.AddRange(made.Values.Where(unit => !byDescriptor.ContainsKey(unit.Descriptor)));
         UnitCatalog catalog = byRules.Catalog with { Units = units };
         return byRules with { Catalog = catalog, Changes = byRules.Changes.WithAdded(OpenMod.Name, made.Keys) };
+    }
+
+    /// <summary>A unit the open mod adds, with what its specialties do, as the rules write it.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <param name="madeFrom">The unit it is made from, as the mod leaves it.</param>
+    private ModUnit WithItsSpecialties(ModUnit unit, Unit madeFrom)
+    {
+        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
+        if (effects.Count == 0 || GameUnits.FirstOrDefault(each => each.Descriptor == unit.MadeFrom) is not Unit gameUnit) return unit;
+        Unit plain = UnitEdit.Of(OpenMod, unit.MadeFrom)?.Apply(gameUnit) ?? gameUnit;
+        Unit inherited = SpecialtyEffects.GivenToUnit(UnitEdit.Of(OpenMod, unit.MadeFrom), gameUnit, effects, gameUnits?.Catalog.ArmorLevels).Apply(gameUnit);
+        return SpecialtyEffects.GivenToCopy(unit, plain, inherited, effects, gameUnits?.Catalog.ArmorLevels);
     }
 
     /// <summary>

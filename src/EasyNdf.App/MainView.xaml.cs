@@ -403,7 +403,7 @@ public partial class MainView : UserControl
 
     /// <summary>
     /// What closing the app now would lose, one line each: edits in the File Editor not yet saved, changes to the rule
-    /// open in its window not yet confirmed with Done, and an export still running. Mods, rules and settings are saved
+    /// open in its window not yet confirmed with Done, and an export or a backup still running. Mods, rules and settings are saved
     /// as they change, so they are never on the list.
     /// </summary>
     public List<string> WhatClosingLoses()
@@ -412,6 +412,7 @@ public partial class MainView : UserControl
         if (EditorTab.EditedFileName is string file) lost.Add(Texts.Get("Main.Close.EditorEdits", ("file", file)));
         if (RuleWindow.IsOpen && RulesTab.Model.HasUnsavedRuleChanges) lost.Add(Texts.Get("Main.Close.RuleChanges"));
         if (FilesTab.Model.IsBusy && FilesTab.Model.IsExporting) lost.Add(Texts.Get("Main.Close.Export"));
+        if (SettingsTab.IsBackingUp) lost.Add(Texts.Get("Main.Close.Backup"));
         return lost;
     }
 
@@ -439,10 +440,10 @@ public partial class MainView : UserControl
         bool onEditor = on == EditorTabItem;
         // not on Settings, whose changes Undo never takes back, nor on Help and About, which change nothing
         if (Messages.IsOpen || Watermark.IsOpen || ModProperties.IsOpen || (on != FilesTabItem && on != RulesTabItem && !onArmory && !onEditor)) return;
-        // nor under the Add Units window, a unit's pop-up, Change 3D Model, a weapon or turret chooser, Edit Tab or a rule
+        // nor under the Add Units window, Add a Card, a unit's pop-up, Change 3D Model, a weapon or turret chooser, Edit Tab or a rule
         // set's Applies To: they act on the division, unit, tab or rule set as it was when they opened, so an Undo
         // beneath them would be overwritten by their Done, or leave them changing one gone
-        if (AddUnits.IsOpen || NewUnit.IsOpen || ChangeModel.IsOpen || SwapWeapon.IsOpen || AddTurret.IsOpen || TabEditor.IsOpen || AppliesTo.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;
+        if (AddUnits.IsOpen || NewUnit.IsOpen || AddCard.IsOpen || ChangeModel.IsOpen || SwapWeapon.IsOpen || AddTurret.IsOpen || TabEditor.IsOpen || AppliesTo.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;
         // Undo and redo work on the Files, Rules and Editor tabs and the Armory outside a text box (the File Editor's text
         // too), which keeps its own, and not while the rule window is open: its changes are not saved yet, and its × is
         // the way to take them back.

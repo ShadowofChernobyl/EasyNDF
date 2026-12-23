@@ -67,9 +67,9 @@ public partial class UnitsPage
         bool vehicle = gameUnits?.Catalog.Looks?.VehicleOf(GameUnitOf(unit).Look?.Depiction) is not null;
         List<string> missing = [.. files.Concat(lookFiles).Distinct().Where(file => LoadedFile(file) is null)];
         return new LoadoutFacts(unit.Name, isNewUnit, original.Descriptor, ownLoadout ?? LoadoutRules.OwnLoadoutName(unit.Descriptor, UnitValues.PrefixOf(OpenMod, unit.Descriptor)), [.. files.Distinct()], missing,
-            lookFiles, ShowsOwnFor(unit, pending), vehicle, unit.Soldiers ?? GameUnitOf(unit).Soldiers, SharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2,
+            lookFiles, ShowsOwnFor(unit, pending), vehicle, pending?.Soldiers ?? unit.Soldiers ?? GameUnitOf(unit).Soldiers, SharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2,
             // the Soldiers row changed: each soldier still needs a weapon
-            SoldiersChanged: unit.Soldiers is int own && own != GameUnitOf(unit).Soldiers);
+            SoldiersChanged: (pending?.Soldiers ?? unit.Soldiers) is int own && own != shown.Soldiers);
     }
 
     /// <summary>
@@ -198,12 +198,15 @@ public partial class UnitsPage
 
     // ---- what the editor's buttons do ----
 
+    /// <summary>Whether a unit is one of WARNO's planes or helicopters, whose weapons can't fire in an arc.</summary>
+    private bool IsWarnoAircraft(Unit unit) => Game != Data.Game.GameTitle.SteelDivision2 && unit.IsAircraft;
+
     /// <summary>Swap…: the Swap window for a place; the weapon picked goes there, as it is or as a copy.</summary>
     private void SwapWeapon(Unit unit, LoadoutMount mount)
     {
         if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
-        OpenSwapWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), mount, (weapon, asCopy) => Swapped(unit, mount, weapon, asCopy));
+        OpenSwapWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), IsWarnoAircraft(unit), mount, (weapon, asCopy) => Swapped(unit, mount, weapon, asCopy));
     }
 
     /// <summary>
@@ -215,17 +218,18 @@ public partial class UnitsPage
     /// <param name="weapons">Every weapon by descriptor, the copies made or to be made among them.</param>
     /// <param name="unitName">The unit's name, for the window's second line.</param>
     /// <param name="showsOwn">Whether the unit shows a weapon as itself (<see cref="ShowsOwnFor"/>): a squad's fit are those soldiers carry.</param>
+    /// <param name="aircraft">Whether the unit is one of WARNO's planes or helicopters (<see cref="IsWarnoAircraft"/>).</param>
     /// <param name="mount">The place, in the loadout the changes are made on.</param>
     /// <param name="use">What is done with the weapon picked, and whether a copy of it is wanted.</param>
     private void OpenSwapWindow(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, string unitName,
-        Func<Weapon, bool?> showsOwn, LoadoutMount mount, Action<Weapon, bool> use)
+        Func<Weapon, bool?> showsOwn, bool aircraft, LoadoutMount mount, Action<Weapon, bool> use)
     {
         Loadout changed = LoadoutRules.Changed(original, changes, "");
         if (NowOf(changed, mount) is not LoadoutMount now) return;
         Weapon? current = weapons.GetValueOrDefault(now.Ammunition);
         List<SwapChoice> choices = [.. weapons.Values.Where(weapon => weapon.Descriptor != now.Ammunition).Select(weapon =>
         {
-            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons, showsOwn, sharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2);
+            var fit = LoadoutRules.FitOf(changed, now, weapon, weapons, showsOwn, sharedBoxesMayDiffer: Game == Data.Game.GameTitle.SteelDivision2, aircraft);
             return new SwapChoice(weapon, fit.Fit, ReasonText(fit.Reason, fit.Other, fit.Shots));
         })];
         string title = Texts.Get("Weapons.Loadout.SwapTitle", ("weapon", current?.Name ?? Weapon.NameOf(now.Ammunition)));
@@ -325,7 +329,7 @@ public partial class UnitsPage
     {
         if (RefusedBeforeOpening()) return;
         if (OriginalLoadoutOf(unit) is not Loadout original) return;
-        OpenAddWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy));
+        OpenAddWindow(original, LoadoutChangesOf(unit), ShownWeapons(), unit.Name, ShowsOwnFor(unit), IsWarnoAircraft(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy));
     }
 
     /// <summary>
@@ -333,14 +337,14 @@ public partial class UnitsPage
     /// cannot take (<see cref="LoadoutRules.WhyNotAdd"/>); the one picked is used as it is, or as a copy.
     /// </summary>
     private void OpenAddWindow(Loadout original, IReadOnlyList<LoadoutChange> changes, IReadOnlyDictionary<string, Weapon> weapons, string unitName,
-        Func<Weapon, bool?> showsOwn, LoadoutTurret turret, Action<Weapon, bool> use)
+        Func<Weapon, bool?> showsOwn, bool aircraft, LoadoutTurret turret, Action<Weapon, bool> use)
     {
         Loadout changed = LoadoutRules.Changed(original, changes, "");
         LoadoutTurret now = changed.Turrets[turret.Index];
         IEnumerable<Data.Units.WeaponKind> kinds = now.Mounts.Select(mount => weapons.GetValueOrDefault(mount.Ammunition)?.Kind).OfType<Data.Units.WeaponKind>();
         List<SwapChoice> choices = [.. weapons.Values.Select(weapon =>
         {
-            string? why = LoadoutRules.WhyNotAdd(now, weapon, weapons, addedTurret: turret.Index >= original.Turrets.Count);
+            string? why = LoadoutRules.WhyNotAdd(now, weapon, weapons, addedTurret: turret.Index >= original.Turrets.Count, aircraft);
             // a squad's fit are the weapons soldiers carry, shown in their hands; another unit's, the kinds the turret has
             LoadoutRules.Fit fit = why is not null ? LoadoutRules.Fit.CannotGoThere
                 : (showsOwn(weapon) ?? kinds.Contains(weapon.Kind)) ? LoadoutRules.Fit.Fits : LoadoutRules.Fit.OtherKind;
@@ -380,7 +384,7 @@ public partial class UnitsPage
     {
         List<LoadoutChange> withTurret = [.. LoadoutChangesOf(unit), newTurret];
         LoadoutTurret turret = LoadoutRules.Changed(original, withTurret, "").Turrets[newTurret.Turret];
-        OpenAddWindow(original, withTurret, ShownWeapons(), unit.Name, ShowsOwnFor(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy, newTurret));
+        OpenAddWindow(original, withTurret, ShownWeapons(), unit.Name, ShowsOwnFor(unit), IsWarnoAircraft(unit), turret, (weapon, asCopy) => _ = Added(unit, turret, weapon, asCopy, newTurret));
     }
 
     /// <summary>
@@ -551,7 +555,7 @@ public partial class UnitsPage
         Data.Weapons.TurretMotion? now = LoadoutRules.AimedMotion(turret, changes);
         string? points = LoadoutRules.TurretNumber(turret.Tag) is int part ? "fx_tourelle" + part.ToString(System.Globalization.CultureInfo.InvariantCulture) + "_tir_" : null;
         var mine = new Dialogs.AddTurretWindow.Editing(turret.Index, points, turns, true,
-            Degrees(now?.TurnLimit, game.arc), Degrees(now?.HighestPitch, game.up), Degrees(now?.LowestPitch, game.down));
+            Degrees(now?.TurnLimit, game.arc), Degrees(now?.HighestPitch, game.up), Degrees(now?.LowestPitch, game.down), (turret.Motion?.BasePitch ?? 0) * 180 / Math.PI);
         MainView.Of(this).AddTurret.Open(unit.Name, model, new HashSet<int>(), 0, 0, null, choice =>
         {
             double? Changed(double chosen, double was) => Math.Abs(chosen - was) < 0.5 ? null : Radians(chosen);

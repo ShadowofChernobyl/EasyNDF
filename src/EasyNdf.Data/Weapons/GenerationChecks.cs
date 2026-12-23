@@ -45,28 +45,62 @@ public static partial class GenerationChecks
         return found;
     }
 
-    /// <summary>Each weapon set's weapons, its mounts' NbWeapons added up, by name.</summary>
-    public static Dictionary<string, int> WeaponCounts(string weaponText)
+    /// <summary>Each weapon set's turrets, by its name: the biggest NbWeapons on each, as the weapons of one turret share its soldiers.</summary>
+    public static Dictionary<string, IReadOnlyList<int>> WeaponCounts(string weaponText)
     {
-        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var counts = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
         foreach ((string loadout, string body) in Declarations(weaponText, "TWeaponManagerModuleDescriptor"))
-            counts[loadout] = MountsOf(body).Sum(mount => mount.Count);
+            counts[loadout] = [.. TurretStart().Split(body).Skip(1).Select(turret => MountsOf(turret).Select(mount => mount.Count).DefaultIfEmpty(0).Max())];
         return counts;
     }
 
+    /// <summary>
+    /// The weapons a squad's soldiers have, as WARNO's generation counts them: each turret's biggest number of a weapon,
+    /// no more than the soldiers, added up. Fewer than the soldiers, or more than <see cref="MostWeaponsASoldier"/>
+    /// for each, stops it.
+    /// </summary>
+    public static int Carried(IEnumerable<int> turrets, int soldiers) => turrets.Sum(weapons => Math.Min(weapons, soldiers));
+
+    /// <summary>The weapons a squad's soldiers have (<see cref="Carried(IEnumerable{int}, int)"/>) with a loadout.</summary>
+    public static int Carried(Loadout loadout, int soldiers) =>
+        Carried(loadout.Turrets.Select(turret => turret.Mounts.Select(mount => mount.Count).DefaultIfEmpty(0).Max()), soldiers);
+
     /// <summary>The squads of a units file (TacticalUnits.ndf) whose weapon set has fewer weapons than they have soldiers.</summary>
-    public static List<ShortSquad> TooFewWeapons(string unitsText, IReadOnlyDictionary<string, int> weaponCounts)
+    public static List<ShortSquad> TooFewWeapons(string unitsText, IReadOnlyDictionary<string, IReadOnlyList<int>> weaponCounts)
     {
         var found = new List<ShortSquad>();
         foreach ((string unit, string body) in Declarations(unitsText, "TEntityDescriptor"))
         {
             if (SoldierLine().Match(body) is not { Success: true } soldiers || WeaponSetUse().Match(body) is not { Success: true } set) continue;
             int count = int.Parse(soldiers.Groups[1].Value, CultureInfo.InvariantCulture);
-            if (weaponCounts.TryGetValue(set.Groups[1].Value, out int weapons) && weapons < count)
+            if (weaponCounts.TryGetValue(set.Groups[1].Value, out IReadOnlyList<int>? turrets) && Carried(turrets, count) is int weapons && weapons < count)
                 found.Add(new ShortSquad(unit, set.Groups[1].Value, weapons, count));
         }
         return found;
     }
+
+    /// <summary>The most weapons a soldier carries: a squad's are at most this many times its soldiers.</summary>
+    public const int MostWeaponsASoldier = 2;
+
+    /// <summary>The squads of a units file whose weapon set has more weapons than their soldiers can carry (<see cref="MostWeaponsASoldier"/>).</summary>
+    public static List<ShortSquad> TooManyWeapons(string unitsText, IReadOnlyDictionary<string, IReadOnlyList<int>> weaponCounts)
+    {
+        var found = new List<ShortSquad>();
+        foreach ((string unit, string body) in Declarations(unitsText, "TEntityDescriptor"))
+        {
+            if (SoldierLine().Match(body) is not { Success: true } soldiers || WeaponSetUse().Match(body) is not { Success: true } set) continue;
+            int count = int.Parse(soldiers.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (count > 0 && weaponCounts.TryGetValue(set.Groups[1].Value, out IReadOnlyList<int>? turrets) && Carried(turrets, count) is int weapons && weapons > count * MostWeaponsASoldier)
+                found.Add(new ShortSquad(unit, set.Groups[1].Value, weapons, count));
+        }
+        return found;
+    }
+
+    /// <summary>The ammunitions of a weapon set's text, by name.</summary>
+    internal static IEnumerable<string> AmmunitionIn(string body) => MountsOf(body).Select(mount => mount.Ammunition);
+
+    /// <summary>The weapon set a unit's text names; null for a unit without weapons.</summary>
+    internal static string? WeaponSetIn(string body) => WeaponSetUse().Match(body) is { Success: true } set ? set.Groups[1].Value : null;
 
     private sealed record Mount(int Box, string Ammunition, int Count);
 
@@ -86,7 +120,7 @@ public static partial class GenerationChecks
     }
 
     /// <summary>A text's declarations of a type, each with its name and its text up to the next declaration.</summary>
-    private static IEnumerable<(string Name, string Body)> Declarations(string text, string type)
+    internal static IEnumerable<(string Name, string Body)> Declarations(string text, string type)
     {
         MatchCollection all = DeclarationStart().Matches(text);
         for (int index = 0; index < all.Count; index++)
@@ -117,6 +151,9 @@ public static partial class GenerationChecks
 
     [GeneratedRegex(@"^\s*SoldierCount\s*=\s*(\d+)", RegexOptions.Multiline)]
     private static partial Regex SoldierLine();
+
+    [GeneratedRegex(@"\bTTurret\w+Descriptor\b")]
+    internal static partial Regex TurretStart();
 
     [GeneratedRegex(@"\$/GFX/Weapon/(WeaponDescriptor_\w+)")]
     private static partial Regex WeaponSetUse();

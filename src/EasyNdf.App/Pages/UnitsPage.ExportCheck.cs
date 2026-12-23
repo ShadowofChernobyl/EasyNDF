@@ -15,8 +15,27 @@ public partial class UnitsPage
 {
     /// <summary>What may not work in the game in what one mod changes, one line each.</summary>
     /// <param name="Mod">The mod's name.</param>
-    /// <param name="Warnings">Its warnings.</param>
-    public sealed record ModWarnings(string Mod, List<string> Warnings);
+    /// <param name="Warnings">Its warnings, those that stop mod generation first.</param>
+    public sealed record ModWarnings(string Mod, WarningTexts Warnings);
+
+    /// <summary>One mod's warnings, and which of them stop mod generation: those are errors, shown in red.</summary>
+    public sealed class WarningTexts : List<string>
+    {
+        private readonly HashSet<string> stops = new(StringComparer.Ordinal);
+
+        /// <summary>Whether any stops mod generation.</summary>
+        public bool AnyStops => stops.Count > 0;
+
+        /// <summary>Adds one that stops mod generation, after those before it that do.</summary>
+        public void AddStop(string text)
+        {
+            Insert(this.Count(Stops), text);
+            stops.Add(text);
+        }
+
+        /// <summary>Whether a warning stops mod generation.</summary>
+        public bool Stops(string text) => stops.Contains(text);
+    }
 
     /// <summary>
     /// What may not work in the game in the divisions and units the mods that are on change or add, by mod in the Mods
@@ -31,16 +50,20 @@ public partial class UnitsPage
         IReadOnlyList<Division> divisions = DivisionsBeforeArmoryChanges;
         foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters, GameDivisions);
         // the divisions read already hold what the other mods' Armory changes made, so a new division is there twice: once each
-        divisions = [.. divisions.GroupBy(division => division.Descriptor, StringComparer.Ordinal).Select(same => same.Last())];
+        divisions = [.. divisions.GroupBy(division => division.Descriptor, StringComparer.Ordinal).Select(same => same.Last())
+            // with the cost rows the export gives them for the tabs the mods bring in
+            .Select(division => TabChangeRules.WithRows(division, mods.SelectMany(mod => mod.Tabs), unit => unitsByDescriptor.GetValueOrDefault(unit)?.Factory))];
         var lastToChange = new Dictionary<string, Mod>(StringComparer.Ordinal);
         foreach (Mod mod in mods)
             foreach (ModDivision entry in mod.Divisions.Where(entry => !entry.IsRemoved)) lastToChange[entry.Descriptor] = mod;
         var found = new List<ModWarnings>();
+        var battlegroupsChecked = new HashSet<string>(lastToChange.Keys, StringComparer.Ordinal);
         foreach (Mod mod in mods)
         {
-            var warnings = new List<string>();
+            var warnings = new WarningTexts();
             var notAccepted = new Dictionary<(string Unit, string Transport), List<string>>();
             WarnAboutArmor(mod, warnings);
+            WarnAboutDeletedSpecialties(mod, warnings);
             foreach (Division division in divisions.Where(division => ReferenceEquals(lastToChange.GetValueOrDefault(division.Descriptor), mod)))
             {
                 if (division.EmblemTexture == "" && division.EmblemFile is null)
@@ -50,21 +73,41 @@ public partial class UnitsPage
                 WarnAboutTexts(mod, division, warnings);
                 WarnAboutCards(division, warnings);
                 WarnAboutBattlegroup(division, warnings);
+                WarnAboutLostStandouts(mod, division, warnings);
                 bool generated = DivisionChanges.EntryOf(mod, division.Descriptor) is { IsGenerated: true };
                 foreach (DivisionUnit rule in UnitsSetByHand(mod, division)) WarnAboutTransports(division, rule, warnings, generated ? null : notAccepted);
                 WarnAboutUnitsOfModsOff(mod, division, mods, warnings);
             }
             WarnAboutTransportsNotAccepted(notAccepted, warnings);
+            // a unit given another type takes that type's card slots in every division's battlegroup it is in, those no
+            // mod changes too
+            HashSet<string> retyped = [.. mod.UnitEdits.Where(edit => edit.Factory is not null).Select(edit => edit.Descriptor)];
+            if (retyped.Count > 0)
+                foreach (Division division in divisions.Where(division => division.IsForMultiplayer
+                             && division.Battlegroup?.Cards.Any(card => retyped.Contains(card.Unit)) == true && battlegroupsChecked.Add(division.Descriptor)))
+                    WarnAboutBattlegroup(division, warnings);
             if (warnings.Count > 0) found.Add(new ModWarnings(mod.Name, warnings));
         }
         return found;
     }
 
     /// <summary>
+    /// A generated division's standout unit that its generation no longer puts in it: GenerateMod stops on it. An
+    /// ordinary division's go with the unit (<see cref="ModDivision.Apply"/>); a generated one's units are made only by
+    /// the export, after its rules.
+    /// </summary>
+    private void WarnAboutLostStandouts(Mod mod, Division division, WarningTexts warnings)
+    {
+        if (DivisionChanges.EntryOf(mod, division.Descriptor) is not { IsGenerated: true, StandoutUnits: { } chosen }) return;
+        foreach (string unit in chosen.Except(division.StandoutUnits))
+            warnings.AddStop(Texts.Get("Divisions.Check.LostStandout", ("division", division.Name), ("unit", unitsByDescriptor.GetValueOrDefault(unit)?.Name ?? unit)));
+    }
+
+    /// <summary>
     /// A unit the mod put in the division that another mod makes in the Armory, while that mod is off: the division
     /// names a unit nothing makes, and mod generation stops on it.
     /// </summary>
-    private void WarnAboutUnitsOfModsOff(Mod mod, Division division, IReadOnlyList<Mod> running, List<string> warnings)
+    private void WarnAboutUnitsOfModsOff(Mod mod, Division division, IReadOnlyList<Mod> running, WarningTexts warnings)
     {
         if (DivisionChanges.EntryOf(mod, division.Descriptor) is not ModDivision entry) return;
         foreach (string unit in entry.Added.Select(rule => rule.Unit).Distinct(StringComparer.Ordinal))
@@ -72,7 +115,22 @@ public partial class UnitsPage
             if (GameUnits.Any(game => game.Descriptor == unit) || running.Any(other => other.Units.Any(made => made.Descriptor == unit))) continue;
             if (ModStack.Ordered.FirstOrDefault(other => !running.Contains(other) && other.Units.Any(made => made.Descriptor == unit)) is not Mod maker) continue;
             string name = maker.Units.First(made => made.Descriptor == unit).Name;
-            warnings.Add(Texts.Get("Divisions.Check.UnitOfModOff", ("division", division.Name), ("unit", name), ("mod", maker.Name)));
+            warnings.AddStop(Texts.Get("Divisions.Check.UnitOfModOff", ("division", division.Name), ("unit", name), ("mod", maker.Name)));
+        }
+    }
+
+    /// <summary>
+    /// A game specialty the mod deletes that units still have, the game's or a mod's: WARNO closes with "Specialty …
+    /// not defined in TUnitSpecialtiesContainer" when its Armory is opened (battles and generation go on without it).
+    /// </summary>
+    private void WarnAboutDeletedSpecialties(Mod mod, WarningTexts warnings)
+    {
+        foreach (ModSpecialty specialty in mod.Specialties.Where(specialty => specialty.Removed))
+        {
+            List<string> units = [.. loaded!.Catalog.Units.Where(unit => unit.Specialties.Contains(specialty.Name)).Select(unit => unit.Name)];
+            if (units.Count == 0) continue;
+            string named = string.Join(", ", units.Take(5)) + (units.Count > 5 ? ", …" : "");
+            warnings.Add(Texts.Count("Units.Check.DeletedSpecialty", units.Count, ("specialty", specialty.Title), ("units", named)));
         }
     }
 
@@ -80,7 +138,7 @@ public partial class UnitsPage
     /// A unit the mod adds or changes with an armour level its armour family does not have: GenerateMod stops on it
     /// ("Index must be between 1 and 4 for this family").
     /// </summary>
-    private void WarnAboutArmor(Mod mod, List<string> warnings)
+    private void WarnAboutArmor(Mod mod, WarningTexts warnings)
     {
         foreach (ModUnit added in mod.Units)
             if (GameUnits.FirstOrDefault(unit => unit.Descriptor == added.MadeFrom) is Unit madeFrom)
@@ -91,12 +149,12 @@ public partial class UnitsPage
     }
 
     /// <summary>The armour levels a unit is given that its armour families do not have, each as a warning.</summary>
-    private void WarnAboutArmor(UnitValues values, Unit unit, string unitName, List<string> warnings)
+    private void WarnAboutArmor(UnitValues values, Unit unit, string unitName, WarningTexts warnings)
     {
         foreach ((string side, int level, string family) in values.ArmorOutOfRange(unit, gameUnits?.Catalog.ArmorLevels))
         {
             (int lowest, int highest) = ArmorLevels.RangeOf(gameUnits?.Catalog.ArmorLevels, family)!.Value;
-            warnings.Add(Texts.Get("Units.Check.Armor", ("unit", unitName), ("side", SideName(side)), ("level", level),
+            warnings.AddStop(Texts.Get("Units.Check.Armor", ("unit", unitName), ("side", SideName(side)), ("level", level),
                 ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest)));
         }
     }
@@ -131,7 +189,7 @@ public partial class UnitsPage
     /// Units the mod put in a Steel Division 2 DLC division, from before the Armory refused them: the export leaves
     /// them out, as the game stops on a card a mod adds to a DLC division (SteelDivisionDivisions.IsInDlc).
     /// </summary>
-    private void WarnAboutDlc(Mod mod, Division division, List<string> warnings)
+    private void WarnAboutDlc(Mod mod, Division division, WarningTexts warnings)
     {
         if (!SteelDivisionDivisions.IsInDlc(division.Descriptor) || DivisionChanges.EntryOf(mod, division.Descriptor) is not { IsNew: false } entry) return;
         foreach (DivisionUnit rule in entry.Added)
@@ -140,7 +198,7 @@ public partial class UnitsPage
     }
 
     /// <summary>A division with no command unit: the game does not accept a deck without one.</summary>
-    private void WarnAboutCommandUnits(Division division, List<string> warnings)
+    private void WarnAboutCommandUnits(Division division, WarningTexts warnings)
     {
         bool hasOne = division.Units.Any(rule => unitsByDescriptor.TryGetValue(rule.Unit, out Unit? unit) && unit.IsCommandUnit);
         if (!hasOne) warnings.Add(Texts.Get("Divisions.Check.NoCommandUnit", ("division", division.Name)));
@@ -150,7 +208,7 @@ public partial class UnitsPage
     /// An empty summary or history the mod gave the division: a new division's, or a game division's the mod emptied. A
     /// game division's own texts are the game's to give (the app may not have found them in its dictionaries).
     /// </summary>
-    private void WarnAboutTexts(Mod mod, Division division, List<string> warnings)
+    private void WarnAboutTexts(Mod mod, Division division, WarningTexts warnings)
     {
         if (DivisionChanges.EntryOf(mod, division.Descriptor) is not ModDivision entry) return;
         if (IsEmpty(entry.IsNew ? division.Summary : entry.Summary))
@@ -168,22 +226,28 @@ public partial class UnitsPage
     /// What is wrong with the division's Official Battlegroup by its rules, the mod's changes to either included:
     /// GenerateMod stops on a battlegroup whose card the division does not allow.
     /// </summary>
-    private void WarnAboutBattlegroup(Division division, List<string> warnings)
+    private void WarnAboutBattlegroup(Division division, WarningTexts warnings)
     {
         if (division.Battlegroup is not Battlegroup battlegroup) return;
-        List<BattlegroupProblem> problems = BattlegroupCheck.Problems(battlegroup.Cards, division, unit => unitsByDescriptor.GetValueOrDefault(unit)?.Factory);
+        string? TypeOf(string unit) => unitsByDescriptor.GetValueOrDefault(unit)?.Factory;
+        List<BattlegroupProblem> problems = BattlegroupCheck.Problems(battlegroup.Cards, division, TypeOf);
         // cards of units the source does not have are said once for the battlegroup, as its view says them
         List<string> unknown = [.. problems.Where(problem => problem.Kind == BattlegroupProblemKind.UnitNotInDivision && !unitsByDescriptor.ContainsKey(problem.Subject))
             .Select(problem => problem.Subject).Distinct()];
         if (unknown.Count > 1)
-            warnings.Add(Texts.Get("Divisions.Check.Battlegroup", ("division", division.Name), ("problem", Divisions.BattlegroupView.UnknownUnitsText(unknown, unitsByDescriptor))));
+            warnings.AddStop(Texts.Get("Divisions.Check.Battlegroup", ("division", division.Name), ("problem", Divisions.BattlegroupView.UnknownUnitsText(unknown, unitsByDescriptor))));
         foreach (BattlegroupProblem problem in problems.Where(problem => unknown.Count <= 1 || !unknown.Contains(problem.Subject) || problem.Kind != BattlegroupProblemKind.UnitNotInDivision))
-            warnings.Add(Texts.Get("Divisions.Check.Battlegroup", ("division", division.Name), ("problem", Divisions.BattlegroupView.ProblemText(problem, unitsByDescriptor))));
+            warnings.AddStop(Texts.Get("Divisions.Check.Battlegroup", ("division", division.Name), ("problem", Divisions.BattlegroupView.ProblemText(problem, unitsByDescriptor))));
     }
 
-    /// <summary>A type with units in the division but no card to take them with.</summary>
-    private void WarnAboutCards(Division division, List<string> warnings)
+    /// <summary>
+    /// A type with units in the division but no card to take them with; and a WARNO unit with 0 cards, which its
+    /// generation stops on (typed before the box refused it).
+    /// </summary>
+    private void WarnAboutCards(Division division, WarningTexts warnings)
     {
+        foreach (DivisionUnit rule in division.Units.Where(rule => rule.UnitsPerCard is not null && rule.Cards < 1))
+            warnings.AddStop(Texts.Get("Divisions.Check.ZeroCards", ("division", division.Name), ("unit", unitsByDescriptor.GetValueOrDefault(rule.Unit)?.Name ?? rule.Unit)));
         IEnumerable<string> types = division.Units
             .Select(rule => unitsByDescriptor.GetValueOrDefault(rule.Unit)?.Factory)
             .OfType<string>()
@@ -201,11 +265,15 @@ public partial class UnitsPage
     /// Where a transport the game does not accept is noted, with the divisions it is in, to be said once for all of them
     /// (<see cref="WarnAboutTransportsNotAccepted"/>); null when they are not checked: in a generated division.
     /// </param>
-    private void WarnAboutTransports(Division division, DivisionUnit rule, List<string> warnings, Dictionary<(string Unit, string Transport), List<string>>? notAccepted)
+    private void WarnAboutTransports(Division division, DivisionUnit rule, WarningTexts warnings, Dictionary<(string Unit, string Transport), List<string>>? notAccepted)
     {
         if (!unitsByDescriptor.TryGetValue(rule.Unit, out Unit? unit) || unit.SeatsTaken is null) return;
         if (rule.Transports.Count == 0 && !rule.AvailableWithoutTransport)
             warnings.Add(Texts.Get("Divisions.Check.NoWayToTake", ("division", division.Name), ("unit", unit.Name)));
+        // one that carries no units at all stops generation ("is not a transporter")
+        if (Game != Data.Game.GameTitle.SteelDivision2)
+            foreach (Unit wrong in rule.Transports.Select(unitsByDescriptor.GetValueOrDefault).OfType<Unit>().Where(transport => transport.CarriesTags is null))
+                warnings.AddStop(Texts.Get("Divisions.Check.TransportNotAccepted", ("division", division.Name), ("unit", unit.Name), ("transport", wrong.Name)));
         if (notAccepted is null) return;
         HashSet<string> accepted = [.. TransportsFor(unit).Select(transport => transport.Descriptor)];
         foreach (string transport in rule.Transports.Where(transport => !accepted.Contains(transport)))

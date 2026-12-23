@@ -220,6 +220,88 @@ public class LoadoutRulesTests
         Assert.Equal(["Dogfight", "Dive"], StrategiesAfter(diveBomber, "Ammo_Bomb_Mk82"));
     }
 
+    [Theory]
+    [InlineData("BombAttackStrategyDescriptor", "EProjectileType/Bombe", true)]
+    [InlineData("DiveBombAttackStrategyDescriptor", "EProjectileType/Obus", false)]
+    [InlineData("AirGroundMissileAttackStrategyDescriptor", "EProjectileType/GuidedMissile", true)]
+    [InlineData("AirGroundMissileAttackStrategyDescriptor", "EProjectileType/Obus", false)]
+    [InlineData("DogfightAttackStrategyDescriptor", "EProjectileType/Obus", true)]
+    public void Bombing_needs_a_bomb_and_firing_missiles_a_missile(string way, string projectile, bool can) =>
+        Assert.Equal(can, LoadoutRules.CanAttack(way, [projectile]));
+
+    [Fact]
+    public void A_turret_aiming_90_degrees_up_is_written_no_higher_than_a_right_angle()
+    {
+        var turret = new LoadoutTurret(0, "tourelle1", LoadoutRules.TurningTurret, [new LoadoutMount(0, 0, "Ammo_Gun", 0, 1, "", 1)])
+            { Motion = new TurretMotion(Math.PI, -0.1, 1, 1) };
+        // as a mod made before has it, rounded to 4 decimals
+        LoadoutChange[] aimed = [new(LoadoutChange.Aim, 0, 0, MountText: LoadoutRules.AimText(null, 1.5708, 1.5708))];
+        Assert.Equal([("TurretDescriptorList > Index0 > AngleRotationMaxPitch", "1.5707963267948966"), ("TurretDescriptorList > Index0 > AngleRotationMinPitch", "-1.5707963267948966")],
+            LoadoutRules.ActionsFor(new Loadout("L", [10], [turret]), aimed).Select(action => (action.Target, action.Value)));
+
+        LoadoutChange[] added = [new(LoadoutChange.NewTurret, 1, 0, MountText: LoadoutRules.NewTurretText(LoadoutRules.FixedTurret, 2, 1, 1, 0.1).Replace("AngleRotationMaxPitch = 1", "AngleRotationMaxPitch = 1.5708", StringComparison.Ordinal)),
+            new(LoadoutChange.Add, 1, 0, "Ammo_Gun", LoadoutRules.NewMountText("Ammo_Gun", "FireEffect_Gun"), 1)];
+        Assert.Contains(LoadoutRules.ActionsFor(new Loadout("L", [10], [turret]), added), action => action.Value.Contains("AngleRotationMaxPitch = 1.5707963267948966\n", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_planes_ways_to_attack_are_read_with_one_written_as_an_object()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/Gameplay/Gfx/UniteDescriptor.ndf"] += """
+
+            export Descriptor_Unit_Gunship_US is TEntityDescriptor
+            (
+                ClassNameForDebug = 'Unit_Gunship_US'
+                ModulesDescriptors =
+                [
+                    AirplaneMovementDescriptor
+                    (
+                        AttackStrategiesDescriptorsSortedByPriority =
+                        [
+                            TRotateAroundAttackStrategyDescriptor
+                            (
+                                Policy = EAirplaneRotateAroundPolicy/TurnLeft
+                            ),
+                            DiveAttackStrategyDescriptor,
+                        ]
+                    ),
+                ]
+            )
+            """;
+        GameFileWriters.BaseZip(zip, files);
+
+        Assert.Equal(["TRotateAroundAttackStrategyDescriptor", "DiveAttackStrategyDescriptor"],
+            Read(zip).Units.Single(unit => unit.Descriptor == "Descriptor_Unit_Gunship_US").AttackStrategies);
+    }
+
+    [Fact]
+    public void A_plane_whose_last_bomb_is_swapped_no_longer_bombs()
+    {
+        const string Plane = "Descriptor_Unit_Plane_US", Weapons = "WeaponDescriptor_Plane_US";
+        static Weapon Made(string descriptor, string type) => new()
+        {
+            Descriptor = descriptor, File = "Ammunition.ndf", Name = descriptor, Range = 1000,
+            FileValues = new Dictionary<string, string> { ["ProjectileType"] = "EProjectileType/" + type },
+        };
+        Weapon[] weapons = [Made("Ammo_Gun", "Obus"), Made("Ammo_Bomb_Mk82", "Bombe"), Made("Ammo_Bomb_Mk84", "Bombe")];
+        var turret = new LoadoutTurret(0, "tourelle1", "TTurretUnitDescriptor", [new LoadoutMount(0, 0, "Ammo_Bomb_Mk82", 0, 1, "", 1)]);
+        var loadouts = new Dictionary<string, Loadout> { [Weapons] = new Loadout(Weapons, [10], [turret]) };
+        Unit plane = new() { Descriptor = Plane, File = UnitReader.TacticalUnitsFile, Name = "PLANE", WeaponSet = Weapons,
+            AttackStrategies = ["DogfightAttackStrategyDescriptor", "DiveBombAttackStrategyDescriptor", "DiveAttackStrategyDescriptor"] };
+        string Rules(string swapped)
+        {
+            var mod = new Mod { Game = GameTitle.Warno };
+            mod.UnitEdits.Add(new UnitEdit { Descriptor = Plane, LoadoutChanges = [new LoadoutChange(LoadoutChange.Swap, 0, 0, swapped)] });
+            return DivisionChangeRules.ForFile(UnitChangeRules.For(mod, [plane], new TextCatalog(), loadouts, null, weapons), UnitReader.TacticalUnitsFile).ToJsonString();
+        }
+
+        Assert.Contains("\"Remove [array]\",\"Value\":\"DiveBombAttackStrategyDescriptor\"", Rules("Ammo_Gun"), StringComparison.Ordinal);
+        Assert.DoesNotContain("AttackStrategies", Rules("Ammo_Bomb_Mk84"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_loadout_is_read_turret_by_turret_with_its_ammo_boxes()
     {
@@ -430,7 +512,9 @@ public class LoadoutRulesTests
         Assert.Equal(LoadoutRules.Fit.Fits, LoadoutRules.FitOf(loadout, bombs, weapons["Ammo_Bomb_Mk84"], weapons).Fit);
         Assert.Equal("Weapons.Swap.BombsOnly", LoadoutRules.FitOf(loadout, bombs, weapons["Ammo_RocketAir_Hydra"], weapons).Reason);
         Assert.Equal("Weapons.Add.BombsOnly", LoadoutRules.WhyNotAdd(bay, weapons["Ammo_RocketAir_Hydra"], weapons));
-        Assert.Null(LoadoutRules.WhyNotAdd(bay, weapons["Ammo_Bomb_Mk84"], weapons));
+        // one weapon in a bomb bay
+        Assert.Equal("Weapons.Add.OneBomb", LoadoutRules.WhyNotAdd(bay, weapons["Ammo_Bomb_Mk84"], weapons));
+        Assert.Null(LoadoutRules.WhyNotAdd(bay with { Mounts = [] }, weapons["Ammo_Bomb_Mk84"], weapons));
     }
 
     [Fact]

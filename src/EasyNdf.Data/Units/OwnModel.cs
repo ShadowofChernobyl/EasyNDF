@@ -9,6 +9,12 @@ namespace EasyNdf.Data.Units;
 /// <param name="Level">For a model file, its detail level: "High" (up close), "Mid" or "Low"; null for a picture.</param>
 public sealed record OwnModelFile(string Kept, string Name, string? Level = null);
 
+/// <summary>A detail level of a unit's look (see <see cref="OwnModel.LevelsOf"/>).</summary>
+/// <param name="Level">High, Mid or Low.</param>
+/// <param name="Mesh">Its model's name, such as "Modele_M1A1HA_Abrams_US_MID".</param>
+/// <param name="Hidden">The turrets hidden at its distance, such as "tourelle2"; empty when none are.</param>
+public sealed record LookLevel(string Level, string Mesh, IReadOnlyList<string> Hidden);
+
 /// <summary>
 /// A unit's own 3D model, chosen in the New Unit window or the Armory's Change 3D Model window: the .fbx files and
 /// pictures the export copies into the mod, and what the copied unit's look was when it was chosen. The unit's look
@@ -67,6 +73,12 @@ public sealed partial class OwnModel
     /// </summary>
     public List<string> ModelOfParts { get; set; } = [];
 
+    /// <summary>
+    /// The effect points the copied unit's model has that the game won't load a model without (such as fx_eau): the
+    /// export checks the model of the user's own (High) still has them. Empty for a game unit's model.
+    /// </summary>
+    public List<string> NeededPoints { get; set; } = [];
+
     /// <summary>That game unit's name, for the rules' titles, such as "LuAZ-967M SPG-9"; null for a model of the user's own.</summary>
     public string? ModelOfName { get; set; }
 
@@ -106,7 +118,7 @@ public sealed partial class OwnModel
     public bool IsSquadList => SquadModels.Count > 0;
 
     /// <summary>The model up close the unit names as its ReferenceMesh: the game unit's (<see cref="HighMesh"/>), or the one of its own files.</summary>
-    public string ReferenceMesh() => ModelOfMesh ?? (ModelOf is not null && HighMesh() is string theirs ? theirs : "$/GFX/DepictionResources/" + Resource("High"));
+    public string ReferenceMesh() => ModelOfMesh ?? ((ModelOf is not null || Model("High") is null) && HighMesh() is string theirs ? theirs : "$/GFX/DepictionResources/" + Resource("High"));
 
     /// <summary>The model file of a detail level; null when none is given for it.</summary>
     public OwnModelFile? Model(string level) => Files.FirstOrDefault(file => file.Level == level);
@@ -143,6 +155,7 @@ public sealed partial class OwnModel
         ["Kind"] = Kind,
         ["ModelOfKey"] = ModelOfKey,
         ["ModelOfMesh"] = ModelOfMesh,
+        ["NeededPoints"] = NeededPoints.Count == 0 ? null : new JsonArray([.. NeededPoints.Select(point => (JsonNode)JsonValue.Create(point))]),
         ["ModelOfParts"] = ModelOfParts.Count == 0 ? null : new JsonArray([.. ModelOfParts.Select(part => (JsonNode)JsonValue.Create(part))]),
         ["SquadModels"] = SquadModels.Count == 0 ? null : new JsonArray([.. SquadModels.Select(model => (JsonNode)JsonValue.Create(model))]),
         ["SquadFrom"] = SquadModels.Count == 0 ? null : new JsonArray([.. SquadFrom.Select(from => (JsonNode?)(from is null ? null : JsonValue.Create(from)))]),
@@ -169,6 +182,7 @@ public sealed partial class OwnModel
             ModelOfKey = json["ModelOfKey"] is null ? null : JsonValues.AsText(json["ModelOfKey"]),
             ModelOfMesh = json["ModelOfMesh"] is null ? null : JsonValues.AsText(json["ModelOfMesh"]),
             ModelOfParts = [.. (json["ModelOfParts"] as JsonArray ?? []).Select(JsonValues.AsText)],
+            NeededPoints = [.. (json["NeededPoints"] as JsonArray ?? []).Select(JsonValues.AsText)],
             SquadModels = [.. (json["SquadModels"] as JsonArray ?? []).Select(JsonValues.AsText)],
             SquadFrom = [.. (json["SquadFrom"] as JsonArray ?? []).Select(from => from is null ? null : JsonValues.AsText(from))],
             SquadLow = json["SquadLow"] is null ? null : JsonValues.AsText(json["SquadLow"]),
@@ -200,11 +214,14 @@ public sealed partial class OwnModel
     public string AlternativesText()
     {
         string text = AlternativesHead().Replace(Alternatives, "Alternatives_" + Key + " is", 1);
-        // a game unit's model: its own levels, each naming its own model as the game has it
-        if (ModelOf is not null) return text;
+        // a game model (a game unit's, or the unit's own with a farther level of the user's own): each level names its
+        // own model as the game has it, but a level given a file
+        bool gameModel = Model("High") is null;
+        if (gameModel && !Files.Any(file => file.Level is not null)) return text;
         return MeshDescriptor().Replace(text, match =>
         {
             string level = match.Groups[1].Value;
+            if (Model(level) is null && gameModel) return match.Value;
             string own = Model(level) is null ? Resource("High") : Resource(level);
             return match.Value[..(match.Groups[2].Index - match.Index)] + "$/GFX/DepictionResources/" + own;
         });
@@ -284,6 +301,25 @@ public sealed partial class OwnModel
     /// <summary>The model up close that <see cref="Alternatives"/> names, such as "$/GFX/DepictionResources/Modele_LuAZ_967M_SPG9_SOV"; null when it names none.</summary>
     public string? HighMesh() =>
         MeshDescriptor().Matches(Alternatives).FirstOrDefault(match => match.Groups[1].Value == "High")?.Groups[2].Value;
+
+    /// <summary>
+    /// The detail levels of a unit's Alternatives_ list, in order: each its level (High, Mid, Low), its model's name
+    /// (such as "Modele_M1A1HA_Abrams_US_MID") and the turrets hidden at its distance (its DisabledOperators).
+    /// </summary>
+    /// <param name="alternatives">The list as written (see <see cref="ReadLook"/>).</param>
+    public static List<LookLevel> LevelsOf(string alternatives)
+    {
+        var levels = new List<LookLevel>();
+        foreach (Match level in LevelItem().Matches(alternatives))
+        {
+            string inside = level.Groups[2].Value;
+            if (LevelMesh().Match(inside) is not { Success: true } mesh) continue;
+            List<string> hidden = DisabledOperators().Match(inside) is { Success: true } disabled
+                ? [.. Regex.Matches(disabled.Groups[1].Value, @"[""']([^""']+)[""']").Select(name => name.Groups[1].Value)] : [];
+            levels.Add(new LookLevel(level.Groups[1].Value, mesh.Groups[1].Value, hidden));
+        }
+        return levels;
+    }
 
     /// <summary>The unit's placement ghost, for DepictionGhosts.ndf.</summary>
     public string GhostText() =>
@@ -387,6 +423,15 @@ public sealed partial class OwnModel
     private static partial Regex AlternativesHead();
 
     /// <summary>A detail level's model: DepictionVisual_LOD_High( ... MeshDescriptor = $/GFX/DepictionResources/Modele_x: the level (group 1), the reference (group 2).</summary>
+    [GeneratedRegex(@"DepictionVisual_LOD_(High|Mid|Low)\s*\(([^)]*)\)")]
+    private static partial Regex LevelItem();
+
+    [GeneratedRegex(@"MeshDescriptor\s*=\s*[$~]?/?(?:\w+/)*(\w+)")]
+    private static partial Regex LevelMesh();
+
+    [GeneratedRegex(@"DisabledOperators\s*=\s*\[([^\]]*)\]")]
+    private static partial Regex DisabledOperators();
+
     [GeneratedRegex(@"DepictionVisual_LOD_(High|Mid|Low)\b[^)]*?MeshDescriptor\s*=\s*(\$/GFX/DepictionResources/[A-Za-z0-9_]+)")]
     private static partial Regex MeshDescriptor();
 }

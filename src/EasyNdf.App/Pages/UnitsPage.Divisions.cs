@@ -153,6 +153,7 @@ public partial class UnitsPage
         var weaponNames = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Data.Weapons.Weapon weapon in loaded?.Catalog.Weapons ?? []) weaponNames.TryAdd(weapon.Descriptor, weapon.Name);
         UndoHistory.WeaponNames = descriptor => weaponNames.GetValueOrDefault(descriptor);
+        UndoHistory.DivisionNames = descriptor => GameDivisions.FirstOrDefault(division => division.Descriptor == descriptor)?.Name;
         foldedCategories.Clear();
         foldedBattlegroupCategories.Clear();
         divisions = DivisionsShown();
@@ -327,13 +328,14 @@ public partial class UnitsPage
         bool ModsOwn(Division division) => IsNewInMod(division) || madeByRuleSets.Contains(division.Descriptor);
         // in their place-in-list order, as the game's are within a nation (and as the sort mode moves them)
         List<Division> modsOwn = [.. shownDivisions.Where(ModsOwn).OrderBy(division => division.ListOrder ?? double.MaxValue)];
-        if (modsOwn.Count > 0)
+        // sorting lists the mod's own among the game's, by place in list, as the game does; otherwise under the mod's name
+        if (modsOwn.Count > 0 && !sortingDivisions)
         {
             DivisionList.Children.Add(GroupHeading(OpenMod.Name, "accent"));
             foreach (Division division in modsOwn) AddDivisionRow(division);
         }
         IReadOnlyList<string> sides = UnitNames.SidesOf(Game);
-        IEnumerable<IGrouping<string, Division>> bySide = shownDivisions.Where(division => !ModsOwn(division))
+        IEnumerable<IGrouping<string, Division>> bySide = shownDivisions.Where(division => sortingDivisions || !ModsOwn(division))
             .GroupBy(division => division.Side)
             .OrderBy(group => SideOrder(sides, group.Key));
         foreach (IGrouping<string, Division> sideGroup in bySide)

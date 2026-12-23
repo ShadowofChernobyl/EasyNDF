@@ -82,7 +82,7 @@ public partial class UnitsPage
         return [.. needed.Where(file => !entries.Any(entry => entry.Source is not null && entry.Game == Game && UnitReader.SameFile(file, entry.Name)))];
     }
 
-    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks);
+    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks, gameUnits?.Catalog.ArmorLevels);
 
     /// <summary>
     /// The source's loadouts before the open mod's rules, which units' weapon changes are made on: without them, no
@@ -153,9 +153,13 @@ public partial class UnitsPage
     {
         // made again without some changes' rules, those changes would go unseen (see WhyRulesCannotBeMade)
         if (WhyRulesCannotBeMade() is not null) return;
-        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks);
+        UpdateArmoryPresets(mod);
         AppData.Current.Save(mod);
+        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion);
     }
+
+    private void UpdateArmoryPresets(Mod mod) =>
+        ArmoryPresets.Update(mod, GameDivisions, Texts.Catalog, UnitNameOf, ArmoryPartTexts.Name, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks, gameUnits?.Catalog.ArmorLevels);
 
     /// <summary>
     /// A mod with division changes made before they were rules has no Armory preset yet, and one saved before the
@@ -170,6 +174,33 @@ public partial class UnitsPage
         {
             if (ArmoryPresetsNeedMaking()) SaveDivisionChanges();
         });
+    }
+
+    /// <summary>
+    /// Whether the open mod's Armory presets were last made by an earlier version of the app. Only from the game itself:
+    /// a mod's folder as the source may have been left behind by a game update.
+    /// </summary>
+    private bool MadeByAnEarlierVersion() =>
+        gameUnits?.Source.Mod is null && ArmoryPresets.HasAny(OpenMod) && WhyRulesCannotBeMade() is null && ArmoryRulesMade.ByEarlierVersion(OpenMod.Name, MainView.AppVersion);
+
+    /// <summary>
+    /// The open mod's Armory presets an earlier version made, made again by this one, as it may write a change better;
+    /// said when a rule came out another way, and the mod is left as it is when none did. Once the units the mods' rules
+    /// make are known, as the rules are named after them; when one is not (the mod adding it is off), at a later visit.
+    /// </summary>
+    private void MakeArmoryPresetsAgainIfDue()
+    {
+        if (!MadeByAnEarlierVersion()) return;
+        Mod mod = OpenMod, made = mod.DeepCopy();
+        UpdateArmoryPresets(made);
+        static int Unnamed(Mod mod) => ArmoryPresets.RulesOf(mod).Count(rule => ((string?)rule?["Name"])?.Contains("Descriptor_", StringComparison.Ordinal) == true);
+        if (Unnamed(made) > Unnamed(mod)) return;
+        if (!ArmoryPresets.SameRules(made, mod))
+        {
+            SaveDivisionChanges();
+            Notices.Say(Texts.Get("Divisions.Rules.MadeAgain", ("mod", mod.Name), ("version", MainView.AppVersion)));
+        }
+        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion);
     }
 
     /// <summary>

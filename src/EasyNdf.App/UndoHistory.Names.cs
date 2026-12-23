@@ -19,6 +19,9 @@ public sealed partial class UndoHistory
     /// <summary>A weapon's name as the Armory shows it, from its descriptor; null when not known. Set by the Weapons Armory when it reads a source.</summary>
     public static Func<string, string?>? WeaponNames { get; set; }
 
+    /// <summary>A division's name as the Armory shows it, by its descriptor; null when it has not read the divisions.</summary>
+    public static Func<string, string?>? DivisionNames { get; set; }
+
     /// <summary>One change found: how high it ranks as the main one (lower first), and what it says.</summary>
     private sealed record NamedChange(int Rank, string What);
 
@@ -192,6 +195,8 @@ public sealed partial class UndoHistory
         "Soldiers" => Texts.Get("Units.Stat.Soldiers"),
         "Specialties" => Texts.Get("Units.Pane.Specialties"),
         "Fuel" => Texts.Get("Units.Pane.Fuel"),
+        "Supply" => Texts.Get("Units.Pane.Supply"),
+        "ForwardDeploy" => Texts.Get("Units.Pane.ForwardDeploy"),
         "Vision" => Texts.Get("Units.Pane.Vision"),
         "Nation" => Texts.Get("Units.Pane.Nation"),
         "Role" => Texts.Get("Units.Pane.Role"),
@@ -247,7 +252,7 @@ public sealed partial class UndoHistory
         renamed ?? UnitNames?.Invoke(descriptor) ?? UnitReader.NameFromDescriptor(descriptor, "");
 
     private static string DivisionName(Data.Divisions.ModDivision division) =>
-        division.Name != "" ? division.Name : UnitReader.DivisionNameFromDescriptor(division.Descriptor);
+        division.Name != "" ? division.Name : DivisionNames?.Invoke(division.Descriptor) ?? UnitReader.DivisionNameFromDescriptor(division.Descriptor);
 
     private static string NewWeaponName(ModWeapon weapon) => weapon.Name != "" ? weapon.Name : WeaponName(weapon.Descriptor);
 

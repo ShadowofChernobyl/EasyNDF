@@ -161,20 +161,58 @@ public sealed record WeaponStat(string Field, Func<Weapon, double?> Read, Func<W
     /// <param name="game">The game the weapon is from, which says what is whole (<see cref="IsWholeIn"/>); null for WARNO.</param>
     public double? ValueOf(string text, Weapon weapon, IReadOnlyDictionary<string, int>? levels, CultureInfo? culture = null, GameTitle? game = null)
     {
-        string trimmed = text.Trim();
-        bool read = double.TryParse(trimmed, NumberStyles.Float, culture ?? CultureInfo.InvariantCulture, out double shown)
-            || double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out shown);
-        if (!read || double.IsInfinity(shown) || double.IsNaN(shown)) return null;
+        // typed as the pane shows it: a chance with its "%", an angle with its "°"
+        if (TypedNumber.Read(text.Trim().TrimEnd('%', '°'), culture) is not double shown) return null;
         double value = shown / ShownTimes;
         if (value < Lowest) return null;
         if (IsWholeIn(game) && (value != Math.Floor(value) || value > int.MaxValue)) return null;
         if (Highest is double highest && value > highest) return null;
         if (Field == WeaponField.DamageLevel && !ArmorLevels.Allows(levels, DamageFamilyKey(weapon), (int)value)) return null;
+        // what WARNO's generation stops on (WeaponLimits)
+        if (game != GameTitle.SteelDivision2 && LimitsNow(weapon) is NumberLimits limits && !limits.Allow(value)) return null;
         // shots fired at the same moment come out of one salvo
         if (Field == WeaponFileValues.SimultaneousShots && weapon.ShotsPerSalvo is double perSalvo && value > perSalvo) return null;
         if (Field == WeaponField.ShotsPerSalvo && weapon.FileNumber(WeaponFileValues.SimultaneousShots) is double atOnce && value < atOnce) return null;
         return value;
     }
+
+    /// <summary>
+    /// The limits a value of a WARNO weapon has beside its own <see cref="Lowest"/> and <see cref="Highest"/>, from the
+    /// weapon's other numbers and its kind of projectile (<see cref="WeaponLimits"/>); null when it has none.
+    /// </summary>
+    public NumberLimits? LimitsNow(Weapon weapon)
+    {
+        string kind = WeaponLimits.KindOf(weapon.FileValue("ProjectileType") ?? "");
+        double? shots = weapon.ShotsPerSalvo;
+        switch (Target)
+        {
+            case WeaponChoice.SalvosOnPosition: return new() { Above = 0 };
+            case WeaponFileValues.Arc: return kind == "" ? null : WeaponLimits.Arcing.Contains(kind) ? new() { Above = 0 } : new() { AtMost = 0 };
+            case MissileSpeeds.Speed when weapon.SpeedInMissile || WeaponLimits.WithSpeed.Contains(kind): return new() { Above = 0 };
+            case MissileSpeeds.Speed: return WeaponLimits.WithoutSpeed.Contains(kind) ? new() { AtMost = 0 } : null;
+            case MissileSpeeds.Acceleration when weapon.SpeedInMissile: return new() { Above = 0 };
+            case "AngleDispersion": return new() { AtMost = WeaponLimits.WidestSpread };
+            case "CorrectedShotDispersionMultiplier": return kind is "" or "Artillerie" ? new() { Below = 1 } : new() { AtMost = 0 };
+            case "TimeBetweenTwoShots": return new() { AtMost = weapon.Reload, Step = WeaponLimits.ShotStep };
+            case "TimeBetweenTwoSalvos": return new() { AtLeast = Math.Max(WeaponLimits.ShortestReload, weapon.FileNumber("TimeBetweenTwoShots") ?? 0) };
+            case "RadiusSplashPhysicalDamagesGRU": return new() { Below = WeaponLimits.WidestSplash };
+            case "SupplyCost": return shots is > 0 ? new() { AtLeast = Rounded(WeaponLimits.LeastSupplyAShot * shots.Value), AtMost = WeaponLimits.MostSupplyAShot * shots } : null;
+            case "ShotsCountPerSalvo":
+                return weapon.SupplyCost is double supply and > 0 ? new() { AtLeast = Math.Ceiling(Rounded(supply / WeaponLimits.MostSupplyAShot)), AtMost = Math.Floor(Rounded(supply / WeaponLimits.LeastSupplyAShot)) } : null;
+            case "TimeBetweenTwoSalvos_Min": return new() { AtMost = weapon.FileNumber("TimeBetweenTwoSalvos_Max") };
+            case "TimeBetweenTwoSalvos_Max": return new() { AtLeast = weapon.FileNumber("TimeBetweenTwoSalvos_Min") };
+        }
+        if (WeaponLimits.NeverZero(Target, kind)) return new() { Above = 0 };
+        foreach ((string minimum, string maximum) in WeaponLimits.Ranges)
+        {
+            if (Target == minimum) return All.First(stat => stat.Target == maximum).Read(weapon) is double most and > 0 ? new() { Below = most } : null;
+            if (Target == maximum) return All.First(stat => stat.Target == minimum).Read(weapon) is double least and > 0 ? new() { Above = least, OrZero = true } : null;
+        }
+        return null;
+    }
+
+    // a product of tenths and thousandths without the error of a binary fraction (0.001 * 3)
+    private static double Rounded(double value) => Math.Round(value, 9);
 
     /// <summary>A value as the pane shows it: the angle in degrees, the others as they are.</summary>
     public double Shown(double value) => value * ShownTimes;

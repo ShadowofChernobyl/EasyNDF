@@ -4,6 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Files;
+using EasyNdf.App.Mods;
+using EasyNdf.Data;
 using EasyNdf.Data.FileList;
 using EasyNdf.App.Text;
 
@@ -81,11 +83,12 @@ public partial class FilesPage
     {
         if (!row.IsSelected) Model.Click(row, control: false, shift: false);
         int count = Model.SelectedCount;
-        // one file: "Switch off"; several: "Switch off 3 files"
+        // one file: "Switch Off"; several: "Switch Off 3 Files"
+        string Several(string text) => TitleCase.Of(Texts.Get(text, ("files", FileListModel.Files(count))));
         string switchText = count > 1
-            ? (row.IsOn ? Texts.Get("Files.Menu.SwitchOffSeveral", ("files", FileListModel.Files(count))) : Texts.Get("Files.Menu.SwitchOnSeveral", ("files", FileListModel.Files(count))))
+            ? Several(row.IsOn ? "Files.Menu.SwitchOffSeveral" : "Files.Menu.SwitchOnSeveral")
             : (row.IsOn ? Texts.Get("Files.Menu.SwitchOff") : Texts.Get("Files.Menu.SwitchOn"));
-        string removeText = count > 1 ? Texts.Get("Files.Menu.RemoveSeveral", ("files", FileListModel.Files(count))) : Texts.Get("Files.Remove");
+        string removeText = count > 1 ? Several("Files.Menu.RemoveSeveral") : Texts.Get("Files.Remove");
         return
         [
             new MenuChoice(switchText, () => Model.SetSelectedOn(!row.IsOn), IsEnabled: !Model.IsBusy),
@@ -99,9 +102,21 @@ public partial class FilesPage
                     Key: FileRunner.KeptGameMod(AppData.Current.OpenMod.Name) ?? "", Tip: Texts.Get("Files.Menu.GameMod.Tip"))
                 : null,
             new MenuChoice(removeText, () => RemoveClicked(this, new RoutedEventArgs()), IsEnabled: !Model.IsBusy),
+            // a rule set for this file, in one of the mods that are on for its game
+            MenuChoice.Submenu(Texts.Get("Rules.Menu.CreateNewPreset"),
+                [.. ModStack.RunningFor(row.Entry.Game).Select(mod => (MenuChoice?)new MenuChoice(mod.Name, () => NewRuleSet(mod, row.Entry.Name)))]),
             Menus.Line,
             .. ListMenu(),
         ];
+    }
+
+    /// <summary>"New Rule Set" on a row: the Mods tab, with the mod open and a rule set named after the file to make.</summary>
+    private void NewRuleSet(Mod mod, string fileName)
+    {
+        MainView view = MainView.Of(this);
+        if (view.RefusedForOpenRule()) return;
+        view.ShowTab(view.RulesTabItem);
+        _ = view.RulesTab.NewRuleSetIn(mod, fileName);
     }
 
     /// <summary>
@@ -122,7 +137,7 @@ public partial class FilesPage
             new MenuChoice(Texts.Get("Files.Menu.ClearExportFolder"), () => Model.ClearExportFolder(selected),
                 IsEnabled: !Model.IsBusy && selected.Any(entry => entry.ExportFolder is not null)),
             Menus.Line,
-            // the row's menu without its own "Choose export folder...", which is above
+            // the row's menu without its own "Choose Export Folder…", which is above
             .. rowMenu.Where(choice => choice?.Label != Texts.Get("Files.Menu.ChooseExportFolder")),
         ];
     }

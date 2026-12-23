@@ -166,6 +166,7 @@ public partial class NewUnitWindow : UserControl
         Func<ModUnit, IReadOnlyList<ModWeapon>, bool> createUnit, IReadOnlyDictionary<string, int>? levels, INewUnitWeapons weapons, Action<Unit>? showModel = null,
         UnitSource? source = null, Func<byte[], string, string>? keepFile = null, Func<Unit, IReadOnlyList<Models.ModelViewer.HeldWeapon>?>? heldBy = null)
     {
+        isFullSize = false;
         this.heldBy = heldBy;
         unitSource = keepFile is null ? null : source;
         keepModelFile = keepFile ?? ((_, name) => name);
@@ -858,7 +859,7 @@ public partial class NewUnitWindow : UserControl
                 new("Units.Stat.Strength", unit => unit.Strength, true, null, (made, value) => made.Strength = (int)value),
                 // squads only
                 new("Units.Stat.Soldiers", unit => unit.Soldiers, true, null, (made, value) => made.Soldiers = (int)value, OneOrMore: true),
-                new("Units.Stat.Speed", unit => unit.Speed, true, speedIn, (made, value) => made.Speed = (int)value),
+                new("Units.Stat.Speed", unit => unit.Speed, game == GameTitle.Warno, speedIn, (made, value) => made.Speed = value),
                 new("Units.Stat.RoadSpeed", unit => unit.RoadSpeed, true, Texts.Get("Units.New.KilometresPerHour"), (made, value) => made.RoadSpeed = (int)value),
                 new("Units.Stat.Optics", unit => unit.Optics, false, null, (made, value) => made.Optics = value),
                 new("Units.Stat.Stealth", unit => unit.Stealth, false, null, (made, value) => made.Stealth = value),
@@ -965,12 +966,12 @@ public partial class NewUnitWindow : UserControl
         // the minus sign the app shows ("−20%") is taken as well as the keyboard's
         string trimmed = text.Trim().Replace('−', '-');
         if (field.IsPercent && trimmed.EndsWith('%')) trimmed = trimmed[..^1].TrimEnd();
-        bool read = double.TryParse(trimmed, NumberStyles.Float, Texts.Catalog.Culture, out double value)
-            || double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-        if (!read || double.IsInfinity(value) || double.IsNaN(value)) return null;
+        if (Data.TypedNumber.Read(trimmed, Texts.Catalog.Culture) is not double value) return null;
         // a percentage from -100% to 100%, kept as the game's fraction
         if (field.IsPercent) return value is < -100 or > 100 ? null : Math.Round(value / 100, 10);
         if (value < (field.OneOrMore ? 1 : 0)) return null;
+        // generation stops on a WARNO unit with no stealth
+        if (value == 0 && field.Name == "Units.Stat.Stealth" && game != Data.Game.GameTitle.SteelDivision2) return null;
         if (field.IsWhole && (value != Math.Floor(value) || value > int.MaxValue)) return null;
         if (FamilyOf(field) is string family && !ArmorLevels.Allows(armorLevels, family, (int)value)) return null;
         return value;
@@ -1016,6 +1017,7 @@ public partial class NewUnitWindow : UserControl
             weaponsFor = modelUnit;
         }
         pendingWeapons.UnitName = ChosenName();
+        pendingWeapons.Soldiers = (int?)StatGiven("Units.Stat.Soldiers");
         pendingWeapons.UnitDescriptor = ModUnit.NewDescriptor(ChosenName(), ChosenNation() ?? modelUnit.Nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor));
         // a unit with no weapons (a supply truck) says so, as the Unit pane does, rather than that its loadout can't be read
         WeaponsPanel.Content = weaponsSource.WeaponsEditorFor(modelUnit, pendingWeapons, FillWeaponsStep)
@@ -1214,7 +1216,7 @@ public partial class NewUnitWindow : UserControl
     {
         if (Backdrop.ActualWidth <= 0) return;
         ShowFullSizeButton();
-        if (IsFullSize)
+        if (isFullSize)
         {
             // as large as the app's window, on every step: the steps take all the height the title and foot leave
             Box.Width = Backdrop.ActualWidth;
@@ -1237,24 +1239,20 @@ public partial class NewUnitWindow : UserControl
         FitSideColumns(Box.Width - Box.Padding.Left - Box.Padding.Right);
     }
 
-    /// <summary>Where it is kept whether the window is as large as the app's own.</summary>
-    private const string FullSizeKey = "newUnitFullSize";
-
-    /// <summary>Whether the window fills the app's window, as last chosen with the button beside "?"; its usual size until then.</summary>
-    private static bool IsFullSize => AppData.Current.State[FullSizeKey] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out bool full) && full;
+    /// <summary>Whether the window fills the app's window, chosen with its full-size button; never kept, so it always opens at its usual size.</summary>
+    private bool isFullSize;
 
     /// <summary>The button as Windows draws a title bar's: "maximize" at the usual size, "restore" at full size.</summary>
     private void ShowFullSizeButton()
     {
-        FullSizeButton.Content = IsFullSize ? "\uE923" : "\uE922";
-        FullSizeButton.ToolTip = Texts.Get(IsFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
+        FullSizeButton.Content = isFullSize ? "\uE923" : "\uE922";
+        FullSizeButton.ToolTip = Texts.Get(isFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
         System.Windows.Automation.AutomationProperties.SetName(FullSizeButton, (string)FullSizeButton.ToolTip);
     }
 
     private void FullSizeClicked(object sender, RoutedEventArgs e)
     {
-        AppData.Current.State[FullSizeKey] = !IsFullSize;
-        AppData.Current.SaveState();
+        isFullSize = !isFullSize;
         FitWidth();
     }
 

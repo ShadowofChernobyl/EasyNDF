@@ -45,6 +45,7 @@ public partial class OwnModelWindow : UserControl
     public void Open(Unit unit, Unit copied, UnitSource source, OwnModel? current, Func<byte[], string, string> keepFile, Func<OwnModel?, bool> onDone, IReadOnlyList<Unit> gameUnits,
         IReadOnlyList<Models.ModelViewer.HeldWeapon>? held = null, IReadOnlyDictionary<string, EasyNdf.Data.Models.SquadModelList>? ownLists = null)
     {
+        isFullSize = false;
         Models.ModelRenderer.Warm();
         descriptor = unit.Descriptor;
         keep = keepFile;
@@ -109,13 +110,34 @@ public partial class OwnModelWindow : UserControl
         Close();
     }
 
-    private void DoneClicked(object sender, RoutedEventArgs e)
+    /// <summary>True while Done asks about a missing part, so a second click does not ask again.</summary>
+    private bool askingDone;
+
+    private async void DoneClicked(object sender, RoutedEventArgs e)
     {
-        if (!DoneButton.IsEnabled) return;
+        if (!DoneButton.IsEnabled || askingDone) return;
         if (!touched)
         {
             Close();
             return;
+        }
+        // WARNO closes while it starts on a model without them: said in red, Cancel goes back to fix it
+        if (Panel.UsesOwn && Panel.MissingParts is { Count: > 0 } missing)
+        {
+            askingDone = true;
+            bool anyway;
+            try
+            {
+                anyway = (await MainView.Of(this).Messages.Ask(Texts.Get("Units.OwnModel.MissingPoint.Ask", ("name", string.Join(", ", missing))), new DialogOptions
+                {
+                    Icon = DialogIcon.Error,
+                    Title = Texts.Get("Units.OwnModel.MissingPoint.Title"),
+                    Ok = Texts.Get("Units.OwnModel.MissingPoint.Anyway"),
+                    CancelIsDefault = true,
+                })).Choice == DialogChoice.Ok;
+            }
+            finally { askingDone = false; }
+            if (!anyway || !IsOpen) return;
         }
         OwnModel? chosen;
         // the files kept now go again if the change is refused: each try would otherwise leave another copy behind
@@ -186,16 +208,12 @@ public partial class OwnModelWindow : UserControl
 
     private void BackdropResized(object sender, SizeChangedEventArgs e) => FitSize();
 
-    /// <summary>Where it is kept whether the window is as large as the app's own.</summary>
-    private const string FullSizeKey = "ownModelFullSize";
-
-    /// <summary>Whether the window fills the app's window, as last chosen with the button beside the close button.</summary>
-    private static bool IsFullSize => AppData.Current.State[FullSizeKey] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out bool full) && full;
+    /// <summary>Whether the window fills the app's window, chosen with its full-size button; never kept, so it always opens at its usual size.</summary>
+    private bool isFullSize;
 
     private void FullSizeClicked(object sender, RoutedEventArgs e)
     {
-        AppData.Current.State[FullSizeKey] = !IsFullSize;
-        AppData.Current.SaveState();
+        isFullSize = !isFullSize;
         FitSize();
     }
 
@@ -203,10 +221,10 @@ public partial class OwnModelWindow : UserControl
     private void FitSize()
     {
         if (Backdrop.ActualWidth <= 0) return;
-        FullSizeButton.Content = IsFullSize ? "\uE923" : "\uE922";
-        FullSizeButton.ToolTip = Texts.Get(IsFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
+        FullSizeButton.Content = isFullSize ? "\uE923" : "\uE922";
+        FullSizeButton.ToolTip = Texts.Get(isFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
         System.Windows.Automation.AutomationProperties.SetName(FullSizeButton, (string)FullSizeButton.ToolTip);
-        if (IsFullSize)
+        if (isFullSize)
         {
             // as large as the app's window: the panel takes all the height the title and foot leave
             Box.Width = Backdrop.ActualWidth;

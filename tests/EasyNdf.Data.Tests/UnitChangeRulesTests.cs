@@ -161,6 +161,28 @@ public class UnitChangeRulesTests
     }
 
     [Fact]
+    public void A_copy_of_a_building_such_as_an_FOB_is_written_into_the_buildings_file_where_its_rule_finds_the_FOB()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/Gameplay/Gfx/BuildingDescriptors.ndf"] = UnitReaderTests.WarnoBuildings;
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        var mod = new Mod { Name = "My mod" };
+        var fob = new ModUnit { Descriptor = ModUnit.NewDescriptor("Big FOB", "US", []), MadeFrom = "Descriptor_Unit_FOB_US", Name = "BIG FOB" };
+        mod.Units.Add(fob);
+
+        JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog());
+        UnitCatalog exported = Read(zip, RunOnEachFile(rules, files));
+
+        Unit written = Assert.Single(exported.Units, unit => unit.Descriptor == fob.Descriptor);
+        Assert.Equal("BuildingDescriptors.ndf", written.File);
+        // the deck number given it points at a unit the game has
+        Assert.Contains(fob.Descriptor, string.Concat(RunOnEachFile(rules, files).Select(file => file.Text)));
+    }
+
+    [Fact]
     public void A_card_picture_of_the_users_own_is_added_to_the_games_list_of_unit_pictures_and_copied_by_the_export()
     {
         using var temp = new TemporaryFolder();
@@ -589,6 +611,53 @@ public class UnitChangeRulesTests
     }
 
     [Fact]
+    public void A_supply_units_supply_reaches_the_files_with_a_decimal_point_and_other_units_have_none()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        string unitFile = files.Keys.Single(path => files[path].Contains("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),", StringComparison.Ordinal));
+        files[unitFile] = files[unitFile].Replace("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),",
+            "TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),\n                TSupplyModuleDescriptor( SupplyDescriptor = $/GFX/Weapon/StandardSupply SupplyCapacity = 2000.0 SupplyPriority = 4 ),", StringComparison.Ordinal);
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal(2000.0, game.Units.First(unit => unit.Descriptor == Tank).Supply);
+        Assert.All(game.Units.Where(unit => unit.Descriptor != Tank), unit => Assert.Null(unit.Supply));
+
+        var more = new Mod { Name = "More supply" };
+        var edit = new UnitEdit { Descriptor = Tank, Supply = 3500 };
+        more.UnitEdits.Add(edit);
+        List<ChangedFile> changed = RunOnEachFile(UnitChangeRules.For(more, game.Units, new TextCatalog()), files);
+        Assert.Contains("SupplyCapacity = 3500.0", changed.Single().Text);
+        Assert.Equal(3500.0, Read(zip, changed).Units.Single(unit => unit.Descriptor == Tank).Supply);
+        Assert.Equal("SupplyCapacity", UnitChanges.FileNameOf(UnitField.Supply, GameTitle.Warno));
+        Assert.Equal(3500, ModFiles.Read(ModFiles.ExportText(more), "More.json").Single().UnitEdits.Single().Supply);
+    }
+
+    [Fact]
+    public void A_units_forward_deploy_reaches_the_files_and_units_without_it_have_none()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        string unitFile = files.Keys.Single(path => files[path].Contains("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),", StringComparison.Ordinal));
+        files[unitFile] = files[unitFile].Replace("TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),",
+            "TBaseDamageModuleDescriptor( MaxPhysicalDamages = 10 ),\n                TDeploymentShiftModuleDescriptor( DeploymentShiftGRU = 2473.49823322 ),", StringComparison.Ordinal);
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal(2473.49823322, game.Units.First(unit => unit.Descriptor == Tank).ForwardDeploy);
+        Assert.All(game.Units.Where(unit => unit.Descriptor != Tank), unit => Assert.Null(unit.ForwardDeploy));
+
+        var further = new Mod { Name = "Further" };
+        further.UnitEdits.Add(new UnitEdit { Descriptor = Tank, ForwardDeploy = 3000 });
+        List<ChangedFile> changed = RunOnEachFile(UnitChangeRules.For(further, game.Units, new TextCatalog()), files);
+        Assert.Contains("DeploymentShiftGRU = 3000.0", changed.Single().Text);
+        Assert.Equal(3000.0, Read(zip, changed).Units.Single(unit => unit.Descriptor == Tank).ForwardDeploy);
+        Assert.Equal("DeploymentShiftGRU", UnitChanges.FileNameOf(UnitField.ForwardDeploy, GameTitle.Warno));
+        Assert.Equal(3000.0, ModFiles.Read(ModFiles.ExportText(further), "Further.json").Single().UnitEdits.Single().ForwardDeploy);
+    }
+
+    [Fact]
     public void A_units_specialties_reach_the_files_as_the_whole_list_given_and_an_empty_list_clears_them()
     {
         using var temp = new TemporaryFolder();
@@ -804,5 +873,74 @@ public class UnitChangeRulesTests
         Assert.Equal(80, made.Speed);
         Assert.Equal("armor", made.Role);
         Assert.Null(made.Strength);
+    }
+
+    /// <summary>A value the Unit pane lets one change that no rule writes would be kept in the mod and left out of the export without a word.</summary>
+    [Fact]
+    public void EveryValueTheArmoryChangesIsWrittenForBothGames()
+    {
+        // Steel Division 2's units have neither, so the pane shows neither
+        string[] notInSteelDivision = [UnitField.ForwardDeploy, UnitField.Soldiers];
+        foreach (GameTitle title in new[] { GameTitle.Warno, GameTitle.SteelDivision2 })
+        {
+            foreach (string field in EditableStat.All.Select(stat => stat.Field).Append(UnitField.Specialties))
+            {
+                if (title == GameTitle.SteelDivision2 && notInSteelDivision.Contains(field)) continue;
+                var unit = new Unit { Descriptor = Tank, Name = "Tank", File = "UniteDescriptor.ndf" };
+                var edit = new UnitEdit { Descriptor = Tank };
+                if (field == UnitField.Specialties) edit.Specialties = ["_leader"];
+                else edit.Give(field, 1);
+                var mod = new Mod { Game = title, UnitEdits = [edit] };
+                Assert.True(UnitChangeRules.For(mod, [unit], new TextCatalog()).Any(rule => rule?["Actions"] is JsonArray { Count: > 0 }), title.Name + ": " + field);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A copy starts from its unit as the mod leaves it, so what the unit's specialties did to it is not done to the
+    /// copy twice, nor left on a copy that does not have them.
+    /// </summary>
+    [Theory]
+    [InlineData(null, 2, "Choc,Choc_feedback")]
+    [InlineData("_hard", 2, "Choc,Choc_feedback")]
+    [InlineData("_hard,_dear", 2, "Choc,Choc_feedback,IFV")]
+    [InlineData("_dear", 1, "IFV")]
+    [InlineData("_dear", 1, "resolute,IFV", "resolute")]
+    [InlineData(null, 2, "resolute,Choc,Choc_feedback", "resolute")]
+    [InlineData("", 1, "resolute", "resolute")]
+    [InlineData("", 1, "")]
+    public void ACopyOfAUnitWithSpecialtiesOfTheModsOwnHasItsOwnSpecialtiesOnly(string? given, double times, string abilities, string? ofTheGame = null)
+    {
+        Dictionary<string, string> files = Files();
+        if (ofTheGame is not null)
+        {
+            string units = files.Keys.Single(path => path.EndsWith("UniteDescriptor.ndf", StringComparison.Ordinal));
+            string text = files[units];
+            int list = text.IndexOf("ModulesDescriptors", text.IndexOf(Tank, StringComparison.Ordinal), StringComparison.Ordinal);
+            files[units] = text.Insert(text.IndexOf('[', list) + 1, "\n" + SpecialtyAbilities.Module([ofTheGame]) + ",");
+        }
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        var mod = new Mod
+        {
+            Specialties =
+            [
+                new ModSpecialty { Name = "_hard", Title = "Hard", Values = [new SpecialtyValue(UnitField.Cost, SpecialtyValue.Multiply, 2)], Abilities = ["Choc"] },
+                new ModSpecialty { Name = "_dear", Title = "Dear", Values = [new SpecialtyValue(UnitField.Cost, SpecialtyValue.Add, 10)], Abilities = ["IFV"] },
+            ],
+            UnitEdits = [new UnitEdit { Descriptor = Tank, Specialties = ["_hard"], Speed = 33 }],
+            Units = [new ModUnit { Descriptor = "Descriptor_Unit_EZ_Copy_US", Name = "Copy", MadeFrom = Tank, Specialties = given?.Split(',', StringSplitOptions.RemoveEmptyEntries) }],
+        };
+        double start = game.Units.Single(unit => unit.Descriptor == Tank).Cost!.Value;
+        double expected = (start + (given?.Contains("_dear") == true ? 10 : 0)) * times;
+        UnitCatalog made = Read(zip, RunOnEachFile(UnitChangeRules.For(mod, game.Units, new TextCatalog()), files));
+        Unit copy = made.Units.Single(unit => unit.Descriptor == "Descriptor_Unit_EZ_Copy_US");
+        Assert.Equal(33, copy.Speed);
+        Assert.Equal(expected, copy.Cost);
+        Assert.Equal(abilities, string.Join(",", copy.Abilities ?? []));
+        string written = RunOnEachFile(UnitChangeRules.For(mod, game.Units, new TextCatalog()), files).Single(file => file.Text.Contains("EZ_Copy_US is") || file.Text.Contains("DefaultSkillList")).Text;
+        Assert.InRange(System.Text.RegularExpressions.Regex.Count(written, "TCapaciteModuleDescriptor"), 1, 2);
     }
 }

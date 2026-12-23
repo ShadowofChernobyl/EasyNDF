@@ -51,17 +51,27 @@ public sealed class PairGrid : Grid
     private Dictionary<UIElement, (int Row, int Column)>? built;
     private bool? onePairARow;
 
+    /// <summary>Whether its values are texts, too long for two pairs a row at any width (the Weapon pane's Display).</summary>
+    public bool HasTexts { get; init; }
+
     protected override Size MeasureOverride(Size constraint)
     {
         built ??= PaneLayout.PlacesOf(this);
-        bool narrow = constraint.Width < PaneLayout.OnePairBelow;
+        bool narrow = HasTexts || constraint.Width < PaneLayout.OnePairBelow;
         if (narrow != onePairARow)
         {
             onePairARow = narrow;
             Place(narrow);
         }
+        // a value has its own width, but a long one (a picture's name, a weapon's traits) leaves its name some of the row
+        if (!double.IsInfinity(constraint.Width))
+            foreach ((UIElement child, (_, int column)) in built)
+                if (column % 2 == 1 && child is FrameworkElement value) value.MaxWidth = Math.Max(0, constraint.Width / (narrow ? 1 : 2) * WidestValue);
         return base.MeasureOverride(constraint);
     }
+
+    /// <summary>The most of its pair's width a value takes.</summary>
+    private const double WidestValue = 0.62;
 
     /// <summary>Puts every cell where the layout wants it: its own place, or one pair a row.</summary>
     private void Place(bool narrow)

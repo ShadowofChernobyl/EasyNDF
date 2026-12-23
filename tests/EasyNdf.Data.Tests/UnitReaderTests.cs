@@ -383,6 +383,34 @@ public class UnitReaderTests
     }
 
     [Fact]
+    public void A_nation_a_mod_adds_gets_the_flag_its_country_infos_name()
+    {
+        using var temp = new TemporaryFolder();
+        Dictionary<string, string> files = WarnoFiles();
+        files["UserInterface/Use/Common/CommonTextures.ndf"] = WarnoCommonTextures + """
+
+            TextureYSM_CountryFlag is TUIResourceTexture_Common(FileName = 'GameData:/Assets/2D/Interface/Common/y-country-flag.png')
+            """;
+        files["Generated/UserInterface/UISpecificCountriesInfos.ndf"] = """
+            CountriesInfos is TUISpecificCountriesInfos
+            (
+                CountryInfos = MAP [
+                    ("YSM", TUISpecificCountryInfos
+                        (
+                            FlagTexture = "TextureYSM_CountryFlag"
+                            Country = "YSM"
+                        )
+                    ),
+                ]
+            )
+            """;
+        UnitCatalog catalog = ReadMadeUp(temp, files, GameTitle.Warno, WarnoTexts);
+
+        Assert.Equal("GameData:/Assets/2D/Interface/Common/y-country-flag.png", catalog.FlagSources["YSM"]);
+        Assert.Equal("GameData:/Assets/2D/Interface/Common/Flags/US_FLAG.png", catalog.FlagSources["US"]);
+    }
+
+    [Fact]
     public void A_mods_own_copy_of_a_file_replaces_the_games()
     {
         using var temp = new TemporaryFolder();
@@ -619,7 +647,7 @@ public class UnitReaderTests
         Assert.True(change.Changed(UnitField.Cost));
     }
 
-    private const string WarnoBuildings = """
+    internal const string WarnoBuildings = """
         export Descriptor_Unit_FOB_US is TEntityDescriptor
         (
             ModulesDescriptors = [

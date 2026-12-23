@@ -167,7 +167,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         Unit first = units[0];
         if (DivisionChanges.StartFor(GameDivisions, first.Descriptor, first.Nation, first.Side) is not Division start) return;
-        string nation = UnitNames.Nation(first.Nation);
+        string nation = OneFrom(first.Nation);
         string question = units.Count == 1
             ? Texts.Get("Divisions.New.Ask", ("nation", nation), ("unit", first.Name))
             : Texts.Get("Divisions.New.AskMany", ("nation", nation), ("count", Texts.Number(units.Count)));
@@ -190,7 +190,7 @@ public partial class UnitsPage : IDivisionEditing
         if (start is null) return;
         nation ??= (start.Country, start.Side);
         string name = await MainView.Of(this).Messages.AskName(
-            Texts.Get(NewDivisionQuestion, ("nation", UnitNames.Nation(nation.Value.Country))), Texts.Get("Divisions.New.Name"));
+            Texts.Get(NewDivisionQuestion, ("nation", OneFrom(nation.Value.Country))), Texts.Get("Divisions.New.Name"));
         if (name == "") return;
         string descriptor = "";
         if (!ChangeDivisions(mod => descriptor = DivisionChanges.AddNew(mod, GameDivisions, name, start, [], Game, nation), division: start.Descriptor)) return;
@@ -202,6 +202,14 @@ public partial class UnitsPage : IDivisionEditing
     /// Steel Division 2, those of a game division of its nation (<see cref="Data.Divisions.NewDivisionStart"/>).
     /// </summary>
     private string NewDivisionQuestion => Game == Data.Game.GameTitle.Warno ? "Divisions.NewEmpty.Ask" : "Divisions.NewEmpty.Ask.FromGameDivision";
+
+    /// <summary>A nation as "one from …" takes it: in English some have "the" before them ("one from the Netherlands").</summary>
+    private static string OneFrom(string country)
+    {
+        string name = UnitNames.Nation(country);
+        return Texts.Catalog.LanguageCode == Data.Languages.LanguagePack.EnglishCode && name is "United States" or "United Kingdom" or "Netherlands" or "Soviet Union" or "Italian Social Republic"
+            ? "the " + name : name;
+    }
 
     /// <summary>The one nation ticked in the filter, with its side; null when none or several are.</summary>
     private (string Country, string Side)? NationTicked()

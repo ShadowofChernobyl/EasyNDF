@@ -162,15 +162,26 @@ public partial class UnitsPage : IWeaponActions
         string descriptor = weapon.Descriptor;
         if (IsCopy(weapon))
         {
-            string? original = OriginalOf(weapon) is Weapon from ? choice.Read(from) : null;
-            return ChangeDivisions(mod => CopyIn(mod, descriptor)?.Choose(choice.Field, written == original ? null : written));
+            Weapon? original = OriginalOf(weapon);
+            return ChangeDivisions(mod => ChooseIn(CopyIn(mod, descriptor), original, choice.Field, written));
         }
-        string? before = WeaponBeforeChanges(descriptor) is Weapon beforeChanges ? choice.Read(beforeChanges) : null;
+        Weapon? before = WeaponBeforeChanges(descriptor);
         return ChangeDivisions(mod =>
         {
-            WeaponEdit.For(mod, descriptor).Choose(choice.Field, written == before ? null : written);
+            ChooseIn(WeaponEdit.For(mod, descriptor), before, choice.Field, written);
             WeaponEdit.LetGoOfIfEmpty(mod, descriptor);
         });
+    }
+
+    /// <summary>
+    /// A choice given to a weapon's changes, let go of when it is the weapon's own; for WARNO with the values that go
+    /// with it (<see cref="WeaponPartners"/>), so one Undo takes back them all.
+    /// </summary>
+    private void ChooseIn(WeaponValues? changes, Weapon? own, string field, string written)
+    {
+        if (changes is null) return;
+        if (own is not null && Game == Data.Game.GameTitle.Warno) WeaponPartners.Choose(changes, own, field, written, GameWeapons);
+        else changes.Choose(field, written == own?.FileValue(field) ? null : written);
     }
 
     /// <inheritdoc/>

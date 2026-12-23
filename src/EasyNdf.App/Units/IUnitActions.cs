@@ -126,6 +126,9 @@ public interface IUnitActions
     /// <summary>Whether a unit's specialties can change: the Specialties… button shows only then.</summary>
     bool CanChangeSpecialties(Unit unit) => false;
 
+    /// <summary>What the buttons of the open mod's abilities on order hide on a unit, each as a sentence; none for most.</summary>
+    IReadOnlyList<string> HiddenOrders(Unit unit) => [];
+
     /// <summary>Opens the Specialties popup on a unit, beside the element clicked.</summary>
     void OpenSpecialties(Unit unit, FrameworkElement at) { }
 

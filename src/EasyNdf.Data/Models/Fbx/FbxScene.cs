@@ -215,7 +215,8 @@ public sealed class FbxScene
             if (geometry is null) continue;
             long[] materialIds = [.. links.Where(link => link.Parent == part.Id && link.Kind == "OO" && objects.TryGetValue(link.Child, out FbxNode? m) && m.Name == "Material").Select(link => link.Child)];
             Matrix4x4 place = GeometricOf(part) * part.World;
-            AddGeometry(geometry, place, nodeOf[part.Id], materialIds, byMaterial, ref low, ref high);
+            long geometryId = links.Where(link => link.Parent == part.Id && link.Kind == "OO" && objects.TryGetValue(link.Child, out FbxNode? g) && g.Name == "Geometry").Select(link => link.Child).FirstOrDefault();
+            AddGeometry(geometry, place, nodeOf[part.Id], materialIds, byMaterial, ref low, ref high, SkinOf(geometryId, nodeOf));
         }
         if (low.X > high.X) low = high = Vector3.Zero;
         var parts = new List<ModelPart>();
@@ -244,8 +245,57 @@ public sealed class FbxScene
         return Matrix4x4.Invert(conversion, out Matrix4x4 back) ? back * world * conversion : world;
     }
 
+    /// <summary>
+    /// The bones a skinned mesh's points follow (its Skin's clusters: each a bone, the points it moves and how much), up
+    /// to four for each point, the most first, by the point's number; null for a mesh with no skin. Without them a
+    /// soldier's body stays still while his bones play an animation.
+    /// </summary>
+    private Dictionary<int, List<(int Node, float Weight)>>? SkinOf(long geometryId, Dictionary<long, int> nodeOf)
+    {
+        if (geometryId == 0) return null;
+        long skin = links.Where(link => link.Parent == geometryId && link.Kind == "OO" && objects.TryGetValue(link.Child, out FbxNode? d) && d.Name == "Deformer" && d.Text(2) == "Skin")
+            .Select(link => link.Child).FirstOrDefault();
+        if (skin == 0) return null;
+        var follows = new Dictionary<int, List<(int Node, float Weight)>>();
+        foreach (long cluster in links.Where(link => link.Parent == skin && link.Kind == "OO").Select(link => link.Child))
+        {
+            if (!objects.TryGetValue(cluster, out FbxNode? clusterNode) || clusterNode.Name != "Deformer") continue;
+            long bone = links.Where(link => link.Parent == cluster && link.Kind == "OO" && nodeOf.ContainsKey(link.Child)).Select(link => link.Child).FirstOrDefault();
+            if (bone == 0) continue;
+            int[] points = clusterNode.Child("Indexes")?.Ints() ?? [];
+            double[] weights = clusterNode.Child("Weights")?.Doubles() ?? [];
+            for (int i = 0; i < points.Length && i < weights.Length; i++)
+            {
+                if (weights[i] <= 0) continue;
+                if (!follows.TryGetValue(points[i], out List<(int, float)>? list)) follows[points[i]] = list = [];
+                list.Add((nodeOf[bone], (float)weights[i]));
+            }
+        }
+        foreach (List<(int Node, float Weight)> list in follows.Values)
+        {
+            list.Sort((a, b) => b.Weight.CompareTo(a.Weight));
+            if (list.Count > 4) list.RemoveRange(4, list.Count - 4);
+        }
+        return follows.Count == 0 ? null : follows;
+    }
+
+    /// <summary>A vertex's nodes and weights as a game mesh packs them (<see cref="ModelVertex.Weights"/>): up to four bones, the most first.</summary>
+    private static (byte Node, uint MoreNodes, uint Weights) Packed(List<(int Node, float Weight)> bones)
+    {
+        float total = bones.Sum(bone => bone.Weight);
+        if (bones.Count == 1 || total <= 0) return ((byte)Math.Min(bones[0].Node, 255), 0, 0);
+        uint more = 0, weights = 0;
+        for (int k = 0; k < bones.Count; k++)
+        {
+            weights |= (uint)Math.Clamp((int)MathF.Round(bones[k].Weight / total * 255), 0, 255) << (8 * k);
+            if (k > 0) more |= (uint)Math.Min(bones[k].Node, 255) << (8 * (k - 1));
+        }
+        return ((byte)Math.Min(bones[0].Node, 255), more, weights);
+    }
+
     private void AddGeometry(FbxNode geometry, Matrix4x4 place, int node, long[] materialIds,
-        Dictionary<long, (List<ModelVertex> Vertices, List<int> Indexes)> byMaterial, ref Vector3 low, ref Vector3 high)
+        Dictionary<long, (List<ModelVertex> Vertices, List<int> Indexes)> byMaterial, ref Vector3 low, ref Vector3 high,
+        Dictionary<int, List<(int Node, float Weight)>>? skin = null)
     {
         double[] points = geometry.Child("Vertices")?.Doubles() ?? [];
         int[] polygons = geometry.Child("PolygonVertexIndex")?.Ints() ?? [];
@@ -289,10 +339,12 @@ public sealed class FbxScene
                 low = Vector3.Min(low, position);
                 high = Vector3.Max(high, position);
                 Vector3 tangent = Vector3.Normalize(Vector3.Cross(MathF.Abs(normal.Z) < 0.9f ? Vector3.UnitZ : Vector3.UnitX, normal));
+                // a skinned point follows its bones, else the part's own node
+                (byte follows, uint moreNodes, uint weights) = skin?.GetValueOrDefault(point) is { Count: > 0 } bones ? Packed(bones) : ((byte)Math.Min(node, 255), 0u, 0u);
                 built.Vertices.Add(new ModelVertex
                 {
                     Position = position, TexturePlace = uv, Normal = ModelVertex.Pack(normal), Tangent = ModelVertex.Pack(tangent),
-                    Binormal = ModelVertex.Pack(Vector3.Cross(normal, tangent)), Node = (byte)Math.Min(node, 255),
+                    Binormal = ModelVertex.Pack(Vector3.Cross(normal, tangent)), Node = follows, MoreNodes = moreNodes, Weights = weights,
                 });
             }
             // a fan of triangles over the polygon, turned the other way round since y is turned around

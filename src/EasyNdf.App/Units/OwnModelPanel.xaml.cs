@@ -4,7 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Models;
@@ -31,7 +33,11 @@ public partial class OwnModelPanel : UserControl
     private CopiedModel? copiedModel;
     private PickedModel? picked;
     private ModelFit? fit;
-    private string? midFile, lowFile;
+    /// <summary>The farther levels' files of the user's own: for their own model, and for a game model (the unit's own, or a game unit's).</summary>
+    private string? midFile, lowFile, gameMid, gameLow;
+
+    /// <summary>The level the 3D view shows: High, Mid or Low.</summary>
+    private string shownLevel = "High";
     private bool own, texturesOpen, problemsOpenTextures;
     private int reading;
 
@@ -174,7 +180,7 @@ public partial class OwnModelPanel : UserControl
     public event Action? Changed;
 
     /// <summary>Whether a model other than the copied unit's is chosen: a game unit's, or a file of the user's own (see <see cref="Keep"/>).</summary>
-    public bool UsesOwn => squadMode ? SquadChanged : own || gameUnit is not null;
+    public bool UsesOwn => squadMode ? SquadChanged : own || gameUnit is not null || (GameLevelsOpen && (gameMid is not null || gameLow is not null));
 
     /// <summary>
     /// Whether the choice cannot be used: a file of the user's own not picked, not read, or that cannot fit the unit;
@@ -193,6 +199,9 @@ public partial class OwnModelPanel : UserControl
     private List<ExpectedPart> GameMissing() =>
         copiedModel?.Mesh is ModelMesh copiedMesh && gameModel?.Mesh is ModelMesh theirs
             ? ModelFit.MissingIn(ModelFit.ExpectedOf(copiedMesh), theirs.Nodes.Select(node => node.Name)) : [];
+
+    /// <summary>The parts and points the file of the user's own lacks that WARNO won't start without; empty when none.</summary>
+    public IReadOnlyList<string> MissingParts => !squadMode && own && fit is not null ? fit.MissingRequired : [];
 
     /// <summary>What the window's foot says of the choice.</summary>
     public string Hint
@@ -248,9 +257,16 @@ public partial class OwnModelPanel : UserControl
         // "Reading the game units' models…" until they are read
         ShowCards();
         keptName = current?.Model("High")?.Name;
-        midFile = Found(current?.Model("Mid")?.Kept);
-        lowFile = Found(current?.Model("Low")?.Kept);
-        own = current is not null && current.ModelOf is null && !current.IsSquadList;
+        // a file of the user's own up close; else a game model, maybe with farther levels of the user's own
+        own = current is not null && current.ModelOf is null && !current.IsSquadList && current.Model("High") is not null;
+        midFile = own ? Found(current?.Model("Mid")?.Kept) : null;
+        lowFile = own ? Found(current?.Model("Low")?.Kept) : null;
+        gameMid = own || current is { IsSquadList: true } ? null : Found(current?.Model("Mid")?.Kept);
+        gameLow = own || current is { IsSquadList: true } ? null : Found(current?.Model("Low")?.Kept);
+        shownLevel = "High";
+        levelModels.Clear();
+        // the switch starts off each time: the units that can be picked first
+        MissingSwitch.IsChecked = false;
         texturesOpen = false;
         problemsOpenTextures = false;
         camera.Yaw = 310;
@@ -297,8 +313,10 @@ public partial class OwnModelPanel : UserControl
     public bool AwaitsName { get; set; }
 
     /// <summary>Shows the folder the model's files go into again, after <see cref="Descriptor"/> changed.</summary>
-    public void ShowDestination() =>
-        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor, AppData.Current.NamePrefix)) ?? "—";
+    public void ShowDestination()
+    {
+        if (!squadMode) ShowFileBox();
+    }
 
     /// <summary>Lets go of the 3D view and the files read, when the window closes.</summary>
     public void Close()
@@ -454,13 +472,9 @@ public partial class OwnModelPanel : UserControl
             Changed?.Invoke();
             return;
         }
-        FileBox.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
         chosenCard.Selected = own ? null : gameUnit ?? (gameModels is { Count: > 0 } ? gameModels[0].Unit : copied);
-        RealityText.Visibility = own && picked is not null ? Visibility.Visible : Visibility.Collapsed;
-        FilePath.Text = picked?.File ?? Texts.Get("Units.OwnModel.NoFile");
-        MidPath.Text = midFile is null ? Texts.Get("Units.OwnModel.None") : midFile;
-        LowPath.Text = lowFile is null ? Texts.Get("Units.OwnModel.None") : lowFile;
-        DestinationPath.Text = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor, AppData.Current.NamePrefix)) ?? "—";
+        RealityText.Visibility = own && picked is not null && shownLevel == "High" ? Visibility.Visible : Visibility.Collapsed;
+        ShowFileBox();
         ShowTextures();
         ShowParts();
         ShowChecks();
@@ -478,48 +492,304 @@ public partial class OwnModelPanel : UserControl
         return folder + "/" + key + "/";
     }
 
+    /// <summary>The look shown: the chosen game unit's, else the copied unit's; null while read, or for a look that is not a ground vehicle's.</summary>
+    private (string Depiction, string Alternatives)? ShownLook => gameUnit is not null ? gameModel?.Look : copiedModel?.Look;
+
+    /// <summary>The shown game model's level (High, Mid, Low) as its look has it; null when it has none.</summary>
+    private LookLevel? GameLevel(string level) =>
+        ShownLook is (_, string alternatives) ? OwnModel.LevelsOf(alternatives).FirstOrDefault(each => each.Level == level) : null;
+
+    /// <summary>A level's file of the user's own: the own model's, or the game model's.</summary>
+    private string? LevelFile(string level) => level switch
+    {
+        "Mid" => own ? midFile : gameMid,
+        "Low" => own ? lowFile : gameLow,
+        _ => own ? picked?.File : null,
+    };
+
+    /// <summary>Whether a game model (a ground vehicle's, in WARNO) can take farther levels of the user's own.</summary>
+    private bool GameLevelsOpen => !own && !SteelDivision && ShownLook is not null && (gameUnit is null || kind == GameUnitModels.Vehicle);
+
+    /// <summary>A model's name as the panel shows it: "M1A1HA_Abrams_US" for "Modele_M1A1HA_Abrams_US".</summary>
+    private static string ShortName(string mesh) => mesh.StartsWith("Modele_", StringComparison.Ordinal) ? mesh["Modele_".Length..] : mesh;
+
+    /// <summary>
+    /// The 3D Model box: the file of the user's own (its name; its path and the folder it goes into are its tooltip),
+    /// or the game model the unit has; under it, each farther level's file or game model.
+    /// </summary>
+    private void ShowFileBox()
+    {
+        FileBox.Visibility = Visibility.Visible;
+        string? destination = Destination(Descriptor is null ? null : OwnModel.KeyFor(Descriptor, AppData.Current.NamePrefix));
+        FileButton.IsEnabled = !SteelDivision;
+        FileButton.ToolTip = Texts.Get(SteelDivision ? "Units.OwnModel.Own.SteelDivision.Tip" : "Units.OwnModel.Choose.Tip");
+        ToolTipService.SetShowOnDisabled(FileButton, true);
+        FileName.FontStyle = FontStyles.Normal;
+        FileName.SetResourceReference(TextBlock.ForegroundProperty, "ink");
+        if (own)
+        {
+            FileName.Text = picked is null ? Texts.Get("Units.OwnModel.NoFile") : System.IO.Path.GetFileName(picked.File);
+            if (picked is null) FileName.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            FileNameBox.ToolTip = picked is null ? null : Tip(("Units.OwnModel.File", picked.File), ("Units.OwnModel.GoesTo", destination ?? "—"));
+        }
+        else if (GameLevel("High") is LookLevel high)
+        {
+            FileName.Text = ShortName(high.Mesh);
+            FileNameBox.ToolTip = Tip(("Units.OwnModel.GameModel", high.Mesh), (null, Texts.Get("Units.OwnModel.Choose.Own")));
+        }
+        else
+        {
+            // a look that is not a ground vehicle's: its model's file, as the game has it
+            string? path = gameUnit is not null ? gameModel?.Path : copiedModel?.Path;
+            FileName.Text = path is null ? "" : System.IO.Path.GetFileNameWithoutExtension(path);
+            FileNameBox.ToolTip = path is null ? null : Tip(("Units.OwnModel.GameModel", path), (null, Texts.Get("Units.OwnModel.Choose.Own")));
+        }
+        bool levels = own ? !SteelDivision : GameLevelsOpen;
+        LevelsHeading.Visibility = levels ? Visibility.Visible : Visibility.Collapsed;
+        LevelsGrid.Visibility = LevelsHeading.Visibility;
+        ShowLevel("Mid", MidName, MidBox, MidClear, destination);
+        ShowLevel("Low", LowName, LowBox, LowClear, destination);
+        ShowLevelSwitch();
+    }
+
+    /// <summary>A farther level's row: its file of the user's own, the game's model for it, or "Main model" when the model up close is used.</summary>
+    private void ShowLevel(string level, TextBlock name, Bevel box, Button clear, string? destination)
+    {
+        string? file = LevelFile(level);
+        clear.IsEnabled = file is not null;
+        name.FontStyle = FontStyles.Normal;
+        name.SetResourceReference(TextBlock.ForegroundProperty, "ink");
+        if (file is not null)
+        {
+            name.Text = System.IO.Path.GetFileName(file);
+            box.ToolTip = own ? Tip(("Units.OwnModel.File", file), ("Units.OwnModel.GoesTo", destination ?? "—")) : Tip(("Units.OwnModel.File", file));
+            return;
+        }
+        if (!own && GameLevel(level) is LookLevel game)
+        {
+            name.Text = ShortName(game.Mesh);
+            box.ToolTip = game.Hidden.Count == 0 ? Tip(("Units.OwnModel.GameModel", game.Mesh))
+                : Tip(("Units.OwnModel.GameModel", game.Mesh), (null, HiddenText(game.Hidden)));
+            return;
+        }
+        name.Text = Texts.Get("Units.OwnModel.MainModel");
+        name.FontStyle = FontStyles.Italic;
+        name.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        box.ToolTip = null;
+    }
+
+    /// <summary>"Turrets 2, 3 and 4 are hidden at this distance.", from a level's DisabledOperators.</summary>
+    private static string HiddenText(IReadOnlyList<string> hidden)
+    {
+        List<string> names = [.. hidden.Select(name => name.StartsWith("tourelle", StringComparison.OrdinalIgnoreCase) ? name["tourelle".Length..] : name)];
+        string joined = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " " + Texts.Get("Units.OwnModel.And") + " " + names[^1];
+        return Texts.Count("Units.OwnModel.Level.Hidden", names.Count, ("turrets", joined));
+    }
+
+    /// <summary>A tooltip of lines, an empty line between each, each label dim: "File: C:\Models\Abrams.fbx".</summary>
+    private static TextBlock Tip(params (string? Label, string Text)[] lines)
+    {
+        var block = new TextBlock();
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (i > 0)
+            {
+                block.Inlines.Add(new LineBreak());
+                block.Inlines.Add(new LineBreak());
+            }
+            if (lines[i].Label is string label)
+            {
+                var run = new Run(Texts.WithColon(Texts.Get(label)) + " ");
+                run.SetResourceReference(TextElement.ForegroundProperty, "muted");
+                block.Inlines.Add(run);
+            }
+            block.Inlines.Add(new Run(lines[i].Text));
+        }
+        return block;
+    }
+
     private void ShowTextures()
     {
         TexturesList.Children.Clear();
-        if (picked is null)
-        {
-            TexturesText.Text = "";
-            TexturesButton.Visibility = Visibility.Collapsed;
-            TexturesBox.Visibility = Visibility.Collapsed;
-            TexturesGrip.Visibility = Visibility.Collapsed;
-            TexturesArea.Visibility = Visibility.Collapsed;
-            return;
-        }
-        int missing = picked.Materials.Count(material => material.Missing.Any());
-        TexturesText.Text = missing > 0
-            ? Texts.Get("Units.OwnModel.Textures.Missing", ("missing", missing), ("count", picked.Materials.Count))
-            : Texts.Count("Units.OwnModel.Textures.All", picked.Materials.Count, ("count", picked.Materials.Count));
-        TexturesText.SetResourceReference(TextBlock.ForegroundProperty, missing > 0 ? "caution" : "muted");
-        TexturesButton.Visibility = Visibility.Visible;
-        TexturesButton.Content = Texts.Get(texturesOpen ? "Units.OwnModel.Hide" : "Units.OwnModel.Show");
-        TexturesBox.Visibility = texturesOpen ? Visibility.Visible : Visibility.Collapsed;
+        CopiedModel? game = own ? null : gameUnit is not null ? gameModel : copiedModel;
+        bool shown = own ? picked is not null : game?.Mesh is not null;
+        TexturesButton.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        TexturesButton.IsChecked = shown && texturesOpen;
+        TexturesBox.Visibility = shown && texturesOpen ? Visibility.Visible : Visibility.Collapsed;
         TexturesGrip.Visibility = TexturesBox.Visibility;
         FitListsSoon();
-        // shown under the detail levels while a file of the user's own is used
-        TexturesArea.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
-        foreach (MaterialMaps material in picked.Materials)
+        if (!shown) return;
+        if (own)
         {
-            var row = new DockPanel { Margin = new Thickness(6, 2, 6, 2) };
-            var maps = new StackPanel { Orientation = Orientation.Horizontal };
-            DockPanel.SetDock(maps, Dock.Right);
-            foreach ((string suffix, string? file) in material.Maps)
+            foreach (MaterialMaps material in picked!.Materials)
             {
-                var label = new TextBlock { Text = suffix == "" ? Texts.Get("Units.OwnModel.Colour") : suffix, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11 };
-                if (file is null) label.TextDecorations = TextDecorations.Strikethrough;
-                label.SetResourceReference(TextBlock.ForegroundProperty, file is null ? "caution" : "ok");
-                var chip = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(3, 0, 0, 0), Child = label,
-                    ToolTip = file ?? Texts.Get("Units.OwnModel.MapMissing") };
-                chip.SetResourceReference(Border.BorderBrushProperty, "line");
-                maps.Children.Add(chip);
+                var chips = material.Maps.Select(map => MapChip(map.Suffix == "" ? Texts.Get("Units.OwnModel.Colour") : map.Suffix,
+                    map.File ?? Texts.Get("Units.OwnModel.MapMissing"),
+                    map.File is string file ? (System.IO.Path.GetFileName(file), () => ReadPicture(file)) : null));
+                AddTextureRow(material.Material, chips);
             }
-            row.Children.Add(maps);
-            row.Children.Add(new TextBlock { Text = material.Material, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
-            TexturesList.Children.Add(row);
+            return;
+        }
+        // the game's model: one row per material, with the pictures it is painted with
+        var seen = new HashSet<(string?, string?)>();
+        var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        ModelMesh mesh = game!.Mesh!;
+        for (int i = 0; i < mesh.Parts.Count && i < game.Pictures.Count; i++)
+        {
+            ModelMaterial material = mesh.Parts[i].Material;
+            if (!seen.Add((material.Colour, material.Normal))) continue;
+            MaterialPictures maps = game.Pictures[i];
+            string name = material.Colour is string colour ? System.IO.Path.GetFileNameWithoutExtension(colour) : "#" + seen.Count;
+            // two materials painted from the same colour picture: numbered so the rows tell apart
+            names[name] = names.GetValueOrDefault(name) + 1;
+            if (names[name] > 1) name += " " + names[name];
+            Border GameChip(string label, string suffix, Picture? picture) => MapChip(label,
+                picture is null ? Texts.Get("Units.OwnModel.MapNone") : $"{picture.Width} × {picture.Height}",
+                picture is null ? null : (name + suffix, () => ToBitmap(picture)));
+            AddTextureRow(name, [GameChip(Texts.Get("Units.OwnModel.Colour"), "", maps.Colour), GameChip("_NM", "_NM", maps.Normal), GameChip("_O", "_O", maps.Surface)]);
+        }
+    }
+
+    /// <summary>A row of the textures list: the material's name, its tags at the right.</summary>
+    private void AddTextureRow(string material, IEnumerable<Border> chips)
+    {
+        var row = new DockPanel { Margin = new Thickness(6, 2, 6, 2) };
+        var maps = new StackPanel { Orientation = Orientation.Horizontal };
+        DockPanel.SetDock(maps, Dock.Right);
+        foreach (Border chip in chips) maps.Children.Add(chip);
+        row.Children.Add(maps);
+        row.Children.Add(new TextBlock { Text = material, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = material });
+        TexturesList.Children.Add(row);
+    }
+
+    /// <summary>A texture's tag: crossed out when it has no picture; a click on one that has shows it.</summary>
+    private Border MapChip(string text, string tip, (string Name, Func<BitmapSource?> Read)? picture)
+    {
+        var label = new TextBlock { Text = text, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11 };
+        if (picture is null) label.TextDecorations = TextDecorations.Strikethrough;
+        label.SetResourceReference(TextBlock.ForegroundProperty, picture is null ? "caution" : "ok");
+        var chip = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(3, 0, 3, 0), Margin = new Thickness(3, 0, 0, 0), Child = label,
+            ToolTip = tip, Background = Brushes.Transparent };
+        chip.SetResourceReference(Border.BorderBrushProperty, "line");
+        if (picture is (string name, Func<BitmapSource?> read))
+        {
+            // a click shows the picture; the tag stays lit while it shows
+            chip.Cursor = Cursors.Hand;
+            chip.MouseEnter += (_, _) => chip.SetResourceReference(Border.BorderBrushProperty, "accent");
+            chip.MouseLeave += (_, _) => { if (!ReferenceEquals(chip, litChip)) chip.SetResourceReference(Border.BorderBrushProperty, "line"); };
+            chip.Tag = (Action)(() => ShowPicture(chip, name, read));
+            chip.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                ShowPicture(chip, name, read);
+            };
+        }
+        return chip;
+    }
+
+    /// <summary>A game picture as one the screen can show.</summary>
+    private static BitmapSource ToBitmap(Picture picture)
+    {
+        var pixels = new byte[picture.Rgba.Length];
+        for (int i = 0; i + 3 < pixels.Length; i += 4)
+        {
+            pixels[i] = picture.Rgba[i + 2];
+            pixels[i + 1] = picture.Rgba[i + 1];
+            pixels[i + 2] = picture.Rgba[i];
+            pixels[i + 3] = picture.Rgba[i + 3];
+        }
+        BitmapSource bitmap = BitmapSource.Create(picture.Width, picture.Height, 96, 96, PixelFormats.Bgra32, null, pixels, picture.Width * 4);
+        bitmap.Freeze();
+        return bitmap;
+    }
+
+    /// <summary>The texture tag whose picture is shown; null when none is.</summary>
+    private Border? litChip;
+
+    /// <summary>
+    /// A texture's picture in a pop-up in the middle of the window: the picture fitted, its file's name and a × to close
+    /// it, nothing else. ×, Esc, a click outside or its tag again closes it; another tag shows that one instead.
+    /// </summary>
+    private void ShowPicture(Border chip, string fileName, Func<BitmapSource?> read)
+    {
+        BitmapSource? picture = read();
+        if (picture is null) return;
+        var floating = MainView.Of(this).Floating;
+        litChip = chip;
+        chip.SetResourceReference(Border.BorderBrushProperty, "accent");
+        const double Most = 560;
+        double scale = Math.Min(1, Most / Math.Max(picture.PixelWidth, picture.PixelHeight));
+        var image = new Image { Source = picture, Width = Math.Round(picture.PixelWidth * scale), Height = Math.Round(picture.PixelHeight * scale), Stretch = Stretch.Uniform };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        var close = new Button { Content = "×", Style = (Style)FindResource("IconButton"), ToolTip = Texts.Get("Units.Model.Close") };
+        close.Click += (_, _) => floating.Close();
+        var name = new TextBlock { Text = fileName, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        var top = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        DockPanel.SetDock(close, Dock.Right);
+        top.Children.Add(close);
+        top.Children.Add(name);
+        var parts = new DockPanel();
+        DockPanel.SetDock(top, Dock.Top);
+        parts.Children.Add(top);
+        parts.Children.Add(image);
+        var box = new Bevel { Child = parts, Padding = new Thickness(8), Focusable = true, FocusVisualStyle = null, Width = image.Width + 16 };
+        box.SetResourceReference(Bevel.TopLeftProperty, "hi");
+        box.SetResourceReference(Bevel.BottomRightProperty, "lo");
+        box.SetResourceReference(Bevel.BackgroundProperty, "panel");
+        box.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            e.Handled = true;
+            floating.Close();
+        };
+        floating.ShowCentered(box, () =>
+        {
+            if (ReferenceEquals(litChip, chip)) litChip = null;
+            chip.SetResourceReference(Border.BorderBrushProperty, "line");
+        }, PictureTagClicked);
+        box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => box.Focus());
+    }
+
+    /// <summary>
+    /// A click outside the picture shown, on a texture tag: the tag shown closes it, another shows its own picture instead.
+    /// Elsewhere the click is not taken, and the picture closes.
+    /// </summary>
+    private bool PictureTagClicked(MouseButtonEventArgs e)
+    {
+        foreach (UIElement row in TexturesList.Children)
+        {
+            if (row is not DockPanel { Children: [StackPanel maps, ..] }) continue;
+            foreach (UIElement child in maps.Children)
+            {
+                if (child is not Border { Tag: Action show } chip || !chip.IsVisible) continue;
+                Point at = e.GetPosition(chip);
+                if (at.X < 0 || at.Y < 0 || at.X > chip.ActualWidth || at.Y > chip.ActualHeight) continue;
+                if (ReferenceEquals(chip, litChip)) MainView.Of(this).Floating.Close();
+                else show();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>A picture file read in full and let go of; null when it cannot be read.</summary>
+    private static BitmapSource? ReadPicture(string path)
+    {
+        try
+        {
+            var picture = new BitmapImage();
+            picture.BeginInit();
+            picture.CacheOption = BitmapCacheOption.OnLoad;
+            picture.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            picture.UriSource = new Uri(path);
+            picture.EndInit();
+            picture.Freeze();
+            return picture;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ArgumentException or InvalidOperationException)
+        {
+            return null;
         }
     }
 
@@ -530,34 +800,55 @@ public partial class OwnModelPanel : UserControl
         Border header = squadMode ? SquadPartsHeader : PartsHeader;
         list.Children.Clear();
         List<ExpectedPart> expected = (own ? fit?.Expected : null) ?? (copiedModel?.Mesh is ModelMesh mesh ? ModelFit.ExpectedOf(mesh) : []);
-        header.Child = expected.Count == 0 ? null : PartsHeaderRow();
-        for (int i = 0; i < expected.Count; i++) list.Children.Add(PartRow(expected[i], i));
+        bool marks = own || squadMode || gameUnit is not null;
+        header.Child = expected.Count == 0 ? null : PartsHeaderRow(marks);
+        int firstWrong = -1;
+        for (int i = 0; i < expected.Count; i++)
+        {
+            (FrameworkElement row, bool wrong) = PartRow(expected[i], i);
+            list.Children.Add(row);
+            if (wrong && firstWrong < 0) firstWrong = i;
+        }
+        // a model shown for the first time opens its list at its first problem; a choice made in the list keeps it where it is
+        object? shownFor = squadMode ? null : own ? picked : gameUnit is not null ? gameModel : copiedModel;
+        if (squadMode || ReferenceEquals(shownFor, partsShownFor)) return;
+        partsShownFor = shownFor;
+        double offset = firstWrong < 0 ? 0 : firstWrong * (PartRowHeight + 1);
+        Dispatcher.BeginInvoke(() => PartsScroller.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
+    /// <summary>The model the parts list was last opened on, to open a new one at its first problem.</summary>
+    private object? partsShownFor;
+
+    /// <summary>Every parts row's height: one line each, with room for a dropdown (26) and a little round it.</summary>
+    private const double PartRowHeight = 30;
+
     /// <summary>The columns of a parts row: the unit's part, the part for it, and the mark.</summary>
-    private static Grid PartColumns()
+    private static Grid PartColumns(double height = PartRowHeight)
     {
-        var row = new Grid { Margin = new Thickness(6, 3, 6, 3) };
+        var row = new Grid { Margin = new Thickness(6, 0, 6, 0), Height = height };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
         return row;
     }
 
-    /// <summary>
-    /// What each column of the parts list is: the unit's part, then the base unit's model part for it; with a model of
-    /// the user's own, the part of their file, and whether one is found.
-    /// </summary>
-    private Grid PartsHeaderRow()
+    /// <summary>A plain-text Match cell's room at its left: its text where a dropdown's text sits.</summary>
+    private static readonly Thickness MatchPadding = new(6, 0, 0, 0);
+
+    /// <summary>What each column of the parts list is, in a word each, with a tooltip saying more.</summary>
+    private Grid PartsHeaderRow(bool marks)
     {
-        Grid row = PartColumns();
-        string[] heads = own
-            ? [Texts.Get("Units.OwnModel.Parts.UnitPart"), Texts.Get("Units.OwnModel.Parts.FilePart"), Texts.Get("Units.OwnModel.Parts.Found")]
-            : [Texts.Get("Units.OwnModel.Parts.UnitPart"), Texts.Get("Units.OwnModel.Parts.ModelPart")];
-        for (int column = 0; column < heads.Length; column++)
+        Grid row = PartColumns(22);
+        (string Head, string Tip)[] heads = [
+            ("Units.OwnModel.Parts.Part", "Units.OwnModel.Parts.Part.Tip"),
+            ("Units.OwnModel.Parts.Match", own ? "Units.OwnModel.Parts.Match.Tip" : "Units.OwnModel.Parts.Match.GameTip"),
+            ("Units.OwnModel.Parts.Status", "Units.OwnModel.Parts.Status.Tip")];
+        for (int column = 0; column < (marks ? 3 : 2); column++)
         {
-            var head = new TextBlock { Text = heads[column], FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
-                HorizontalAlignment = column == 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left };
+            var head = new TextBlock { Text = Texts.Get(heads[column].Head), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = column == 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left, ToolTip = Texts.Get(heads[column].Tip),
+                Padding = column == 1 ? MatchPadding : new Thickness(0), Background = Brushes.Transparent };
             head.SetResourceReference(TextBlock.ForegroundProperty, "muted");
             Grid.SetColumn(head, column);
             row.Children.Add(head);
@@ -569,35 +860,33 @@ public partial class OwnModelPanel : UserControl
     private void PartsScrolled(object sender, ScrollChangedEventArgs e) =>
         PartsHeader.Padding = new Thickness(0, 0, Math.Max(0, PartsScroller.ActualWidth - PartsScroller.ViewportWidth), 0);
 
-    private FrameworkElement PartRow(ExpectedPart part, int index)
+    /// <summary>A parts row: one line, the game's part name in its Part cell's tooltip.</summary>
+    /// <returns>The row, and whether it shows a problem or caution (the list opens scrolled to the first).</returns>
+    private (FrameworkElement Row, bool Wrong) PartRow(ExpectedPart part, int index)
     {
         Grid row = PartColumns();
-        if (part.Role is PartRole.Turret or PartRole.Gun or PartRole.GunMount or PartRole.FiringPoint)
+        if (part.Role is PartRole.Turret or PartRole.Gun or PartRole.GunMount or PartRole.FiringPoint or PartRole.TurretBase)
         {
             row.Background = Brushes.Transparent;
             row.MouseEnter += (_, _) => LightTurret(part.Number);
             row.MouseLeave += (_, _) => LightTurret(-1);
         }
-        var name = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        name.Children.Add(new TextBlock { Text = PartName(part), TextTrimming = TextTrimming.CharacterEllipsis });
+        var name = new TextBlock { Text = PartName(part), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent,
+            ToolTip = part.IsGroup ? Tip(("Units.OwnModel.GameParts", string.Join(", ", part.Names))) : Tip(("Units.OwnModel.GamePart", part.Names[0])) };
+        row.Children.Add(name);
         var code = new TextBlock { Text = part.IsGroup ? Texts.Count("Units.OwnModel.Part.Count", part.Names.Count, ("count", part.Names.Count)) : part.Names[0],
-            FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        code.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        // the base unit's model: its own part beside each of the unit's, with nothing to pick or to find; a game unit's
-        // model: the same, each found in it or not
-        bool baseModel = !own;
-        // a squad's: the selected soldier model's
+            FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Padding = MatchPadding };
+        // a squad's: the selected soldier model's; a game unit's model: each found in it or not
         List<string>? theirs = squadMode ? SelectedSquadNodes() : gameUnit is not null ? gameModel?.Mesh?.Nodes.Select(node => node.Name).ToList() : null;
         if (theirs is not null && part.IsGroup) code.Text = Texts.Get("Units.OwnModel.Part.Found", ("found", ModelFit.FoundIn(part, theirs)), ("count", part.Names.Count));
         else if (theirs is not null && ModelFit.MissingIn([part], theirs).Count > 0) code.Text = "—";
-        if (baseModel)
+        if (!own)
         {
+            // the model's own part beside each of the unit's, with nothing to pick
             if (part.IsGroup) code.ToolTip = string.Join(", ", part.Names);
             Grid.SetColumn(code, 1);
             row.Children.Add(code);
         }
-        else name.Children.Add(code);
-        row.Children.Add(name);
 
         string mark;
         string colour;
@@ -609,20 +898,27 @@ public partial class OwnModelPanel : UserControl
         {
             int found = fit.FoundOf(part);
             var text = new TextBlock { Text = Texts.Get("Units.OwnModel.Part.Found", ("found", found), ("count", part.Names.Count)), VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = string.Join(", ", part.Names) };
+                ToolTip = string.Join(", ", part.Names), Padding = MatchPadding, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
-            (mark, colour) = found == part.Names.Count ? ("✓", "ok") : ("!", "caution");
+            // a point the game won't load the model without is a problem
+            (mark, colour) = found == part.Names.Count ? ("✓", "ok")
+                : part.Role == PartRole.Effects && fit.MissingNeeded.Count > 0 ? ("✕", "warn") : ("!", "caution");
         }
         else
         {
-            var pick = new ComboBox { VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
-            pick.Items.Add(new ComboBoxItem { Content = Texts.Get("Units.OwnModel.Part.None"), Tag = 0L });
+            var pick = new ComboBox { VerticalAlignment = VerticalAlignment.Center, MinWidth = 0, Height = 26, Style = (Style)FindResource("HoverCombo") };
+            var none = new ComboBoxItem { Content = Texts.Get("Units.OwnModel.Part.None"), Tag = 0L };
+            none.SetResourceReference(ForegroundProperty, "muted");
+            pick.Items.Add(none);
             if (part.Role == PartRole.FiringPoint) pick.Items.Add(new ComboBoxItem { Content = Texts.Get("Units.OwnModel.Part.GunsEnd"), Tag = -1L });
             foreach (FbxPart each in picked.Scene.Parts.OrderBy(each => each.Name, StringComparer.OrdinalIgnoreCase))
                 pick.Items.Add(new ComboBoxItem { Content = each.Name, Tag = each.Id });
             long chosen = fit.AtGunsEnd.Contains(index) ? -1 : fit.Chosen.GetValueOrDefault(index);
             pick.SelectedItem = pick.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (long)item.Tag == chosen) ?? pick.Items[0];
+            // "Not in the file" dim, as the list has it
+            if (ReferenceEquals(pick.SelectedItem, none)) pick.SetResourceReference(ForegroundProperty, "muted");
+            if (fit.BySimilarName.Contains(index)) pick.ToolTip = Texts.Get("Units.OwnModel.Part.Similar");
             pick.SelectionChanged += (_, _) =>
             {
                 if (fit is null || pick.SelectedItem is not ComboBoxItem { Tag: long id }) return;
@@ -633,18 +929,10 @@ public partial class OwnModelPanel : UserControl
                 else if (id == -1) fit.AtGunsEnd.Add(index);
                 Dispatcher.BeginInvoke(ShowAll);
             };
-            var cell = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            cell.Children.Add(pick);
-            if (fit.BySimilarName.Contains(index))
-            {
-                var similar = new TextBlock { Text = Texts.Get("Units.OwnModel.Part.Similar"), FontSize = 11 };
-                similar.SetResourceReference(TextBlock.ForegroundProperty, "accent");
-                cell.Children.Add(similar);
-            }
-            Grid.SetColumn(cell, 1);
-            row.Children.Add(cell);
+            Grid.SetColumn(pick, 1);
+            row.Children.Add(pick);
             bool met = fit.IsMet(index);
-            bool problem = part.Role is PartRole.Hull or PartRole.FiringPoint;
+            bool problem = part.Role is PartRole.Hull or PartRole.FiringPoint || ModelFit.IsRequired(part);
             (mark, colour) = met ? ("✓", "ok") : problem ? ("✕", "warn") : ("!", "caution");
         }
         var sign = new TextBlock { Text = mark, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -653,7 +941,7 @@ public partial class OwnModelPanel : UserControl
         row.Children.Add(sign);
         var line = new Border { Child = row, BorderThickness = new Thickness(0, 0, 0, 1) };
         line.SetResourceReference(Border.BorderBrushProperty, "line");
-        return line;
+        return (line, colour is "warn" or "caution");
     }
 
     private static string PartName(ExpectedPart part) => part.Role switch
@@ -661,6 +949,7 @@ public partial class OwnModelPanel : UserControl
         PartRole.Hull => Texts.Get("Units.OwnModel.Part.Hull"),
         PartRole.Turret => Texts.Get("Units.OwnModel.Part.Turret", ("number", part.Number)),
         PartRole.GunMount => Texts.Get("Units.OwnModel.Part.GunMount", ("number", part.Number)),
+        PartRole.TurretBase => Texts.Get("Units.OwnModel.Part.TurretBase", ("number", part.Number)),
         PartRole.Gun => Texts.Get("Units.OwnModel.Part.Gun", ("number", part.Number)),
         PartRole.FiringPoint => Texts.Get("Units.OwnModel.Part.FiringPoint", ("number", part.Number)),
         PartRole.Wheels => Texts.Get("Units.OwnModel.Part.Wheels"),
@@ -689,11 +978,22 @@ public partial class OwnModelPanel : UserControl
             foreach (MaterialMaps material in picked.Materials.Where(material => material.Missing.Any()))
                 checks.Add(new FitCheck(CheckLevel.Caution, "Units.OwnModel.Check.Maps", [("material", material.Material),
                     ("maps", string.Join(", ", material.Missing.Select(suffix => suffix == "" ? Texts.Get("Units.OwnModel.Colour") : suffix)))]));
+            if (picked.Materials.Count > 0 && picked.Materials.All(material => !material.Missing.Any()))
+                checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Textures", [("count", picked.Materials.Count)]));
             if (midFile is null && lowFile is null) checks.Add(new FitCheck(CheckLevel.Caution, "Units.OwnModel.Check.NoLevels", []));
             else checks.Add(new FitCheck(CheckLevel.Good, "Units.OwnModel.Check.Levels", []));
         }
         // what is wrong first, then what is worth knowing, then what is right: a long list shows what needs doing at its top
         foreach (FitCheck check in checks.OrderByDescending(check => check.Level)) panel.Children.Add(CheckRow(check));
+        // the fixes sit under the box, never in it: one button for each kind of fix
+        if (!squadMode)
+        {
+            CheckFixes.Children.Clear();
+            foreach (IGrouping<string, FitCheck> fixes in checks.OrderByDescending(check => check.Level).Where(check => check.Fix is not null && check.FixKind is not null)
+                .GroupBy(check => check.FixKind!.Split(':')[0]))
+                CheckFixes.Children.Add(FixButton([.. fixes]));
+            CheckFixes.Visibility = CheckFixes.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
         CheckCounts.Children.Clear();
         SquadTabCounts.Children.Clear();
         foreach (CheckLevel level in new[] { CheckLevel.Problem, CheckLevel.Caution, CheckLevel.Good })
@@ -788,14 +1088,21 @@ public partial class OwnModelPanel : UserControl
         string said = check.Blanks.FirstOrDefault(blank => blank.Name == "count").Value is int count
             ? Texts.Count(check.Text, count, [.. check.Blanks]) : Texts.Get(check.Text, [.. check.Blanks]);
         body.Children.Add(new TextBlock { Text = said, TextWrapping = TextWrapping.Wrap });
-        if (check.Fix is string fix && check.FixKind is string kind)
-        {
-            var button = new Button { Content = Texts.Get(check.Fix, [.. check.Blanks.Concat(FixBlanks(kind))]), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 3, 0, 0) };
-            button.Click += (_, _) => TakeFix(kind);
-            body.Children.Add(button);
-        }
         row.Children.Add(body);
         return row;
+    }
+
+    /// <summary>A fix's button under the checks' box: it fixes each check of its kind (every firing point a gun's end can give).</summary>
+    private Button FixButton(List<FitCheck> checks)
+    {
+        FitCheck first = checks[0];
+        var button = new Button { Content = Texts.Get(first.Fix!, [.. first.Blanks.Concat(FixBlanks(first.FixKind!))]), Margin = new Thickness(6, 6, 0, 0) };
+        button.Click += (_, _) =>
+        {
+            foreach (FitCheck check in checks) TakeFix(check.FixKind!, show: false);
+            ShowAll();
+        };
+        return button;
     }
 
     /// <summary>The blanks a fix's button fills: the length a scale gives.</summary>
@@ -806,13 +1113,13 @@ public partial class OwnModelPanel : UserControl
             yield return ("scaled", Math.Round(fit.FileLength(picked.Mesh) * fit.Scale * by, 1));
     }
 
-    private void TakeFix(string kind)
+    private void TakeFix(string kind, bool show = true)
     {
         if (fit is null) return;
         if (kind.StartsWith("GunsEnd:", StringComparison.Ordinal) && int.TryParse(kind[8..], out int index)) fit.AtGunsEnd.Add(index);
         else if (kind.StartsWith("Scale:", StringComparison.Ordinal)
             && double.TryParse(kind[6..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double by)) fit.Scale *= by;
-        ShowAll();
+        if (show) ShowAll();
     }
 
     // ---- the 3D view ----
@@ -827,7 +1134,23 @@ public partial class OwnModelPanel : UserControl
         }
         ModelMesh? mesh;
         List<MaterialPictures> pictures;
-        if (!own && gameUnit is not null)
+        RealityText.Visibility = own && picked is not null && shownLevel == "High" ? Visibility.Visible : Visibility.Collapsed;
+        if (shownLevel != "High" && LevelSource(shownLevel) is (string key, Func<LevelModel> load))
+        {
+            // a farther level: read once, when first shown
+            if (levelModels.TryGetValue(key, out LevelModel? level))
+            {
+                (mesh, pictures) = (level.Mesh, level.Pictures);
+                if (mesh is null) StatusText.Text = level.Problem ?? "";
+            }
+            else
+            {
+                (mesh, pictures) = (null, []);
+                StatusText.Text = Texts.Get("Units.OwnModel.Reading");
+                _ = ReadLevel(key, load);
+            }
+        }
+        else if (!own && gameUnit is not null)
         {
             mesh = gameModel?.Drawn ?? gameModel?.Mesh;
             pictures = gameModel?.DrawnPictures ?? gameModel?.Pictures ?? [];
@@ -882,6 +1205,80 @@ public partial class OwnModelPanel : UserControl
         SizeText.Text = Texts.Get("Units.OwnModel.Size", ("length", Math.Round(size.X, 1)), ("width", Math.Round(size.Y, 1)), ("height", Math.Round(size.Z, 1)));
         TriangleText.Text = Texts.Count("Units.OwnModel.Triangles", mesh.TriangleCount, ("count", mesh.TriangleCount.ToString("N0", Texts.Catalog.Culture)));
         ViewResizedNow();
+    }
+
+    /// <summary>A farther level's model as read for the view, or what stopped it being read.</summary>
+    private sealed record LevelModel(ModelMesh? Mesh, List<MaterialPictures> Pictures, string? Problem);
+
+    /// <summary>The farther levels' models read, by file or game model, so switching back is at once.</summary>
+    private readonly Dictionary<string, LevelModel> levelModels = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Where a farther level's model is read from: its file of the user's own, else the game's model; null when it has neither.</summary>
+    private (string Key, Func<LevelModel> Load)? LevelSource(string level)
+    {
+        if (LevelFile(level) is string file)
+        {
+            IReadOnlyDictionary<string, string>? known = keptPictures;
+            return (file, () =>
+            {
+                PickedModel read = PickedModel.Read(file, known);
+                (ModelMesh mesh, List<MaterialPictures> pictures) = read.Drawn(read.Bytes);
+                return new LevelModel(mesh, pictures, null);
+            });
+        }
+        if (own || GameLevel(level) is not LookLevel game || source is not UnitSource from) return null;
+        return ("game:" + game.Mesh, () => CopiedModel.ReadModel(from, game.Mesh) is (ModelMesh mesh, List<MaterialPictures> pictures)
+            ? new LevelModel(mesh, pictures, null) : new LevelModel(null, [], Texts.Get("Units.Model.NoModel")));
+    }
+
+    private async Task ReadLevel(string key, Func<LevelModel> load)
+    {
+        LevelModel read;
+        try
+        {
+            read = await Task.Run(load);
+        }
+        catch (Exception problem)
+        {
+            if (problem is not (IOException or InvalidDataException or UnauthorizedAccessException)) SessionLog.Write("Error", problem.ToString());
+            read = new LevelModel(null, [], Texts.Get("Units.OwnModel.CannotRead", ("problem", problem.Message)));
+        }
+        levelModels[key] = read;
+        if (shownLevel != "High" && LevelSource(shownLevel)?.Key == key) ShowModel();
+    }
+
+    /// <summary>
+    /// High, Mid and Low under the view: the model used at each distance. A level with no model of its own (a file of
+    /// the user's own without a Mid) cannot be pressed: the model up close is used there.
+    /// </summary>
+    private void ShowLevelSwitch()
+    {
+        if (squadMode) return;
+        LevelSwitch.Visibility = Visibility.Visible;
+        HighChoice.ToolTip = own ? picked is null ? null : Tip(("Units.OwnModel.File", picked.File))
+            : GameLevel("High") is LookLevel high ? Tip(("Units.OwnModel.GameModel", high.Mesh)) : null;
+        foreach ((string level, ToggleButton button) in new[] { ("Mid", MidChoice), ("Low", LowChoice) })
+        {
+            bool has = LevelSource(level) is not null;
+            button.IsEnabled = has;
+            ToolTipService.SetShowOnDisabled(button, true);
+            button.ToolTip = LevelFile(level) is string file ? Tip(("Units.OwnModel.File", file))
+                : !own && GameLevel(level) is LookLevel game
+                    ? game.Hidden.Count == 0 ? Tip(("Units.OwnModel.GameModel", game.Mesh)) : Tip(("Units.OwnModel.GameModel", game.Mesh), (null, HiddenText(game.Hidden)))
+                    : Texts.Get("Units.OwnModel.Level.NoModel", ("level", Texts.Get(level == "Mid" ? "Units.OwnModel.Mid" : "Units.OwnModel.Low")));
+            if (!has && shownLevel == level) shownLevel = "High";
+        }
+        HighChoice.IsChecked = shownLevel == "High";
+        MidChoice.IsChecked = shownLevel == "Mid";
+        LowChoice.IsChecked = shownLevel == "Low";
+    }
+
+    /// <summary>High, Mid or Low pressed: the view shows that level's model; one is always pressed.</summary>
+    private void LevelChoiceClicked(object sender, RoutedEventArgs e)
+    {
+        shownLevel = (string)((FrameworkElement)sender).Tag;
+        ShowLevelSwitch();
+        ShowModel();
     }
 
     private void ViewResized(object sender, SizeChangedEventArgs e) => ViewResizedNow();
@@ -1094,6 +1491,7 @@ public partial class OwnModelPanel : UserControl
         }
         own = true;
         gameUnit = null;
+        shownLevel = "High";
         ShowAll();
     }
 
@@ -1171,6 +1569,9 @@ public partial class OwnModelPanel : UserControl
         }
         if (missingOf.ContainsKey(unit)) return;
         e.Handled = true;
+        // levels of the user's own picked for another model go with it
+        if (own || unit.Descriptor != (gameUnit ?? copied)?.Descriptor) gameMid = gameLow = null;
+        shownLevel = "High";
         own = false;
         if (copied is not null && unit.Descriptor == copied.Descriptor)
         {
@@ -1198,6 +1599,7 @@ public partial class OwnModelPanel : UserControl
         gameUnit = null;
         keptPictures = null;
         keptName = null;
+        shownLevel = "High";
         string file = dialog.FileName;
         // detail levels beside it, named as the game's are (_MID, _LOW), here or in a LODS folder
         midFile = LevelBeside(file, "_MID") ?? midFile;
@@ -1220,17 +1622,27 @@ public partial class OwnModelPanel : UserControl
         string level = (string)((FrameworkElement)sender).Tag;
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = Texts.Get("Units.OwnModel.PickLevel.Title"), Filter = Texts.Get("Units.OwnModel.Pick.Filter") + "|*.fbx" };
         if (picked is not null) dialog.InitialDirectory = System.IO.Path.GetDirectoryName(picked.File);
+        if (picked is null && LevelFile(level == "Mid" ? "Low" : "Mid") is string other) dialog.InitialDirectory = System.IO.Path.GetDirectoryName(other);
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-        if (level == "Mid") midFile = dialog.FileName;
-        else lowFile = dialog.FileName;
+        SetLevelFile(level, dialog.FileName);
         ShowAll();
     }
 
     private void ClearLevelClicked(object sender, RoutedEventArgs e)
     {
-        if ((string)((FrameworkElement)sender).Tag == "Mid") midFile = null;
-        else lowFile = null;
+        string level = (string)((FrameworkElement)sender).Tag;
+        SetLevelFile(level, null);
+        if (shownLevel == level) shownLevel = "High";
         ShowAll();
+    }
+
+    /// <summary>Gives a farther level a file of the user's own (null for none): the own model's, or the game model's.</summary>
+    private void SetLevelFile(string level, string? file)
+    {
+        if (own && level == "Mid") midFile = file;
+        else if (own) lowFile = file;
+        else if (level == "Mid") gameMid = file;
+        else gameLow = file;
     }
 
     /// <summary>The Parts switch under the view: shows or hides the marks on the model.</summary>
@@ -1284,31 +1696,66 @@ public partial class OwnModelPanel : UserControl
         if (!own && gameUnit is not null)
         {
             if (Blocks || gameModel?.Look is not (string theirDepiction, string theirs) || copiedModel?.Look is not (string ownDepiction, _) || copiedModel.Key is not string ownKey) return null;
-            return new OwnModel
+            string gameKey = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix);
+            var game = new OwnModel
             {
-                Key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix), CopiedKey = ownKey, Depiction = ownDepiction, Alternatives = theirs,
+                Key = gameKey, CopiedKey = ownKey, Depiction = ownDepiction, Alternatives = theirs,
                 ModelOf = gameUnit.Descriptor, ModelOfName = gameUnit.Name, ModelOfParts = OwnModel.HungModels(theirDepiction),
             };
+            // farther levels of the user's own, carried in the unit's own folder
+            if (gameMid is not null || gameLow is not null)
+            {
+                game.Folder = (Destination(gameKey) ?? "Assets/3D/Units/" + gameKey + "/").TrimEnd('/');
+                KeepFiles(game, gameKey, null, null, [], gameMid, gameLow, keep);
+            }
+            return game;
         }
-        if (!own || Blocks || picked is null || fit is null || copiedModel?.Look is not (string depiction, string alternatives) || copiedModel.Key is not string copiedKey) return null;
+        // the unit's own model, with farther levels of the user's own
+        if (!own)
+        {
+            if ((gameMid is null && gameLow is null) || !GameLevelsOpen || copiedModel?.Look is not (string lookDepiction, string lookAlternatives) || copiedModel.Key is not string lookKey) return null;
+            string levelKey = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix);
+            var levels = new OwnModel
+            {
+                Key = levelKey, Folder = (Destination(levelKey) ?? "Assets/3D/Units/" + levelKey + "/").TrimEnd('/'), CopiedKey = lookKey,
+                Depiction = lookDepiction, Alternatives = lookAlternatives,
+            };
+            KeepFiles(levels, levelKey, null, null, [], gameMid, gameLow, keep);
+            return levels;
+        }
+        if (Blocks || picked is null || fit is null || copiedModel?.Look is not (string depiction, string alternatives) || copiedModel.Key is not string copiedKey) return null;
         string key = OwnModel.KeyFor(descriptor, AppData.Current.NamePrefix);
         var model = new OwnModel
         {
             Key = key, Folder = (Destination(key) ?? "Assets/3D/Units/" + key + "/").TrimEnd('/'), CopiedKey = copiedKey, Depiction = depiction, Alternatives = alternatives,
+            // the export checks the model still has the points the game won't load it without
+            NeededPoints = fit.NeededOfCopied,
         };
         // a kept file keeps the name the model was picked with
-        string name = keptName ?? System.IO.Path.GetFileName(picked.File);
-        byte[] high = fit.MakeCopy(picked.Bytes);
-        model.Files.Add(new OwnModelFile(keep(high, key + " - " + name), name, "High"));
-        // the pictures the game's mod tools look for: those the model names, and each material's maps by their names
-        var named = new List<string>(PickedModel.PicturesNamed(high).Concat(picked.Materials.SelectMany(material => material.MissingNames)));
+        KeepFiles(model, key, keptName ?? System.IO.Path.GetFileName(picked.File), fit.MakeCopy(picked.Bytes), picked.Materials, midFile, lowFile, keep);
+        return model;
+    }
+
+    /// <summary>
+    /// Keeps a model's files with the unit: the model up close (none for a game model), each farther level's file, and
+    /// the pictures they name, a plain stand-in for each one not found.
+    /// </summary>
+    private void KeepFiles(OwnModel model, string key, string? name, byte[]? high, IEnumerable<MaterialMaps> highMaps, string? mid, string? low, Func<byte[], string, string> keep)
+    {
+        var named = new List<string>();
         var pictures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (string file in picked.Materials.SelectMany(material => material.Found)) pictures.TryAdd(System.IO.Path.GetFileName(file), file);
-        foreach ((string level, string? file) in new[] { ("Mid", midFile), ("Low", lowFile) })
+        if (name is not null && high is not null)
+        {
+            model.Files.Add(new OwnModelFile(keep(high, key + " - " + name), name, "High"));
+            // the pictures the game's mod tools look for: those the model names, and each material's maps by their names
+            named.AddRange(PickedModel.PicturesNamed(high).Concat(highMaps.SelectMany(material => material.MissingNames)));
+            foreach (string file in highMaps.SelectMany(material => material.Found)) pictures.TryAdd(System.IO.Path.GetFileName(file), file);
+        }
+        foreach ((string level, string? file) in new[] { ("Mid", mid), ("Low", low) })
         {
             if (file is null) continue;
             string levelName = System.IO.Path.GetFileName(file);
-            if (string.Equals(levelName, name, StringComparison.OrdinalIgnoreCase)) levelName = System.IO.Path.GetFileNameWithoutExtension(name) + "_" + level.ToUpperInvariant() + ".fbx";
+            if (name is not null && string.Equals(levelName, name, StringComparison.OrdinalIgnoreCase)) levelName = System.IO.Path.GetFileNameWithoutExtension(name) + "_" + level.ToUpperInvariant() + ".fbx";
             byte[] levelBytes = File.ReadAllBytes(file);
             model.Files.Add(new OwnModelFile(keep(levelBytes, key + " - " + levelName), levelName, level));
             try
@@ -1330,6 +1777,5 @@ public partial class OwnModelPanel : UserControl
             keptAlready.Add(pictures[missing] = keep(PickedModel.StandIn(missing), key + " - " + missing));
         foreach ((string pictureName, string file) in pictures)
             model.Files.Add(new OwnModelFile(keptAlready.Contains(file) ? file : keep(File.ReadAllBytes(file), key + " - " + pictureName), pictureName));
-        return model;
     }
 }

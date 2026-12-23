@@ -12,6 +12,12 @@ namespace EasyNdf.Data.Weapons;
 /// <param name="IsSwitch">Whether it is a switch, True or False; otherwise a choice.</param>
 public sealed record WeaponChoice(string Field, bool IsSwitch)
 {
+    /// <summary>
+    /// The salvos fired on a Fire Position, which the game's weapons have only when they take that order (1 for most),
+    /// and no reflex fire at a priority target, which only those with reflex fire have on.
+    /// </summary>
+    internal const string SalvosOnPosition = "NbSalvosShootOnPosition", NoReflexOnPriority = "ReflexShotDisabledIfPriorityTarget";
+
     /// <summary>A switch on, and off, as the game writes them.</summary>
     public const string On = "True", Off = "False";
 
@@ -78,6 +84,10 @@ public sealed record WeaponChoice(string Field, bool IsSwitch)
         }
         if (Field == WeaponFileValues.DamageFamily) return changed with { DamageFamily = FamilyName(written) };
         if (Field == WeaponFileValues.HasDeploymentTime) return changed with { MustDeploy = written == On };
+        // the partner of each goes with it, as generation stops on one without the other (WeaponLimits)
+        if (Field == "CanShootOnPosition")
+            return written != On ? changed.WithoutFileValue(SalvosOnPosition) : changed.FileNumber(SalvosOnPosition) is > 0 ? changed : changed.WithFileValue(SalvosOnPosition, "1");
+        if (Field == "TirReflexe" && written == Off && changed.FileValue(NoReflexOnPriority) == On) return changed.WithFileValue(NoReflexOnPriority, Off);
         if (Field == "MissileDescriptor") return changed with { Missile = written == "nil" ? null : written };
         return changed;
     }

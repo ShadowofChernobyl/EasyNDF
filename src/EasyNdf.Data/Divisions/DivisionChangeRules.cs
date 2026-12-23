@@ -325,6 +325,8 @@ public sealed partial class DivisionChangeRules
         if (string.Equals(entry.Name, Units.UnitChangeRules.ModelResourcesFile, StringComparison.OrdinalIgnoreCase)) return true;
         // the files that list the Armory's tabs are the game's own constants and screens, with no Generated copy either
         if (TabChangeRules.ListsTabs(entry.Name)) return true;
+        // the interface's, for the buttons of abilities on order
+        if (Units.OnOrder.Writes(entry.Name)) return true;
         string[] folders = (entry.Source ?? entry.Folder).Split(['/', '\\', '>'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         // CommonData likewise: Steel Division 2 has a short Gfx/UniteDescriptor.ndf there beside Generated's
         int gameData = Array.FindLastIndex(folders, folder => folder.Equals("GameData", StringComparison.OrdinalIgnoreCase) || folder.Equals("CommonData", StringComparison.OrdinalIgnoreCase));
@@ -355,6 +357,7 @@ public sealed partial class DivisionChangeRules
     {
         if (rule?[ArmoryKey]?[Units.UnitChangeRules.UnitKey] is not null) return ArmoryPart.Units;
         if (rule?[ArmoryKey]?[Weapons.WeaponChangeRules.WeaponKey] is not null) return ArmoryPart.Weapons;
+        if (Units.SpecialtyChangeRules.IsSpecialtyRule(rule) || Units.AbilityChangeRules.IsAbilityRule(rule)) return ArmoryPart.Units;
         string? file = (string?)rule?[ArmoryKey]?[FileKey];
         bool isBattlegroups = string.Equals(file, DecksFile, StringComparison.OrdinalIgnoreCase) || string.Equals(file, CardsFile, StringComparison.OrdinalIgnoreCase);
         return isBattlegroups ? ArmoryPart.Battlegroups : ArmoryPart.Divisions;
@@ -430,7 +433,8 @@ public sealed partial class DivisionChangeRules
         if (Writes(game, DivisionDetail.Summary)) TextRule(change.Summary, change.AsGame.Contains("Summary") ? null : before.Summary, division, shown, "summary", SummaryProperty, "Summary", "Divisions.Rule.Summary");
         if (Writes(game, DivisionDetail.History)) TextRule(change.History, change.AsGame.Contains("History") ? null : before.History, division, shown, "history", "HistoryTextToken", "History", "Divisions.Rule.History");
         changeBeingWritten = "Standout";
-        if (change.StandoutUnits is not null && (!change.StandoutUnits.SequenceEqual(before.StandoutUnits) || change.AsGame.Contains("Standout")) && Writes(game, DivisionDetail.Standout))
+        // also without a change to them, when a unit taken out of the division was one
+        if ((!shown.StandoutUnits.SequenceEqual(before.StandoutUnits) || (change.StandoutUnits is not null && change.AsGame.Contains("Standout"))) && Writes(game, DivisionDetail.Standout))
             Edit(DivisionsFile, division, Line(shown, "Divisions.Rule.Standout", ("units", string.Join(", ", shown.StandoutUnits.Select(unitName)))),
                 Action("StandoutUnits", "Set To [list, object]", UnitList(shown.StandoutUnits)));
         EmblemRules(change, before, shown);

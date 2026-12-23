@@ -116,6 +116,8 @@ public partial class FilesPage : UserControl
     /// </summary>
     public void KeepSession()
     {
+        // closed during the tutorial: the list is kept as it was before it
+        Model.PutBackAfterTutorial(TutorialSample.Is);
         if (Model.Entries.Count == 0) return;
         AppData.Current.Session = FileSession.Keep(Model.Entries);
         AppData.Current.SaveSession();
@@ -697,6 +699,10 @@ public partial class FilesPage : UserControl
     internal async Task<FileEntry?> EnsureTutorialFile()
     {
         FileEntry? Listed() => Model.Entries.FirstOrDefault(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase));
+        // the user's own Ammunition.ndf (the game's is large, deep in its folders, with other mods' edits) leaves the
+        // list while the tutorial runs, so the tutorial works on its sample as it says; it comes back as the tutorial ends
+        if (!Model.IsBusy)
+            Model.SetAsideForTutorial(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase) && !TutorialSample.Is(entry));
         if (Listed() is null && !Model.IsBusy)
             await AddAndRead([FileToAdd.OnDisk(TutorialSample.FilePath()) with { Game = GameTitle.Warno }], fromFolder: false);
         // a search or "Has rules" left from before would hide it (no rules apply to it yet): the list shows everything
@@ -712,6 +718,27 @@ public partial class FilesPage : UserControl
             if (Model.Shown.FirstOrDefault(row => ReferenceEquals(row.Entry, sample)) is FileRow shown) BringIntoSight(shown);
         }
         return Listed();
+    }
+
+    /// <summary>
+    /// The tutorial has ended: the user's own Ammunition.ndf it set aside comes back, and its sample goes. During a run
+    /// it waits for the run to end, as the run is using the list.
+    /// </summary>
+    internal void PutBackAfterTutorial()
+    {
+        if (!Model.IsBusy)
+        {
+            Model.PutBackAfterTutorial(TutorialSample.Is);
+            return;
+        }
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        wait.Tick += (_, _) =>
+        {
+            if (Model.IsBusy) return;
+            wait.Stop();
+            Model.PutBackAfterTutorial(TutorialSample.Is);
+        };
+        wait.Start();
     }
 
     internal async Task<FileEntry?> AddForEditor(string path)
@@ -930,6 +957,13 @@ public partial class FilesPage : UserControl
     /// </summary>
     internal async Task Preview()
     {
+        // during the tutorial only its Ammunition.ndf runs: quick, and only the tutorial's own rule shows
+        if (MainView.Find(this)?.Tour.IsRunning == true
+            && Model.Entries.FirstOrDefault(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase)) is FileEntry sample)
+        {
+            await PreviewOnly(sample);
+            return;
+        }
         await Runner.Run(write: false, ChooseExportFolder);
         if (Model.IsCancelRequested) return;
         foreach (UnitsPage.ModWarnings mod in await DivisionWarningsFound())
@@ -967,7 +1001,8 @@ public partial class FilesPage : UserControl
             await Runner.Run(write: true, ChooseExportFolder);
             return;
         }
-        if (await MainView.Of(this).ExportWindow.Open(Model.Entries, Model.SelectedEntries, LastExportFolder()) is not ExportChoice choice) return;
+        if (await MainView.Of(this).ExportWindow.Open(Model.Entries, Model.SelectedEntries, LastExportFolder(), GameOfList(),
+                RecentExportFolders.For(AppData.Current.Settings, GameOfList(), GameInstalls())) is not ExportChoice choice) return;
         // the card shows at once: the checks before the run can take seconds
         Model.StartProgress(exporting: true);
         Model.ShowStep(Texts.Get("Files.Run.Card.GettingReady"));
@@ -1016,7 +1051,7 @@ public partial class FilesPage : UserControl
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
             // names the game no longer has stop mod generation: the run asked about them, and the mod is not generated
-            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 }) && await GenerationGoesAhead(choice, runner)) GenerateIfAsked(choice);
+            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 }) && await GenerationGoesAhead(choice, runner)) GenerateIfAsked(choice, runner);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -1056,12 +1091,15 @@ public partial class FilesPage : UserControl
     /// "Generate the mod after export": once the files are written into the mod, its console opens and runs the mod's
     /// GenerateMod.bat, then starts the game when "Launch" was ticked. Not when the export was stopped or wrote nothing there.
     /// </summary>
-    private void GenerateIfAsked(ExportChoice choice)
+    private void GenerateIfAsked(ExportChoice choice, FileRunner runner)
     {
         if (choice.Generate is not GameModFolder mod || choice.Zip is not null || Model.IsCancelRequested) return;
         string inside = Path.TrimEndingDirectorySeparator(mod.Folder) + Path.DirectorySeparatorChar;
         int written = Model.Entries.Count(entry => entry.Done && entry.ExportedPath is string path && path.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
         if (written == 0) return;
+        // the dictionaries it made and the files the mods carry count too, as in the Export window's list
+        HashSet<string> listed = new(Model.Entries.Where(entry => entry.Done && entry.ExportedPath is not null).Select(entry => Path.GetFullPath(entry.ExportedPath!)), StringComparer.OrdinalIgnoreCase);
+        written += runner.AlsoWritten.Count(path => path.StartsWith(inside, StringComparison.OrdinalIgnoreCase) && !listed.Contains(path));
         Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder, choice.Maps ?? []);
     }
 
@@ -1122,7 +1160,8 @@ public partial class FilesPage : UserControl
         if (warnings.Count == 0) return true;
         DialogAnswer answer = await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
         {
-            Icon = DialogIcon.Warning,
+            // one that stops mod generation is an error
+            Icon = warnings.Any(mod => mod.Warnings.AnyStops) ? DialogIcon.Error : DialogIcon.Warning,
             Extra = WarningList(warnings),
             Ok = Texts.Get("Divisions.Check.ExportAnyway"),
             CheckText = Texts.Get("Divisions.Check.HideForSession"),
@@ -1157,14 +1196,14 @@ public partial class FilesPage : UserControl
     {
         var open = new HashSet<UnitsPage.ModWarnings>();
         var headers = new Dictionary<UnitsPage.ModWarnings, Border>();
-        var list = new LinesInView(item => item is UnitsPage.ModWarnings mod ? headers[mod] : WarningLine(((WarningItem)item).Text)) { MaxHeight = 300 };
+        var list = new LinesInView(item => item is UnitsPage.ModWarnings mod ? headers[mod] : WarningLine((WarningItem)item)) { MaxHeight = 300 };
         void Show(UnitsPage.ModWarnings? clicked)
         {
             var items = new List<object>();
             foreach (UnitsPage.ModWarnings mod in found)
             {
                 items.Add(mod);
-                if (open.Contains(mod)) items.AddRange(mod.Warnings.Select(warning => new WarningItem(warning)));
+                if (open.Contains(mod)) items.AddRange(mod.Warnings.Select(warning => new WarningItem(warning, mod.Warnings.Stops(warning))));
             }
             list.ItemsSource = items;
             // the mod's line keeps the keyboard, and stays in sight
@@ -1192,7 +1231,7 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>A warning in <see cref="WarningList"/>: a class of its own, so two warnings of the same text are two lines.</summary>
-    private sealed record WarningItem(string Text)
+    private sealed record WarningItem(string Text, bool Stops)
     {
         public bool Equals(WarningItem? other) => ReferenceEquals(this, other);
         public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
@@ -1290,15 +1329,15 @@ public partial class FilesPage : UserControl
         return line;
     }
 
-    /// <summary>A warning in a mod's fold: the caution mark, then the warning, wrapped.</summary>
-    private static Border WarningLine(string warning)
+    /// <summary>A warning in a mod's fold: the caution mark, or a red ✕ for one that stops mod generation, then the warning, wrapped.</summary>
+    private static Border WarningLine(WarningItem warning)
     {
-        var mark = new TextBlock { Text = "⚠", Margin = new Thickness(0, 0, 5, 0) };
-        mark.SetResourceReference(TextBlock.ForegroundProperty, "caution");
+        var mark = new TextBlock { Text = warning.Stops ? "✕" : "⚠", Margin = new Thickness(0, 0, 5, 0) };
+        mark.SetResourceReference(TextBlock.ForegroundProperty, warning.Stops ? "warn" : "caution");
         DockPanel.SetDock(mark, Dock.Left);
         var row = new DockPanel();
         row.Children.Add(mark);
-        row.Children.Add(new TextBlock { Text = warning, TextWrapping = TextWrapping.Wrap });
+        row.Children.Add(new TextBlock { Text = warning.Text, TextWrapping = TextWrapping.Wrap });
         var line = new Border { Child = row, Padding = new Thickness(18, 3, 6, 3), BorderThickness = new Thickness(0, 0, 0, 1) };
         line.SetResourceReference(Border.BorderBrushProperty, "line");
         return line;
@@ -1388,21 +1427,24 @@ public partial class FilesPage : UserControl
 
     /// <summary>
     /// The folder exported to last, where the folder window starts: the open mod's, or else the one most files on
-    /// the list have; null when none is kept, or it is gone. A recent folder of another game than the files the mods
-    /// change (in its folder, or named for it) is passed over, so Steel Division 2 files are not offered a WARNO mod.
+    /// the list have; null when none is kept, or it is gone. A folder of another game than the list's files is passed
+    /// over, so Steel Division 2 files are not offered a WARNO mod.
     /// </summary>
     private string? LastExportFolder()
     {
-        List<GameTitle> games = [.. Model.Entries.Where(entry => entry.On && entry.HasRules).Select(entry => entry.Game).Distinct()];
+        GameTitle? game = GameOfList();
         List<(GameTitle Game, string Folder)> installs = GameInstalls();
-        bool ForTheseFiles(string folder) =>
-            games.Count != 1 || GameTitle.OfPath(Path.Combine(folder, "file"), installs) is not GameTitle other || other == games[0];
-        string? folder = (AppData.Current.Settings["recentExportFolders"] as System.Text.Json.Nodes.JsonArray)?.Select(JsonValues.AsText)
-                .FirstOrDefault(recent => recent is not null && Directory.Exists(recent) && ForTheseFiles(recent))
-            ?? AppData.Current.ExportFolderOf(AppData.Current.OpenMod)
+        string? modFolder = AppData.Current.ExportFolderOf(AppData.Current.OpenMod);
+        if (modFolder is not null && game is not null && (RecentExportFolders.GameOf(AppData.Current.Settings, modFolder, installs) ?? game) != game) modFolder = null;
+        string? folder = RecentExportFolders.For(AppData.Current.Settings, game, installs).FirstOrDefault(Directory.Exists)
+            ?? modFolder
             ?? Model.Entries.Where(entry => entry.ExportFolder is not null).GroupBy(entry => entry.ExportFolder!).OrderByDescending(group => group.Count()).Select(group => group.Key).FirstOrDefault();
         return folder is not null && Directory.Exists(folder) ? folder : null;
     }
+
+    /// <summary>The game of the files on the list, which holds one game's at a time; null for an empty list, or files of several.</summary>
+    private GameTitle? GameOfList() =>
+        Model.Entries.Select(entry => entry.Game).Distinct().Take(2).ToList() is [GameTitle only] ? only : null;
 
     /// <summary>"Export folder...": sets where the selected files are exported to.</summary>
     private async void ExportFolderClicked(object sender, RoutedEventArgs e)

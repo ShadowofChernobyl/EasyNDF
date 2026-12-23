@@ -154,6 +154,9 @@ public class SteelDivisionUnitChangesTests
                     (
                         Default = TUnitUIModuleDescriptor
                         (
+                            SpecialtiesList = [
+                                'Spec_reconnaissance_Unite',
+                            ]
                             NameToken = 'TESTTANK'
                             TypeSpecificToken = 'TArmor'
                             RealRoadSpeed = 30
@@ -342,7 +345,8 @@ public class SteelDivisionUnitChangesTests
         var edit = new UnitEdit
         {
             Descriptor = Tank, Nation = "UK", Side = "Allied", Role = "TRecon", Cost = 95, Strength = 9,
-            FrontArmor = 14, SideArmor = 7, RearArmor = 5, Speed = 35, RoadSpeed = 40, Optics = 80, Vision = 2200.5, Stealth = 2.75, Ecm = -0.25,
+            FrontArmor = 14, SideArmor = 7, RearArmor = 5, Speed = 35.5, RoadSpeed = 40, Optics = 80, Vision = 2200.5, Stealth = 2.75, Ecm = -0.25,
+            Specialties = ["Spec_reconnaissance_Unite", "Spec_amphibie_Unite"],
         };
         mod.UnitEdits.Add(edit);
 
@@ -368,9 +372,9 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal("ArmorDescriptorRear = ArmorDescriptor_Blindage_5", Lines(written, "ArmorDescriptorRear")[0]);
         Assert.Equal("ArmorDescriptorTop = ArmorDescriptor_Toit_Lourd", Lines(written, "ArmorDescriptorTop")[0]);
         Assert.Equal(["PlatingValue = 14"], Lines(written, "PlatingValue"));
-        // 35 km/h is 70 of the files' units for a vehicle, in its top speed and its speed in combat; 2,200.5 m is 11002.5
-        Assert.Equal(["Maxspeed = ((70) * Metre)"], Lines(written, "Maxspeed"));
-        Assert.Equal(["VitesseCombat = ((70) * Metre)"], Lines(written, "VitesseCombat"));
+        // 35.5 km/h is 71 of the files' units for a vehicle, in its top speed and its speed in combat; 2,200.5 m is 11002.5
+        Assert.Equal(["Maxspeed = ((71) * Metre)"], Lines(written, "Maxspeed"));
+        Assert.Equal(["VitesseCombat = ((71) * Metre)"], Lines(written, "VitesseCombat"));
         Assert.Equal(["MaxAcceleration = ((15) * Metre)"], Lines(written, "MaxAcceleration"));
         Assert.Equal(["RealRoadSpeed = 40"], Lines(written, "RealRoadSpeed"));
         Assert.Equal(["PorteeVision = ((11002.5) * Metre)", "PorteeVision = ((10000) * Metre)"], Lines(written, "PorteeVision"));
@@ -379,6 +383,7 @@ public class SteelDivisionUnitChangesTests
         // the ECM, as a float in the damage module; the plane keeps its own
         Assert.Equal(["HitRollECM = -0.25", "HitRollECM = 0"], Lines(written, "HitRollECM"));
         Assert.Equal("HitRollECM", UnitChanges.FileNameOf(UnitField.Ecm, GameTitle.SteelDivision2));
+        Assert.Equal(["SpecialtiesList = ['Spec_reconnaissance_Unite', 'Spec_amphibie_Unite']"], Lines(written, "SpecialtiesList"));
         // nothing is written WARNO's way
         foreach (string warno in new[] { "Coalition", "UnitRole", "MaxPhysicalDamages", "MaxSpeedInKmph", "ResistanceFront", "VisionRangesGRU", "OpticalStrengths" })
             Assert.DoesNotContain(warno, written, StringComparison.Ordinal);

@@ -9,7 +9,7 @@ namespace EasyNdf.App.Units;
 
 /// <summary>
 /// The pictures and flags EasyNDF mods bring, for the Armory: the pictures their File rules carry (a division's
-/// emblem, a new unit's card picture, a nation's flag), and the flags of the nations they add or give a new flag. A
+/// emblem, a new unit's card picture, a nation's flag), those chosen for their Armory changes, and the flags of the nations they add or give a new flag. A
 /// nation's flag is found as the game finds it: a TUISpecificCountryInfos names the nation's FlagTexture, and that
 /// texture names its picture's file.
 /// </summary>
@@ -51,6 +51,8 @@ public sealed partial class ModPictureSources
             Found found = FoundIn(mod);
             // found where it is now: a file kept a moment ago moves into its mod's folder
             foreach ((string place, string file) in found.Files) files[place] = store.PathOf(file) ?? Path.Combine(store.Folder, file);
+            // chosen in the Armory, kept with the app's pictures: put where the export puts them
+            foreach ((string place, string picture) in found.Pictures) files[place] = ModFolders.FindPicture(picture) ?? picture;
             foreach ((string name, string file) in found.Textures) textures[name] = file;
             foreach ((string code, string texture) in found.Countries) countries[code] = texture;
         }
@@ -71,7 +73,7 @@ public sealed partial class ModPictureSources
     }
 
     /// <summary>What a mod's rules carry and name, in their order: a later one takes the place of an earlier one.</summary>
-    private sealed record Found(List<(string, string)> Files, List<(string, string)> Textures, List<(string, string)> Countries);
+    private sealed record Found(List<(string, string)> Files, List<(string, string)> Pictures, List<(string, string)> Textures, List<(string, string)> Countries);
 
     /// <summary>Each mod's last <see cref="Found"/>, with the packed rule sets and the folder it was found from.</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mod, Tuple<object?[], Found>> foundByMod = [];
@@ -88,7 +90,7 @@ public sealed partial class ModPictureSources
         if (allPacked && foundByMod.TryGetValue(mod, out Tuple<object?[], Found>? known)
             && known.Item1.Length == key.Length && known.Item1.Zip(key).All(pair => Equals(pair.First, pair.Second)))
             return known.Item2;
-        var found = new Found([], [], []);
+        var found = new Found([], [], [], []);
         List<JsonNode?> rules = [.. mod.Presets.SelectMany(preset => preset.RulesToRead())];
         foreach (FileAndTextRules.CarriedFile file in FileAndTextRules.FilesOf(rules))
         {
@@ -97,6 +99,10 @@ public sealed partial class ModPictureSources
             if (!place.StartsWith("GameData/", StringComparison.OrdinalIgnoreCase)) continue;
             found.Files.Add((place["GameData/".Length..].ToLowerInvariant(), file.StoredName));
         }
+        foreach (JsonNode rule in DivisionExtras.RulesThatAreOn(rules))
+            if (rule[DivisionChangeRules.ArmoryKey] is JsonObject armory && (string?)armory[DivisionChangeRules.PictureFileKey] is string picture
+                && (string?)armory[DivisionChangeRules.PicturePathKey] is string path)
+                found.Pictures.Add((path.Replace('\\', '/').TrimStart('/').ToLowerInvariant(), picture));
         foreach (string text in TextsOf(rules))
         {
             foreach (Match texture in TextureFile().Matches(text)) found.Textures.Add((texture.Groups[1].Value, texture.Groups[2].Value));

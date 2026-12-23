@@ -161,7 +161,7 @@ public sealed class AppData
     private static readonly string[] LookStateKeys =
     [
         "sizes", "folds", "window", "cols", "unitColumns", "modsFolded", "helpPage", "armoryPart", "division",
-        "weaponView", "unitView", "newUnitView", "addUnitsView", "addCardView", "dvFilter", "customColours",
+        "weaponView", "unitView", "newUnitView", "addUnitsView", "addCardView", "transportsView", "dvFilter", "customColours",
     ];
 
     /// <summary>

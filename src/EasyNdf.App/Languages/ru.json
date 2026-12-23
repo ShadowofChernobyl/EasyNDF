@@ -570,6 +570,11 @@
       "text": "Щёлкните по юниту, чтобы добавить его карту.",
       "machine": true
     },
+    "Divisions.Battlegroup.AddCard.Hint": {
+      "english": "Double-click a unit to add a card of it.",
+      "text": "Дважды щёлкните подразделение, чтобы добавить его карточку.",
+      "machine": true
+    },
     "Divisions.Battlegroup.AddCard.Veterancy": {
       "english": "Veterancy",
       "text": "Опыт",
@@ -984,6 +989,21 @@
       "text": "{ticked} из {total} отмечено",
       "machine": true
     },
+    "Divisions.Transports.Popup.TickedOnly": {
+      "english": "Ticked Only",
+      "text": "Только отмеченные",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.TickedOnly.Tip": {
+      "english": "Show only the transports ticked",
+      "text": "Показывать только отмеченный транспорт",
+      "machine": true
+    },
+    "Divisions.Transports.Popup.Sort.Tip": {
+      "english": "Sort by this column",
+      "text": "Сортировать по этому столбцу",
+      "machine": true
+    },
     "Divisions.Transports.Popup.TickAll": {
       "english": "Tick All",
       "text": "Отметить всё",
@@ -1128,6 +1148,16 @@
       "english": "Empty",
       "text": "Пусто",
       "machine": true
+    },
+    "Divisions.Check.ZeroCards": {
+      "english": "{division}: {unit} has 0 cards. GenerateMod will stop on it: give it 1 or more, or take it out.",
+      "text": "{division}: у {unit} 0 карт. GenerateMod на этом остановится: дайте хотя бы 1 или уберите юнит.",
+      "machine": false
+    },
+    "Divisions.Check.LostStandout": {
+      "english": "{division}: the signature unit {unit} is no longer in the division. GenerateMod will stop on it: remove it from Signature Units.",
+      "text": "{division}: юнита {unit} из списка «Фирменные юниты» больше нет в дивизии. GenerateMod на этом остановится: уберите его из списка.",
+      "machine": false
     },
     "Divisions.Check.NoCards": {
       "english": "{division}: {type} has units but no cards to take them with.",
@@ -1490,14 +1520,19 @@
       "machine": true
     },
     "Divisions.New.Ask": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
-      "text": "Название новой дивизии, принадлежащей {nation}. Она начинает игру с 50 очками активации, стандартным для игры количеством слотов для карт, без эмблемы и только с {unit}.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only {unit}.",
+      "text": "Название новой дивизии (страна: {nation}). Она начинает с 50 очков активации, обычного для игры количества слотов для карт, без эмблемы и только с юнитом {unit}.",
+      "machine": false
     },
     "Divisions.New.AskMany": {
-      "english": "Name of the new division, a {nation} one. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
-      "text": "Название новой дивизии, принадлежащей {nation}. Она начинает игру с 50 очками активации, стандартным для игры количеством слотов для карт, без эмблемы и только с выбранными {count} юнитами.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}. It starts with 50 activation points, the game's usual card slots, no emblem, and only the {count} units selected.",
+      "text": "Название новой дивизии (страна: {nation}). Она начинает с 50 очков активации, обычного для игры количества слотов для карт, без эмблемы и только с выбранными юнитами ({count}).",
+      "machine": false
+    },
+    "Divisions.Rules.MadeAgain": {
+      "english": "{mod}: its Armory rules were made again by EasyNDF {version}. Its rule sets are unchanged.",
+      "text": "{mod}: правила «Арсенала» созданы заново в EasyNDF {version}. Наборы правил не изменены.",
+      "machine": false
     },
     "Divisions.New.Name": {
       "english": "New division",
@@ -1595,14 +1630,14 @@
       "machine": true
     },
     "Divisions.NewEmpty.Ask": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
-      "text": "Название новой дивизии, принадлежащей {nation}: её страну можно изменить в панели «Дивизия». Она начинает с 50 очков активации, стандартного для игры количества слотов для карт, без эмблемы и без юнитов: добавьте их через меню юнита.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with 50 activation points, the game's usual card slots, no emblem and no units: add them from a unit's menu.",
+      "text": "Название новой дивизии (страна: {nation}, её можно изменить в панели «Дивизия»). Она начинает с 50 очков активации, обычного для игры количества слотов для карт, без эмблемы и без юнитов: добавьте их через меню юнита.",
+      "machine": false
     },
     "Divisions.NewEmpty.Ask.FromGameDivision": {
-      "english": "Name of the new division, a {nation} one: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
-      "text": "Название новой дивизии нации {nation}: её нацию можно изменить в панели «Дивизия». Она начинается с очков активации, слотов для карт, фаз и вариантов дохода игровой дивизии этой нации, без эмблемы и без юнитов: добавьте их из меню юнита.",
-      "machine": true
+      "english": "Name of the new division, one from {nation}: its nation can be changed in the Division pane. It starts with the activation points, card slots, phases and income choices of a game division of its nation, no emblem and no units: add them from a unit's menu.",
+      "text": "Название новой дивизии (страна: {nation}, её можно изменить в панели «Дивизия»). Она начинает с очков активации, слотов для карт, фаз и вариантов дохода игровой дивизии этой страны, без эмблемы и без юнитов: добавьте их через меню юнита.",
+      "machine": false
     },
     "Divisions.NoDivisionsYet.Off": {
       "english": "Choose a source with divisions first",
@@ -5471,57 +5506,57 @@
       "machine": true
     },
     "Files.Menu.SortAscending": {
-      "english": "Sort ascending",
+      "english": "Sort Ascending",
       "text": "Сортировать по возрастанию",
       "machine": true
     },
     "Files.Menu.SortDescending": {
-      "english": "Sort descending",
+      "english": "Sort Descending",
       "text": "Сортировать по убыванию",
       "machine": true
     },
     "Files.Menu.HideColumn": {
-      "english": "Hide this column",
+      "english": "Hide This Column",
       "text": "Скрыть этот столбец",
       "machine": true
     },
     "Files.Menu.ShowEveryColumn": {
-      "english": "Show every column",
+      "english": "Show Every Column",
       "text": "Показать все столбцы",
       "machine": true
     },
     "Files.Menu.ResetColumnWidths": {
-      "english": "Reset column widths",
+      "english": "Reset Column Widths",
       "text": "Сбросить ширину столбцов",
       "machine": true
     },
     "Files.Menu.SelectFolderFiles": {
-      "english": "Select its files",
+      "english": "Select Its Files",
       "text": "Выбрать файлы",
       "machine": true
     },
     "Files.Menu.SwitchOnFolder": {
-      "english": "Switch on its files",
+      "english": "Switch On Its Files",
       "text": "Включить файлы в этой папке",
       "machine": true
     },
     "Files.Menu.SwitchOffFolder": {
-      "english": "Switch off its files",
+      "english": "Switch Off Its Files",
       "text": "Отключить файлы в ней",
       "machine": true
     },
     "Files.Menu.OpenInEditor": {
-      "english": "Open in editor",
+      "english": "Open in Editor",
       "text": "Открыть в редакторе",
       "machine": true
     },
     "Files.Menu.ChooseExportFolder": {
-      "english": "Choose export folder…",
+      "english": "Choose Export Folder…",
       "text": "Выбрать папку для экспорта…",
       "machine": true
     },
     "Files.Menu.OpenExportFolder": {
-      "english": "Open export folder",
+      "english": "Open Export Folder",
       "text": "Открыть папку экспорта",
       "machine": true
     },
@@ -5531,42 +5566,42 @@
       "machine": true
     },
     "Files.Menu.CopyExportFolder": {
-      "english": "Copy export folder path",
+      "english": "Copy Export Folder Path",
       "text": "Скопировать путь к папке экспорта",
       "machine": true
     },
     "Files.Menu.ClearExportFolder": {
-      "english": "Clear export folder",
+      "english": "Clear Export Folder",
       "text": "Сбросить папку экспорта",
       "machine": true
     },
     "Files.Menu.CollapseFolder": {
-      "english": "Collapse this folder",
+      "english": "Collapse This Folder",
       "text": "Свернуть эту папку",
       "machine": true
     },
     "Files.Menu.ExpandFolder": {
-      "english": "Expand this folder",
+      "english": "Expand This Folder",
       "text": "Развернуть эту папку",
       "machine": true
     },
     "Files.Menu.SwitchOff": {
-      "english": "Switch off",
+      "english": "Switch Off",
       "text": "Отключить",
       "machine": true
     },
     "Files.Menu.SwitchOn": {
-      "english": "Switch on",
+      "english": "Switch On",
       "text": "Включить",
       "machine": true
     },
     "Files.Menu.SwitchOffSeveral": {
-      "english": "Switch off {files}",
+      "english": "Switch Off {files}",
       "text": "Отключить {files}",
       "machine": true
     },
     "Files.Menu.SwitchOnSeveral": {
-      "english": "Switch on {files}",
+      "english": "Switch On {files}",
       "text": "Включить {files}",
       "machine": true
     },
@@ -6735,6 +6770,21 @@
       "text": "Файлы правил не записаны: {problem}",
       "machine": true
     },
+    "Files.Run.SourceFiles.Copied": {
+      "english": "Copied {count} other file of the source mod (pictures, models) into the mod.|Copied {count} other files of the source mod (pictures, models) into the mod.",
+      "text": "Скопирован {count} другой файл исходного мода (изображения, модели) в мод.|Скопировано {count} других файла исходного мода (изображения, модели) в мод.|Скопировано {count} других файлов исходного мода (изображения, модели) в мод.",
+      "machine": true
+    },
+    "Files.Run.SourceFiles.Failed": {
+      "english": "File of the source mod not copied to {path}: {problem}",
+      "text": "Файл исходного мода не скопирован в {path}: {problem}",
+      "machine": true
+    },
+    "Files.Run.RuleSetsWithoutFile": {
+      "english": "1 rule set did not run: its file is not on the list ({ruleSets}). Add the file to the Files tab.|{count} rule sets did not run: their files are not on the list ({ruleSets}). Add the files to the Files tab.",
+      "text": "{count} набор правил не выполнен: его файла нет в списке ({ruleSets}). Добавьте файл на вкладку «Файлы».|{count} набора правил не выполнены: их файлов нет в списке ({ruleSets}). Добавьте файлы на вкладку «Файлы».|{count} наборов правил не выполнены: их файлов нет в списке ({ruleSets}). Добавьте файлы на вкладку «Файлы».",
+      "machine": true
+    },
     "Files.Run.Generated.NoUnits": {
       "english": "Not exported: generated divisions are made from the units in {file}. Add it to the Files tab.",
       "text": "Не экспортировано: сгенерированные дивизии создаются из юнитов в файле {file}. Добавьте его на вкладку «Файлы».",
@@ -6744,6 +6794,16 @@
       "english": "Not exported: generated battlegroups are chosen by the units' weapons, in {file}. Add it to the Files tab.",
       "text": "Не экспортируется: сгенерированные боевые группы подбираются по вооружению юнитов, указанному в файле {file}. Добавьте это на вкладку «Файлы».",
       "machine": true
+    },
+    "Files.Run.OrderButtons.Missing": {
+      "english": "Not exported: the buttons of abilities on order need {file}. Add it to the Files tab and turn it on.",
+      "text": "Не экспортировано: кнопкам способностей по приказу нужен {file}. Добавьте его на вкладку «Файлы» и включите.",
+      "machine": false
+    },
+    "Files.Run.OrderButtons.Unlike": {
+      "english": "Not exported: {file} does not have the order panel as WARNO has it, so the buttons of abilities on order cannot be added.",
+      "text": "Не экспортировано: в {file} панель приказов не такая, как в WARNO, поэтому кнопки способностей по приказу нельзя добавить.",
+      "machine": false
     },
     "Files.Run.DictionariesMade": {
       "english": "Made {files} in {folder}, as the Files tab has none, with {texts} texts from the mods' rules.",
@@ -8069,6 +8129,11 @@
       "english": "the rest of the export that is running: files it has not reached are not exported",
       "text": "остальная часть запущенного экспорта: файлы, до которых ещё не дошло, не экспортируются",
       "machine": true
+    },
+    "Main.Close.Backup": {
+      "english": "the backup of all mods that is running",
+      "text": "идущее резервное копирование всех модов",
+      "machine": false
     },
     "Main.Close.Anyway": {
       "english": "Close Anyway",
@@ -10056,6 +10121,11 @@
       "text": "Импортированные наборы правил: {parts}.",
       "machine": true
     },
+    "Rules.Mod.ImportNoMemory": {
+      "english": "Not enough free memory to read it. Close other programs and try again.",
+      "text": "Недостаточно свободной памяти для чтения. Закройте другие программы и попробуйте снова.",
+      "machine": false
+    },
     "Rules.Mod.ImportFailed": {
       "english": "Could not import: {problems}",
       "text": "Не удалось импортировать: {problems}",
@@ -10977,8 +11047,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on UniteDescriptor.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "Юниты, созданные в «Арсенале», представлены в виде правил. При экспорте они запускаются на основе файлов UniteDescriptor.ndf, DeckSerializer.ndf, а также, в случае использования собственного изображения карты, ButtonTexturesUnites.ndf на вкладке «Файлы».",
+      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
+      "text": "Юниты, созданные в «Арсенале», представлены в виде правил. При экспорте они запускаются на основе файлов TacticalUnits.ndf, DeckSerializer.ndf, а также, в случае использования собственного изображения карты, ButtonTexturesUnites.ndf на вкладке «Файлы».",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -12126,9 +12196,9 @@
       "machine": true
     },
     "Settings.BackUpAllMods.Tip": {
-      "english": "Save all mods as one file",
-      "text": "Сохранить все моды в одном файле",
-      "machine": true
+      "english": "Save all mods in one .zip, a package for each",
+      "text": "Сохранить все моды в одном .zip, по пакету на каждый",
+      "machine": false
     },
     "Settings.RestoreBackup": {
       "english": "Restore Backup…",
@@ -12450,14 +12520,24 @@
       "machine": true
     },
     "Settings.Backup.Done": {
-      "english": "Backed up {presets} to \"{file}\".",
-      "text": "Резервная копия {presets} сохранена в файле «{file}».",
-      "machine": true
+      "english": "Backed up {mods} to \"{file}\".",
+      "text": "Сохранено в «{file}»: {mods}.",
+      "machine": false
     },
-    "Settings.ModFiles": {
-      "english": "Mod files (*.json)|*.json",
-      "text": "Файлы модификаций (*.json)|*.json",
-      "machine": true
+    "Settings.Backup.Mods": {
+      "english": "{count} mod|{count} mods",
+      "text": "{count} мод|{count} мода|{count} модов",
+      "machine": false
+    },
+    "Settings.Backup.Working": {
+      "english": "Backing up {mod} ({number} of {count})…",
+      "text": "Резервное копирование: {mod} ({number} из {count})…",
+      "machine": false
+    },
+    "Settings.Backup.Filter": {
+      "english": "EasyNDF backup (*.zip)|*.zip",
+      "text": "Резервная копия EasyNDF (*.zip)|*.zip",
+      "machine": false
     },
     "Settings.Restore.Title": {
       "english": "Restore Backup",
@@ -13199,6 +13279,11 @@
       "text": "{family} броня: целое число в диапазоне от {lowest} до {highest}, соответствующее уровням, заданным в файле DamageResistance.ndf игры; пустое поле сохраняет значение базового юнита",
       "machine": true
     },
+    "Units.Check.DeletedSpecialty": {
+      "english": "{specialty} is deleted, but {count} unit still has it ({units}). WARNO closes with an error when you open its Armory.|{specialty} is deleted, but {count} units still have it ({units}). WARNO closes with an error when you open its Armory.",
+      "text": "Особенность {specialty} удалена, но {count} юнит всё ещё имеет её ({units}). WARNO закрывается с ошибкой при открытии его арсенала.|Особенность {specialty} удалена, но {count} юнита всё ещё имеют её ({units}). WARNO закрывается с ошибкой при открытии его арсенала.|Особенность {specialty} удалена, но {count} юнитов всё ещё имеют её ({units}). WARNO закрывается с ошибкой при открытии его арсенала.",
+      "machine": false
+    },
     "Units.Check.Armor": {
       "english": "{unit}: {side} armor {level} is not a level of {family} armor, which goes from {lowest} to {highest}; GenerateMod stops on it.",
       "text": "{unit}: броня {side} {level} не является уровнем брони {family}, которая варьируется от {lowest} до {highest}; GenerateMod останавливается на этом.",
@@ -13345,8 +13430,8 @@
       "machine": false
     },
     "Units.Nation.Problem.Code": {
-      "english": "The code must be 2 to 4 capital letters.",
-      "text": "Код должен состоять из 2–4 заглавных букв.",
+      "english": "Code: 2 to 4 letters.",
+      "text": "Код: от 2 до 4 букв.",
       "machine": false
     },
     "Units.Nation.Problem.Taken": {
@@ -13361,7 +13446,7 @@
     },
     "Units.Nation.Problem.Picture": {
       "english": "That picture can't be read.",
-      "text": "Не удаётся прочитать это изображение.",
+      "text": "Картинка не читается.",
       "machine": false
     },
     "Units.Nation.Menu.Edit": {
@@ -13694,6 +13779,16 @@
       "text": "Топливо",
       "machine": true
     },
+    "Units.Pane.Supply": {
+      "english": "Supply",
+      "text": "Снабжение",
+      "machine": true
+    },
+    "Units.Pane.ForwardDeploy": {
+      "english": "Forward Deploy",
+      "text": "Передовое развёртывание",
+      "machine": true
+    },
     "Units.Changed.Added.Tip": {
       "english": "Added by {mod}",
       "text": "Добавлено {mod}",
@@ -13746,7 +13841,7 @@
     },
     "Units.Pane.Specialties": {
       "english": "Specialties",
-      "text": "Специализации",
+      "text": "Особенности",
       "machine": true
     },
     "Units.Specialties.None": {
@@ -13754,14 +13849,24 @@
       "text": "Нет",
       "machine": false
     },
+    "Units.Pane.HidesOrder": {
+      "english": "\"{button}\" hides \"{order}\" on this unit",
+      "text": "«{button}» скрывает «{order}» у этого юнита",
+      "machine": false
+    },
+    "Units.Pane.HidesOrder.Tip": {
+      "english": "Both are in the same spot of the order panel. Another spot can be picked in Edit Ability, under Button.",
+      "text": "Обе кнопки на одном месте панели приказов. Другое место можно выбрать в изменении способности, на вкладке «Кнопка».",
+      "machine": false
+    },
     "Units.Specialties.Button": {
       "english": "Specialties…",
-      "text": "Специализации…",
+      "text": "Особенности…",
       "machine": false
     },
     "Units.Specialties.Button.Tip": {
       "english": "Tick this unit's specialties, from the game and the mods that are on",
-      "text": "Отметить специализации этого юнита из игры и включённых модов",
+      "text": "Отметить особенности этого юнита из игры и включённых модов",
       "machine": false
     },
     "Units.Specialties.Menu": {
@@ -13771,7 +13876,7 @@
     },
     "Units.Specialties.Menu.Tip": {
       "english": "Tick this unit's specialties",
-      "text": "Отметить специализации этого юнита",
+      "text": "Отметить особенности этого юнита",
       "machine": false
     },
     "Units.Specialties.MenuShown": {
@@ -13781,7 +13886,7 @@
     },
     "Units.Specialties.MenuShown.Tip": {
       "english": "Give or take specialties for every unit shown",
-      "text": "Добавить или убрать специализации у всех показанных юнитов",
+      "text": "Добавить или убрать особенности у всех показанных юнитов",
       "machine": false
     },
     "Units.Specialties.UnitsShown": {
@@ -13791,12 +13896,12 @@
     },
     "Units.Specialties.Search.Hint": {
       "english": "Find a specialty",
-      "text": "Найти специализацию",
+      "text": "Найти особенность",
       "machine": false
     },
     "Units.Specialties.Search.Tip": {
       "english": "Finds specialties by name or file name",
-      "text": "Ищет специализации по названию или имени в файле",
+      "text": "Ищет особенности по названию или имени в файле",
       "machine": false
     },
     "Units.Specialties.AllSources": {
@@ -13811,7 +13916,7 @@
     },
     "Units.Specialties.Sources.Tip": {
       "english": "Show the game's specialties, or one mod's",
-      "text": "Показать специализации игры или одного мода",
+      "text": "Показать особенности игры или одного мода",
       "machine": false
     },
     "Units.Specialties.Order.Game": {
@@ -13841,7 +13946,7 @@
     },
     "Units.Specialties.TickedOnly.Tip": {
       "english": "Show only the specialties ticked",
-      "text": "Показывать только отмеченные специализации",
+      "text": "Показывать только отмеченные особенности",
       "machine": false
     },
     "Units.Specialties.Group.Trait": {
@@ -13871,12 +13976,1402 @@
     },
     "Units.Specialties.SomeHave.Tip": {
       "english": "Some of the units have it. A click gives it to all of them; a second click takes it from all. Specialties not clicked stay as each unit has them.",
-      "text": "Есть у некоторых юнитов. Щелчок даёт её всем, второй щелчок убирает у всех. Специализации, по которым не щёлкали, остаются как у каждого юнита.",
+      "text": "Есть у некоторых юнитов. Щелчок даёт её всем, второй щелчок убирает у всех. Особенности, по которым не щёлкали, остаются как у каждого юнита.",
       "machine": false
     },
     "Units.Specialties.NoneFound": {
       "english": "No specialty matches.",
-      "text": "Нет подходящих специализаций.",
+      "text": "Нет подходящих особенностей.",
+      "machine": false
+    },
+    "Units.Specialties.Mod": {
+      "english": "Mod",
+      "text": "Мод",
+      "machine": false
+    },
+    "Units.Specialties.Game.Tip": {
+      "english": "WARNO",
+      "text": "WARNO",
+      "machine": false
+    },
+    "Units.Specialties.Deleted": {
+      "english": "Deleted",
+      "text": "Удалено",
+      "machine": false
+    },
+    "Units.Specialties.Changed": {
+      "english": "Changed",
+      "text": "Изменено",
+      "machine": false
+    },
+    "Units.Specialties.Restore": {
+      "english": "Restore",
+      "text": "Восстановить",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Deleted.Tip": {
+      "english": "Restore: the game's {specialty} again, on every unit it was taken off",
+      "text": "Восстановить: снова «{specialty}» из игры, у каждого подразделения, у которого её убрали",
+      "machine": false
+    },
+    "Units.Specialties.Restore.DeletedChanged.Tip": {
+      "english": "Restore: {specialty} again, with this mod's changes, on every unit it was taken off",
+      "text": "Восстановить: снова «{specialty}» с изменениями этого мода, у каждого подразделения, у которого её убрали",
+      "machine": false
+    },
+    "Units.Specialties.Restore.Changed.Tip": {
+      "english": "Restore: the game's name, icon, texts and effects again",
+      "text": "Восстановить: снова название, значок, тексты и эффекты из игры",
+      "machine": false
+    },
+    "Units.Specialties.RuleGroup": {
+      "english": "Specialties",
+      "text": "Особенности",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Specialty": {
+      "english": "Specialty: {specialty}",
+      "text": "Особенность: {specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Icon": {
+      "english": "Icon: {specialty}",
+      "text": "Значок: {specialty}",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Bank": {
+      "english": "Icon in the texture bank: {specialty}",
+      "text": "Значок в банке текстур: {specialty}",
+      "machine": false
+    },
+    "Units.Abilities.RuleGroup": {
+      "english": "Abilities",
+      "text": "Способности",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Ability": {
+      "english": "Ability: {ability}",
+      "text": "Способность: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Effects": {
+      "english": "Effects on targets: {ability}",
+      "text": "Эффекты на цели: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.SelfEffects": {
+      "english": "Effects on itself: {ability}",
+      "text": "Эффекты на себя: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Condition": {
+      "english": "Condition: {ability}",
+      "text": "Условие: {ability}",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Menu": {
+      "english": "Order panel with the abilities' buttons",
+      "text": "Панель приказов с кнопками способностей",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Resources": {
+      "english": "In-battle interface: moved to CapaciteList.ndf",
+      "text": "Интерфейс боя: перенесён в CapaciteList.ndf",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Names": {
+      "english": "In-battle interface: names for its parts",
+      "text": "Интерфейс боя: имена его частей",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Message": {
+      "english": "Message for an ability's order",
+      "text": "Сообщение для приказа способности",
+      "machine": false
+    },
+    "Units.Abilities.Rule.Orders": {
+      "english": "Units' orders: use an ability",
+      "text": "Приказы юнитов: применить способность",
+      "machine": false
+    },
+    "Units.Ability.New": {
+      "english": "New Ability…",
+      "text": "Новая способность…",
+      "machine": false
+    },
+    "Units.Ability.New.Tip": {
+      "english": "Make an ability of the mod's own",
+      "text": "Создать собственную способность мода",
+      "machine": false
+    },
+    "Units.Ability.Edit": {
+      "english": "Edit…",
+      "text": "Изменить…",
+      "machine": false
+    },
+    "Units.Ability.Edit.Tip": {
+      "english": "Change the selected ability",
+      "text": "Изменить выбранную способность",
+      "machine": false
+    },
+    "Units.Ability.Delete": {
+      "english": "Delete…",
+      "text": "Удалить…",
+      "machine": false
+    },
+    "Units.Ability.Delete.Tip": {
+      "english": "Delete the ability from the mod and from every specialty that gives it",
+      "text": "Удалить способность из мода и из всех особенностей, которые её дают",
+      "machine": false
+    },
+    "Units.Ability.NotOwn.Tip": {
+      "english": "Only abilities {mod} made can be changed here",
+      "text": "Здесь можно изменять только способности, созданные в {mod}",
+      "machine": false
+    },
+    "Units.Ability.SelectFirst": {
+      "english": "Select an ability in the list first",
+      "text": "Сначала выберите способность в списке",
+      "machine": false
+    },
+    "Units.Ability.New.Title": {
+      "english": "New Ability",
+      "text": "Новая способность",
+      "machine": false
+    },
+    "Units.Ability.Edit.Title": {
+      "english": "Edit Ability",
+      "text": "Изменить способность",
+      "machine": false
+    },
+    "Units.Ability.Delete.Title": {
+      "english": "Delete Ability",
+      "text": "Удалить способность",
+      "machine": false
+    },
+    "Units.Ability.Delete.Ask": {
+      "english": "Delete {ability}? Every specialty that gives it loses it.",
+      "text": "Удалить «{ability}»? Все особенности, которые её дают, потеряют её.",
+      "machine": false
+    },
+    "Units.Ability.Cancel.Tip": {
+      "english": "Back without changing the ability",
+      "text": "Вернуться, не изменяя способность",
+      "machine": false
+    },
+    "Units.Ability.Name.Hint": {
+      "english": "e.g. Minefield Fear",
+      "text": "напр. Страх мин",
+      "machine": false
+    },
+    "Units.Ability.Name.Tip": {
+      "english": "The ability's name, as lists show it",
+      "text": "Название способности, как его показывают списки",
+      "machine": false
+    },
+    "Units.Ability.Targets": {
+      "english": "Targets",
+      "text": "Цели",
+      "machine": false
+    },
+    "Units.Ability.When": {
+      "english": "When",
+      "text": "Когда",
+      "machine": false
+    },
+    "Units.Ability.Button": {
+      "english": "Button",
+      "text": "Кнопка",
+      "machine": false
+    },
+    "Units.Ability.Button.Text": {
+      "english": "Button",
+      "text": "Кнопка",
+      "machine": false
+    },
+    "Units.Ability.Button.Text.Tip": {
+      "english": "The button's text; empty for the ability's name",
+      "text": "Текст кнопки; пусто — название способности",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip": {
+      "english": "Tooltip",
+      "text": "Подсказка",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Hint": {
+      "english": "What the button does",
+      "text": "Что делает кнопка",
+      "machine": false
+    },
+    "Units.Ability.Button.Tooltip.Tip": {
+      "english": "The text of the button's tooltip in the game",
+      "text": "Текст подсказки кнопки в игре",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot": {
+      "english": "Spot",
+      "text": "Место",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.Tip": {
+      "english": "Where the button goes in the order panel's Special column. It hides an order in the same spot.",
+      "text": "Место кнопки в столбце «Особые» панели приказов. Она скрывает приказ на том же месте.",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic": {
+      "english": "Automatic",
+      "text": "Автоматически",
+      "machine": false
+    },
+    "Units.Ability.Button.Automatic.Free": {
+      "english": "a free one",
+      "text": "свободное",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.1": {
+      "english": "1st",
+      "text": "1-е",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.2": {
+      "english": "2nd",
+      "text": "2-е",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.3": {
+      "english": "3rd",
+      "text": "3-е",
+      "machine": false
+    },
+    "Units.Ability.Button.Spot.4": {
+      "english": "4th",
+      "text": "4-е",
+      "machine": false
+    },
+    "Units.Ability.Button.Special": {
+      "english": "SPECIAL",
+      "text": "ОСОБЫЕ",
+      "machine": false
+    },
+    "Units.Ability.Button.Move.Tip": {
+      "english": "Click to put the button here",
+      "text": "Щёлкните, чтобы поместить кнопку сюда",
+      "machine": false
+    },
+    "Units.Ability.Button.Smoke": {
+      "english": "Smoke",
+      "text": "Дым",
+      "machine": false
+    },
+    "Units.Ability.Button.UnloadAt": {
+      "english": "Unload at Position",
+      "text": "Высадить в точке",
+      "machine": false
+    },
+    "Units.Ability.Button.Evacuate": {
+      "english": "Evacuate",
+      "text": "Эвакуация",
+      "machine": false
+    },
+    "Units.Ability.Button.Unload": {
+      "english": "Unload",
+      "text": "Высадить",
+      "machine": false
+    },
+    "Units.Ability.Button.Sell": {
+      "english": "Sell",
+      "text": "Продать",
+      "machine": false
+    },
+    "Units.Ability.Effects": {
+      "english": "Effects",
+      "text": "Эффекты",
+      "machine": false
+    },
+    "Units.Ability.Range": {
+      "english": "Range",
+      "text": "Дальность",
+      "machine": false
+    },
+    "Units.Ability.Range.Unit": {
+      "english": "m (0: itself only)",
+      "text": "м (0: только себя)",
+      "machine": false
+    },
+    "Units.Ability.Range.Tip": {
+      "english": "How far from the unit targets are found, in meters",
+      "text": "На каком расстоянии от юнита ищутся цели, в метрах",
+      "machine": false
+    },
+    "Units.Ability.Affects": {
+      "english": "Affects",
+      "text": "Действует на",
+      "machine": false
+    },
+    "Units.Ability.Affects.Enemy": {
+      "english": "Enemy units",
+      "text": "Вражеские юниты",
+      "machine": false
+    },
+    "Units.Ability.Affects.Allied": {
+      "english": "Allied units",
+      "text": "Союзные юниты",
+      "machine": false
+    },
+    "Units.Ability.Affects.Own": {
+      "english": "The player's own units",
+      "text": "Собственные юниты игрока",
+      "machine": false
+    },
+    "Units.Ability.Affects.Any": {
+      "english": "Any unit",
+      "text": "Любые юниты",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged": {
+      "english": "Only tagged",
+      "text": "Только с тегом",
+      "machine": false
+    },
+    "Units.Ability.OnlyTagged.Tip": {
+      "english": "Only units with this tag can be targets",
+      "text": "Целями могут быть только юниты с этим тегом",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged": {
+      "english": "Never tagged",
+      "text": "Никогда с тегом",
+      "machine": false
+    },
+    "Units.Ability.NeverTagged.Tip": {
+      "english": "Units with this tag are never targets",
+      "text": "Юниты с этим тегом никогда не становятся целями",
+      "machine": false
+    },
+    "Units.Ability.AnyUnit": {
+      "english": "(any unit)",
+      "text": "(любой юнит)",
+      "machine": false
+    },
+    "Units.Ability.NoTag": {
+      "english": "(none)",
+      "text": "(нет)",
+      "machine": false
+    },
+    "Units.Ability.Zone": {
+      "english": "Target is in",
+      "text": "Цель находится",
+      "machine": false
+    },
+    "Units.Ability.Zone.Tip": {
+      "english": "Only units standing in this kind of zone can be targets",
+      "text": "Целями могут быть только юниты, находящиеся в такой зоне",
+      "machine": false
+    },
+    "Units.Ability.Zone.None": {
+      "english": "Anywhere",
+      "text": "Где угодно",
+      "machine": false
+    },
+    "Units.Ability.Zone.Any": {
+      "english": "Any held zone",
+      "text": "Любая занятая зона",
+      "machine": false
+    },
+    "Units.Ability.Zone.Yours": {
+      "english": "Your side's zone",
+      "text": "Зона вашей стороны",
+      "machine": false
+    },
+    "Units.Ability.Zone.YoursAlone": {
+      "english": "Your side's zone, not its allies'",
+      "text": "Зона вашей стороны, не её союзников",
+      "machine": false
+    },
+    "Units.Ability.Zone.Theirs": {
+      "english": "The enemy's zone",
+      "text": "Зона противника",
+      "machine": false
+    },
+    "Units.Ability.Zone.TheirsAlone": {
+      "english": "The enemy's zone, not its allies'",
+      "text": "Зона противника, не его союзников",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsEnemys": {
+      "english": "Its enemy's zone",
+      "text": "Зона её противника",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSides": {
+      "english": "Its side's zone",
+      "text": "Зона её стороны",
+      "machine": false
+    },
+    "Units.Ability.Zone.ItsSidesAlone": {
+      "english": "Its side's zone, not its allies'",
+      "text": "Зона её стороны, не её союзников",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo": {
+      "english": "Itself too",
+      "text": "И сам юнит",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Tip": {
+      "english": "The unit is one of its own targets",
+      "text": "Юнит сам тоже является целью",
+      "machine": false
+    },
+    "Units.Ability.ItselfToo.Enemy.Tip": {
+      "english": "Off with Enemy units: a unit is never its own enemy",
+      "text": "Недоступно с «Вражеские юниты»: юнит никогда не враг самому себе",
+      "machine": false
+    },
+    "Units.Ability.InBuildings": {
+      "english": "In buildings",
+      "text": "В зданиях",
+      "machine": false
+    },
+    "Units.Ability.InBuildings.Tip": {
+      "english": "Units in buildings can be targets",
+      "text": "Юниты в зданиях могут быть целями",
+      "machine": false
+    },
+    "Units.Ability.InTransports": {
+      "english": "In transports",
+      "text": "В транспорте",
+      "machine": false
+    },
+    "Units.Ability.InTransports.Tip": {
+      "english": "Units carried by a transport can be targets",
+      "text": "Юниты в транспорте могут быть целями",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries": {
+      "english": "Units it carries",
+      "text": "Перевозимые",
+      "machine": false
+    },
+    "Units.Ability.UnitsItCarries.Tip": {
+      "english": "The units this unit carries can be targets",
+      "text": "Юниты, которых везёт этот юнит, могут быть целями",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen": {
+      "english": "Only seen",
+      "text": "Только видимые",
+      "machine": false
+    },
+    "Units.Ability.OnlySeen.Tip": {
+      "english": "A unit is a target only while it is seen",
+      "text": "Юнит является целью, только пока его видно",
+      "machine": false
+    },
+    "Units.Ability.FromTransport": {
+      "english": "From a transport",
+      "text": "Из транспорта",
+      "machine": false
+    },
+    "Units.Ability.FromTransport.Tip": {
+      "english": "The ability works while its unit is carried",
+      "text": "Способность работает, пока юнит перевозится",
+      "machine": false
+    },
+    "Units.Ability.Circle": {
+      "english": "Range circle",
+      "text": "Круг дальности",
+      "machine": false
+    },
+    "Units.Ability.Circle.Tip": {
+      "english": "When the range circle shows around the unit, and its color",
+      "text": "Когда вокруг юнита показывается круг дальности, и его цвет",
+      "machine": false
+    },
+    "Units.Ability.Circle.Selected": {
+      "english": "When selected",
+      "text": "При выделении",
+      "machine": false
+    },
+    "Units.Ability.Circle.SelectedAlone": {
+      "english": "When selected alone",
+      "text": "При выделении одного",
+      "machine": false
+    },
+    "Units.Ability.Circle.Never": {
+      "english": "Never",
+      "text": "Никогда",
+      "machine": false
+    },
+    "Units.Ability.Color.Yellow": {
+      "english": "Yellow",
+      "text": "Жёлтый",
+      "machine": false
+    },
+    "Units.Ability.Color.White": {
+      "english": "White",
+      "text": "Белый",
+      "machine": false
+    },
+    "Units.Ability.Color.Red": {
+      "english": "Red",
+      "text": "Красный",
+      "machine": false
+    },
+    "Units.Ability.Color.Green": {
+      "english": "Green",
+      "text": "Зелёный",
+      "machine": false
+    },
+    "Units.Ability.Color.Blue": {
+      "english": "Blue",
+      "text": "Синий",
+      "machine": false
+    },
+    "Units.Ability.Starts": {
+      "english": "Starts",
+      "text": "Запуск",
+      "machine": false
+    },
+    "Units.Ability.Starts.Tip": {
+      "english": "Whether the ability works on its own or on the player's order",
+      "text": "Работает ли способность сама или по приказу игрока",
+      "machine": false
+    },
+    "Units.Ability.Starts.Auto": {
+      "english": "On its own",
+      "text": "Сама",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order": {
+      "english": "On order",
+      "text": "По приказу",
+      "machine": false
+    },
+    "Units.Ability.Starts.Order.Tip": {
+      "english": "The player presses a button on the unit, then clicks a target.\nChanges two of WARNO's interface files, so it can clash with interface mods.",
+      "text": "Игрок нажимает кнопку юнита, затем щёлкает цель.\nИзменяет два файла интерфейса WARNO, поэтому может конфликтовать с модами интерфейса.",
+      "machine": false
+    },
+    "Units.Ability.Delay": {
+      "english": "Delay",
+      "text": "Задержка",
+      "machine": false
+    },
+    "Units.Ability.Delay.Unit": {
+      "english": "s",
+      "text": "с",
+      "machine": false
+    },
+    "Units.Ability.Delay.Tip": {
+      "english": "How long a unit must stay a target before the effects start",
+      "text": "Сколько юнит должен оставаться целью до начала эффектов",
+      "machine": false
+    },
+    "Units.Ability.Lasts": {
+      "english": "Lasts",
+      "text": "Длится",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Hint": {
+      "english": "always",
+      "text": "всегда",
+      "machine": false
+    },
+    "Units.Ability.Lasts.Tip": {
+      "english": "How long the effects last; empty for as long as the unit is a target",
+      "text": "Сколько длятся эффекты; пусто — пока юнит является целью",
+      "machine": false
+    },
+    "Units.Ability.Seconds": {
+      "english": "seconds",
+      "text": "секунд",
+      "machine": false
+    },
+    "Units.Ability.Stacking": {
+      "english": "Stacking",
+      "text": "Наложение",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Tip": {
+      "english": "Whether a unit in range of several such units takes the effects more than once",
+      "text": "Получает ли юнит эффекты несколько раз от нескольких таких юнитов",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Once": {
+      "english": "Once",
+      "text": "Один раз",
+      "machine": false
+    },
+    "Units.Ability.Stacking.EachUnit": {
+      "english": "Once per unit",
+      "text": "Раз на юнит",
+      "machine": false
+    },
+    "Units.Ability.Stacking.Always": {
+      "english": "Always",
+      "text": "Всегда",
+      "machine": false
+    },
+    "Units.Ability.Conditions": {
+      "english": "The unit must be",
+      "text": "Юнит должен",
+      "machine": false
+    },
+    "Units.Ability.Condition.NotMoving": {
+      "english": "Not moving",
+      "text": "Стоять",
+      "machine": false
+    },
+    "Units.Ability.Condition.Moving": {
+      "english": "Moving",
+      "text": "Двигаться",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring": {
+      "english": "Firing within",
+      "text": "Стрелял за",
+      "machine": false
+    },
+    "Units.Ability.Condition.AfterFiring.Line": {
+      "english": "Fired in the last {seconds} s",
+      "text": "Стрелял за последние {seconds} с",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasTag": {
+      "english": "Tagged",
+      "text": "С тегом",
+      "machine": false
+    },
+    "Units.Ability.Condition.HasNotTag": {
+      "english": "Not tagged",
+      "text": "Без тега",
+      "machine": false
+    },
+    "Units.Ability.Condition.Add.Tip": {
+      "english": "Add the condition",
+      "text": "Добавить условие",
+      "machine": false
+    },
+    "Units.Ability.Condition.Remove.Tip": {
+      "english": "Remove the selected condition",
+      "text": "Убрать выбранное условие",
+      "machine": false
+    },
+    "Units.Ability.OnTargets": {
+      "english": "On each target",
+      "text": "На каждую цель",
+      "machine": false
+    },
+    "Units.Ability.OnItself": {
+      "english": "On itself, while it has a target",
+      "text": "На себя, пока есть цель",
+      "machine": false
+    },
+    "Units.Ability.Effect.Add.Tip": {
+      "english": "Add the effect",
+      "text": "Добавить эффект",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove.Tip": {
+      "english": "Remove the selected effect",
+      "text": "Убрать выбранный эффект",
+      "machine": false
+    },
+    "Units.Ability.How.AddPercent": {
+      "english": "Add %",
+      "text": "Прибавить %",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Tip": {
+      "english": "Health points healed each second",
+      "text": "Очков прочности восстанавливается в секунду",
+      "machine": false
+    },
+    "Units.Ability.Amount.DamageTaken.Tip": {
+      "english": "Percent more damage of this type taken",
+      "text": "На сколько процентов больше урона этого типа",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Tip": {
+      "english": "The armor level the side takes",
+      "text": "Уровень брони этой стороны",
+      "machine": false
+    },
+    "Units.Ability.Damage.Suppress": {
+      "english": "Suppression",
+      "text": "Подавление",
+      "machine": false
+    },
+    "Units.Ability.Damage.Physical": {
+      "english": "Physical",
+      "text": "Физический",
+      "machine": false
+    },
+    "Units.Ability.Damage.Stun": {
+      "english": "Stun",
+      "text": "Оглушение",
+      "machine": false
+    },
+    "Units.Ability.Side.All": {
+      "english": "All sides",
+      "text": "Все стороны",
+      "machine": false
+    },
+    "Units.Ability.Side.Front": {
+      "english": "Front",
+      "text": "Лоб",
+      "machine": false
+    },
+    "Units.Ability.Side.Sides": {
+      "english": "Sides",
+      "text": "Борта",
+      "machine": false
+    },
+    "Units.Ability.Side.Rear": {
+      "english": "Rear",
+      "text": "Корма",
+      "machine": false
+    },
+    "Units.Ability.Side.Top": {
+      "english": "Top",
+      "text": "Верх",
+      "machine": false
+    },
+    "Units.Ability.Yes": {
+      "english": "Yes",
+      "text": "Да",
+      "machine": false
+    },
+    "Units.Ability.No": {
+      "english": "No",
+      "text": "Нет",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyMoving": {
+      "english": "Accuracy (moving)",
+      "text": "Точность (в движении)",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyStopped": {
+      "english": "Accuracy (stopped)",
+      "text": "Точность (с места)",
+      "machine": false
+    },
+    "Units.Ability.Effect.AccuracyAgainst": {
+      "english": "Accuracy against it",
+      "text": "Точность по нему",
+      "machine": false
+    },
+    "Units.Ability.Effect.AimTime": {
+      "english": "Aiming time",
+      "text": "Время прицеливания",
+      "machine": false
+    },
+    "Units.Ability.Effect.Concealment": {
+      "english": "Concealment",
+      "text": "Маскировка",
+      "machine": false
+    },
+    "Units.Ability.Effect.Damage": {
+      "english": "Weapon damage",
+      "text": "Урон оружия",
+      "machine": false
+    },
+    "Units.Ability.Effect.Dispersion": {
+      "english": "Dispersion",
+      "text": "Рассеивание",
+      "machine": false
+    },
+    "Units.Ability.Effect.DispersionMaxRange": {
+      "english": "Dispersion at max range",
+      "text": "Рассеивание на макс. дальности",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeGround": {
+      "english": "Range (ground)",
+      "text": "Дальность (земля)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeHelicopters": {
+      "english": "Range (helicopters)",
+      "text": "Дальность (вертолёты)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangePlanes": {
+      "english": "Range (planes)",
+      "text": "Дальность (самолёты)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeMissiles": {
+      "english": "Range (missiles)",
+      "text": "Дальность (ракеты)",
+      "machine": false
+    },
+    "Units.Ability.Effect.RangeSmoke": {
+      "english": "Range through smoke",
+      "text": "Дальность сквозь дым",
+      "machine": false
+    },
+    "Units.Ability.Effect.Threat": {
+      "english": "Threat",
+      "text": "Угроза",
+      "machine": false
+    },
+    "Units.Ability.Effect.SalvoTime": {
+      "english": "Time between salvos",
+      "text": "Время между залпами",
+      "machine": false
+    },
+    "Units.Ability.Effect.ShotTime": {
+      "english": "Time between shots",
+      "text": "Время между выстрелами",
+      "machine": false
+    },
+    "Units.Ability.Effect.Seats": {
+      "english": "Transport seats",
+      "text": "Места в транспорте",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurnSpeed": {
+      "english": "Turn speed",
+      "text": "Скорость поворота",
+      "machine": false
+    },
+    "Units.Ability.Effect.TurretSpeed": {
+      "english": "Turret speed",
+      "text": "Скорость башни",
+      "machine": false
+    },
+    "Units.Ability.Effect.Veterancy": {
+      "english": "Veterancy",
+      "text": "Опыт",
+      "machine": false
+    },
+    "Units.Ability.Effect.Influence": {
+      "english": "Zone influence",
+      "text": "Влияние на зону",
+      "machine": false
+    },
+    "Units.Ability.Effect.InfluenceMin": {
+      "english": "Zone influence (least)",
+      "text": "Влияние на зону (мин.)",
+      "machine": false
+    },
+    "Units.Ability.Effect.SupplyPenalty": {
+      "english": "Supply penalty",
+      "text": "Штраф снабжения",
+      "machine": false
+    },
+    "Units.Ability.Effect.DamageTaken": {
+      "english": "Damage taken",
+      "text": "Получаемый урон",
+      "machine": false
+    },
+    "Units.Ability.Effect.Heal": {
+      "english": "Heal",
+      "text": "Лечение",
+      "machine": false
+    },
+    "Units.Ability.Effect.ReplaceArmor": {
+      "english": "Armor",
+      "text": "Броня",
+      "machine": false
+    },
+    "Units.Ability.Effect.AddTag": {
+      "english": "Add a tag",
+      "text": "Добавить тег",
+      "machine": false
+    },
+    "Units.Ability.Effect.Icon": {
+      "english": "Show an icon",
+      "text": "Показать значок",
+      "machine": false
+    },
+    "Units.Ability.Effect.ChangeOwner": {
+      "english": "Change owner",
+      "text": "Сменить владельца",
+      "machine": false
+    },
+    "Units.Ability.Effect.Fatigue": {
+      "english": "Fatigue",
+      "text": "Усталость",
+      "machine": false
+    },
+    "Units.Ability.Effect.LeaveGroups": {
+      "english": "Leave unit groups",
+      "text": "Покинуть группы юнитов",
+      "machine": false
+    },
+    "Units.Ability.Effect.Selectable": {
+      "english": "Selectable",
+      "text": "Выделяемый",
+      "machine": false
+    },
+    "Units.Ability.Effect.Reveal": {
+      "english": "Reveal",
+      "text": "Раскрыть",
+      "machine": false
+    },
+    "Units.Ability.Effect.StopWithInertia": {
+      "english": "Stop",
+      "text": "Остановить",
+      "machine": false
+    },
+    "Units.Ability.Effect.Rout": {
+      "english": "Rout",
+      "text": "Обратить в бегство",
+      "machine": false
+    },
+    "Units.Ability.Effect.Remove": {
+      "english": "Remove from the game",
+      "text": "Убрать из игры",
+      "machine": false
+    },
+    "Units.Ability.Effect.Kill": {
+      "english": "Destroy",
+      "text": "Уничтожить",
+      "machine": false
+    },
+    "Units.Ability.Effect.Evacuate": {
+      "english": "Evacuate",
+      "text": "Эвакуировать",
+      "machine": false
+    },
+    "Units.Ability.Amount.Number": {
+      "english": "Type a number",
+      "text": "Введите число",
+      "machine": false
+    },
+    "Units.Ability.Amount.NoChange": {
+      "english": "This amount changes nothing",
+      "text": "Это значение ничего не меняет",
+      "machine": false
+    },
+    "Units.Ability.Amount.Armor.Range": {
+      "english": "Armor must be from {lowest} to {highest}",
+      "text": "Броня должна быть от {lowest} до {highest}",
+      "machine": false
+    },
+    "Units.Ability.Amount.Heal.Least": {
+      "english": "Heal must be more than 0",
+      "text": "Лечение должно быть больше 0",
+      "machine": false
+    },
+    "Units.Ability.Condition.Seconds": {
+      "english": "Seconds must be 1 or more",
+      "text": "Секунд должно быть не меньше 1",
+      "machine": false
+    },
+    "Units.Ability.Problem.Taken": {
+      "english": "Another ability of the mod has this name",
+      "text": "Это имя уже у другой способности мода",
+      "machine": false
+    },
+    "Units.Ability.Problem.Range": {
+      "english": "Range must be 0 or more",
+      "text": "Дальность должна быть от 0",
+      "machine": false
+    },
+    "Units.Ability.Problem.Delay": {
+      "english": "Delay must be 0 or more",
+      "text": "Задержка должна быть от 0",
+      "machine": false
+    },
+    "Units.Ability.Problem.Lasts": {
+      "english": "Lasts must be more than 0, or empty",
+      "text": "Длительность: больше 0 или пусто",
+      "machine": false
+    },
+    "Units.Ability.Problem.Effect": {
+      "english": "Add an effect",
+      "text": "Добавьте эффект",
+      "machine": false
+    },
+    "Units.Ability.Problem.OrderBoth": {
+      "english": "On order: effects on targets or on itself, not both",
+      "text": "По приказу: эффекты на цели или на себя, не оба",
+      "machine": false
+    },
+    "Units.Specialty.New.Tip": {
+      "english": "New Specialty",
+      "text": "Новая особенность",
+      "machine": false
+    },
+    "Units.Specialty.New.Title": {
+      "english": "New Specialty",
+      "text": "Новая особенность",
+      "machine": false
+    },
+    "Units.Specialty.Edit.Title": {
+      "english": "Edit Specialty",
+      "text": "Изменить особенность",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Tip": {
+      "english": "The icon shown in game. Drop a picture here to use your own.",
+      "text": "Значок в игре. Перетащите сюда картинку, чтобы взять свою.",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Change": {
+      "english": "Change the icon",
+      "text": "Сменить значок",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game": {
+      "english": "Game's…",
+      "text": "Из игры…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Game.Tip": {
+      "english": "Pick one of the game's specialty icons",
+      "text": "Выбрать один из значков особенностей игры",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture": {
+      "english": "Picture…",
+      "text": "Картинка…",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Tip": {
+      "english": "A picture of your own, best square. It is made {size} × {size}, as the game's icons.",
+      "text": "Своя картинка, лучше квадратная. Она станет {size} × {size}, как значки игры.",
+      "machine": false
+    },
+    "Units.Specialty.Icon.Picture.Title": {
+      "english": "Choose an Icon Picture",
+      "text": "Выберите картинку значка",
+      "machine": false
+    },
+    "Units.Specialty.Name": {
+      "english": "Name",
+      "text": "Название",
+      "machine": false
+    },
+    "Units.Specialty.Name.Hint": {
+      "english": "Shown in game, as Shock",
+      "text": "Видно в игре, как «Штурм»",
+      "machine": false
+    },
+    "Units.Specialty.Name.Tip": {
+      "english": "The name in the specialty's in-game tooltip, the same in every language",
+      "text": "Название во всплывающей подсказке особенности в игре, одно для всех языков",
+      "machine": false
+    },
+    "Units.Specialty.Code": {
+      "english": "Code name",
+      "text": "Кодовое имя",
+      "machine": false
+    },
+    "Units.Specialty.Code.Hint": {
+      "english": "_made_from_the_name",
+      "text": "_из_названия",
+      "machine": false
+    },
+    "Units.Specialty.Code.Tip": {
+      "english": "The name units list it by. Made from the name; type over it to choose your own.",
+      "text": "Имя, под которым её указывают юниты. Делается из названия; впишите своё поверх.",
+      "machine": false
+    },
+    "Units.Specialty.Code.Edit.Tip": {
+      "english": "The name units list it by. A new one replaces the old in every unit of this mod that has it.",
+      "text": "Имя, под которым её указывают юниты. Новое заменит старое у всех юнитов этого мода, у которых она есть.",
+      "machine": false
+    },
+    "Units.Specialty.Description": {
+      "english": "Description",
+      "text": "Описание",
+      "machine": false
+    },
+    "Units.Specialty.Description.Hint": {
+      "english": "Shown under the name in its in-game tooltip",
+      "text": "Видно под названием во всплывающей подсказке в игре",
+      "machine": false
+    },
+    "Units.Specialty.Description.Tip": {
+      "english": "The text under the name in the in-game tooltip, the same in every language",
+      "text": "Текст под названием во всплывающей подсказке в игре, один для всех языков",
+      "machine": false
+    },
+    "Units.Specialty.More.Hint": {
+      "english": "Shown at the bottom of its in-game tooltip",
+      "text": "Показывается внизу подсказки в игре",
+      "machine": false
+    },
+    "Units.Specialty.More.Tip": {
+      "english": "The longer text at the bottom of the in-game tooltip, the same in every language",
+      "text": "Более длинный текст внизу подсказки в игре, одинаковый на всех языках",
+      "machine": false
+    },
+    "Units.Specialty.Characters": {
+      "english": "{count} character|{count} characters",
+      "text": "{count} символ|{count} символа|{count} символов",
+      "machine": false
+    },
+    "Units.Specialty.Cancel.Tip": {
+      "english": "Back to Specialties without this",
+      "text": "Назад к особенностям без этого",
+      "machine": false
+    },
+    "Units.Specialty.Delete": {
+      "english": "Delete…",
+      "text": "Удалить…",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Tip": {
+      "english": "Delete the specialty: asks first, then takes it off every unit of this mod",
+      "text": "Удалить особенность: сначала спросит, затем уберёт её у всех юнитов этого мода",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Title": {
+      "english": "Delete Specialty",
+      "text": "Удалить особенность",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Ask": {
+      "english": "Delete {specialty}? It is taken off every unit of this mod that has it. Cancel in Specialties still brings it back.",
+      "text": "Удалить «{specialty}»? Она будет убрана у всех юнитов этого мода. «Отмена» в окне особенностей ещё вернёт её.",
+      "machine": false
+    },
+    "Units.Specialty.Delete.Still": {
+      "english": "{count} unit outside this mod's changes has it too. If a unit keeps it, WARNO closes with an error when you open its Armory.|{count} units outside this mod's changes have it too. If a unit keeps it, WARNO closes with an error when you open its Armory.",
+      "text": "{count} юнит вне изменений этого мода тоже имеет её. Если она останется у какого-либо юнита, WARNO закроется с ошибкой при открытии его арсенала.|{count} юнита вне изменений этого мода тоже имеют её. Если она останется у какого-либо юнита, WARNO закроется с ошибкой при открытии его арсенала.|{count} юнитов вне изменений этого мода тоже имеют её. Если она останется у какого-либо юнита, WARNO закроется с ошибкой при открытии его арсенала.",
+      "machine": false
+    },
+    "Units.Specialty.Delete.TakeOff": {
+      "english": "Take it off that unit too|Take it off those units too",
+      "text": "Убрать её и у этого юнита|Убрать её и у этих юнитов|Убрать её и у этих юнитов",
+      "machine": false
+    },
+    "Units.Specialty.Code.Game.Tip": {
+      "english": "A game specialty keeps its code name: units name it so",
+      "text": "Особенность игры сохраняет своё кодовое имя: юниты называют её так",
+      "machine": false
+    },
+    "Units.Specialties.Rule.Removed": {
+      "english": "Removed: {specialty}",
+      "text": "Удалена: {specialty}",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Name": {
+      "english": "Type a name.",
+      "text": "Введите название.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Code": {
+      "english": "Code name: letters, digits and _ only.",
+      "text": "Кодовое имя: латиница, цифры и _.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Taken": {
+      "english": "{code} is taken.",
+      "text": "{code} уже занято.",
+      "machine": false
+    },
+    "Units.Specialty.Problem.Icon": {
+      "english": "Choose an icon.",
+      "text": "Выберите значок.",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Edit": {
+      "english": "Edit Specialty…",
+      "text": "Изменить особенность…",
+      "machine": false
+    },
+    "Units.Specialty.Menu.Delete": {
+      "english": "Delete Specialty…",
+      "text": "Удалить особенность…",
+      "machine": false
+    },
+    "Units.Specialty.Effects": {
+      "english": "Effects",
+      "text": "Эффекты",
+      "machine": false
+    },
+    "Units.Specialty.Values": {
+      "english": "Values",
+      "text": "Значения",
+      "machine": false
+    },
+    "Units.Specialty.Values.None": {
+      "english": "None",
+      "text": "Нет",
+      "machine": false
+    },
+    "Units.Specialty.Value.Tip": {
+      "english": "The value to change. Units without it (Soldiers on a tank) are left as they are.",
+      "text": "Значение, которое нужно изменить. Юниты без него (солдаты у танка) остаются как есть.",
+      "machine": false
+    },
+    "Units.Specialty.How.Multiply": {
+      "english": "Multiply",
+      "text": "Умножить",
+      "machine": false
+    },
+    "Units.Specialty.How.Add": {
+      "english": "Add",
+      "text": "Прибавить",
+      "machine": false
+    },
+    "Units.Specialty.How.Set": {
+      "english": "Set to",
+      "text": "Задать",
+      "machine": false
+    },
+    "Units.Specialty.Value.Add.Tip": {
+      "english": "Add the change: every unit with the specialty gets it",
+      "text": "Добавить изменение: его получит каждый юнит с этой особенностью",
+      "machine": false
+    },
+    "Units.Specialty.Value.Remove.Tip": {
+      "english": "Remove the selected change",
+      "text": "Убрать выбранное изменение",
+      "machine": false
+    },
+    "Units.Specialty.Values.Note": {
+      "english": "Set to first, then Add, then Multiply. A value edited in the Armory for a unit keeps that edit.",
+      "text": "Сначала «Задать», потом «Прибавить», потом «Умножить». Значение, изменённое для юнита в Арсенале, остаётся таким.",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip": {
+      "english": "List in Tooltip",
+      "text": "Показать в подсказке",
+      "machine": false
+    },
+    "Units.Specialty.ListInTooltip.Tip": {
+      "english": "Lists the value changes and abilities under the description in the in-game tooltip, in English",
+      "text": "Перечисляет изменения значений и способности под описанием во всплывающей подсказке в игре, на английском",
+      "machine": false
+    },
+    "Units.Specialty.Abilities": {
+      "english": "Abilities",
+      "text": "Способности",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Tip": {
+      "english": "The game's ability to give. Abilities the game pairs with it (Shock's feedback, Sniper's no-snipe) are added with it.",
+      "text": "Способность игры, которую нужно дать. Способности, которые игра даёт вместе с ней (отклик «Штурма», защита «Снайпера» от снайперов), добавляются с ней.",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Add.Tip": {
+      "english": "Give the ability to every unit with the specialty",
+      "text": "Дать способность каждому юниту с этой особенностью",
+      "machine": false
+    },
+    "Units.Specialty.Ability.Remove.Tip": {
+      "english": "Take the selected ability off the specialty",
+      "text": "Убрать выбранную способность из особенности",
+      "machine": false
+    },
+    "Units.Ability.Choc": {
+      "english": "Shock",
+      "text": "Штурм",
+      "machine": false
+    },
+    "Units.Ability.resolute": {
+      "english": "Resolute",
+      "text": "Стойкость",
+      "machine": false
+    },
+    "Units.Ability.reserviste": {
+      "english": "Reservist",
+      "text": "Резервист",
+      "machine": false
+    },
+    "Units.Ability.militia": {
+      "english": "Militia",
+      "text": "Ополчение",
+      "machine": false
+    },
+    "Units.Ability.security": {
+      "english": "Security",
+      "text": "Охрана",
+      "machine": false
+    },
+    "Units.Ability.MilitaryPolice": {
+      "english": "Military Police",
+      "text": "Военная полиция",
+      "machine": false
+    },
+    "Units.Ability.IFV": {
+      "english": "IFV",
+      "text": "БМП",
+      "machine": false
+    },
+    "Units.Ability.sniper": {
+      "english": "Sniper",
+      "text": "Снайпер",
+      "machine": false
+    },
+    "Units.Ability.InstructorINF": {
+      "english": "Instructor (infantry)",
+      "text": "Инструктор (пехота)",
+      "machine": false
+    },
+    "Units.Ability.InstructorTNK": {
+      "english": "Instructor (tanks)",
+      "text": "Инструктор (танки)",
+      "machine": false
+    },
+    "Units.Ability.GSR": {
+      "english": "Ground Surveillance Radar",
+      "text": "РЛС наземной разведки",
+      "machine": false
+    },
+    "Units.Ability.CounterBatteryRadar": {
+      "english": "Counter-Battery Radar",
+      "text": "Контрбатарейная РЛС",
+      "machine": false
+    },
+    "Units.Ability.SigintClose": {
+      "english": "SIGINT (close)",
+      "text": "РЭР (ближняя)",
+      "machine": false
+    },
+    "Units.Ability.SigintFar": {
+      "english": "SIGINT (far)",
+      "text": "РЭР (дальняя)",
+      "machine": false
+    },
+    "Units.Ability.ElectronicWarfare": {
+      "english": "Electronic Warfare",
+      "text": "РЭБ",
+      "machine": false
+    },
+    "Units.Ability.jammer": {
+      "english": "Jammer",
+      "text": "Постановщик помех",
+      "machine": false
+    },
+    "Units.Ability.JammerArty": {
+      "english": "Jammer (artillery)",
+      "text": "Постановщик помех (артиллерия)",
+      "machine": false
+    },
+    "Units.Ability.JammerGsr": {
+      "english": "Jammer (radar)",
+      "text": "Постановщик помех (РЛС)",
+      "machine": false
+    },
+    "Units.Ability.UAV": {
+      "english": "UAV",
+      "text": "БПЛА",
+      "machine": false
+    },
+    "Units.Ability.EoDazzler": {
+      "english": "Electro-optical Dazzler",
+      "text": "Оптико-электронный ослепитель",
+      "machine": false
+    },
+    "Units.Ability.GunshipPlane": {
+      "english": "Gunship",
+      "text": "Ганшип",
+      "machine": false
+    },
+    "Units.Ability.ArtillerieTagOnShoot": {
+      "english": "Marked When Firing",
+      "text": "Обнаруживается при стрельбе",
       "machine": false
     },
     "Units.Pane.Divisions": {
@@ -15544,6 +17039,11 @@
       "text": "Она должна развернуться для стрельбы, чего не делает оружие, расположенное в этом месте.",
       "machine": true
     },
+    "Weapons.Swap.NoArc": {
+      "english": "Planes and helicopters can't fire artillery shells or grenades.",
+      "text": "Самолёты и вертолёты не могут стрелять артиллерийскими снарядами и гранатами.",
+      "machine": false
+    },
     "Weapons.Swap.BombsOnly": {
       "english": "Only a bomb can go here.",
       "text": "Сюда можно поставить только бомбу.",
@@ -15563,6 +17063,11 @@
       "english": "It must deploy to fire, which no weapon on this turret does.",
       "text": "Оно должно развернуться для стрельбы, чего не делает ни одно орудие на этой башне.",
       "machine": true
+    },
+    "Weapons.Add.OneBomb": {
+      "english": "A bomb turret holds one weapon only: change the one it has instead.",
+      "text": "Бомбовая башня несёт только одно оружие: замените то, что в ней есть.",
+      "machine": false
     },
     "Weapons.Add.BombsOnly": {
       "english": "This turret drops bombs only.",
@@ -16548,6 +18053,46 @@
       "text": "Число, 0 или больше; -1 для отключения",
       "machine": true
     },
+    "Weapons.Pane.Limits.Now": {
+      "english": "For this weapon: {limits}",
+      "text": "Для этого оружия: {limits}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Separator": {
+      "english": ", ",
+      "text": ", ",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtLeast": {
+      "english": "at least {number}",
+      "text": "не меньше {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Above": {
+      "english": "above {number}",
+      "text": "больше {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.AtMost": {
+      "english": "at most {number}",
+      "text": "не больше {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Below": {
+      "english": "below {number}",
+      "text": "меньше {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.Step": {
+      "english": "in steps of {number}",
+      "text": "с шагом {number}",
+      "machine": false
+    },
+    "Weapons.Pane.Limits.OrZero": {
+      "english": "or 0 for none",
+      "text": "или 0 — нет",
+      "machine": false
+    },
     "Weapons.Pane.FromOne.Tip": {
       "english": "A whole number, 1 or more",
       "text": "Целое число, 1 или более",
@@ -16683,7 +18228,7 @@
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armour: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
+      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
       "text": "Тандемная боеголовка, которой в игре наделены PzF 3, РПГ-29, «Вихрь» и «Атака» (17 видов вооружения). Имеет значение только против юнитов с реактивной броней: в этом случае урон от выстрела корректируется игрой в соответствии с типом урона. Против других юнитов она не оказывает никакого воздействия.",
       "machine": true
     },
@@ -16818,7 +18363,7 @@
       "machine": true
     },
     "Weapons.About.AccuracyTargeted": {
-      "english": "Always 0 in the game. Not used by the hit, armour-piercing or critical rolls in WARNO.",
+      "english": "Always 0 in the game. Not used by the hit, armor-piercing or critical rolls in WARNO.",
       "text": "В игре всегда равен 0. Не используется при бросках на попадание, бросках на пробитие брони или критических бросках в игре WARNO.",
       "machine": true
     },
@@ -17107,11 +18652,6 @@
       "text": "Модель этого юнита не найдена, поэтому с ней нельзя сравнить другие модели.",
       "machine": true
     },
-    "Units.OwnModel.Browse": {
-      "english": "Browse…",
-      "text": "Обзор…",
-      "machine": true
-    },
     "Units.OwnModel.Textures": {
       "english": "Textures",
       "text": "Текстуры",
@@ -17207,34 +18747,14 @@
       "text": "Файл не выбран",
       "machine": true
     },
-    "Units.OwnModel.None": {
-      "english": "None",
-      "text": "Нет",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.Missing": {
-      "english": "{missing} of {count} materials missing maps",
-      "text": "У {missing} из {count} материалов нет части карт",
-      "machine": true
-    },
-    "Units.OwnModel.Textures.All": {
-      "english": "{count} material, all found|{count} materials, all found",
-      "text": "{count} материал, всё найдено|{count} материала, всё найдено|{count} материалов, всё найдено",
-      "machine": true
-    },
-    "Units.OwnModel.Show": {
-      "english": "Show",
-      "text": "Показать",
-      "machine": true
-    },
-    "Units.OwnModel.Hide": {
-      "english": "Hide",
-      "text": "Скрыть",
-      "machine": true
-    },
     "Units.OwnModel.Colour": {
-      "english": "colour",
+      "english": "color",
       "text": "цвет",
+      "machine": true
+    },
+    "Units.OwnModel.MapNone": {
+      "english": "None for this material",
+      "text": "Нет для этого материала",
       "machine": true
     },
     "Units.OwnModel.MapMissing": {
@@ -17253,8 +18773,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.None": {
-      "english": "— Not in the file —",
-      "text": "— Нет в файле —",
+      "english": "Not in the file",
+      "text": "Нет в файле",
       "machine": true
     },
     "Units.OwnModel.Part.GunsEnd": {
@@ -17263,8 +18783,8 @@
       "machine": true
     },
     "Units.OwnModel.Part.Similar": {
-      "english": "picked by a similar name",
-      "text": "выбрано по похожему имени",
+      "english": "Picked by a similar name.",
+      "text": "Выбрано по похожему имени.",
       "machine": true
     },
     "Units.OwnModel.Part.Hull": {
@@ -17280,6 +18800,11 @@
     "Units.OwnModel.Part.GunMount": {
       "english": "Gun mount {number}",
       "text": "Установка орудия {number}",
+      "machine": true
+    },
+    "Units.OwnModel.Part.TurretBase": {
+      "english": "Turret base {number}",
+      "text": "Основание башни {number}",
       "machine": true
     },
     "Units.OwnModel.Part.Gun": {
@@ -17358,8 +18883,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoFiringPoint": {
-      "english": "No firing point for turret {turret}: shots would start at the model's center.",
-      "text": "Нет точки выстрела для башни {turret}: выстрелы будут идти из центра модели.",
+      "english": "No firing point for turret {turret} ({name}): the game won't load the model.",
+      "text": "Нет точки выстрела для башни {turret} ({name}): игра не загрузит модель.",
       "machine": true
     },
     "Units.OwnModel.Fix.GunsEnd": {
@@ -17388,18 +18913,23 @@
       "machine": true
     },
     "Units.OwnModel.Check.NoTurret": {
-      "english": "No turret {turret}: it won't turn.",
-      "text": "Нет башни {turret}: она не будет поворачиваться.",
+      "english": "No turret {turret} ({name}): the game won't load the model.",
+      "text": "Нет башни {turret} ({name}): игра не загрузит модель.",
       "machine": true
     },
     "Units.OwnModel.Check.NoMount": {
-      "english": "No gun mount {turret}: its gun won't aim up and down.",
-      "text": "Нет установки орудия {turret}: орудие не будет подниматься и опускаться.",
+      "english": "No gun mount {turret} ({name}): the game won't load the model.",
+      "text": "Нет установки орудия {turret} ({name}): игра не загрузит модель.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.NoTurretBase": {
+      "english": "No turret base {turret} ({name}): the game won't load the model.",
+      "text": "Нет основания башни {turret} ({name}): игра не загрузит модель.",
       "machine": true
     },
     "Units.OwnModel.Check.NoGun": {
-      "english": "No gun {turret}: it won't move when firing.",
-      "text": "Нет орудия {turret}: оно не будет двигаться при выстреле.",
+      "english": "No gun {turret} ({name}): the game won't load the model.",
+      "text": "Нет орудия {turret} ({name}): игра не загрузит модель.",
       "machine": true
     },
     "Units.OwnModel.Check.Wheels": {
@@ -17418,8 +18948,8 @@
       "machine": true
     },
     "Units.OwnModel.Check.Effects": {
-      "english": "Effect points: {found} of {count} found. Missing ones may show their effects in the wrong place.",
-      "text": "Точки эффектов: найдено {found} из {count}. Эффекты недостающих могут появляться не там.",
+      "english": "Effect points: {found} of {count} found. Add the missing ones in your 3D tool: the game may not load the model without them.",
+      "text": "Точки эффектов: найдено {found} из {count}. Добавьте недостающие в своём 3D-редакторе: без них игра может не загрузить модель.",
       "machine": true
     },
     "Units.OwnModel.Check.AllParts": {
@@ -17726,6 +19256,11 @@
       "english": "weapons changed ({count})",
       "text": "изменено оружие ({count})",
       "machine": true
+    },
+    "Units.Rule.AttackStrategiesLost": {
+      "english": "no longer attacks with weapons it doesn't have",
+      "text": "больше не атакует оружием, которого у него нет",
+      "machine": false
     },
     "Units.Rule.AttackStrategies": {
       "english": "can attack with its added weapons",
@@ -18257,6 +19792,11 @@
       "text": "Целое число, равное 0 или больше",
       "machine": true
     },
+    "Units.Pane.Stat.AboveZero.Tip": {
+      "english": "A number above 0",
+      "text": "Число больше 0",
+      "machine": false
+    },
     "Units.Pane.Stat.Decimal.Tip": {
       "english": "A number, 0 or more",
       "text": "Число, равное 0 или больше",
@@ -18607,7 +20147,7 @@
       "text": "{length} × {width} × {height} m"
     },
     "Units.Model.Size.Tip": {
-      "english": "Length × width × height, measured from the model (215 model units a metre)",
+      "english": "Length × width × height, measured from the model (215 model units a meter)",
       "text": "Длина × ширина × высота, измеренные по модели (215 единиц модели на метр)",
       "machine": true
     },
@@ -18731,7 +20271,7 @@
       "machine": true
     },
     "Units.Model.Grid.Tip": {
-      "english": "Lines 6 metres apart on the ground, every fifth one stronger, to judge size",
+      "english": "Lines 6 meters apart on the ground, every fifth one stronger, to judge size",
       "text": "Линии на земле с интервалом 6 метров, каждая пятая — более толстая, для оценки размера",
       "machine": true
     },
@@ -19217,7 +20757,7 @@
     },
     "Tour.Armory.Tab": {
       "english": "Click the **Armory** tab.",
-      "text": "Нажмите на вкладку **Оружейная**.",
+      "text": "Нажмите на вкладку **Арсенал**.",
       "machine": true
     },
     "Tour.Armory.Units": {
@@ -19717,7 +21257,7 @@
     },
     "Help.Page.units-change.Html": {
       "english": "<p class=\"wklead\">Edit any unit in the Armory's <b>Unit</b> pane: the game's own and the ones you made.</p><ul><li>The pane has folding sections: <b>Unit</b> (name, nation, role), <b>Stats</b>, <b>Armor</b>, <b>Weapons</b>, <b>Specialties</b>, <b>Divisions</b>, <b>Files</b>.</li><li><b>Linked To</b>, under the buttons, shows what a change can reach: the unit's divisions, units sharing its loadout (always the same weapons), and its weapons that other units carry.</li><li>Click a value to edit it: <b>Enter</b> or clicking away keeps it, <b>Esc</b> restores it. Nation and role are picked from lists.</li><li>A box outlined in the caution color holds a value the game rejects, and is restored. An armor level must exist in the unit's armor family per the game's <span class=\"mono\">DamageResistance.ndf</span>; the tooltip lists them.</li><li><b>&#x270E;</b> on the picture sets your own card picture, or restores the unit's.</li><li>The <b>Loadout</b> section changes weapons: see <a href=\"#\" data-p=\"units-loadout\">Unit Weapons</a>.</li></ul><h3>Rules</h3><ul><li>A change to a game unit is an Edit rule in the open mod's <b>Units</b> rule set, under <b>Armory Changes</b>, in a group named after the unit. It sets only the values you changed; nothing is removed.</li><li>A changed value has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li><li>To show changed values plainly, turn off <b>Mark changed values</b> under Settings &gt; <b>Armory</b>; tooltips still name the rules.</li><li>To restore the game's unit: type the game's value back, use <b>Undo</b>, or delete the rule on the Mods tab.</li></ul><h3>Files</h3><ul><li>The units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942); <span class=\"mono\">ButtonTexturesUnites.ndf</span> for your own card picture; the mod's <span class=\"mono\">UNITS.csv</span> for a new name. Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li></ul>",
-      "text": "<p class=\"wklead\">Редактируйте любой юнит в панели <b>Юнит</b> Арсенала: как встроенные в игру, так и созданные вами.</p><ul><li>Панель содержит сворачиваемые разделы: <b>Юнит</b> (название, страна, роль), <b>Характеристики</b>, <b>Броня</b>, <b>Оружие</b>, <b>Специализации</b>, <b>Дивизии</b>, <b>Файлы</b>.</li><li><b>Раздел Связано с</b>, расположенный под кнопками, показывает, на что может повлиять изменение: дивизии этого юнита, юниты, использующие его комплектацию (всегда одно и то же вооружение), а также его виды вооружения, которыми оснащены другие юниты.</li><li>Щёлкните по значению, чтобы отредактировать его: <b>нажатие клавиши Enter</b> или щелчок за пределами поля сохраняет изменение, <b>клавиша Esc</b> восстанавливает исходное значение. Страна и роль выбираются из списков.</li><li>Поле, обведённое цветом предупреждения, содержит значение, которое игра отклоняет, и оно восстанавливается. Уровень брони должен существовать в семействе брони этого юнита в соответствии с <span class=\"mono\">DamageResistance.ndf</span> игры; их список приведён во всплывающей подсказке.</li><li><b>✎</b> на изображении позволяет установить собственное изображение карты или восстановить изображение юнита.</li><li>В разделе <b>Вооружение</b> можно менять виды оружия: см. раздел <a href=\"#\" data-p=\"units-loadout\">Оружие юнитов</a>.</li></ul><h3>Правила</h3><ul><li>Изменение игрового юнита представляет собой правило «Редактировать» в наборе правил <b>Юниты</b> открытого мода, в разделе <b>Изменения в арсенале</b>, в группе, названной по этому юниту. Оно устанавливает только те значения, которые вы изменили; ничего не удаляется.</li><li>Изменённое значение отмечено символом <b>*</b>, цвет которого соответствует цвету заголовка; во всплывающей подсказке указано название правила и значение в игре.</li><li>Чтобы отображать изменённые значения без отметки, отключите параметр <b>Отмечать изменённые значения</b> в меню «Настройки» &gt; <b>Арсенал</b>; во всплывающих подсказках по-прежнему будут указаны названия правил.</li><li>Чтобы восстановить исходные настройки игрового юнита: введите обратно значение из игры, воспользуйтесь <b>функцией Отменить</b> или удалите правило на вкладке «Моды».</li></ul><h3>Файлы</h3><ul><li>Файл юнита: <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942); <span class=\"mono\">ButtonTexturesUnites.ndf</span> для вашей собственной картинки карты; файл мода <span class=\"mono\">UNITS.csv</span> для нового названия. Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li></ul>",
+      "text": "<p class=\"wklead\">Редактируйте любой юнит в панели <b>Юнит</b> Арсенала: как встроенные в игру, так и созданные вами.</p><ul><li>Панель содержит сворачиваемые разделы: <b>Юнит</b> (название, страна, роль), <b>Характеристики</b>, <b>Броня</b>, <b>Оружие</b>, <b>Особенности</b>, <b>Дивизии</b>, <b>Файлы</b>.</li><li><b>Раздел Связано с</b>, расположенный под кнопками, показывает, на что может повлиять изменение: дивизии этого юнита, юниты, использующие его комплектацию (всегда одно и то же вооружение), а также его виды вооружения, которыми оснащены другие юниты.</li><li>Щёлкните по значению, чтобы отредактировать его: <b>нажатие клавиши Enter</b> или щелчок за пределами поля сохраняет изменение, <b>клавиша Esc</b> восстанавливает исходное значение. Страна и роль выбираются из списков.</li><li>Поле, обведённое цветом предупреждения, содержит значение, которое игра отклоняет, и оно восстанавливается. Уровень брони должен существовать в семействе брони этого юнита в соответствии с <span class=\"mono\">DamageResistance.ndf</span> игры; их список приведён во всплывающей подсказке.</li><li><b>✎</b> на изображении позволяет установить собственное изображение карты или восстановить изображение юнита.</li><li>В разделе <b>Вооружение</b> можно менять виды оружия: см. раздел <a href=\"#\" data-p=\"units-loadout\">Оружие юнитов</a>.</li></ul><h3>Правила</h3><ul><li>Изменение игрового юнита представляет собой правило «Редактировать» в наборе правил <b>Юниты</b> открытого мода, в разделе <b>Изменения в арсенале</b>, в группе, названной по этому юниту. Оно устанавливает только те значения, которые вы изменили; ничего не удаляется.</li><li>Изменённое значение отмечено символом <b>*</b>, цвет которого соответствует цвету заголовка; во всплывающей подсказке указано название правила и значение в игре.</li><li>Чтобы отображать изменённые значения без отметки, отключите параметр <b>Отмечать изменённые значения</b> в меню «Настройки» &gt; <b>Арсенал</b>; во всплывающих подсказках по-прежнему будут указаны названия правил.</li><li>Чтобы восстановить исходные настройки игрового юнита: введите обратно значение из игры, воспользуйтесь <b>функцией Отменить</b> или удалите правило на вкладке «Моды».</li></ul><h3>Файлы</h3><ul><li>Файл юнита: <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942); <span class=\"mono\">ButtonTexturesUnites.ndf</span> для вашей собственной картинки карты; файл мода <span class=\"mono\">UNITS.csv</span> для нового названия. Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li></ul>",
       "machine": true
     },
     "Help.Page.units-loadout.Title": {
@@ -20018,26 +21558,6 @@
     "Units.ModEdited.New": {
       "english": "New Mod…",
       "text": "Новый мод…",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.UnitPart": {
-      "english": "Unit Part",
-      "text": "Часть юнита",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.FilePart": {
-      "english": "Part in Your File",
-      "text": "Часть в вашем файле",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.Found": {
-      "english": "Found",
-      "text": "Найдена",
-      "machine": true
-    },
-    "Units.OwnModel.Parts.ModelPart": {
-      "english": "Model Part",
-      "text": "Часть модели",
       "machine": true
     },
     "Settings.AddSourceFiles": {
@@ -20686,9 +22206,9 @@
       "machine": true
     },
     "Settings.ModFilesAndPackages": {
-      "english": "Mod files and packages (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "text": "Файлы и пакеты модов (*.mod.zip, *.json)|*.mod.zip;*.json",
-      "machine": true
+      "english": "Mod files, packages and backups (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "text": "Файлы, пакеты и резервные копии модов (*.mod.zip, *.json, *.zip)|*.mod.zip;*.json;*.zip",
+      "machine": false
     },
     "Files.Details.RuleDoubleClickTip": {
       "english": "Double-click to show it on the Mods tab",
@@ -20761,7 +22281,7 @@
       "machine": true
     },
     "Rules.Row.ValuePopup.Open.Tip": {
-      "english": "Open the value in its own popup, with the File Editor's colours, tips and checks (Ctrl+E)",
+      "english": "Open the value in its own popup, with the File Editor's colors, tips and checks (Ctrl+E)",
       "text": "Открыть значение в отдельном окне с цветами, подсказками и проверками редактора файлов (Ctrl+E)",
       "machine": true
     },
@@ -20781,7 +22301,7 @@
       "machine": true
     },
     "Rules.CutCancelled": {
-      "english": "Cut cancelled: nothing moved.",
+      "english": "Cut canceled: nothing moved.",
       "text": "Вырезание отменено: ничего не перемещено.",
       "machine": true
     },
@@ -21465,6 +22985,116 @@
       "text": "{loadout}: оружие на ящике боеприпасов {box} делает разное число выстрелов за залп: {shots}.",
       "machine": false
     },
+    "Files.Run.WeaponLimits.Below": {
+      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
+      "text": "{weapon}: {name} ({value}) должно быть меньше, чем {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtMost": {
+      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
+      "text": "{weapon}: {name} ({value}) должно быть не больше, чем {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Between": {
+      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
+      "text": "{weapon}: {name} ({value}) должно быть от 0 до {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.Step": {
+      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
+      "text": "{weapon}: {name} ({value}) должно быть кратно {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZeroWith": {
+      "english": "{weapon}: {name} must be above 0 with {other}.",
+      "text": "{weapon}: {name} должно быть больше 0 при {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ZeroWith": {
+      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
+      "text": "{weapon}: {name} ({value}) должно быть 0 при {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OnWith": {
+      "english": "{weapon}: {name} must be on with {other}.",
+      "text": "{weapon}: {name} должно быть включено при {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ChosenWith": {
+      "english": "{weapon}: {name} must be chosen with {other}.",
+      "text": "{weapon}: {name} — нужно выбрать при {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.OffWith": {
+      "english": "{weapon}: {name} must be off with {other}.",
+      "text": "{weapon}: {name} должно быть выключено при {other}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NothingToDeploy": {
+      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
+      "text": "{unit} развёртывается для стрельбы, но ни одно его оружие этого не требует.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.BombTurret": {
+      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
+      "text": "{loadout}: бомбовая башня несёт одну бомбу, а не {weapons}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoBombTrajectory": {
+      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
+      "text": "{loadout}: {weapon} — бомба, а её может нести только вооружение самолётов с бомбами.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.RangeInsideCircle": {
+      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
+      "text": "{unit} кружит вокруг цели, поэтому дальность {weapon} должна быть больше радиуса разворота (AgilityRadiusGRU).",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotAttack": {
+      "english": "{unit}: none of its weapons fits {way}.",
+      "text": "{unit}: ни одно оружие не подходит для {way}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.ArcOnAircraft": {
+      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
+      "text": "{unit}: {weapon} стреляет навесом, а летательные аппараты так не могут.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.NoArtillery": {
+      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
+      "text": "У {unit} есть приказ {order}, но нет оружия, стреляющего артиллерийскими снарядами.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.TurretAim": {
+      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
+      "text": "{loadout}: сектор или углы наведения башни {turret} слишком малы.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.LostMaster": {
+      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
+      "text": "{loadout}: башня {turret} вращается вместе с башней {master}, которой нет.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.CannotDeploy": {
+      "english": "{unit}: {weapon} must deploy, but the unit can't.",
+      "text": "{unit}: {weapon} требует развёртывания, но юнит не может развернуться.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AtLeast": {
+      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
+      "text": "{weapon}: {name} ({value}) должно быть не меньше {limit}.",
+      "machine": false
+    },
+    "Files.Run.WeaponLimits.AboveZero": {
+      "english": "{weapon}: {name} must be above 0.",
+      "text": "{weapon}: {name} должно быть больше 0.",
+      "machine": false
+    },
+    "Files.Run.WeaponChecks.TooManyWeapons": {
+      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
+      "text": "{unit}: в {loadout} оружия: {weapons}, а солдат: {soldiers}, каждый несёт не больше {most}.",
+      "machine": false
+    },
     "Files.Run.WeaponChecks.TooFewWeapons": {
       "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
       "text": "{unit}: в {loadout} оружия: {weapons}, а солдат: {soldiers}.",
@@ -21520,9 +23150,24 @@
       "text": "Генерация мода остановилась бы на {count} проблеме таблицы урона: {first}|Генерация мода остановилась бы на {count} проблемах таблицы урона. Первая: {first}|Генерация мода остановилась бы на {count} проблемах таблицы урона. Первая: {first}",
       "machine": true
     },
+    "Weapons.Checks.LostMaster": {
+      "english": "Turret {turret} is mounted on turret {master}, so turret {master} needs a weapon: the game won't make the mod.",
+      "text": "Башня {turret} стоит на башне {master}, поэтому башне {master} нужно оружие — игра не соберёт мод.",
+      "machine": false
+    },
+    "Weapons.Checks.NothingToDeploy": {
+      "english": "This unit deploys to fire, so one of its weapons must be one that must deploy: the game won't make the mod.",
+      "text": "Этот юнит развёртывается для стрельбы, поэтому хотя бы одно его оружие должно требовать развёртывания — игра не соберёт мод.",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyWeapons": {
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
+      "text": "Оружия: {weapons}, солдат: {soldiers}, каждый несёт не больше {most} — игра не соберёт мод.",
+      "machine": false
+    },
     "Weapons.Checks.TooFewWeapons": {
-      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one.",
-      "text": "Оружия: {weapons}, солдат: {soldiers} — игра не соберёт мод. Увеличьте количество какого-либо оружия, чтобы оно было у каждого солдата.",
+      "english": "{weapons} weapons for {soldiers} soldiers: the game won't make the mod. Raise a weapon's count to give every soldier one. Weapons on one turret share its soldiers.",
+      "text": "Оружия: {weapons}, солдат: {soldiers} — игра не соберёт мод. Увеличьте количество какого-либо оружия, чтобы оно было у каждого солдата. Оружие одной башни делят одни и те же солдаты.",
       "machine": false
     },
     "Units.Model.Soldiers": {
@@ -21733,6 +23378,126 @@
     "Editor.Strip.ChangesTip": {
       "english": "Removed lines are marked −, added lines +.\n\"Changes Only\" goes back to the whole export.",
       "text": "Удалённые строки отмечены −, добавленные +.\n«Только изменения» возвращает ко всему экспорту.",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Tip": {
+      "english": "Choose a file.",
+      "text": "Выбрать файл.",
+      "machine": true
+    },
+    "Units.OwnModel.Choose.Own": {
+      "english": "Choose a file to use your own model.",
+      "text": "Выберите файл, чтобы использовать свою модель.",
+      "machine": true
+    },
+    "Units.OwnModel.File": {
+      "english": "File",
+      "text": "Файл",
+      "machine": true
+    },
+    "Units.OwnModel.GameModel": {
+      "english": "Game model",
+      "text": "Модель игры",
+      "machine": true
+    },
+    "Units.OwnModel.GamePart": {
+      "english": "Game part",
+      "text": "Деталь игры",
+      "machine": true
+    },
+    "Units.OwnModel.GameParts": {
+      "english": "Game parts",
+      "text": "Детали игры",
+      "machine": true
+    },
+    "Units.OwnModel.MainModel": {
+      "english": "Main model",
+      "text": "Основная модель",
+      "machine": true
+    },
+    "Units.OwnModel.High": {
+      "english": "High",
+      "text": "Высокий",
+      "machine": true
+    },
+    "Units.OwnModel.And": {
+      "english": "and",
+      "text": "и",
+      "machine": true
+    },
+    "Units.OwnModel.Level.Hidden": {
+      "english": "Turret {turrets} is hidden at this distance.|Turrets {turrets} are hidden at this distance.",
+      "text": "Башня {turrets} скрыта на этом расстоянии.|Башни {turrets} скрыты на этом расстоянии.|Башни {turrets} скрыты на этом расстоянии.",
+      "machine": true
+    },
+    "Units.OwnModel.Level.NoModel": {
+      "english": "No {level} model: the main model is used.",
+      "text": "Нет модели {level}: используется основная модель.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part": {
+      "english": "Part",
+      "text": "Деталь",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Part.Tip": {
+      "english": "The unit's part.",
+      "text": "Деталь юнита.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match": {
+      "english": "Match",
+      "text": "Соответствие",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.Tip": {
+      "english": "The part in your file used for it.",
+      "text": "Деталь вашего файла, которая для неё используется.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Match.GameTip": {
+      "english": "The part in the model used for it.",
+      "text": "Деталь модели, которая для неё используется.",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status": {
+      "english": "Status",
+      "text": "Статус",
+      "machine": true
+    },
+    "Units.OwnModel.Parts.Status.Tip": {
+      "english": "Found, missing, or a problem.",
+      "text": "Найдена, отсутствует или проблема.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.Textures": {
+      "english": "Textures: {count} material, all found.|Textures: {count} materials, all found.",
+      "text": "Текстуры: {count} материал, всё найдено.|Текстуры: {count} материала, всё найдено.|Текстуры: {count} материалов, всё найдено.",
+      "machine": true
+    },
+    "Units.OwnModel.Check.EffectsNeeded": {
+      "english": "No effect point {name}: the game won't load the model.",
+      "text": "Нет точки эффекта {name}: игра не загрузит модель.",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Title": {
+      "english": "Missing Parts",
+      "text": "Не хватает частей",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Ask": {
+      "english": "The model has no {name}. WARNO closes with an error when it starts with such a mod. Choose the parts under Parts, or add them in your 3D tool and pick the file again.",
+      "text": "В модели нет: {name}. С таким модом WARNO закрывается с ошибкой при запуске. Выберите части в разделе «Части» или добавьте их в 3D-редакторе и снова выберите файл.",
+      "machine": true
+    },
+    "Units.OwnModel.MissingPoint.Anyway": {
+      "english": "Done Anyway",
+      "text": "Всё равно готово",
+      "machine": true
+    },
+    "Files.Run.OwnModel.NoPoint": {
+      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
+      "text": "{unit}: в его 3D-модели нет точки эффекта {name}, поэтому игра её не загрузит.",
       "machine": true
     }
   }

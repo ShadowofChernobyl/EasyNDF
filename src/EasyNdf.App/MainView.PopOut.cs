@@ -210,7 +210,7 @@ public partial class MainView
     /// </summary>
     internal bool BlocksFullScreen =>
         AnyOverlayOpen || HelpPopup.IsOpen || IsRuleOpen || Tour.IsRunning || Messages.IsOpen || Watermark.IsOpen
-        || AddUnits.IsOpen || NewUnit.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen
+        || AddUnits.IsOpen || NewUnit.IsOpen || AddCard.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen
         || Application.Current.Windows.OfType<Window>().Any(each => each.IsVisible && each is not MainWindow and not PopOutWindow);
 
     /// <summary>
