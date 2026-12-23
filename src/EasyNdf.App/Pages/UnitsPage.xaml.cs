@@ -59,6 +59,7 @@ public partial class UnitsPage : UserControl
         FillRoleChoice();
         PreviewKeyDown += FoldKeys;
         PreviewKeyDown += ZoomKeys;
+        PreviewKeyDown += SortKeys;
         PreviewKeyDown += SelectAllKey;
         PreviewKeyDown += FindKey;
         PreviewKeyDown += DeleteKey;
@@ -362,7 +363,7 @@ public partial class UnitsPage : UserControl
             {
                 filter.Side = side;
                 FillSideChoices();
-                ShowAll();
+                ShowFiltered();
             };
             SideChoices.Children.Add(button);
         }
@@ -407,7 +408,7 @@ public partial class UnitsPage : UserControl
             {
                 searchPause.Stop();
                 filter.Text = SearchBox.Text.Trim();
-                if (loaded is not null) ShowAll();
+                if (loaded is not null) ShowFiltered();
             };
         }
         searchPause.Stop();
@@ -418,27 +419,20 @@ public partial class UnitsPage : UserControl
     {
         if (fillingLists || RoleChoice.SelectedItem is not ComboBoxItem { Tag: string role }) return;
         filter.Role = role;
-        ShowAll();
+        ShowFiltered();
     }
 
     private void OnlyInDivisionClicked(object sender, RoutedEventArgs e)
     {
         filter.OnlyInDivision = OnlyInDivision.IsChecked == true;
-        if (loaded is not null) ShowAll();
+        if (loaded is not null) ShowFiltered();
     }
 
     /// <summary>"Only modded units": the units vanilla WARNO does not have, those the open mod adds among them.</summary>
     private void OnlyModdedClicked(object sender, RoutedEventArgs e)
     {
         filter.OnlyModded = OnlyModded.IsChecked == true;
-        if (loaded is not null) ShowAll();
-    }
-
-    /// <summary>"All": no nation ticked, which shows every nation.</summary>
-    private void AllNationsClicked(object sender, RoutedEventArgs e)
-    {
-        filter.Nations.Clear();
-        if (loaded is not null) ShowAll();
+        if (loaded is not null) ShowFiltered();
     }
 
     /// <summary>
@@ -452,13 +446,17 @@ public partial class UnitsPage : UserControl
         if (IsDrawnFor(nationListDrawnFor, now, mayKeep)) return;
         nationListDrawnFor = now;
         NationList.Children.Clear();
+        NewNationButton.Visibility = MakesNations ? Visibility.Visible : Visibility.Collapsed;
         if (loaded is null) return;
+        NoteModNationNames();
         IReadOnlyList<string> sides = UnitNames.SidesOf(Game);
         foreach (string side in sides.Where(side => filter.Side == "" || filter.Side == side))
         {
             NationList.Children.Add(SideHeading(side, side == sides[0]));
             Dictionary<string, int> counts = filter.NationCounts(loaded.Catalog.Units, side);
-            IEnumerable<string> nations = loaded.Catalog.Units.Where(unit => unit.Side == side).Select(unit => unit.Nation).Distinct()
+            // the open mod's nations are listed before any unit is in them
+            IEnumerable<string> nations = loaded.Catalog.Units.Where(unit => unit.Side == side).Select(unit => unit.Nation)
+                .Concat(ModNationsShown.Where(nation => nation.Side == side).Select(nation => nation.Code)).Distinct()
                 .OrderBy(UnitNames.Nation, StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true));
             foreach (string nation in nations) NationList.Children.Add(NationRow(nation, counts.GetValueOrDefault(nation)));
         }
@@ -490,6 +488,8 @@ public partial class UnitsPage : UserControl
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         DockPanel.SetDock(countText, Dock.Right);
         var name = new TextBlock { Text = UnitNames.Nation(nation), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        Data.Divisions.ModNation? own = ModNationsShown.FirstOrDefault(each => each.Code == nation);
+        if (own is not null) name.SetResourceReference(TextBlock.ForegroundProperty, "accent");
         var row = new Bevel { Child = new DockPanel { Children = { tick, countText, name } }, Padding = new Thickness(8, 3, 8, 3), Edges = new Thickness(0, 0, 0, 1), Cursor = Cursors.Hand, Background = System.Windows.Media.Brushes.Transparent };
         DockPanel.SetDock(tick, Dock.Left);
         row.SetResourceReference(Bevel.BottomRightProperty, "line");
@@ -498,9 +498,16 @@ public partial class UnitsPage : UserControl
         void Tick()
         {
             if (!filter.Nations.Remove(nation)) filter.Nations.Add(nation);
-            ShowAll();
+            ShowFiltered();
         }
         row.MouseLeftButtonUp += (_, _) => Tick();
+        // the open mod's nation: Edit Nation…, Delete Nation…, Copy Code
+        if (own is not null)
+            row.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                OpenNationMenu(own, row);
+            };
         // Tab, the arrows and Space tick nations as clicks do
         KeyPick.Make(row, Tick, "nation:" + nation);
         System.Windows.Automation.AutomationProperties.SetName(row, UnitNames.Nation(nation));
@@ -540,7 +547,7 @@ public partial class UnitsPage : UserControl
         tab.Click += (_, _) =>
         {
             filter.Factory = factory;
-            ShowAll();
+            ShowFiltered();
         };
         return tab;
     }
@@ -629,7 +636,8 @@ public partial class UnitsPage : UserControl
         else if (view == UnitView.Table) ShowTable();
         else ShowCompare();
         if (onlyPartChanged) ShowUnitPaneUnlessDrawn();
-        else ShowUnitPane();
+        // a filter leaves the unit selected as it is drawn, unless it hid that unit
+        else if (!StillRightAfterFilter(ref unitPaneDrawnFor, UnitPaneDrawnForNow())) ShowUnitPane();
         ShowDivisionPane(mayKeep: onlyPartChanged);
         ShowFootnote();
         CountText.Text = battlegroup ? BattlegroupCountText()

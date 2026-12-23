@@ -50,6 +50,7 @@ public sealed class SettingsStore(string settingsFolder)
         ["indentGuides"] = true,
         ["autoPairs"] = true,
         ["lineNumbers"] = true,
+        ["minimap"] = true,
         ["wordWrap"] = false,
         ["reopenFile"] = true,
         // the descriptor tree shows only how files connect, unless this is on
@@ -63,6 +64,8 @@ public sealed class SettingsStore(string settingsFolder)
         ["rememberExportFolder"] = true,
         // the desktop app's own: each Run export asks where to write the files, rather than using the folders kept
         ["askExportFolder"] = true,
+        // WARNO's "remove unmodified files?" while generating: "ask" shows it, "yes" and "no" answer it
+        ["removeUnmodified"] = "ask",
         ["armoryMarks"] = true,
         // the desktop app's own: under each value's name in the Armory's panes, the property it is in, in the game's files
         ["armoryFileNames"] = true,

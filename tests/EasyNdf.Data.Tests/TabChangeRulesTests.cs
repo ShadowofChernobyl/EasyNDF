@@ -89,6 +89,17 @@ public class TabChangeRulesTests
     }
 
     [Fact]
+    public void ADivisionIsCheckedWithTheRowsTheExportGivesIt()
+    {
+        ModTab[] tabs = [new ModTab { Factory = "Support", Slots = [1, 2] }, new ModTab { Factory = "Tanks", Slots = [9] }];
+        Division given = TabChangeRules.WithRows(DivisionWith("One", "MatrixCostName_One", ["Mortar", "Gun"], ["Mortar", "Gun", "Mortar"], "Tanks"), tabs, TabOf.GetValueOrDefault);
+        // a slot for each pack; a row it has stays
+        Assert.Equal([1, 2, 2], given.Costs["Support"]);
+        Assert.Equal([1, 2], given.Costs["Tanks"]);
+        Assert.Empty(BattlegroupCheck.Problems([new BattlegroupCard("Mortar", 1, null)], given, TabOf.GetValueOrDefault).Where(problem => problem.Kind == BattlegroupProblemKind.TooManyCardsOfType));
+    }
+
+    [Fact]
     public void ADivisionsOwnCostRowIsUsedForItAndTheTabsRowForTheOthers()
     {
         var tab = new ModTab { Factory = "Support", Slots = [1, 1], SlotsFor = new() { ["Descriptor_Deck_Division_One"] = [3, 4, 5] } };

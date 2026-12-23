@@ -27,7 +27,7 @@ public partial class UnitsPage
         if (loaded is null) return;
         if ((WhyUnitsCannotBeAdded() ?? WhyChangesCannotBeMade()) is string reason)
         {
-            _ = MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            _ = TellWhyNot(reason);
             return;
         }
         // the files every new unit is written into are asked for now, before anything is typed, not at Create after
@@ -49,7 +49,8 @@ public partial class UnitsPage
             }
         }
         MainView.Of(this).NewUnit.Open(ModelUnits(), Game, TakenUnitDescriptors(), ChooseUnitPicture, MakeUnit, gameUnits?.Catalog.ArmorLevels, this,
-            Models.ModelViewer.CanShow(Game) ? ShowModel : null, loaded.Source, Models.ModelViewer.CanShow(Game) ? KeepModelFile : null);
+            Models.ModelViewer.CanShow(Game) ? ShowModel : null, loaded.Source, Models.ModelViewer.CanShow(Game) ? KeepModelFile : null,
+            unit => HeldBySoldier(unit, LoadoutShownOf(unit)));
     }
 
     /// <summary>
@@ -144,7 +145,7 @@ public partial class UnitsPage
     {
         if ((WhyUnitsCannotBeAdded() ?? WhyChangesCannotBeMade()) is string reason)
         {
-            await MainView.Of(this).Messages.Tell(reason, DialogIcon.Error);
+            await TellWhyNot(reason);
             return;
         }
         ModUnit? added = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor);

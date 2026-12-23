@@ -354,7 +354,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         Data.Open(copy);
         OpenPreset = null;
         Refresh();
-        Say(Texts.Get("Rules.Mod.Copied", ("from", from.Name), ("copy", copy.Name), ("presets", Count(copy.Presets.Count))));
+        Say(Texts.Get("Rules.Mod.Copied", ("from", from.Name), ("copy", copy.Name), ("presets", WhatModHolds(copy))));
     }
 
     /// <summary>"Delete": the open mod goes, with its presets; the first mod left opens.</summary>
@@ -500,6 +500,18 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     /// <summary>"3 presets", "1 preset".</summary>
     public static string Count(int presets) => Texts.CountWide("Rules.PresetCount", presets);
+
+    /// <summary>
+    /// What a mod holds, as Export, Copy and Duplicate say it: the rule sets its Rule Sets list shows, and its Armory changes,
+    /// named as Delete names them (the Armory's own sets are not counted as rule sets).
+    /// </summary>
+    public static string WhatModHolds(Mod mod)
+    {
+        int presets = mod.Presets.Count(preset => !preset.IsArmoryPreset);
+        bool armory = mod.Presets.Any(preset => preset.IsArmoryPreset);
+        return armory && presets > 0 ? Texts.Get("Rules.Mod.HoldsWithArmory", ("presets", Count(presets)))
+            : armory ? Texts.Get("Rules.Mod.HoldsArmory") : Count(presets);
+    }
 
     /// <summary>"1 rule", "3 rules".</summary>
     public static string CountRules(int rules) => Texts.CountWide("Rules.RuleCount", rules);

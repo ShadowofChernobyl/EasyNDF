@@ -94,8 +94,11 @@ public interface ILoadoutActions
 /// <param name="LookOnAddOnly">Whether the look is copied only for a weapon or turret added, not one swapped (a ground vehicle's).</param>
 /// <param name="ShowsOwn">Whether the unit shows a weapon as itself (<see cref="ILoadoutActions.ShowsOwn"/>).</param>
 /// <param name="Soldiers">A squad's soldiers, each of whom needs a weapon; null for a unit that is not a squad.</param>
+/// <param name="SoldiersChanged">Whether the mod gives the squad another number of soldiers than the game does.</param>
+/// <param name="SharedBoxesMayDiffer">Whether weapons sharing an ammo box may fire different numbers per salvo, as in Steel Division 2.</param>
 public sealed record LoadoutFacts(string ModelName, bool IsNewUnit, string GameLoadout, string OwnLoadout, IReadOnlyList<string> Files, IReadOnlyList<string> MissingFiles,
-    IReadOnlyList<string>? LookFiles = null, Func<Weapon, bool?>? ShowsOwn = null, bool LookOnAddOnly = false, int? Soldiers = null);
+    IReadOnlyList<string>? LookFiles = null, Func<Weapon, bool?>? ShowsOwn = null, bool LookOnAddOnly = false, int? Soldiers = null,
+    bool SharedBoxesMayDiffer = false, bool SoldiersChanged = false);
 
 /// <summary>
 /// The weapons editor: a unit's loadout turret by turret, as the game's files lay it out, in a raised box each. A
@@ -340,7 +343,7 @@ public static class LoadoutEditor
 
     /// <summary>
     /// A row laid out as the mock's: picture, name and kind, box, count, buttons; narrow, the box, count and buttons
-    /// go under the name, wrapping as the room needs. A changed row has a 3-pixel bar in the accent colour at its left;
+    /// go under the picture and name, the row's whole width, wrapping as the room needs. A changed row has a 3-pixel bar in the accent colour at its left;
     /// one taken off is faded.
     /// </summary>
     private static FrameworkElement Row(FrameworkElement picture, TextBlock name, TextBlock sub, FrameworkElement? box, FrameworkElement? count, Panel buttons, bool changed, bool gone)
@@ -356,11 +359,12 @@ public static class LoadoutEditor
         var names = new StackPanel { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Children = { name, sub } };
         Place(grid, picture, 0);
         Place(grid, names, 1);
-        // what goes under the name when the row is narrow (the fields keep their 8 pixels at the left, as the name's)
+        // what goes under the picture and name when the row is narrow: the row's whole width, so a field is not cut
+        // while the room under the picture stays empty ("234 salvo")
         var under = new WrapPanel { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
         Grid.SetRow(under, 1);
-        Grid.SetColumn(under, 1);
-        Grid.SetColumnSpan(under, 4);
+        Grid.SetColumn(under, 0);
+        Grid.SetColumnSpan(under, 5);
         grid.Children.Add(under);
         // each with its column at the row's right: box, count, then the buttons
         var sideParts = new List<(FrameworkElement Part, int Column)>();
@@ -442,7 +446,8 @@ public static class LoadoutEditor
             part.VerticalAlignment = VerticalAlignment.Center;
             if (narrow)
             {
-                part.Margin = new Thickness(8, 0, 0, 4);
+                // the first lines up with the picture's left edge
+                part.Margin = new Thickness(0, 0, 8, 4);
                 under.Children.Add(part);
             }
             else
@@ -641,6 +646,9 @@ public static class LoadoutEditor
             string names = string.Join(", ", box.Select(mount => NameOf(mount.Ammunition)).Distinct());
             double? shots = sharing.FirstOrDefault()?.ShotsPerSalvo;
             bool same = sharing.All(weapon => weapon?.ShotsPerSalvo == shots);
+            // Steel Division 2's own units share boxes between weapons firing different numbers per salvo (a 37 mm gun's
+            // HE 8 and AA 5): no ✕ there
+            if (!same && facts.SharedBoxesMayDiffer) continue;
             panel.Children.Add(same
                 ? Check("✓", "ok", Texts.Get("Weapons.Checks.SharedBox", ("weapons", names), ("box", box.Key + 1), ("shots", UnitNumbers.Of(shots))))
                 : Check("✕", "warn", Texts.Get("Weapons.Checks.SharedBoxDiffers", ("weapons", names), ("box", box.Key + 1))));
@@ -659,7 +667,7 @@ public static class LoadoutEditor
         {
             int number = LoadoutRules.TurretNumber(LoadoutRules.TurretOf(turret).Tag) ?? turret.Turret + 1;
             if (!turret.FiresFrom.StartsWith("fx_tourelle" + number.ToString(CultureInfo.InvariantCulture) + "_", StringComparison.Ordinal))
-                panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.TurretNoPart", ("unit", facts.ModelName), ("number", turret.Turret + 1), ("point", turret.FiresFrom))));
+                panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.TurretNoPart", ("unit", facts.ModelName), ("part", number), ("number", turret.Turret + 1), ("point", turret.FiresFrom))));
         }
         foreach (LoadoutChange add in changes.Where(change => change.Kind == LoadoutChange.Add))
             panel.Children.Add(Check("⚠", "caution", Texts.Get("Weapons.Checks.Added", ("weapon", NameOf(add.Ammunition)), ("turret", add.Turret + 1), ("box", LoadoutRules.BoxOf(original, changes, add) + 1))));
@@ -684,8 +692,19 @@ public static class LoadoutEditor
             panel.Children.Add(line);
         }
         // a squad needs a weapon for each soldier, or the game stops making the mod ("Too few weapons")
-        if (facts.Soldiers is int soldiers && soldiers > 0 && changes.Count > 0 && changed.Mounts.Sum(mount => mount.Count) is int carried && carried < soldiers)
+        if (facts.Soldiers is int soldiers && soldiers > 0 && (changes.Count > 0 || facts.SoldiersChanged) && GenerationChecks.Carried(changed, soldiers) is int carried && carried < soldiers)
             panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooFewWeapons", ("weapons", carried), ("soldiers", soldiers))));
+        // and no more than each can carry ("Too many weapons")
+        if (facts.Soldiers is int carriers and > 0 && (changes.Count > 0 || facts.SoldiersChanged) && GenerationChecks.Carried(changed, carriers) is int all && all > carriers * GenerationChecks.MostWeaponsASoldier)
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooManyWeapons", ("weapons", all), ("soldiers", carriers), ("most", GenerationChecks.MostWeaponsASoldier))));
+        // a unit that deploys keeps a weapon that must, or WARNO stops making the mod (Steel Division 2, whose boxes may differ, has no such module)
+        bool Deploys(Loadout loadout) => loadout.Mounts.Any(mount => weapons.GetValueOrDefault(mount.Ammunition)?.MustDeploy == true);
+        if (!facts.SharedBoxesMayDiffer && changes.Count > 0 && Deploys(original) && !Deploys(changed))
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.NothingToDeploy")));
+        // a turret set on one that is taken out turns with nothing, and the game stops making the mod
+        foreach (LoadoutTurret set in changed.Turrets.Where(turret => turret.Master is int && !emptied.Contains(turret.Index)))
+            if (original.Turrets.FirstOrDefault(turret => turret.Bone == set.Master) is LoadoutTurret master && emptied.Contains(master.Index))
+                panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.LostMaster", ("turret", set.Index + 1), ("master", master.Index + 1))));
         // a turret of the unit's own given another arc or aim
         static string Degrees(double? radians) => radians is double value ? Math.Min(180, Math.Round(Math.Abs(value) * 180 / Math.PI)).ToString(CultureInfo.CurrentCulture) + "°" : "–";
         foreach (int turret in changes.Where(change => change.Kind == LoadoutChange.Aim && change.Turret < changed.Turrets.Count).Select(change => change.Turret).Distinct())
@@ -750,7 +769,7 @@ public static class LoadoutEditor
     /// <summary>A line of the Checks: its sign in its colour, then the text.</summary>
     private static FrameworkElement Check(string sign, string colour, string text)
     {
-        var mark = new TextBlock { Text = sign, Width = 16, FontWeight = FontWeights.Bold };
+        var mark = new TextBlock { Text = sign, Width = 18, FontWeight = FontWeights.Bold };
         mark.SetResourceReference(TextBlock.ForegroundProperty, colour);
         var words = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
         DockPanel.SetDock(mark, Dock.Left);

@@ -35,6 +35,18 @@ public static class UnitField
     /// <summary>The optics, vision, stealth and fuel.</summary>
     public const string Optics = "Optics", Vision = "Vision", Stealth = "Stealth", Fuel = "Fuel";
 
+    /// <summary>The supply a supply unit carries (<see cref="Unit.Supply"/>).</summary>
+    public const string Supply = "Supply";
+
+    /// <summary>How far outside the deployment zones a unit may be placed (<see cref="Unit.ForwardDeploy"/>).</summary>
+    public const string ForwardDeploy = "ForwardDeploy";
+
+    /// <summary>The ECM (<see cref="Unit.Ecm"/>).</summary>
+    public const string Ecm = "Ecm";
+
+    /// <summary>A squad's soldiers (<see cref="Unit.Soldiers"/>).</summary>
+    public const string Soldiers = "Soldiers";
+
     /// <summary>The longest range of its weapons.</summary>
     public const string LongestRange = "LongestRange";
 
@@ -210,6 +222,7 @@ public sealed class UnitChanges
         Compare(UnitField.Role, game.Role, changed.Role);
         Compare(UnitField.Cost, game.Cost, changed.Cost);
         Compare(UnitField.Strength, game.Strength, changed.Strength);
+        Compare(UnitField.Soldiers, game.Soldiers, changed.Soldiers);
         Compare(UnitField.FrontArmor, game.Armor.Front, changed.Armor.Front);
         Compare(UnitField.SideArmor, game.Armor.Sides, changed.Armor.Sides);
         Compare(UnitField.RearArmor, game.Armor.Rear, changed.Armor.Rear);
@@ -220,6 +233,9 @@ public sealed class UnitChanges
         Compare(UnitField.Vision, game.Vision, changed.Vision);
         Compare(UnitField.Stealth, game.Stealth, changed.Stealth);
         Compare(UnitField.Fuel, game.Fuel, changed.Fuel);
+        Compare(UnitField.Supply, game.Supply, changed.Supply);
+        Compare(UnitField.ForwardDeploy, game.ForwardDeploy, changed.ForwardDeploy);
+        Compare(UnitField.Ecm, game.Ecm, changed.Ecm);
         Compare(UnitField.LongestRange, game.LongestRange, changed.LongestRange);
         Compare(UnitField.Weapons, game.Weapons.Count, changed.Weapons.Count);
         // lists are compared as their items joined, in order
@@ -341,6 +357,7 @@ public sealed class UnitChanges
         UnitField.Role => ["UnitRole"],
         UnitField.Cost => ["ProductionRessourcesNeeded", "Resource_CommandPoints"],
         UnitField.Strength => ["MaxPhysicalDamages"],
+        UnitField.Soldiers => ["SoldierCount"],
         UnitField.FrontArmor => ["ResistanceFront", "Index"],
         UnitField.SideArmor => ["ResistanceSides", "Index"],
         UnitField.RearArmor => ["ResistanceRear", "Index"],
@@ -351,6 +368,9 @@ public sealed class UnitChanges
         UnitField.Vision => ["VisionRangesGRU"],
         UnitField.Stealth => ["UnitConcealmentBonus"],
         UnitField.Fuel => ["FuelCapacity"],
+        UnitField.Supply => ["SupplyCapacity"],
+        UnitField.ForwardDeploy => ["DeploymentShiftGRU"],
+        UnitField.Ecm => ["HitRollECM"],
         UnitField.Specialties => ["SpecialtiesList"],
         _ => [],
     };
@@ -376,6 +396,7 @@ public sealed class UnitChanges
         UnitField.Vision => ["PorteeVision"],
         UnitField.Stealth => ["UnitConcealmentBonus"],
         UnitField.Fuel => ["FuelCapacity"],
+        UnitField.Ecm => ["HitRollECM"],
         UnitField.Specialties => ["SpecialtiesList"],
         _ => [],
     };

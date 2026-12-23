@@ -108,6 +108,13 @@
                         <controls:SettingRow Label="{t:Text Settings.GenerateAfterExport}" Note="{t:Text Settings.GenerateAfterExport.Note}">
                             <CheckBox x:Name="GenerateSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="generateAfterExport" />
                         </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.RemoveUnmodified}" Note="{t:Text Settings.RemoveUnmodified.Note}">
+                            <ComboBox x:Name="RemoveUnmodifiedChoice" MinWidth="144" SelectionChanged="ChoiceChanged" Tag="removeUnmodified">
+                                <ComboBoxItem Content="{t:Text Settings.Ask}" Tag="ask" />
+                                <ComboBoxItem Content="{t:Text Settings.RemoveUnmodified.Yes}" Tag="yes" />
+                                <ComboBoxItem Content="{t:Text Settings.RemoveUnmodified.No}" Tag="no" />
+                            </ComboBox>
+                        </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.LaunchAfterGenerate}" Note="{t:Text Settings.LaunchAfterGenerate.Note}">
                             <CheckBox x:Name="LaunchSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="launchAfterGenerate" />
                         </controls:SettingRow>
@@ -195,6 +202,9 @@
                         </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.LineNumbers}">
                             <CheckBox x:Name="LineNumbersSwitch" Style="{StaticResource Toggle}" ToolTip="{t:Text Settings.LineNumbersSwitch.Tip}" Click="SwitchClicked" Tag="lineNumbers" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Label="{t:Text Settings.Minimap}">
+                            <CheckBox x:Name="MinimapSwitch" Style="{StaticResource Toggle}" ToolTip="{t:Text Settings.MinimapSwitch.Tip}" Click="SwitchClicked" Tag="minimap" />
                         </controls:SettingRow>
                         <controls:SettingRow Label="{t:Text Settings.WordWrap}" Note="{t:Text Settings.WordWrap.Note}">
                             <CheckBox x:Name="WordWrapSwitch" Style="{StaticResource Toggle}" Click="SwitchClicked" Tag="wordWrap" />
@@ -325,7 +335,7 @@
                     <controls:SettingGrid Margin="6,4,6,6">
                         <controls:SettingRow Label="{t:Text Settings.Backup}" Note="{t:Text Settings.OneFileWithAll.Note}">
                             <controls:WrapRow Gap="6">
-                                <Button Content="{t:Text Settings.BackUpAllMods}" ToolTip="{t:Text Settings.BackUpAllMods.Tip}" Click="BackupClicked" />
+                                <Button x:Name="BackupButton" Content="{t:Text Settings.BackUpAllMods}" ToolTip="{t:Text Settings.BackUpAllMods.Tip}" Click="BackupClicked" />
                                 <Button Content="{t:Text Settings.RestoreBackup}" ToolTip="{t:Text Settings.RestoreBackup.Tip}" Click="RestoreClicked" />
                             </controls:WrapRow>
                         </controls:SettingRow>

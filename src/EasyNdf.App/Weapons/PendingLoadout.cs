@@ -22,6 +22,9 @@ public sealed class PendingLoadout
     /// <summary>The descriptor the new unit will have, for the name of its own loadout in the Checks.</summary>
     public string UnitDescriptor { get; set; } = "";
 
+    /// <summary>The squad's soldiers as typed, who each need a weapon; null for the model's own.</summary>
+    public int? Soldiers { get; set; }
+
     /// <summary>Starts again: no changes, no copies.</summary>
     public void Clear()
     {

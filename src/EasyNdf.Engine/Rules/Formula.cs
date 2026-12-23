@@ -78,10 +78,10 @@ public sealed class Formula
             else
             {
                 string rest = JsText.Trim(source[start..]);
-                throw new FormatException("The formula cannot be read at \"" + rest[..Math.Min(12, rest.Length)] + "\".");
+                throw new FormulaException(FormulaProblem.CannotRead, rest[..Math.Min(12, rest.Length)], "The formula cannot be read at \"" + rest[..Math.Min(12, rest.Length)] + "\".");
             }
         }
-        if (tokens.Count == 0) throw new FormatException("The formula is empty.");
+        if (tokens.Count == 0) throw new FormulaException(FormulaProblem.Empty, "", "The formula is empty.");
         return tokens;
     }
 
@@ -98,7 +98,7 @@ public sealed class Formula
         public Formula Compile()
         {
             var e = Expression();
-            if (i < tokens.Count) throw new FormatException("Unexpected text at the end of the formula.");
+            if (i < tokens.Count) throw new FormulaException(FormulaProblem.TextAtEnd, "", "Unexpected text at the end of the formula.");
             return new Formula(e, names);
         }
 
@@ -130,7 +130,7 @@ public sealed class Formula
 
         private Func<Lookup, double> Primary()
         {
-            if (i >= tokens.Count) throw new FormatException("The formula ends too early.");
+            if (i >= tokens.Count) throw new FormulaException(FormulaProblem.EndsEarly, "", "The formula ends too early.");
             Token token = tokens[i];
 
             if (token is NumberToken number)
@@ -151,7 +151,7 @@ public sealed class Formula
             {
                 i++;
                 var inner = Expression();
-                if (!IsSymbol(')')) throw new FormatException("A \")\" is missing in the formula.");
+                if (!IsSymbol(')')) throw new FormulaException(FormulaProblem.MissingBracket, "", "A \")\" is missing in the formula.");
                 i++;
                 return inner;
             }
@@ -161,7 +161,7 @@ public sealed class Formula
                 var inner = Primary();
                 return env => -inner(env);
             }
-            throw new FormatException("Unexpected \"" + ((SymbolToken)token).Symbol + "\" in the formula.");
+            throw new FormulaException(FormulaProblem.Unexpected, ((SymbolToken)token).Symbol.ToString(), "Unexpected \"" + ((SymbolToken)token).Symbol + "\" in the formula.");
         }
 
         private Func<Lookup, double> FunctionCall(string name)
@@ -178,7 +178,7 @@ public sealed class Formula
                     : JsNumber.Round(Arg(a, 0)),
                 _ => null,
             };
-            if (function is null) throw new FormatException("\"" + name + "\" is not a known function.");
+            if (function is null) throw new FormulaException(FormulaProblem.UnknownFunction, name, "\"" + name + "\" is not a known function.");
 
             i++; // "("
             var arguments = new List<Func<Lookup, double>>();
@@ -191,7 +191,7 @@ public sealed class Formula
                     arguments.Add(Expression());
                 }
             }
-            if (!IsSymbol(')')) throw new FormatException("A \")\" is missing in the formula.");
+            if (!IsSymbol(')')) throw new FormulaException(FormulaProblem.MissingBracket, "", "A \")\" is missing in the formula.");
             i++;
             return env => function(arguments.Select(a => a(env)).ToArray());
         }
@@ -207,4 +207,15 @@ public sealed class Formula
         private static double JsMax(double a, double b) =>
             double.IsNaN(a) || double.IsNaN(b) ? double.NaN : (a == b && a == 0 ? (double.IsNegative(a) ? b : a) : Math.Max(a, b));
     }
+}
+
+/// <summary>What is wrong with a formula that cannot be read, for a message in the user's language.</summary>
+public enum FormulaProblem { CannotRead, Empty, TextAtEnd, EndsEarly, MissingBracket, Unexpected, UnknownFunction }
+
+/// <summary>A formula that cannot be read: what is wrong, and the text it is about (a symbol, a function's name), if any.</summary>
+public sealed class FormulaException(FormulaProblem problem, string detail, string message) : FormatException(message)
+{
+    public FormulaProblem Problem { get; } = problem;
+
+    public string Detail { get; } = detail;
 }

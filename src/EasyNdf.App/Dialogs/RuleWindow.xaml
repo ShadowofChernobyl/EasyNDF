@@ -19,7 +19,7 @@
                 <!-- .bar: the title, then ? and × at the right -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <controls:SnappedRow DockPanel.Dock="Right" Gap="6">
-                        <Button Style="{StaticResource HelpButton}" ToolTip="{t:Text Rules.RuleWindow.AboutRules.Tip}" controls:QuickHelp.Page="rules"
+                        <Button Style="{StaticResource HelpButton}" ToolTip="{t:Text Rules.RuleWindow.AboutRules.Tip}" Click="HelpClicked"
                                 AutomationProperties.Name="{t:Text Rules.RuleWindow.AboutRules.Tip}" />
                         <Button Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Rules.RuleWindow.CloseEscape.Tip}" AutomationProperties.Name="{t:Text Rules.RuleWindow.CloseEscape.Tip}" Click="CancelClicked" />
                     </controls:SnappedRow>

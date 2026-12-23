@@ -48,6 +48,10 @@ public sealed class ListDrag
     private (object? Item, DropSpot Spot) aim;
     private bool wasInGroup;
     private Panel? host;
+    // the window whose keys are heard while dragging: the keyboard is seldom in the list itself
+    private Window? keysFrom;
+    // after Escape put the line back, the release that ends the press does nothing (no click on the line under it)
+    private bool releaseSwallowed;
 
     /// <summary>
     /// Set on a list while one of its lines is dragged, and passed down to its lines: their selection colour is hidden
@@ -103,12 +107,16 @@ public sealed class ListDrag
         list.PreviewMouseMove += Moved;
         list.PreviewMouseLeftButtonUp += Released;
         list.LostMouseCapture += (_, _) => { if (dragged is not null) PutDown(); };
-        list.PreviewKeyDown += (_, e) =>
-        {
-            if (dragged is null || e.Key != Key.Escape) return;
-            e.Handled = true;
-            list.ReleaseMouseCapture();
-        };
+        list.PreviewKeyDown += EscapePressed;
+    }
+
+    /// <summary>Escape while dragging: the line goes back where it was (letting go of the mouse puts it down undropped).</summary>
+    private void EscapePressed(object sender, KeyEventArgs e)
+    {
+        if (dragged is null || e.Key != Key.Escape) return;
+        e.Handled = true;
+        releaseSwallowed = Mouse.LeftButton == MouseButtonState.Pressed;
+        list.ReleaseMouseCapture();
     }
 
     /// <summary>The line under a point of the list, and its container; null for none.</summary>
@@ -121,6 +129,7 @@ public sealed class ListDrag
 
     private void Pressed(object sender, MouseButtonEventArgs e)
     {
+        releaseSwallowed = false;
         // buttons and switches on a line keep their clicks
         if (e.OriginalSource is DependencyObject at && IsInButton(at)) { pressed = null; return; }
         (pressed, source) = LineAt(e.OriginalSource as DependencyObject);
@@ -154,6 +163,8 @@ public sealed class ListDrag
         if (LinesInView().FirstOrDefault(each => Equals(keyOf(each.Item), keyOf(line))) is { Container: not null } now) (line, source) = (now.Item, now.Container);
         Lift(line, source);
         list.CaptureMouse();
+        keysFrom = Window.GetWindow(list);
+        if (keysFrom is not null) keysFrom.PreviewKeyDown += EscapePressed;
         Follow(e.GetPosition(list).Y);
     }
 
@@ -161,7 +172,12 @@ public sealed class ListDrag
     private void Released(object sender, MouseButtonEventArgs e)
     {
         pressed = null;
-        if (dragged is null) return;
+        if (dragged is null)
+        {
+            if (releaseSwallowed) e.Handled = true;
+            releaseSwallowed = false;
+            return;
+        }
         e.Handled = true;
         object line = LinesInView().FirstOrDefault(each => Equals(keyOf(each.Item), keyOf(dragged))).Item ?? dragged;
         (object? item, DropSpot spot) = aim;
@@ -217,6 +233,8 @@ public sealed class ListDrag
     /// <summary>The drag ended: the lines go back to their places (the list is drawn again after a drop), the highlight goes.</summary>
     private void PutDown()
     {
+        if (keysFrom is not null) keysFrom.PreviewKeyDown -= EscapePressed;
+        keysFrom = null;
         list.ClearValue(DraggingProperty);
         foreach (FrameworkElement each in held.ToList()) LetGo(each);
         foreach (FrameworkElement each in slid) each.RenderTransform = Transform.Identity;

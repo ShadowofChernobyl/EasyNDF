@@ -47,6 +47,9 @@ public sealed record LoadoutTurret(int Index, string Tag, string Type, IReadOnly
     /// <summary>Its part of the 3D model by number (YulBoneOrdinal), which no other turret of the loadout has; null when it says none.</summary>
     public int? Bone { get; init; }
 
+    /// <summary>The turret it is set on and turns with, by that one's <see cref="Bone"/> (MasterTurretYulBoneOrdinal); null for none.</summary>
+    public int? Master { get; init; }
+
     /// <summary>Its tag as the file writes it, quotes and all ("tourelle1" in WARNO, 'tourelle1' in Steel Division 2); null when it has none.</summary>
     public string? TagText { get; init; }
 }
@@ -60,7 +63,11 @@ public sealed record LoadoutTurret(int Index, string Tag, string Type, IReadOnly
 /// <param name="HighestPitch">How far its gun goes up (AngleRotationMaxPitch).</param>
 /// <param name="Speed">How fast it turns, in radians a second (VitesseRotation).</param>
 /// <param name="Base">Which way it points at rest, turned from straight ahead (AngleRotationBase), as a rear gun does; its limit is each way from there.</param>
-public sealed record TurretMotion(double? TurnLimit, double? LowestPitch, double? HighestPitch, double? Speed, double? Base = null);
+public sealed record TurretMotion(double? TurnLimit, double? LowestPitch, double? HighestPitch, double? Speed, double? Base = null)
+{
+    /// <summary>How far up its gun points at rest (AngleRotationBasePitch), in radians; null when it does not say.</summary>
+    public double? BasePitch { get; init; }
+}
 
 /// <summary>A weapon mounted on a turret (a TMountedWeaponDescriptor).</summary>
 /// <param name="Turret">Its turret's place in the loadout.</param>

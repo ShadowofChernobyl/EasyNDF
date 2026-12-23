@@ -17,6 +17,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => View.ShowWindowState(WindowState);
         // F11: full screen, or back (Windowing/FullScreen.cs)
         FullScreen.Watch(this, View, () => View.ShowWindowState(WindowState));
+        // Ctrl+Shift+U: the usage readout on or off, before any control can take the key
+        PreviewKeyDown += View.ToggleUsageReadoutOnKey;
         // Every key not taken by the control that has the focus ends up here, even when nothing has the focus.
         KeyDown += (_, e) => View.HandleShortcut(e);
         // the app's windows and questions are shown in whichever of its windows is in use (MainView.PopOut.cs)

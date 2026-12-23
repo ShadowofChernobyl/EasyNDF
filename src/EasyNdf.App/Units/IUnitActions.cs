@@ -117,6 +117,21 @@ public interface IUnitActions
     /// <summary>Whether a unit's card picture can be changed from the Unit pane: on the Armory tab, any unit that can be changed, in a game whose pictures the Armory writes.</summary>
     bool CanChangePicture(Unit unit) => false;
 
+    /// <summary>
+    /// The specialties the game and the mods that are on describe, for the Specialties section's pictures and its
+    /// popup; none where they are not known (Steel Division 2, or another tab).
+    /// </summary>
+    IReadOnlyList<UnitSpecialty> Specialties => [];
+
+    /// <summary>Whether a unit's specialties can change: the Specialties… button shows only then.</summary>
+    bool CanChangeSpecialties(Unit unit) => false;
+
+    /// <summary>What the buttons of the open mod's abilities on order hide on a unit, each as a sentence; none for most.</summary>
+    IReadOnlyList<string> HiddenOrders(Unit unit) => [];
+
+    /// <summary>Opens the Specialties popup on a unit, beside the element clicked.</summary>
+    void OpenSpecialties(Unit unit, FrameworkElement at) { }
+
     /// <summary>Opens the menu of the Unit pane's ✎ on a unit's picture, under <paramref name="at"/>.</summary>
     void OpenPictureMenu(Unit unit, FrameworkElement at) { }
 

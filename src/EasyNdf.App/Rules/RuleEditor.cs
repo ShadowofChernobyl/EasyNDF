@@ -94,6 +94,7 @@ public sealed class RuleEditor
         if (rule["Params"] is not JsonObject found) rule["Params"] = found = [];
         parameters = found;
         parts.Clear();
+        howTo.Clear();
         Lists.Clear();
         ScopeRow = null;
         GateBox = null;
@@ -142,7 +143,7 @@ public sealed class RuleEditor
 
     private void BuildGroup()
     {
-        AddNote(Note("Rules.Editor.Group.Note"));
+        AddHowTo(() => Note("Rules.Editor.Group.Note"));
         AddConditions(Texts.Get("Rules.Editor.SharedConditions"), null);
     }
 
@@ -187,7 +188,7 @@ public sealed class RuleEditor
         string name = JsonValues.AsText(parameters["VarName"]);
         string noteKey = scope == Files.SharedVariables.ModScope ? "Rules.Editor.Variable.Note.Mod"
             : scope == Files.SharedVariables.AllModsScope ? "Rules.Editor.Variable.Note.AllMods" : "Rules.Editor.Variable.Note";
-        AddNote(Note(noteKey, ("variable", "{" + (name != "" ? name : Texts.Get("Rules.Editor.Name")) + "}")));
+        AddHowTo(() => Note(noteKey, ("variable", "{" + (name != "" ? name : Texts.Get("Rules.Editor.Name")) + "}")));
     }
 
     private void BuildAdd()
@@ -224,7 +225,7 @@ public sealed class RuleEditor
             ("none", Texts.Get("Rules.Editor.Add.When.None")),
         ], rebuildAfter: true));
         if (JsonValues.AsText(parameters["When"]) is "pass" or "none") AddConditions(Texts.Get("Rules.Editor.Conditions"), null);
-        AddNote(Note("Rules.Editor.Add.Note"));
+        AddHowTo(() => Note("Rules.Editor.Add.Note"));
     }
 
     private void BuildClone()
@@ -243,12 +244,12 @@ public sealed class RuleEditor
         AddRow(Texts.Get("Rules.Editor.IDs"), Tick("NewIds", Texts.Get("Rules.Editor.NewIds")));
         if (each) AddConditions(Texts.Get("Rules.Editor.Conditions"), null);
         AddActions(Texts.Get("Rules.Editor.ActionsAppliedToThe"));
-        AddNote(Note(each ? "Rules.Editor.Clone.EachNote" : "Rules.Editor.Clone.Note", ("title", EasyNdf.Engine.Rules.RuleRunner.TitleToken)));
+        AddHowTo(() => Note(each ? "Rules.Editor.Clone.EachNote" : "Rules.Editor.Clone.Note", ("title", EasyNdf.Engine.Rules.RuleRunner.TitleToken)));
     }
 
     private void BuildRemove()
     {
-        AddNote(Note("Rules.Editor.Remove.Note"));
+        AddHowTo(() => Note("Rules.Editor.Remove.Note"));
         AddConditions(Texts.Get("Rules.Editor.Conditions"), null);
     }
 
@@ -258,7 +259,7 @@ public sealed class RuleEditor
         AddRow(Texts.Get("Rules.Editor.ReplaceWith"), TextField("Replace", Texts.Get("Rules.Editor.ReplaceHint.NewValue"), mono: true));
         AddRow(Texts.Get("Rules.Editor.Match"), Choice("Mode", [("whole", Texts.Get("Rules.Editor.Choice.Whole.WholeValueOnly")), ("part", Texts.Get("Rules.Editor.Choice.Part.AnyPartOf"))]));
         AddCommentRow();
-        AddNote(Note("Rules.Editor.Replace.Note"));
+        AddHowTo(() => Note("Rules.Editor.Replace.Note"));
         AddConditions(Texts.Get("Rules.Editor.ConditionsOptional"), EveryDescriptor);
     }
 
@@ -281,8 +282,9 @@ public sealed class RuleEditor
         TextBox formula = Coloured(TextField("Expression", Texts.Get("Rules.Editor.FormulaHint", ("sample", "round(0.8 * MaximumRangeGRU, 25)")), mono: true), RuleTextKind.Formula);
         Suggestions.Attach(formula, RuleSuggestions.Formula(scan.Names, () => RuleSuggestions.VariablesOf(model)));
         AddRow(Texts.Get("Rules.Editor.Formula"), formula);
+        AddFormulaProblem(formula);
         AddCommentRow();
-AddNote(Note("Rules.Editor.Formula.Note"));
+        AddHowTo(() => Note("Rules.Editor.Formula.Note"));
         AddConditions(Texts.Get("Rules.Editor.ConditionsOptional"), EveryDescriptor);
     }
 
@@ -298,7 +300,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         table.IsEnabled = JsonValues.AsText(parameters["DataFile"]).Trim() == "";
         AddTextHead(Texts.Get("Rules.Editor.Table.Text"), table, () => table.Text, typed => table.Text = typed, ndf: false);
         parts.Add(table);
-        AddNote(Note("Rules.Editor.Table.Note"));
+        AddHowTo(() => Note("Rules.Editor.Table.Note"));
         // a row is applied only to a descriptor that also meets these
         AddConditions(Texts.Get("Rules.Editor.ConditionsOptional"), Texts.Get("Rules.Editor.Table.NoConditions"));
     }
@@ -311,7 +313,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         files.AddRange(scan.SourceFiles);
         if (sourceFile != "" && !scan.SourceFileIsScanned && files.All(file => file.Value != sourceFile))
             files.Add(new(sourceFile, Texts.Get("Rules.Editor.Lookup.NotScanned", ("file", sourceFile))));
-        AddNote(Note("Rules.Editor.Lookup.Note"));
+        AddHowTo(() => Note("Rules.Editor.Lookup.Note"));
         // the other file's settings, then this file's, each framed under a bar naming the file (FrameSection)
         int sourceStart = parts.Count;
         ComboBox otherFile = Choice("SourceFile", files, rebuildAfter: true);
@@ -354,7 +356,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         // what is edited here: each descriptor, each object of one type, or the constants, as an Edit rule's
         AddScope("Lookup");
         AddPick(Texts.Get("Rules.Editor.Lookup.MatchOn"), "MatchOn", ["Descriptor Title", .. scan.Names]);
-        AddNote(Note("Rules.Editor.Lookup.ReferenceNote"));
+        AddHowTo(() => Note("Rules.Editor.Lookup.ReferenceNote"));
         AddConditions(Texts.Get("Rules.Editor.ConditionsOptional"), null);
         AddActions(Texts.Get("Rules.Editor.Actions"));
         FrameSection(thisStart, Texts.Get("Rules.Editor.Lookup.ThisFile"), ThisFileName(), edited: true);
@@ -422,7 +424,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
 
     private void BuildText()
     {
-        AddNote(Note("Rules.Editor.Text.Note"));
+        AddHowTo(() => Note("Rules.Editor.Text.Note"));
         // as tall as the Table rule's box: twelve lines of the code font
         var lines = TextArea(FileAndTextRules.LinesKey, "MYMOD_UNIT_NAME;Long Range Patrol\nMYMOD_WEAPON_NAME;81 mm Mortar");
         lines.Height = 12 * 17.390625 + 8 + 2;
@@ -434,7 +436,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
 
     private void BuildFile()
     {
-        AddNote(Note("Rules.Editor.File.Note"));
+        AddHowTo(() => Note("Rules.Editor.File.Note"));
         var choose = new Button { Content = Texts.Get("Rules.Editor.File.Choose"), ToolTip = Texts.Get("Rules.Editor.File.Choose.Tip") };
         choose.Click += (_, _) => ChooseCarriedFile();
         var destination = TextField(FileAndTextRules.DestinationKey, Texts.Get("Rules.Editor.File.DestinationHint"), mono: true);
@@ -498,7 +500,7 @@ AddNote(Note("Rules.Editor.Formula.Note"));
 
     private void BuildCheck()
     {
-        AddNote(Note("Rules.Editor.Check.Note"));
+        AddHowTo(() => Note("Rules.Editor.Check.Note"));
         var expect = new List<FrameworkElement?> { Choice("Expect", [("atLeast", Texts.Get("Rules.Editor.Choice.AtLeast.AtLeastThis")), ("exactly", Texts.Get("Rules.Editor.Choice.Exactly.ExactlyThisMany")), ("atMost", Texts.Get("Rules.Editor.Choice.AtMost.AtMostThis")), ("none", Texts.Get("Rules.Editor.Choice.None.NoneAtAll"))], rebuildAfter: true) };
         if (JsonValues.AsText(parameters["Expect"]) != "none") expect.Add(TextField("Count", Texts.Get("Rules.Editor.ValueHint.Number"), mono: true));
         AddRow(Texts.Get("Rules.Editor.Expect"), [.. expect]);
@@ -560,11 +562,11 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         parts.Add(row);
         if (prefix == "") ScopeRow = row;
         if (scope == "type")
-            AddNote(Note(kind == "Remove" ? "Rules.Editor.Scope.RemoveTypeNote" : "Rules.Editor.Scope.TypeNote"));
+            AddHowTo(() => Note(kind == "Remove" ? "Rules.Editor.Scope.RemoveTypeNote" : "Rules.Editor.Scope.TypeNote"));
         else if (scope == "constants")
-            AddNote(Note("Rules.Editor.Scope.ConstantsNote"));
+            AddHowTo(() => Note("Rules.Editor.Scope.ConstantsNote"));
         else if (scope == "constant")
-            AddNote(Note("Rules.Editor.Scope.ConstantNote"));
+            AddHowTo(() => Note("Rules.Editor.Scope.ConstantNote"));
     }
 
     /// <summary>"Comment on each edit": the comment's text, and whether it includes the original value.</summary>
@@ -638,7 +640,9 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         };
         AddRow(Texts.Get("Rules.Editor.DataFile"), file, browse);
         string path = shown.Trim();
-        AddNote(Note(path != "" && Files.DataFiles.Read(path) is null ? "Rules.Editor.DataFile.NotRead" : noteKey));
+        // a file that cannot be read is said here; how the file is used goes behind ?
+        if (path != "" && Files.DataFiles.Read(path) is null) AddNote(Note("Rules.Editor.DataFile.NotRead"));
+        else AddHowTo(() => Note(noteKey));
     }
 
     /// <summary>A text box coloured as what it holds: a formula or a property name. A property name gets suggestions too.</summary>
@@ -815,8 +819,92 @@ AddNote(Note("Rules.Editor.Formula.Note"));
         return row;
     }
 
+    /// <summary>
+    /// A note right under the Formula box saying what is wrong with the formula typed, shown after a short pause in the
+    /// typing (and at once for a formula saved broken). Done still saves it: the export says the rule was not run.
+    /// </summary>
+    private void AddFormulaProblem(TextBox formula)
+    {
+        var problem = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(0, -4, 0, 0) };
+        problem.SetResourceReference(TextBlock.ForegroundProperty, "caution");
+        parts.Add(problem);
+        var pause = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        pause.Tick += (_, _) =>
+        {
+            pause.Stop();
+            ShowFormulaProblem(problem, formula.Text);
+        };
+        formula.TextChanged += (_, _) =>
+        {
+            problem.Visibility = Visibility.Collapsed;
+            pause.Stop();
+            pause.Start();
+        };
+        formula.Unloaded += (_, _) => pause.Stop();
+        ShowFormulaProblem(problem, formula.Text);
+    }
+
+    /// <summary>Shows what is wrong with a formula, or hides the note when it reads well or is still empty.</summary>
+    private static void ShowFormulaProblem(TextBlock problem, string text)
+    {
+        string? message = FormulaProblemOf(text);
+        problem.Text = message ?? "";
+        problem.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>What is wrong with a formula, in the user's language; null when it reads well or is empty.</summary>
+    internal static string? FormulaProblemOf(string text)
+    {
+        // {variables} are filled in when the rule runs: any number stands in for them here
+        string formula = System.Text.RegularExpressions.Regex.Replace(text, @"\{[^{}]*\}", "0");
+        if (formula.Trim() == "") return null;
+        try
+        {
+            EasyNdf.Engine.Rules.Formula.Compile(formula);
+            return null;
+        }
+        catch (EasyNdf.Engine.Rules.FormulaException wrong)
+        {
+            string key = wrong.Problem switch
+            {
+                EasyNdf.Engine.Rules.FormulaProblem.CannotRead => "Rules.Editor.Formula.Problem.CannotRead",
+                EasyNdf.Engine.Rules.FormulaProblem.Empty => "Rules.Editor.Formula.Problem.Empty",
+                EasyNdf.Engine.Rules.FormulaProblem.TextAtEnd => "Rules.Editor.Formula.Problem.TextAtEnd",
+                EasyNdf.Engine.Rules.FormulaProblem.EndsEarly => "Rules.Editor.Formula.Problem.EndsEarly",
+                EasyNdf.Engine.Rules.FormulaProblem.MissingBracket => "Rules.Editor.Formula.Problem.MissingBracket",
+                EasyNdf.Engine.Rules.FormulaProblem.Unexpected => "Rules.Editor.Formula.Problem.Unexpected",
+                _ => "Rules.Editor.Formula.Problem.UnknownFunction",
+            };
+            return Texts.Get(key, ("text", wrong.Detail));
+        }
+        catch (FormatException wrong)
+        {
+            return wrong.Message;
+        }
+    }
+
     /// <summary>A label in the dim colour, with the colon the HTML app's style adds.</summary>
     private static TextBlock Label(string text) => new TextBlock { Text = Texts.WithColon(text) }.Themed(TextBlock.ForegroundProperty, "muted");
+
+    /// <summary>How the rule kind works, shown by the popup's ? above its Help page rather than under the boxes.</summary>
+    private readonly List<Func<Inline[]>> howTo = [];
+
+    /// <summary>A how-to note for the ? button (see <see cref="HowTo"/>).</summary>
+    private void AddHowTo(Func<Inline[]> text) => howTo.Add(text);
+
+    /// <summary>The rule's how-to notes as the ? popup shows them, one paragraph each; null when the rule has none.</summary>
+    public FrameworkElement? HowTo()
+    {
+        if (howTo.Count == 0) return null;
+        var notes = new StackPanel();
+        foreach (Func<Inline[]> text in howTo)
+        {
+            var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+            note.Inlines.AddRange(text());
+            notes.Children.Add(note);
+        }
+        return notes;
+    }
 
     /// <summary>.note: dim text, wrapped, made of plain, code and caution parts.</summary>
     private void AddNote(params Inline[] text)

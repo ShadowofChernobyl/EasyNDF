@@ -102,7 +102,9 @@ public static class CostButtons
         var popup = new Popup { PlacementTarget = owner, Placement = PlacementMode.Bottom, VerticalOffset = 2, StaysOpen = false, AllowsTransparency = true };
         var choices = new StackPanel { Orientation = Orientation.Horizontal };
         Button? currentButton = null;
-        for (int cost = 1; cost <= Math.Max(HighestOffered, current); cost++)
+        // a card that already costs more than is offered keeps its cost among the choices
+        int highest = Math.Max(HighestOffered, current);
+        for (int cost = 1; cost <= highest; cost++)
         {
             int picked = cost;
             Button choice = CostButton(cost);
@@ -135,13 +137,38 @@ public static class CostButtons
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.Escape) return;
-            e.Handled = true;
-            popup.IsOpen = false;
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                return;
+            }
+            // number keys: 1 to 4 (or to the card's own higher cost) pick that cost, the one after the highest shown removes it
+            if (Keyboard.Modifiers != ModifierKeys.None || DigitOf(e.Key) is not int digit) return;
+            if (digit >= 1 && digit <= highest)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                if (digit != current) editing.ChangeCost(factory, card, digit);
+            }
+            else if (digit == highest + 1)
+            {
+                e.Handled = true;
+                popup.IsOpen = false;
+                editing.RemoveCost(factory, card);
+            }
         };
         popup.Child = box;
         // the keyboard goes to the current cost, so Esc works at once
         popup.Opened += (_, _) => currentButton?.Focus();
         popup.IsOpen = true;
     }
+
+    /// <summary>The number a key types, from the row above the letters or the number pad; null for any other key.</summary>
+    private static int? DigitOf(Key key) => key switch
+    {
+        >= Key.D0 and <= Key.D9 => key - Key.D0,
+        >= Key.NumPad0 and <= Key.NumPad9 => key - Key.NumPad0,
+        _ => null,
+    };
 }

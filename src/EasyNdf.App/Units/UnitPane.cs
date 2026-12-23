@@ -10,7 +10,7 @@ using EasyNdf.Data.Units;
 namespace EasyNdf.App.Units;
 
 /// <summary>
-/// The Unit pane beside or below the list: the selected unit's picture, name and what it is, buttons to show it in
+/// The Unit pane beside or below the list: the selected unit's picture, name and what it is, a ⋯ menu to show it in
 /// the File Editor, make a rule for it, compare or duplicate it, then its sections, each folding as the Division
 /// pane's do: Unit (name, nation, role), Stats, Armor, Weapons, Specialties, Divisions and Files. On the Armory tab a
 /// value reads as text, and a click on it changes it (<see cref="ClickToChange"/>); the change is saved in the open mod.
@@ -32,8 +32,8 @@ public static class UnitPane
 
     /// <summary>
     /// The pane beside the list, or below it when it is narrow: the picture as wide as the pane (up to
-    /// <see cref="PictureWidth"/>), the name and buttons, then every section one under the other, the whole pane wide.
-    /// From 560 pixels (<see cref="PaneLayout"/>) the picture sits beside the name and buttons, and the sections two
+    /// <see cref="PictureWidth"/>), the name with its ⋯, then every section one under the other, the whole pane wide.
+    /// From 560 pixels (<see cref="PaneLayout"/>) the picture sits beside the name, and the sections two
     /// side by side, the weapons across the whole width.
     /// </summary>
     private static StackPanel Stacked(Unit unit, IUnitActions actions)
@@ -59,7 +59,7 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The pane below the list when it is wide, in three columns: the picture, name and buttons at the left, with the
+    /// The pane below the list when it is wide, in three columns: the picture and name at the left, with the
     /// Unit and Files sections under them; the Stats and Armor sections in the middle; the weapons across the rest,
     /// with the specialties and divisions under them.
     /// </summary>
@@ -87,7 +87,7 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The picture (with its ✎ where it can be changed), the name and what the unit is, and the buttons, 10 pixels in
+    /// The picture (with its ✎ where it can be changed), the name and what the unit is, with its ⋯, 10 pixels in
     /// from the pane's sides; from 560 pixels wide, the picture beside the rest (<see cref="PictureBeside"/>).
     /// </summary>
     private static PictureBeside Head(Unit unit, IUnitActions actions, double widest)
@@ -97,7 +97,7 @@ public static class UnitPane
         var head = new PictureBeside
         {
             Margin = new Thickness(10, 10, 10, 12), SideWidth = 300,
-            Children = { WithPencil(picture, unit, actions, widest), Title(unit), Buttons(unit, actions) },
+            Children = { WithPencil(picture, unit, actions, widest), Title(unit, actions) },
         };
         return head;
     }
@@ -122,8 +122,16 @@ public static class UnitPane
             Text = text.EndsWith("..", StringComparison.Ordinal) && !text.EndsWith("...", StringComparison.Ordinal) ? text[..^1] : text,
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 2, 0, 0),
         });
-        int inDivisions = actions.DivisionsOf(unit).Count;
-        Line(inDivisions == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", inDivisions));
+        IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
+        Line(divisions.Count == 0 ? Texts.Get("Units.Pane.Linked.NoDivision") : Texts.Count("Units.Pane.Linked.Divisions", divisions.Count));
+        if (divisions.Count > 0)
+        {
+            // the divisions by name, one a line; a unit in many: the first ones, then how many more
+            const int namedInTip = 20;
+            IEnumerable<string> names = divisions.Take(namedInTip);
+            if (divisions.Count > namedInTip) names = names.Append(Texts.Get("Files.Mods.AndMore", ("count", Texts.Number(divisions.Count - namedInTip))));
+            ((TextBlock)lines.Children[^1]).ToolTip = string.Join("\n", names);
+        }
         IReadOnlyList<(string Division, IReadOnlyList<string> Carries)> transportIn = actions.TransportDivisionsOf(unit);
         if (transportIn.Count > 0)
         {
@@ -175,7 +183,7 @@ public static class UnitPane
         return holder;
     }
 
-    /// <summary>The wide pane's left column (picture, name, buttons), its stats column, and the gap after each.</summary>
+    /// <summary>The wide pane's left column (picture, name), its stats column, and the gap after each.</summary>
     private const double WideIdentityWidth = 220, WideStatsWidth = 330, WideGap = 16;
 
     /// <summary>The pane is this wide at least to be laid out wide: room for the weapons beside the stats, as on Compare.</summary>
@@ -213,12 +221,17 @@ public static class UnitPane
     }
 
     /// <summary>
-    /// The unit's specialties (when it has any) and divisions, as sections at the foot of a column. Those the open mod
-    /// adds are marked, as changed values are. On the Armory tab a division is a link: a click opens it.
+    /// The unit's specialties and divisions, as sections at the foot of a column. Those the open mod adds are marked,
+    /// as changed values are. Where the specialties are known (WARNO's Armory) each shows its picture and name, its
+    /// tooltip the game's hint, and Specialties… opens the pop-up that changes them; elsewhere they are words, shown
+    /// only when the unit has any. On the Armory tab a division is a link: a click opens it.
     /// </summary>
     private static void AddSpecialtiesAndDivisions(Panel column, Unit unit, IUnitActions actions)
     {
-        if (unit.Specialties.Count > 0)
+        if (actions.Specialties.Count > 0)
+            column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
+                WithHiddenOrders(SpecialtyChips(unit, actions), unit, actions), FoldsKey));
+        else if (unit.Specialties.Count > 0)
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
         IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
@@ -274,6 +287,63 @@ public static class UnitPane
         return new FoldSection("files", Texts.Get("Units.Pane.Files"), "", FileValueRows.Build(values), FoldsKey, foldedAtFirst: true);
     }
 
+    /// <summary>The specialties, and under them a caution for each order the button of an ability they give hides on the unit.</summary>
+    private static FrameworkElement WithHiddenOrders(FrameworkElement chips, Unit unit, IUnitActions actions)
+    {
+        IReadOnlyList<string> hidden = actions.HiddenOrders(unit);
+        if (hidden.Count == 0) return chips;
+        var parts = new StackPanel { Children = { chips } };
+        foreach (string each in hidden)
+        {
+            var caution = new TextBlock { Text = "⚠ " + each, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), ToolTip = Texts.Get("Units.Pane.HidesOrder.Tip") };
+            caution.SetResourceReference(TextBlock.ForegroundProperty, "caution");
+            parts.Children.Add(caution);
+        }
+        return parts;
+    }
+
+    /// <summary>
+    /// The unit's specialties as boxed pictures and names, wrapping, each with the game's hint as its tooltip; one the
+    /// open mod adds is marked, as changed values are. Then Specialties…, which opens the pop-up that changes them,
+    /// where the unit's can change; "None" before it when the unit has none.
+    /// </summary>
+    private static WrapRow SpecialtyChips(Unit unit, IUnitActions actions)
+    {
+        Dictionary<string, UnitSpecialty> known = [];
+        foreach (UnitSpecialty specialty in actions.Specialties) known.TryAdd(specialty.Name, specialty);
+        Dictionary<string, string> added = AddedTags(unit, UnitField.Specialties, each => each.Specialties);
+        var row = new WrapRow();
+        foreach (string name in unit.Specialties)
+        {
+            UnitSpecialty? specialty = known.GetValueOrDefault(name);
+            var text = new TextBlock { Text = specialty?.Title ?? SpecialtyName(name), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var tip = new TextBlock { MaxWidth = 300, TextWrapping = TextWrapping.Wrap };
+            tip.Inlines.Add(new System.Windows.Documents.Run(text.Text) { FontWeight = FontWeights.Bold });
+            if (specialty?.Description is { Length: > 0 } description) tip.Inlines.Add(new System.Windows.Documents.Run("\n" + description));
+            if (added.GetValueOrDefault(name) is string changed)
+            {
+                tip.Inlines.Add(new System.Windows.Documents.Run("\n" + changed));
+                if (ModMarks.AreShown) text.Inlines.Add(ModMarks.Star());
+            }
+            var parts = new StackPanel { Orientation = Orientation.Horizontal };
+            if (specialty?.PictureSource is string picture) parts.Children.Add(new SpecialtyIcon(picture, 20) { Margin = new Thickness(0, 0, 5, 0) });
+            parts.Children.Add(text);
+            var chip = new Bevel { Child = parts, Padding = new Thickness(specialty?.PictureSource is null ? 6 : 3, 2, 7, 2), ToolTip = tip };
+            chip.SetResourceReference(Bevel.TopLeftProperty, "line");
+            chip.SetResourceReference(Bevel.BottomRightProperty, "line");
+            chip.SetResourceReference(Bevel.BackgroundProperty, "well");
+            row.Children.Add(chip);
+        }
+        if (unit.Specialties.Count == 0) row.Children.Add(Muted(Texts.Get("Units.Specialties.None"), new Thickness(0, 0, 6, 0)));
+        if (actions.CanChangeSpecialties(unit))
+        {
+            var manage = new Button { Content = Texts.Get("Units.Specialties.Button"), ToolTip = Texts.Get("Units.Specialties.Button.Tip"), Style = (Style)Application.Current.FindResource("DashedButton") };
+            manage.Click += (_, _) => actions.OpenSpecialties(unit, manage);
+            row.Children.Add(manage);
+        }
+        return row;
+    }
+
     /// <summary>
     /// The words of a list the open mod adds to the unit, each with its tooltip (the game's list); none when the mod
     /// does not change the list.
@@ -290,12 +360,14 @@ public static class UnitPane
     }
 
     /// <summary>The name, 14 pixels and bold, and under it the nation, side, factory and role, dim.</summary>
-    private static StackPanel Title(Unit unit)
+    private static DockPanel Title(Unit unit, IUnitActions actions)
     {
         var name = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
         ModMarks.Show(name, unit, UnitField.Name, unit.Name, game => game.Name);
         string what = string.Join(" · ", UnitNames.Nation(unit.Nation), UnitNames.Side(unit.Side), UnitNames.Factory(unit.Factory), UnitNames.RoleOf(unit));
-        return new StackPanel { Margin = new Thickness(0, 12, 0, 0), Children = { name, Muted(what, new Thickness(0)) } };
+        DockPanel title = MoreBeside.Title(new StackPanel { Children = { name, Muted(what, new Thickness(0)) } }, Texts.Get("Units.Compare.More.Tip"), () => Choices(unit, actions));
+        title.Margin = new Thickness(0, 12, 0, 0);
+        return title;
     }
 
     /// <summary>
@@ -353,57 +425,20 @@ public static class UnitPane
         }
     }
 
-    /// <summary>Show in File Editor (dim while the unit's file is not on the Files tab), New Rule…, Compare and, where the tab offers it, Duplicate….</summary>
-    private static WrapRow Buttons(Unit unit, IUnitActions actions)
+    /// <summary>The ⋯ menu: Show in Units where the tab offers it, Show in File Editor (dim while the unit's file is not on the Files tab), New Rule…, Compare and, where the tab offers it, Duplicate….</summary>
+    private static IEnumerable<MenuChoice?> Choices(Unit unit, IUnitActions actions)
     {
-        var showInEditor = new Button { Content = Texts.Get("Units.Pane.ShowInEditor"), IsEnabled = actions.CanShowInEditor(unit) };
-        showInEditor.ToolTip = showInEditor.IsEnabled ? Texts.Get("Units.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", unit.File));
-        // a disabled button still shows why
-        ToolTipService.SetShowOnDisabled(showInEditor, true);
-        showInEditor.Click += (_, _) => actions.ShowInEditor(unit);
-        var newRule = new Button { Content = Texts.Get("Units.Pane.NewRule"), ToolTip = Texts.Get("Units.Pane.NewRule.Tip") };
-        newRule.Click += (_, _) => actions.NewRuleFor(unit);
-        var compare = new Button { Content = Texts.Get("Units.Pane.Compare"), ToolTip = Texts.Get("Units.Pane.Compare.Tip") };
-        compare.Click += (_, _) => actions.Compare(unit);
-        var buttons = new WrapRow { Margin = new Thickness(0, 12, 0, 0), Children = { showInEditor, newRule, compare } };
-        if (actions.CanDuplicate(unit))
-        {
-            var duplicate = new Button { Content = Texts.Get("Units.Pane.Duplicate"), ToolTip = Texts.Get("Units.Pane.Duplicate.Tip") };
-            duplicate.Click += (_, _) => actions.Duplicate(unit);
-            buttons.Children.Add(duplicate);
-        }
-        // made always, and hidden where it is not offered, so a sub-tab switch shows or hides it without drawing the pane again
-        var showInUnits = new Button
-        {
-            Content = Texts.Get("Units.Pane.ShowInUnits"), ToolTip = Texts.Get("Units.Pane.ShowInUnits.Tip"), Tag = ShowInUnitsTag,
-            Visibility = actions.OffersShowInUnits ? Visibility.Visible : Visibility.Collapsed,
-        };
-        showInUnits.Click += (_, _) => actions.ShowInUnits(unit);
-        buttons.Children.Insert(0, showInUnits);
-        return buttons;
-    }
-
-    /// <summary>Marks the Show in Units button, so <see cref="ShowShowInUnits"/> finds it.</summary>
-    private static readonly object ShowInUnitsTag = new();
-
-    /// <summary>Shows a pane's Show in Units button where the tab offers it, and hides it elsewhere.</summary>
-    /// <param name="pane">The pane, as <see cref="Build"/> made it.</param>
-    /// <param name="offers">Whether the tab offers it now (not on the Units sub-tab, which shows every unit already).</param>
-    public static void ShowShowInUnits(object? pane, bool offers)
-    {
-        if (pane is not DependencyObject root || FindTagged(root, ShowInUnitsTag) is not Button button) return;
-        button.Visibility = offers ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>The element under another, in the pane as it was built, marked with a tag; null when there is none.</summary>
-    private static FrameworkElement? FindTagged(DependencyObject inside, object tag)
-    {
-        foreach (object child in LogicalTreeHelper.GetChildren(inside))
-        {
-            if (child is FrameworkElement { Tag: var found } element && ReferenceEquals(found, tag)) return element;
-            if (child is DependencyObject deeper && FindTagged(deeper, tag) is FrameworkElement inDeeper) return inDeeper;
-        }
-        return null;
+        bool canShow = actions.CanShowInEditor(unit);
+        return
+        [
+            actions.OffersShowInUnits ? new MenuChoice(Texts.Get("Units.Pane.ShowInUnits"), () => actions.ShowInUnits(unit), Tip: Texts.Get("Units.Pane.ShowInUnits.Tip")) : null,
+            // a dim item still shows why
+            new MenuChoice(Texts.Get("Units.Pane.ShowInEditor"), () => actions.ShowInEditor(unit), canShow,
+                Tip: canShow ? Texts.Get("Units.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", unit.File))),
+            new MenuChoice(Texts.Get("Units.Pane.NewRule"), () => actions.NewRuleFor(unit), Tip: Texts.Get("Units.Pane.NewRule.Tip")),
+            new MenuChoice(Texts.Get("Units.Pane.Compare"), () => actions.Compare(unit), Tip: Texts.Get("Units.Pane.Compare.Tip")),
+            actions.CanDuplicate(unit) ? new MenuChoice(Texts.Get("Units.Pane.Duplicate"), () => actions.Duplicate(unit), Tip: Texts.Get("Units.Pane.Duplicate.Tip")) : null,
+        ];
     }
 
     /// <summary>
@@ -424,12 +459,20 @@ public static class UnitPane
         }
         Add("Units.Stat.Cost", UnitField.Cost, each => each.Cost);
         Add("Units.Stat.Strength", UnitField.Strength, each => each.Strength);
+        // squads only: other units have none
+        Add("Units.Stat.Soldiers", UnitField.Soldiers, each => each.Soldiers);
         Add("Units.Stat.Speed", UnitField.Speed, each => each.Speed, unit.SpeedScale is not null ? KilometresPerHour : null);
         Add("Units.Stat.RoadSpeed", UnitField.RoadSpeed, each => each.RoadSpeed, KilometresPerHour);
         Add("Units.Stat.Optics", UnitField.Optics, each => each.Optics);
         Add("Units.Stat.Stealth", UnitField.Stealth, each => each.Stealth);
         Add("Units.Pane.Fuel", UnitField.Fuel, each => each.Fuel);
+        // supply units only: others carry none
+        Add("Units.Pane.Supply", UnitField.Supply, each => each.Supply);
+        // aircraft, and any other unit the game or a mod gives ECM; 0 on every other unit says nothing
+        if (unit.Flies || unit.Ecm is not (0 or null)) Add("Units.Stat.Ecm", UnitField.Ecm, each => each.Ecm, UnitNumbers.Percent);
         Add("Units.Pane.Vision", UnitField.Vision, each => each.Vision, unit.MetresScale is not null ? Metres : null);
+        // units that may deploy outside the deployment zones only; in metres, as the game shows the number
+        Add("Units.Pane.ForwardDeploy", UnitField.ForwardDeploy, each => each.ForwardDeploy, distance => Metres(distance is double exact ? Math.Round(exact) : null));
         if (pairs.Count % 2 == 1) pairs.Add(("", "", _ => ""));
 
         bool canChange = actions.CanChangeUnit(unit);
@@ -473,7 +516,7 @@ public static class UnitPane
     private static void MakeChangeable(Bevel cell, Unit unit, EditableStat stat, IUnitActions actions)
     {
         if (stat.Read(unit) is not double value) return;
-        string typedNow = value.ToString("0.##########", Texts.Catalog.Culture);
+        string typedNow = (stat.IsPercent ? Math.Round(value * 100, 8) : value).ToString("0.##########", Texts.Catalog.Culture);
         ClickToChange.WithBox(cell, typedNow, typed => stat.ValueOf(typed, unit, actions.ArmorLevels, Texts.Catalog.Culture, actions.Game) is not null,
             typed => actions.ChangeUnit(unit, stat.Field, typed), StatTip(unit, stat, actions));
     }
@@ -483,6 +526,12 @@ public static class UnitPane
     {
         if (stat.FamilyOf(unit) is string family && ArmorLevels.RangeOf(actions.ArmorLevels, family) is (int lowest, int highest))
             return Texts.Get("Units.Pane.Stat.Armor.Tip", ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest));
+        if (stat.IsOneOrMore) return Texts.Get("Units.Pane.Stat.OneOrMore.Tip");
+        if (stat.Range is (double least, double most))
+            return stat.IsPercent
+                ? Texts.Get("Units.Pane.Stat.Percent.Tip", ("lowest", UnitNumbers.Of(least * 100, 0)), ("highest", UnitNumbers.Of(most * 100, 0)))
+                : Texts.Get("Units.Pane.Stat.Range.Tip", ("lowest", UnitNumbers.Of(least)), ("highest", UnitNumbers.Of(most)));
+        if (stat.NeverZeroInWarno && actions.Game != Data.Game.GameTitle.SteelDivision2) return Texts.Get("Units.Pane.Stat.AboveZero.Tip");
         return Texts.Get(stat.IsWholeIn(actions.Game) ? "Units.Pane.Stat.Whole.Tip" : "Units.Pane.Stat.Decimal.Tip");
     }
 

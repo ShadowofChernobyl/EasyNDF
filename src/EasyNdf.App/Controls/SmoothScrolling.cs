@@ -63,6 +63,8 @@ public static class SmoothScrolling
         if (e.Handled) return;
         // Ctrl and the wheel change an editor's text size; the editor hears it only if no box around it has taken it first
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && IsInEditor(e.OriginalSource as DependencyObject) && !IsWaitingForClick(e.OriginalSource as DependencyObject)) return;
+        // Ctrl and the wheel over a list with its own zoom change that zoom (ListZoom), which hears it after the boxes around it
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && ListZoom.IsInZoomedList(e.OriginalSource as DependencyObject)) return;
         bool sideways = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         // turning the wheel towards you (a negative delta) scrolls down
         double distance = -e.Delta / DeltaPerNotch * PixelsPerNotch;

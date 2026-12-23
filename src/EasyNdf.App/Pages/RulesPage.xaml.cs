@@ -742,11 +742,23 @@ public partial class RulesPage : UserControl
         if (files.Count > 0) await ImportModFiles(files);
     }
 
-    /// <summary>The .json files being dragged or dropped.</summary>
+    /// <summary>The mod files, packages and backups being dragged or dropped.</summary>
     private static List<string> DroppedModFiles(DragEventArgs e) =>
         e.Data.GetData(DataFormats.FileDrop) is string[] paths
-            ? [.. paths.Where(path => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || ModPackage.IsPackage(path))]
+            ? [.. paths.Where(IsModFile)]
             : [];
+
+    private static bool IsModFile(string path) =>
+        path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || ModPackage.IsPackage(path) || (path.EndsWith(ModBackup.Extension, StringComparison.OrdinalIgnoreCase) && IsBackup(path));
+
+    /// <summary>The .zip looked into last, and whether it is a backup: a drag over the list asks again and again.</summary>
+    private static (string Path, bool IsBackup) lookedInto = ("", false);
+
+    private static bool IsBackup(string path)
+    {
+        if (lookedInto.Path != path) lookedInto = (path, ModBackup.PackagesIn(path).Count > 0);
+        return lookedInto.IsBackup;
+    }
 
     /// <summary>
     /// "New": asks the new mod's name and its game, in a dropdown under the name that starts with the game of the
@@ -809,9 +821,18 @@ public partial class RulesPage : UserControl
 
     /// <summary>Imports mod files or backups (also the Settings tab's "Restore backup..."), asking about each mod of a name already here.</summary>
     public Task ImportModFiles(IEnumerable<string> paths) => MainView.Of(this).RefusedForOpenRule() ? Task.CompletedTask :
-        ImportMods(paths.Select(path => ModPackage.IsPackage(path)
-            ? new ModSource(Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", () => "", () => { using FileStream package = File.OpenRead(path); return ModPackage.Read(package, Path.GetFileName(path)); })
-            : new ModSource(Path.GetFileName(path), Path.GetDirectoryName(path) ?? "", () => File.ReadAllText(path))));
+        ImportMods(paths.SelectMany(SourcesIn));
+
+    /// <summary>What a file holds to import: a package or mod file (or an earlier backup), or each package of a backup, read one at a time.</summary>
+    private static IEnumerable<ModSource> SourcesIn(string path)
+    {
+        string name = Path.GetFileName(path), folder = Path.GetDirectoryName(path) ?? "";
+        if (ModPackage.IsPackage(path))
+            return [new ModSource(name, folder, () => "", () => { using FileStream package = File.OpenRead(path); return ModPackage.Read(package, name); })];
+        if (ModBackup.PackagesIn(path) is { Count: > 0 } packages)
+            return packages.Select(package => new ModSource(package, path, () => "", () => ModBackup.Read(path, package)));
+        return [new ModSource(name, folder, () => "", () => ModFiles.Read(File.ReadAllBytes(path), name))];
+    }
 
     /// <summary>
     /// "Import Mod from Clipboard": the mods of a mod file's text on the clipboard (as Copy Mod to Clipboard puts it
@@ -846,7 +867,7 @@ public partial class RulesPage : UserControl
         {
             if (!Clipboard.ContainsFileDropList()) return [];
             return [.. Clipboard.GetFileDropList().Cast<string>().Where(path => File.Exists(path)
-                && (ModPackage.IsPackage(path) || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))];
+                && IsModFile(path))];
         }
         catch (System.Runtime.InteropServices.COMException)
         {
@@ -888,7 +909,7 @@ public partial class RulesPage : UserControl
             Model.Say(Texts.Get("Rules.ClipboardBusy"), NoticeKind.Caution);
             return;
         }
-        Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+        Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
     }
 
     /// <summary>
@@ -906,7 +927,7 @@ public partial class RulesPage : UserControl
             _ = Messages.Tell(Texts.Get("Rules.Mod.TooLargeToCopy", ("mod", mod.Name), ("size", Texts.Number((long)Math.Round(text.Length / 1048576.0)))), DialogIcon.Warning);
             return;
         }
-        if (CopyToClipboard(text)) Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+        if (CopyToClipboard(text)) Model.Say(Texts.Get("Rules.Mod.CopiedToClipboard", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
     }
 
     /// <summary>The longest text put on the clipboard, in characters: beyond it Windows and the programs pasted into struggle.</summary>
@@ -983,6 +1004,11 @@ public partial class RulesPage : UserControl
                 problems.Add(path.Name + " (" + error.Message + ")");
                 return (false, null, 0, 0);
             }
+            catch (OutOfMemoryException)
+            {
+                problems.Add(path.Name + " (" + Texts.Get("Rules.Mod.ImportNoMemory") + ")");
+                return (false, null, 0, 0);
+            }
             // what to do with each mod of a name already here, asked before anything changes
             // "Do this for all" answers the rest of the import, its other files too; Cancel leaves this file and the
             // ones after it out (files before it are in already)
@@ -1011,18 +1037,25 @@ public partial class RulesPage : UserControl
             }
             await Loading.StepThatHolds(loading, 1, showNow: false);
             ImportResult result = AppData.Current.ModStore.Import(incoming, (_, mod) => choices[mod]);
+            // another version may have made their Armory rules
+            foreach (Mod mod in incoming) ArmoryRulesMade.Forget(mod.Name);
             // the files the mods' File rules carry go into the app's store, where their rules find them
             List<Mod> kept = [.. incoming.Where(AppData.Current.Mods.Contains)];
             await Loading.StepThatHolds(loading, 2, showNow: kept.Any(mod => mod.CarriedFiles.Count > 0));
+            // a backup's mods share its files: kept once
+            var stored = new HashSet<object>(ReferenceEqualityComparer.Instance);
             foreach (Mod mod in kept)
             {
-                try { AppData.Current.ModFileStore.KeepCarried(mod.CarriedFiles); }
+                try { if (stored.Add(mod.CarriedFiles)) AppData.Current.ModFileStore.KeepCarried(mod.CarriedFiles); }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { problems.Add(path.Name + " (" + error.Message + ")"); }
                 // the pictures its Armory changes name, where the Armory finds them; a different one of a name already
                 // here is kept under another name, and the mod points at it
                 try { if (ModPictures.KeepCarried(mod)) AppData.Current.Save(mod); }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { problems.Add(path.Name + " (" + error.Message + ")"); }
             }
+            // on disk now, so their bytes are not held for as long as the app runs
+            foreach (Mod mod in incoming) (mod.CarriedFiles, mod.CarriedPictures) = (new Dictionary<string, byte[]>(), new Dictionary<string, byte[]>());
+            ModStack.PlaceLast(kept);
             // each mod comes in switched on or off as it was when exported; on when its file doesn't say
             foreach (Mod mod in kept) ModStack.SetOn(mod, mod.WasOn ?? true);
             return (true, result.LastMod, result.Added, result.Skipped);
@@ -1051,7 +1084,7 @@ public partial class RulesPage : UserControl
                 }
                 else File.WriteAllText(path, ModFiles.ExportText(mod, on, AppData.Current.ModFileStore, ModPictures.Read));
             });
-            Model.Say(Texts.Get("Rules.Mod.Exported", ("mod", mod.Name), ("presets", RulesModel.Count(mod.Presets.Count))));
+            Model.Say(Texts.Get("Rules.Mod.Exported", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -1087,6 +1120,19 @@ public partial class RulesPage : UserControl
     private async void NewPresetClicked(object sender, RoutedEventArgs e)
     {
         string name = await Messages.AskName(Texts.Get("Rules.Preset.NewName"));
+        if (name == "") return;
+        if (Model.PresetExists(name)) { await Messages.Tell(Texts.Get("Rules.Preset.Exists"), DialogIcon.Error); return; }
+        Model.NewPreset(name);
+    }
+
+    /// <summary>
+    /// The Files tab's "New Rule Set" on a file's row: opens the mod here and asks for the new rule set's name, the
+    /// file's name to begin with, so it applies to that file.
+    /// </summary>
+    public async Task NewRuleSetIn(Mod mod, string fileName)
+    {
+        Model.OpenModNamed(mod.Name);
+        string name = await Messages.AskName(Texts.Get("Rules.Preset.NewName"), fileName);
         if (name == "") return;
         if (Model.PresetExists(name)) { await Messages.Tell(Texts.Get("Rules.Preset.Exists"), DialogIcon.Error); return; }
         Model.NewPreset(name);
@@ -1251,6 +1297,40 @@ public partial class RulesPage : UserControl
     }
 
 
+    /// <summary>Shows a rule on this tab: its mod and rule set open, the rule picked. One that has gone since leaves the tab as it is, with a word about it.</summary>
+    public void ShowRule(Mod mod, System.Text.Json.Nodes.JsonNode rule)
+    {
+        MainView view = MainView.Of(this);
+        if (view.RefusedForOpenRule()) return;
+        // the mod's rules may have been made again since: then the one of the same name
+        (ModPreset Preset, int Index)? place = null;
+        foreach (ModPreset preset in mod.Presets)
+            for (int at = 0; at < preset.Rules.Count; at++)
+                if (ReferenceEquals(preset.Rules[at], rule)) place = (preset, at);
+                else if (place is null && (string?)rule["Kind"] == (string?)preset.Rules[at]?["Kind"] && IsNamed(preset.Rules[at], (string?)rule["Name"] ?? "")) place = (preset, at);
+        view.ShowTab(view.RulesTabItem);
+        Model.OpenModNamed(mod.Name);
+        if (Model.OpenMod.Name != mod.Name) return;
+        if (place is not var (found, index))
+        {
+            Notices.Say(Texts.Get("Files.Details.RuleGone"), NoticeKind.Caution);
+            return;
+        }
+        if (found.IsArmoryPreset) Model.OpenArmoryPart(found.ArmoryPart!.Value);
+        else PickPreset(found, control: false, shift: false);
+        BringToRule(index);
+    }
+
+    private void BringToRule(int index)
+    {
+        Model.GoToRule(index);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            int line = Model.RuleRows.ToList().FindIndex(row => row.Index == index);
+            if (line >= 0) BringLineIntoView(RuleLines, line);
+        });
+    }
+
     /// <summary>
     /// Open Rule in Details: this tab, with the mod and rule set a rule of a file's last run came from open, the rule
     /// picked, and its window open. The mod's rules may have changed since the run: then the rule is looked for by its
@@ -1290,12 +1370,7 @@ public partial class RulesPage : UserControl
             Notices.Say(Texts.Get("Files.Details.RuleGone"), NoticeKind.Caution);
             return;
         }
-        Model.GoToRule(index);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
-        {
-            int line = Model.RuleRows.ToList().FindIndex(row => row.Index == index);
-            if (line >= 0) BringLineIntoView(RuleLines, line);
-        });
+        BringToRule(index);
         if (openWindow) OpenRuleWindow();
     }
 

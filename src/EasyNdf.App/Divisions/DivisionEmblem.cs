@@ -39,24 +39,40 @@ public sealed class DivisionEmblem : Image
         Visibility = Visibility.Visible;
     }
 
+    /// <summary>
+    /// Pictures of the user's own already read, by file and width, with the time the file was written then: a file
+    /// written again since is read anew.
+    /// </summary>
+    /// <remarks>Tuned for speed: reading the file again took most of drawing a division's row or pane.</remarks>
+    private static readonly Dictionary<(string File, int Width), (DateTime Written, ImageSource Picture)> filesRead = [];
+
     /// <summary>Shows a picture of the user's own; nothing when it cannot be read (moved, or not a picture).</summary>
     private void ReadFile(string file, double size)
     {
+        int width = (int)Math.Ceiling(size * 2);
         try
         {
+            DateTime written = System.IO.File.GetLastWriteTimeUtc(file);
+            if (filesRead.TryGetValue((file, width), out var read) && read.Written == written)
+            {
+                Source = read.Picture;
+                Visibility = Visibility.Visible;
+                return;
+            }
             var picture = new System.Windows.Media.Imaging.BitmapImage();
             picture.BeginInit();
             picture.UriSource = new Uri(file);
-            picture.DecodePixelWidth = (int)Math.Ceiling(size * 2);
+            picture.DecodePixelWidth = width;
             // read at once, so the file is not kept open; and read anew, as a picture made a plain .png keeps its path
             picture.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
             picture.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreImageCache;
             picture.EndInit();
             picture.Freeze();
+            filesRead[(file, width)] = (written, picture);
             Source = picture;
             Visibility = Visibility.Visible;
         }
-        catch (Exception problem) when (problem is System.IO.IOException or NotSupportedException or UriFormatException or UnauthorizedAccessException)
+        catch (Exception problem) when (problem is System.IO.IOException or NotSupportedException or UriFormatException or UnauthorizedAccessException or ArgumentException)
         {
             // left empty, as for a division with no emblem
         }

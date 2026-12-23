@@ -127,8 +127,6 @@ public partial class EditorPage
             ? Texts.Get("Editor.Export.HowEdited", ("preset", RulesNameOf(entry)), ("edits", edits))
             : Texts.Get("Editor.Export.How", ("preset", RulesNameOf(entry)), ("edits", edits));
         string warning = result.ParseError != "" ? Texts.Get("Editor.Export.NotValid", ("problem", result.ParseError)) : "";
-        if (typed is not null)
-            warning = (warning != "" ? warning + " " : "") + Texts.Get("Editor.Export.UnsavedEdits");
         int? handEdits = first is not null && current is not null && first != current
             ? LineComparison.Differences(first.Split('\n'), current.Split('\n')).Count
             : null;
@@ -136,7 +134,7 @@ public partial class EditorPage
         SwapKeepingPlace(new ShownText
         {
             Name = file.Name, Entry = entry, Document = document, Colourizer = colourizer, FirstOutline = outline, OutlineVersion = version,
-            IsExport = true, Source = file, How = how, Warning = warning, RuleEdits = result.Edits, HandEdits = handEdits,
+            IsExport = true, Source = file, How = how, Warning = warning, FromUnsavedEdits = typed is not null, RuleEdits = result.Edits, HandEdits = handEdits,
             FirstText = handEdits is > 0 ? first : null,
         });
     }
@@ -222,7 +220,7 @@ public partial class EditorPage
         Swap(new ShownText
         {
             Name = export.Name, Entry = export.Entry, Document = document, Colourizer = new NdfColourizer(document, changes.Blocks),
-            IsExport = true, Source = export.Source, Parent = export, Changes = changes, How = export.How, Warning = export.Warning,
+            IsExport = true, Source = export.Source, Parent = export, Changes = changes, How = export.How, Warning = export.Warning, FromUnsavedEdits = export.FromUnsavedEdits,
             RuleEdits = export.RuleEdits, HandEdits = export.HandEdits,
         });
     }

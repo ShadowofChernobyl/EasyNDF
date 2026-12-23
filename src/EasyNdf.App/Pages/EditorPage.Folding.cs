@@ -171,8 +171,8 @@ public partial class EditorPage
     /// </summary>
     private FrameworkElement FoldButtons(FileView v)
     {
-        v.FoldAllButton = FoldButton("FoldAllIcon", FoldAll, new Thickness(0, 0, 6, 0));
-        v.UnfoldAllButton = FoldButton("UnfoldAllIcon", UnfoldAll, new Thickness(0));
+        v.FoldAllButton = FoldButton(v, "FoldAllIcon", FoldAll, new Thickness(0, 0, 6, 0));
+        v.UnfoldAllButton = FoldButton(v, "UnfoldAllIcon", UnfoldAll, new Thickness(0));
         var buttons = new System.Windows.Controls.StackPanel
         {
             Orientation = System.Windows.Controls.Orientation.Horizontal,
@@ -188,8 +188,8 @@ public partial class EditorPage
         return buttons;
     }
 
-    /// <summary>One of the two buttons: its icon (from the page's resources), drawn in the button's text colour.</summary>
-    private System.Windows.Controls.Button FoldButton(string icon, Action action, Thickness margin)
+    /// <summary>One of the two buttons: its icon (from the page's resources), drawn in the button's text colour. The text keeps the keyboard, as with the keys for them.</summary>
+    private System.Windows.Controls.Button FoldButton(FileView v, string icon, Action action, Thickness margin)
     {
         var path = new System.Windows.Shapes.Path
         {
@@ -201,7 +201,11 @@ public partial class EditorPage
             RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(System.Windows.Controls.Button), 1),
         });
         var button = new System.Windows.Controls.Button { Style = (Style)FindResource("IconButton"), Margin = margin, Content = path };
-        button.Click += (_, _) => action();
+        button.Click += (_, _) =>
+        {
+            action();
+            v.Editor.TextArea.Focus();
+        };
         return button;
     }
 

@@ -123,6 +123,9 @@ public partial class EditorPage : UserControl
         /// <summary>A warning about an export, or "".</summary>
         public string Warning = "";
 
+        /// <summary>Whether an export was made from unsaved edits.</summary>
+        public bool FromUnsavedEdits;
+
         /// <summary>How many edits the rules made, for "Changes only"'s note.</summary>
         public int? RuleEdits;
 
@@ -199,14 +202,23 @@ public partial class EditorPage : UserControl
     /// <summary>The "Text size" setting: the text takes a size, which is kept for next time.</summary>
     public void ChangeTextSize(double size) => SetTextSize(size, remember: true);
 
-    /// <summary>The "Line numbers" and "Word wrap" settings, applied to every open file.</summary>
+    /// <summary>The "Line numbers", "Word wrap" and "Minimap" settings, applied to every open file.</summary>
     public void ApplyViewSettings()
     {
         foreach (FileView v in AllViews) ApplyViewSettings(v);
     }
 
-    private static void ApplyViewSettings(FileView v)
+    /// <summary>The minimap shows only in the text box in use, while the "Minimap" setting is on.</summary>
+    private void ShowMinimaps()
     {
+        bool on = AppData.Current.Settings["minimap"]?.GetValue<bool>() != false;
+        foreach (FileView? v in AllViews)
+            if (v?.Minimap is Minimap map) map.Visibility = on && v == view && v.Shown is not null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyViewSettings(FileView v)
+    {
+        ShowMinimaps();
         bool numbers = AppData.Current.Settings["lineNumbers"]?.GetValue<bool>() != false;
         v.LineNumbers.Visibility = numbers ? Visibility.Visible : Visibility.Collapsed;
         v.Editor.WordWrap = AppData.Current.Settings["wordWrap"]?.GetValue<bool>() == true;
@@ -229,7 +241,7 @@ public partial class EditorPage : UserControl
     // ---- opening a file ----
 
     /// <summary>
-    /// "Open in editor" and a double-click on the Files tab (the HTML app's <c>edOpenJob</c>): the row's file opens in a
+    /// "Open in Editor" and a double-click on the Files tab (the HTML app's <c>edOpenJob</c>): the row's file opens in a
     /// tab of its own, or its tab is shown when it is open already.
     /// </summary>
     public async Task Open(FileEntry entry) => await Open(entry, showTab: true);
@@ -267,7 +279,6 @@ public partial class EditorPage : UserControl
         }
         using Work.Job job = Work.Start(Texts.Get("Main.Usage.Job.Opening", ("file", entry.Name)));
         FileView into = NewTab();
-        Note.Text = Texts.Get("Editor.Viewer.ReadingFile", ("file", entry.Name));
         // opened to show a descriptor: the card stays, on a step of its own, until that descriptor is shown
         bool finds = wanted is { Quiet: false };
         string[] steps = [Texts.Get("Editor.Loading.Reading"), Texts.Get("Editor.Loading.Colouring"), Texts.Get("Editor.Loading.Showing")];
@@ -456,6 +467,8 @@ public partial class EditorPage : UserControl
         byte[] edited = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(TextToSave(open));
         open.Original = open.Document.Text;
         open.IsEdited = false;
+        // undoing back to this text is no edit, as undoing back to the text opened is not
+        open.Document.UndoStack.MarkAsOriginalFile();
         if (open.Entry is FileEntry entry && Files.Entries.Contains(entry))
         {
             // the file as it was first loaded is kept, for "Changes only" to tell the hand edits from the rules' edits
@@ -469,16 +482,31 @@ public partial class EditorPage : UserControl
         }
         else open.Entry = await AddFile(new FileToAdd(open.Name, "", open.Name, PackedBytes.Pack(edited), DateTime.Now));
         Show();
-        if (of == view) Note.Text = Texts.Get("Editor.Note.UsedInFileList", ("file", open.Name));
+        if (of == view) Say(Texts.Get("Editor.Note.UsedInFileList", ("file", open.Name)));
     }
 
     /// <summary>Whether a text is being put in the editor, which is no edit: comparing a large one with its original takes a quarter second.</summary>
     private bool puttingIn;
 
-    /// <summary>The first edit of a file marks it as edited: Discard changes and Use in file list can be used, and its tab has a dot.</summary>
+    /// <summary>
+    /// The first edit of a file marks it as edited: Discard changes and Use in file list can be used, and its tab has a
+    /// dot. Undone back to the text as opened (or last handed to the file list), it is no longer edited.
+    /// </summary>
     private void TextEdited(FileView of)
     {
-        if (puttingIn || of.Shown is not { IsFile: true, IsEdited: false } open) return;
+        if (puttingIn || of.Shown is not { IsFile: true } open) return;
+        if (open.IsEdited)
+        {
+            // the undo steps say whether the text is back as it was, without comparing it: the step counts are updated
+            // after the text changes, so this is asked once Undo has ended
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!open.IsEdited || !open.Document.UndoStack.IsOriginalFile) return;
+                open.IsEdited = false;
+                Show();
+            }, System.Windows.Threading.DispatcherPriority.Background);
+            return;
+        }
         // a text of another length differs: only one as long as the original is compared with it, character for character
         if (open.Document.TextLength == open.OriginalLength && open.Document.Text == open.Original) return;
         open.IsEdited = true;
@@ -568,6 +596,7 @@ public partial class EditorPage : UserControl
         DiscardButton.IsEnabled = UseButton.IsEnabled = edited;
         ShowPick();
         ShowNote();
+        ShowMinimaps();
     }
 
     /// <summary>Shows the buttons and the note again, after the Files tab may have changed (its rows, their presets).</summary>
@@ -621,14 +650,21 @@ public partial class EditorPage : UserControl
     }
 
     /// <summary>
-    /// The note beside the heading (the HTML app's <c>edNote</c>): the file's name and length, and whether it was edited;
-    /// for an export, how it was made; for "Changes only", how much changed.
+    /// The state in each text box's bottom strip, right of the caret place: the length, and editable or read-only;
+    /// an edit not saved; for an export, its edits and whether it would be a valid file; for "Changes only", how much
+    /// changed. The longer words (how the export was made, what the buttons do) are in the tooltips.
     /// </summary>
     private void ShowNote()
     {
-        Note.Inlines.Clear();
-        if (shown is null) return;
-        int lines = shown.Document.LineCount;
+        foreach (FileView of in AllViews)
+            if (of.Strip is not null) of.Strip.ShowFileState(of.Shown is null ? [] : StateOf(of.Shown));
+    }
+
+    /// <summary>The parts of <see cref="ShowNote"/> for a shown text.</summary>
+    private static List<StatusStrip.StatePart> StateOf(ShownText shown)
+    {
+        string length = Texts.CountWide("Editor.Note.Lines", shown.Document.LineCount);
+        string readOnly = Texts.Get("Editor.Strip.ReadOnly");
         if (shown.Changes is ChangedLines changes)
         {
             string changed = Texts.Get("Editor.Note.Changes",
@@ -641,20 +677,20 @@ public partial class EditorPage : UserControl
                     ? Texts.Get("Editor.Note.ChangesByRulesAndHand", ("changes", changed), ("rules", Texts.CountWide("Editor.Note.RuleEdits", rule)), ("hand", handEdits))
                     : Texts.Get("Editor.Note.ChangesByHand", ("changes", changed), ("hand", handEdits));
             }
-            Note.Inlines.Add(new Run(Texts.Get("Editor.Note.ChangesOnly", ("file", shown.Name), ("changes", changed))));
-            return;
+            return [new(changed), new(readOnly, Tip: Texts.Get("Editor.Strip.ChangesTip"))];
         }
-        string length = Texts.CountWide("Editor.Note.Lines", lines);
         if (shown.IsExport)
         {
-            Note.Inlines.Add(new Run(Texts.Get("Editor.Note.Export", ("file", shown.Name), ("how", shown.How), ("length", length))));
-            if (shown.Warning != "") Note.Inlines.Add(Coloured(" " + shown.Warning, "warn"));
-            return;
+            string tip = Texts.Get("Editor.Strip.ExportTip", ("file", shown.Name), ("how", shown.How));
+            if (shown.FromUnsavedEdits) tip += "\n" + Texts.Get("Editor.Export.UnsavedEdits");
+            List<StatusStrip.StatePart> parts = [new(length)];
+            if (shown.RuleEdits is int edits) parts.Add(new(Texts.CountWide("Editor.Export.Edits", edits)));
+            parts.Add(new(readOnly, Tip: tip));
+            if (shown.Warning != "") parts.Add(new(Texts.Get("Editor.Strip.NotValid"), "warn", shown.Warning));
+            return parts;
         }
-        Note.Inlines.Add(new Run(Texts.Get("Editor.Note.File", ("file", shown.Name), ("length", length))));
-        if (!shown.IsEdited) { Note.Inlines.Add(new Run(Texts.Get("Editor.Note.Editable"))); return; }
-        Note.Inlines.Add(Coloured(Texts.Get("Editor.Note.Edited"), "caution"));
-        Note.Inlines.Add(new Run(" " + Texts.Get("Editor.Note.EditedHow")));
+        if (shown.IsEdited) return [new(length), new(Texts.Get("Editor.Strip.Edited"), "caution", Texts.Get("Editor.Note.EditedHow"))];
+        return [new(length), new(Texts.Get("Editor.Strip.Editable"))];
     }
 
     /// <summary>Text in one of the theme's colours, such as "caution" or "warn".</summary>
@@ -665,8 +701,8 @@ public partial class EditorPage : UserControl
         return run;
     }
 
-    /// <summary>The note's text.</summary>
-    internal string NoteText => string.Concat(Note.Inlines.OfType<Run>().Select(run => run.Text));
+    /// <summary>The state in the strip of the text box in use.</summary>
+    internal string NoteText => view.Strip?.ShownFileState ?? "";
 
     /// <summary>The line marked by Find, Go to line or a search result, counting from 1; 0 for none.</summary>
     internal int PointedLine => shown?.PointedAt is { IsDeleted: false } anchor ? anchor.Line : 0;

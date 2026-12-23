@@ -53,7 +53,29 @@ public sealed partial class WeaponLooks
     /// Its squad's depiction in TUnitMimeticRegistration, the value of ('squad_' and its key, ...), which the unit's
     /// ShowRoomBlackHoleIdentifier names; null when it has none.
     /// </param>
-    public sealed record Squad(string Identifier, string Entry, Block Soldier, Block Weapons, Block Fire, Block? Backpack, string Ghost, string? Showroom = null);
+    public sealed record Squad(string Identifier, string Entry, Block Soldier, Block Weapons, Block Fire, Block? Backpack, string Ghost, string? Showroom = null)
+    {
+        /// <summary>The models its backpack depiction hangs on the back (its own Alternatives); null when it has none.</summary>
+        public Block? BackWeapons { get; init; }
+
+        /// <summary>
+        /// The bone its backpack depiction hangs them on: the template's arme_2, or the first of the Anchors a
+        /// depiction of a mod's own gives (a TSubDepiction on 'bip01 spine1' does not turn with the arm).
+        /// </summary>
+        public string BackAnchor { get; init; } = "arme_2";
+
+        /// <summary>Its soldiers' models (the list its soldiers' depiction names as Alternatives); null when it is not found.</summary>
+        public Block? Models { get; init; }
+
+        /// <summary>Its placement ghost's depiction (<see cref="Ghost"/>'s block); null when it is not found.</summary>
+        public Block? GhostBlock { get; init; }
+    }
+
+    /// <summary>
+    /// A squad's own list of soldier models (<see cref="OwnModel.SquadModels"/>): each a model descriptor such as
+    /// "Modele_AeroRifles_US_02", in order, the far-away one, and how many soldiers from the first keep their own.
+    /// </summary>
+    public sealed record SquadList(IReadOnlyList<string> High, string Low, int Unique);
 
     /// <summary>How soldiers hold and fire a weapon: its model's reference, its FireEffectTag and its pose tag ("mmg"); the last two null when none.</summary>
     public sealed record Held(string Model, string? Fire, string? Pose);
@@ -94,7 +116,7 @@ public sealed partial class WeaponLooks
     /// on the model's next free mounts (<paramref name="Mounts"/>: "as" or "aa") as another aircraft hangs it
     /// (<paramref name="Look"/>).
     /// </summary>
-    public sealed record AircraftAdded(int Number, string Effect, string? Anchor, int? Index = null, string? Mounts = null, Ordnance? Look = null);
+    public sealed record AircraftAdded(int Number, string Effect, string? Anchor, int? Index = null, string? Mounts = null, Ordnance? Look = null, int? Carried = null);
 
     /// <summary>How an aircraft shows a weapon: its fire effect, its carriage's weapon info, and its carriage depictions' entries (in game and in the showroom); each null when none.</summary>
     public sealed record Ordnance(string? Fire, string? Info, string? Hung, string? Shown);
@@ -218,15 +240,31 @@ public sealed partial class WeaponLooks
                     if (!named.TryGetValue(part.Value, out Block? depiction)) continue;
                     string head = FirstLine(depiction.Text);
                     if (head.Contains("TemplateAllSubWeaponDepiction", StringComparison.Ordinal)) fire ??= depiction;
-                    else if (head.Contains("TemplateAllSubBackpackWeaponDepiction", StringComparison.Ordinal)) backpack ??= depiction;
+                    else if (head.Contains("TemplateAllSubBackpackWeaponDepiction", StringComparison.Ordinal)
+                        // a mod's own backpack depiction: a plain sub-depiction with the backpack's selector (on another bone)
+                        || (head.Contains("TSubDepiction", StringComparison.Ordinal) && depiction.Text.Contains("BackpackWeapon", StringComparison.Ordinal)))
+                        backpack ??= depiction;
                 }
             if (fire is null || Field(fire.Text, "Alternatives") is not string weaponsName || !named.TryGetValue(weaponsName, out Block? weapons)) continue;
-            squads.TryAdd(identifier, new Squad(identifier, entry, soldier, weapons, fire, backpack, ghost ?? soldier.Name, showrooms.GetValueOrDefault(identifier)));
+            Block? backWeapons = backpack is not null && (Field(backpack.Text, "Alternatives") ?? Field(backpack.Text, "DepictionAlternatives")) is string backName
+                && named.TryGetValue(backName, out Block? onBack) ? onBack : null;
+            string backAnchor = backpack is not null && BackpackAnchor().Match(backpack.Text) is { Success: true } anchor ? anchor.Groups[1].Value : "arme_2";
+            Block? models = Field(soldier.Text, "Alternatives") is string modelsName && named.TryGetValue(modelsName, out Block? list) ? list : null;
+            Block? ghostBlock = ghost is not null && named.TryGetValue(ghost, out Block? shadow) ? shadow : null;
+            squads.TryAdd(identifier, new Squad(identifier, entry, soldier, weapons, fire, backpack, ghost ?? soldier.Name, showrooms.GetValueOrDefault(identifier))
+            { BackWeapons = backWeapons, BackAnchor = backAnchor, Models = models, GhostBlock = ghostBlock });
         }
     }
 
     /// <summary>How a squad holds its weapon of a number (its mount's WeaponAlternative_N); null when it has no model for it.</summary>
     public static Held? HeldBy(Squad squad, int number) => HeldIn(squad, number);
+
+    /// <summary>
+    /// The model a squad hangs on a soldier's back for its weapon of a number (its backpack's WeaponAlternative_N, which a
+    /// mod may point at a model of its own); null when its backpack has none for it.
+    /// </summary>
+    public static string? BackBy(Squad squad, int number) =>
+        squad.BackWeapons is Block back && HeldModel(number).Match(back.Text) is { Success: true } model ? model.Groups[1].Value : null;
 
     /// <summary>How a squad holds its weapon of a number; null when it has no model for it.</summary>
     private static Held? HeldIn(Squad squad, int number)
@@ -264,7 +302,12 @@ public sealed partial class WeaponLooks
     /// The numbers of weapons the unit no longer carries (taken off): their models, firing and poses are taken out of
     /// the copy, so its soldiers do not show or fire a weapon the unit does not have.
     /// </param>
-    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null, IReadOnlyCollection<int>? dropped = null)
+    /// <param name="list">
+    /// A list of soldier models of the squad's own (<see cref="OwnModel.SquadModels"/>): the copy gets a models list and
+    /// a selector of its own, its ghost follows, and its catalog entry names the same models; null for none.
+    /// </param>
+    public static SquadCopy CopySquad(Squad squad, string key, IReadOnlyDictionary<int, Held> weapons, Squad? soldiersOf = null, IReadOnlyCollection<int>? dropped = null,
+        SquadList? list = null)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Block block in new[] { squad.Weapons, squad.Fire, squad.Backpack, squad.Soldier }.OfType<Block>())
@@ -315,6 +358,37 @@ public sealed partial class WeaponLooks
             if (ListValue(soldiersOf.Entry, "Meshes") is string meshes && ListValue(entry, "Meshes") is string own)
                 entry = entry.Replace(own, meshes, StringComparison.Ordinal);
             entry = WordField("UnitMimeticGhost").Replace(entry, match => match.Groups[1].Value + soldiersOf.Ghost, 1);
+        }
+        if (list is not null && list.High.Count > 0 && squad.Models is Block models0)
+        {
+            const string Resources = "$/GFX/DepictionResources/";
+            string modelsName = Renamed(models0.Name, squad.Identifier, key), selectorName = "InfantrySelectorTactic_" + key;
+            // the soldiers' skeleton stays the squad's: its animations are made for it
+            string skeleton = Regex.Match(models0.Text, @"TMeshlessDepictionDescriptor\s*\([^)]*\)") is { Success: true } meshless ? "  " + meshless.Value + ",\n" : "";
+            var written = new StringBuilder(modelsName + " is [\n");
+            for (int i = 0; i < list.High.Count; i++)
+                written.Append("  TDepictionVisual( SelectorId = [LOD_High, '" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "'] MeshDescriptor = " + Resources + list.High[i] + " ),\n");
+            written.Append("  TDepictionVisual( SelectorId = [LOD_Low]  MeshDescriptor = " + Resources + list.Low + " ),\n").Append(skeleton).Append("]\n");
+            int unique = Math.Clamp(list.Unique, 0, list.High.Count);
+            written.Append(selectorName + " is TemplateInfantrySelectorTactic( Surrogates=TacticDepiction_" + list.High.Count.ToString("00", CultureInfo.InvariantCulture)
+                + "_Surrogates UniqueCount=" + unique.ToString(CultureInfo.InvariantCulture) + " )\n");
+            added.Append(written);
+            soldier = WordField("Alternatives").Replace(soldier, match => match.Groups[1].Value + modelsName, 1);
+            soldier = WordField("Selector").Replace(soldier, match => match.Groups[1].Value + selectorName, 1);
+            // its placement ghost shows the same soldiers
+            if (squad.GhostBlock is Block ghost)
+            {
+                string ghostName = Renamed(ghost.Name, squad.Identifier, key);
+                string ghostText = Regex.Replace(ghost.Text, @"^\s*" + Regex.Escape(ghost.Name) + @"\b", ghostName);
+                ghostText = WordField("Alternatives").Replace(ghostText, match => match.Groups[1].Value + modelsName, 1);
+                ghostText = WordField("Selector").Replace(ghostText, match => match.Groups[1].Value + selectorName, 1);
+                soldier = soldier.TrimEnd('\n') + "\n" + ghostText.TrimEnd('\n') + "\n";
+                entry = WordField("UnitMimeticGhost").Replace(entry, match => match.Groups[1].Value + ghostName, 1);
+            }
+            entry = WordField("Count").Replace(entry, match => match.Groups[1].Value + list.High.Count.ToString(CultureInfo.InvariantCulture), 1);
+            entry = WordField("UniqueCount").Replace(entry, match => match.Groups[1].Value + unique.ToString(CultureInfo.InvariantCulture), 1);
+            if (ListValue(entry, "Meshes") is string meshes)
+                entry = entry.Replace(meshes, "[\n" + string.Concat(list.High.Select(model => "                " + Resources + model + ",\n")) + "            ]", StringComparison.Ordinal);
         }
         added.Append(soldier);
         string? showroom = squad.Showroom is string shown ? "('" + SquadShowroomPrefix + key + "', " + shown + ")" : null;
@@ -597,9 +671,9 @@ public sealed partial class WeaponLooks
 
     /// <summary>
     /// A weapon of an aircraft to show as another: its shoot number (the N of its WeaponShootData_0_N), how the other is
-    /// shown, and for a bomb, how many the aircraft carries (null to keep the count its carriage has).
+    /// shown, and how many the aircraft carries of it (null to keep the count its carriage has).
     /// </summary>
-    public sealed record AircraftWeapon(int Shoot, Ordnance Look, int? Bombs = null);
+    public sealed record AircraftWeapon(int Shoot, Ordnance Look, int? Carried = null);
 
     /// <summary>
     /// An aircraft's copy under a key of its own: what is added to each file (with the declaration it goes after, or
@@ -644,8 +718,9 @@ public sealed partial class WeaponLooks
             // the count it has, unless it is hung another way (bombs for rocket pods): then the other's, which its pods are sized by
             Match countOf = InfoCount().Match(InfoField(otherInfo, "MountingType") == InfoField(info.Value, "MountingType") ? info.Value : otherInfo);
             string count = countOf.Success ? countOf.Groups[1].Value : "1";
-            // bombs hang as many as the aircraft carries (Mk 84 x4: four), whatever its carriage hung before
-            if (weapon.Bombs is int bombs && InfoField(otherInfo, "MountingType") == "eMountingBomb") count = bombs.ToString(CultureInfo.InvariantCulture);
+            // bombs, rockets in pods and missiles hang as many as the aircraft carries (Mk 84 x4: four; Hydra x19 twice: 38),
+            // as every one of the game's carriages does, whatever its carriage hung before
+            if (weapon.Carried is int carried) count = carried.ToString(CultureInfo.InvariantCulture);
             string written = "TMissileCarriageWeaponInfo( MissileCount=" + count
                 + (InfoField(otherInfo, "MissileType") is string type ? " MissileType=" + type : "")
                 + (InfoField(otherInfo, "MountingType") is string mounting ? " MountingType=" + mounting : "")
@@ -676,7 +751,7 @@ public sealed partial class WeaponLooks
                 if (weapon.Mounts is string mounts && weapon.Look?.Info is string otherInfo)
                 {
                     Match countOf = InfoCount().Match(otherInfo);
-                    string count = countOf.Success ? countOf.Groups[1].Value : "1";
+                    string count = weapon.Carried is int carried ? carried.ToString(CultureInfo.InvariantCulture) : countOf.Success ? countOf.Groups[1].Value : "1";
                     // the way it hangs decides the mounts it takes: aa_ for air-to-air, as_ for others
                     string type = mounts == "aa" ? "eAAM" : InfoField(otherInfo, "MissileType") is string other && other != "eAAM" ? other : "eAGM";
                     string info = "TMissileCarriageWeaponInfo( MissileCount=" + count + " MissileType=" + type
@@ -707,7 +782,9 @@ public sealed partial class WeaponLooks
         string WithTheirs(string text) => theirAlternatives is null ? text : AlternativesOf().Replace(text, "${1}" + theirAlternatives, 1);
         if (model)
         {
-            registration = WithTheirs(registration);
+            // what hangs on the model's own points (rotors, flares, engine smoke, pilots) is the other aircraft's: the
+            // game will not load a look whose effects name a point the model lacks (the A-10's two flare points on an A-37)
+            registration = WithModelParts(WithTheirs(registration), modelOf!.Registration);
             if (carriage is not null) carriage = MeshField("MeshDescriptor").Replace(carriage, "${1}" + modelMesh, 1);
             if (generator is not null) generator = MeshField("ReferenceMesh").Replace(generator, "${1}" + modelMesh, 1);
             if (shownGenerator is not null) shownGenerator = MeshField("ReferenceMesh").Replace(shownGenerator, "${1}" + modelMesh, 1);
@@ -738,7 +815,12 @@ public sealed partial class WeaponLooks
         if (shownRegistration is not null)
         {
             string shown = BlackHoleKey().Replace(shownRegistration, "${1}showroom_" + key + "${3}", 1);
-            if (model) shown = WithTheirs(MeshField("MeshDescriptor").Replace(shown, "${1}" + modelMesh, 1));
+            if (model)
+            {
+                shown = WithTheirs(MeshField("MeshDescriptor").Replace(shown, "${1}" + modelMesh, 1));
+                // its landing gear and the like are the other aircraft's too
+                if (modelOf!.ShowroomRegistration is string theirShown) shown = WithField(shown, theirShown, "SubDepictions");
+            }
             added.Add((AircraftShowroomFile, Renamed(shown, names), null));
         }
         return new AircraftCopy(key, [.. added.Select(add => (add.File, add.Text.TrimEnd('\n') + "\n", add.After))], copyCarriage ? names[plane.Carriage!.Name] : null,
@@ -866,6 +948,104 @@ public sealed partial class WeaponLooks
         return fire[..lineStart] + op + fire[lineStart..];
     }
 
+    /// <summary>
+    /// An aircraft's registration with what belongs to another aircraft's model taken from that aircraft's (theirs):
+    /// its operators other than the weapons' fire, the turrets' aim and the sound (rotors, flares, parts), its actions
+    /// other than the weapons' (rotor blur), the effect lists added to them (flares, engine smoke) and its
+    /// sub-depictions (pilots). The weapons and the sound stay this one's.
+    /// </summary>
+    private static string WithModelParts(string ours, string theirs)
+    {
+        static bool Weapon(string item) => WeaponOperator().IsMatch(item.Trim());
+        static bool WeaponAction(string item) => item.Contains("weapon_effet_tag", StringComparison.Ordinal);
+        if (ListItems(ours, "Operators") is ({ } ourOps, int opOpen, int opClose) && ListItems(theirs, "Operators") is ({ } theirOps, _, _))
+            ours = WithItems(ours, opOpen, opClose, [.. ourOps.Where(Weapon), .. theirOps.Where(item => !Weapon(item))]);
+        if (ListItems(ours, "Actions") is ({ } ourActions, int open, int close) && ListItems(theirs, "Actions") is ({ } theirActions, _, int theirClose))
+        {
+            // the lists added after the MAP: from its end to the next field
+            int ourEnd = TailEnd(ours, close + 1), theirEnd = TailEnd(theirs, theirClose + 1);
+            ours = ours[..(close + 1)] + theirs[(theirClose + 1)..theirEnd] + ours[ourEnd..];
+            ours = WithItems(ours, open, close, [.. ourActions.Where(WeaponAction), .. theirActions.Where(item => !WeaponAction(item))]);
+        }
+        return WithField(ours, theirs, "SubDepictions");
+    }
+
+    /// <summary>A text with a field ("SubDepictions = [ ... ]") as another text has it: replaced, added before the end, or taken away when the other has none.</summary>
+    private static string WithField(string ours, string theirs, string field)
+    {
+        (int Start, int End)? Span(string text)
+        {
+            Match found = Regex.Match(text, @"(?m)^[ \t]*" + Regex.Escape(field) + @"\s*=\s*\[");
+            if (!found.Success) return null;
+            int close = CloseOf(text, found.Index + found.Length - 1);
+            return close < 0 ? null : (found.Index, close + 1);
+        }
+        (int Start, int End)? mine = Span(ours), other = Span(theirs);
+        string? written = other is (int s, int e) ? theirs[s..e] : null;
+        if (mine is (int start, int end))
+        {
+            if (written is not null) return ours[..start] + written + ours[end..];
+            while (end < ours.Length && ours[end] is ' ' or '\t' or '\r') end++;
+            if (end < ours.Length && ours[end] == '\n') end++;
+            return ours[..start] + ours[end..];
+        }
+        if (written is null) return ours;
+        int last = ours.LastIndexOf(')');
+        return last < 0 ? ours : ours[..last].TrimEnd() + "\n" + written + "\n" + ours[last..];
+    }
+
+    /// <summary>The entries of the list after a field ("Operators = [ ... ]", "Actions = MAP[ ... ]"), split at its own commas, with its brackets; null when it has none.</summary>
+    private static (List<string> Items, int Open, int Close)? ListItems(string text, string field)
+    {
+        Match found = Regex.Match(text, @"\b" + Regex.Escape(field) + @"\s*=\s*(?:MAP\s*)?\[");
+        if (!found.Success) return null;
+        int open = found.Index + found.Length - 1, close = CloseOf(text, open);
+        if (close < 0) return null;
+        var items = new List<string>();
+        int depth = 0, from = open + 1;
+        char? quote = null;
+        for (int i = open + 1; i < close; i++)
+        {
+            char c = text[i];
+            if (quote is not null) { if (c == quote) quote = null; continue; }
+            if (c is '"' or '\'') quote = c;
+            else if (c is '(' or '[') depth++;
+            else if (c is ')' or ']') depth--;
+            else if (c == ',' && depth == 0) { items.Add(text[from..i]); from = i + 1; }
+        }
+        items.Add(text[from..close]);
+        return ([.. items.Select(item => item.Trim()).Where(item => item.Length > 0)], open, close);
+    }
+
+    /// <summary>A text with the list between two brackets made of these entries, each on a line of its own.</summary>
+    private static string WithItems(string text, int open, int close, IReadOnlyList<string> items) =>
+        text[..(open + 1)] + "\n" + string.Concat(items.Select(item => "        " + item + ",\n")) + "    " + text[close..];
+
+    /// <summary>Where what follows a list ("+ DepictionAction_Flare_Double" lines) ends: at the next field's line, or the closing bracket of what holds it.</summary>
+    private static int TailEnd(string text, int from)
+    {
+        int depth = 0;
+        char? quote = null;
+        for (int i = from; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (quote is not null) { if (c == quote) quote = null; continue; }
+            if (c is '"' or '\'') quote = c;
+            else if (c is '(' or '[') depth++;
+            else if (c is ')' or ']') { if (--depth < 0) return i; }
+            else if (c == '\n' && depth == 0 && FieldLine().Match(text, i + 1) is { Success: true } line && line.Index == i + 1) return i + 1;
+        }
+        return text.Length;
+    }
+
+    /// <summary>An operator of a look that is a weapon's or the sound's, not the model's: Op_X_Weapon2, DepictionOperator_Turret_1_Aim, $/GFX/Sound/...</summary>
+    [GeneratedRegex(@"\A(?:Op_\w+_Weapon\d+|DepictionOperator_Turret_\d+_Aim|\$/GFX/Sound/\w+)\z")]
+    private static partial Regex WeaponOperator();
+
+    /// <summary>A line starting a field (SubDepictions = ...).</summary>
+    [GeneratedRegex(@"\G[ \t]*[A-Za-z_]\w*\s*=")]
+    private static partial Regex FieldLine();
+
     /// <summary>The bracket closing the one at <paramref name="open"/>, past quoted texts; -1 when there is none.</summary>
     private static int CloseOf(string text, int open)
     {
@@ -922,6 +1102,10 @@ public sealed partial class WeaponLooks
 
     [GeneratedRegex(@"(\bAlternatives\s*=\s*)(Alternatives_[A-Za-z0-9_]+)")]
     private static partial Regex AlternativesOf();
+
+    /// <summary>A sub-depiction's first anchor (Anchors = ['bip01 spine1']): the bone (group 1).</summary>
+    [GeneratedRegex(@"\bAnchors\s*=\s*\[\s*'([^']+)'")]
+    private static partial Regex BackpackAnchor();
 
     [GeneratedRegex(@"(\bBlackHoleKey\s*=\s*['""])([^'""]*)(['""])")]
     private static partial Regex BlackHoleKey();

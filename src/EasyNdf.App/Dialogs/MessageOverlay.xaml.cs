@@ -44,6 +44,8 @@ public partial class MessageOverlay : UserControl
     /// </summary>
     public Task<DialogAnswer> Ask(string message, DialogOptions options)
     {
+        // an action started with Shift held goes ahead without asking, as the user expects from many apps
+        if (IsShiftSkip(options)) return Task.FromResult(new DialogAnswer(DialogChoice.Ok, false));
         ShowMessage(message);
         TitleText.Text = options.Title ?? "";
         TitleText.Visibility = options.Title is null ? Visibility.Collapsed : Visibility.Visible;
@@ -110,6 +112,8 @@ public partial class MessageOverlay : UserControl
     private void ShowMessage(string message)
     {
         MessageMore.Children.Clear();
+        // a heading alone leaves no empty line under it
+        Message.Visibility = message == "" ? Visibility.Collapsed : Visibility.Visible;
         string[] lines = message.Split('\n');
         int first = Array.FindIndex(lines, IsCodeLine);
         MessageMore.Visibility = first < 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -159,6 +163,49 @@ public partial class MessageOverlay : UserControl
 
     /// <summary>The first button is off while the text box is empty, for a question that needs an answer typed.</summary>
     private void ShowOkButtonState() => OkButton.IsEnabled = !needsInput || Input.Text.Trim() != "";
+
+    /// <summary>
+    /// Whether the question is skipped as answered with its first button: Shift is held (the click or key that asked
+    /// it was made with Shift) and the question is a plain confirmation, with only its first button and Cancel. Messages
+    /// that tell something, report an error, or want a choice, a tick or a typed answer always show, and so do those
+    /// whose Cancel is the default button, as going ahead is the unusual answer there.
+    /// </summary>
+    private static bool IsShiftSkip(DialogOptions options) =>
+        ShiftAtLastAction
+        && !options.InfoOnly && options.Icon != DialogIcon.Error && !options.CancelIsDefault
+        && options.Alternative is null && options.Stop is null
+        && options.Input is null && options.CheckText is null && options.BesideButtons is null
+        // a line of text under the question is fine; a control to pick something in is not
+        && options.Extra is null or TextBlock && options.UnderInput is null;
+
+    /// <summary>
+    /// Whether Shift was held at the last click or action key (Delete, Enter...). Shift is read when the user acts,
+    /// not when the question comes up: a question that comes later, while the user types a capital letter, still
+    /// shows. Typing a character key ends the skip; Shift, Ctrl and Alt on their own change nothing.
+    /// </summary>
+    private static bool ShiftAtLastAction;
+
+    static MessageOverlay() => InputManager.Current.PreProcessInput += (_, e) =>
+    {
+        switch (e.StagingItem.Input)
+        {
+            case MouseButtonEventArgs:
+                ShiftAtLastAction = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                break;
+            case KeyEventArgs key when key.RoutedEvent == Keyboard.PreviewKeyDownEvent:
+                Key pressed = key.Key == Key.System ? key.SystemKey : key.Key;
+                if (IsModifier(pressed)) break;
+                ShiftAtLastAction = !IsCharacterKey(pressed) && key.KeyboardDevice.Modifiers.HasFlag(ModifierKeys.Shift);
+                break;
+        }
+    };
+
+    private static bool IsModifier(Key key) => key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl
+        or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.CapsLock;
+
+    /// <summary>Keys that type a character in a text box: letters, digits, punctuation, the number pad and Space.</summary>
+    private static bool IsCharacterKey(Key key) => key is >= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9
+        or >= Key.NumPad0 and <= Key.Divide or >= Key.Oem1 and <= Key.OemBackslash or Key.Space;
 
     /// <summary>Asks a yes-or-no question: whether the first button was pressed.</summary>
     public async Task<bool> Confirm(string message, string okText, DialogIcon icon)

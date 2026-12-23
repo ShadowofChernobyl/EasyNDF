@@ -31,8 +31,11 @@ public partial class App : Application
         Controls.TrimmedTip.Register();
         Controls.OffReason.Register();
         Controls.TextAreaScroll.Register();
+        Controls.TabKeys.Register();
         // tooltips open 25% sooner than WPF's 1000 ms
         System.Windows.Controls.ToolTipService.InitialShowDelayProperty.OverrideMetadata(typeof(DependencyObject), new FrameworkPropertyMetadata(750));
+        // each tooltip waits its full delay, even right after another one closed (WPF opens the next at once otherwise)
+        System.Windows.Controls.ToolTipService.BetweenShowDelayProperty.OverrideMetadata(typeof(DependencyObject), new FrameworkPropertyMetadata(0));
         // the lists' one-line texts, until the saved setting is read
         Controls.ListText.Apply(wrap: false);
 

@@ -72,7 +72,7 @@ public partial class UnitsPage : INewUnitWeapons
         public bool? ShowsOwn(Weapon weapon) => page.ShowsOwnFor(model, pending)(weapon);
 
         public void Swap(LoadoutMount mount) =>
-            page.OpenSwapWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), mount, (weapon, asCopy) =>
+            page.OpenSwapWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), page.IsWarnoAircraft(model), mount, (weapon, asCopy) =>
             {
                 PendingSwap(pending, mount, asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor);
                 changed();
@@ -104,7 +104,7 @@ public partial class UnitsPage : INewUnitWeapons
         }
 
         public void Add(LoadoutTurret turret) =>
-            page.OpenAddWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), turret, (weapon, asCopy) =>
+            page.OpenAddWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), page.IsWarnoAircraft(model), turret, (weapon, asCopy) =>
             {
                 string ammunition = asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor;
                 pending.Changes.Add(page.AddChange(turret, pending.Changes, weapon, ammunition, pending));

@@ -83,8 +83,13 @@ public partial class ExportWindow : UserControl
     /// <param name="all">The file list's rows.</param>
     /// <param name="selectedRows">The rows selected, for "Selected".</param>
     /// <param name="startFolder">The folder to start with: the one used last.</param>
-    public Task<ExportChoice?> Open(IReadOnlyList<FileEntry> all, IReadOnlyList<FileEntry> selectedRows, string? startFolder)
+    /// <param name="filesGame">The game the files are for, whose folder this export's becomes; null when not known.</param>
+    /// <param name="recentFolders">The folders exported to last with that game's files, newest first.</param>
+    public Task<ExportChoice?> Open(IReadOnlyList<FileEntry> all, IReadOnlyList<FileEntry> selectedRows, string? startFolder,
+        Data.Game.GameTitle? filesGame = null, IReadOnlyList<string>? recentFolders = null)
     {
+        game = filesGame;
+        recent = recentFolders ?? [];
         entries = all;
         selected = selectedRows;
         carried.Clear();
@@ -314,29 +319,24 @@ public partial class ExportWindow : UserControl
         ShowFileFilterButton();
     }
 
+    /// <summary>The game the files are for, and the folders exported to last with its files.</summary>
+    private Data.Game.GameTitle? game;
+    private IReadOnlyList<string> recent = [];
+
     /// <summary>The folders exported to last, newest first, that are still there.</summary>
     private void ShowRecent()
     {
         RecentFolders.Children.Clear();
-        foreach (string folder in Recent().Where(Directory.Exists).Take(RecentCount))
+        List<string> folders = [.. recent.Where(Directory.Exists).Take(RecentCount)];
+        foreach ((string folder, string label) in folders.Zip(RecentExportFolders.Labels(folders)))
         {
-            var button = new Button { Content = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) is { Length: > 0 } name ? name : folder, ToolTip = folder, Margin = new Thickness(0, 0, 6, 0) };
+            var button = new Button { Content = label, ToolTip = folder, Margin = new Thickness(0, 0, 6, 0) };
             button.Click += (_, _) => FolderBox.Text = folder;
             RecentFolders.Children.Add(button);
         }
         Visibility shown = RecentFolders.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RecentFolders.Visibility = shown;
         RecentLabel.Visibility = shown;
-    }
-
-    private static List<string> Recent() =>
-        AppData.Current.Settings["recentExportFolders"] is JsonArray kept ? [.. kept.Select(JsonValues.AsText).Where(folder => folder.Length > 0)] : [];
-
-    /// <summary>Keeps a folder first among the recent ones.</summary>
-    private static void Remember(string folder)
-    {
-        List<string> recent = [folder, .. Recent().Where(other => !string.Equals(other, folder, StringComparison.OrdinalIgnoreCase))];
-        AppData.Current.Settings["recentExportFolders"] = new JsonArray([.. recent.Take(10).Select(each => (JsonNode)each)]);
     }
 
     private async void ExportClicked(object sender, RoutedEventArgs e)
@@ -374,7 +374,7 @@ public partial class ExportWindow : UserControl
         settings["exportShow"] = ShowNew.IsChecked == true ? "new" : ShowReplaces.IsChecked == true ? "replaces" : "all";
         settings["exportFileFilter"] = fileFilter.ToString();
         string? folder = ChosenFolder is string given ? Path.GetFullPath(given) : null;
-        if (folder is not null) Remember(folder);
+        if (folder is not null) RecentExportFolders.Remember(settings, folder, game);
         SaveMaps();
         AppData.Current.SaveSettings();
         IReadOnlySet<FileEntry> leftOut = ScopeSelected.IsChecked == true ? entries.Except(selected).ToHashSet() : new HashSet<FileEntry>();

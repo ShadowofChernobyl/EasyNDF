@@ -174,6 +174,22 @@ public sealed record Weapon
     public Weapon WithFileValue(string name, string written) =>
         this with { FileValues = new Dictionary<string, string>(FileValues, StringComparer.Ordinal) { [name] = written } };
 
+    /// <summary>
+    /// The same weapon as one of another kind of projectile: one that is no guided missile any more no longer has its
+    /// missile's speed (<see cref="SpeedInMissile"/>).
+    /// </summary>
+    internal Weapon OfKind(string kind) =>
+        SpeedInMissile && kind != "GuidedMissile" ? WithoutFileValue(MissileSpeeds.Speed).WithoutFileValue(MissileSpeeds.Acceleration) with { SpeedInMissile = false } : this;
+
+    /// <summary>The same weapon without a value its file does not have to write.</summary>
+    public Weapon WithoutFileValue(string name)
+    {
+        if (!FileValues.ContainsKey(name)) return this;
+        var values = new Dictionary<string, string>(FileValues, StringComparer.Ordinal);
+        values.Remove(name);
+        return this with { FileValues = values };
+    }
+
     /// <summary>The units that carry it, by descriptor, in the order the game lists them.</summary>
     public IReadOnlyList<string> Users { get; init; } = [];
 

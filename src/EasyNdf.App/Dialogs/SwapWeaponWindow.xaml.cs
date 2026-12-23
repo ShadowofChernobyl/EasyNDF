@@ -58,6 +58,7 @@ public partial class SwapWeaponWindow : UserControl
     public SwapWeaponWindow()
     {
         InitializeComponent();
+        ListZoom.Attach(ChoiceList, "swapWeaponZoom", scale => ListZoom.ScaleItems(ChoiceList, scale));
         // Ctrl+F puts the keyboard in the find box, as on the Armory's Weapons sub-tab
         PreviewKeyDown += (_, e) =>
         {

@@ -361,9 +361,24 @@ public partial class GenerateWindow : Window
         }
     }
 
-    /// <summary>WARNO's question, in the popup over the output: Yes removes the unmodified files, No (the default) keeps them.</summary>
+    /// <summary>The setting that answers WARNO's question: "ask", "yes" or "no".</summary>
+    public const string RemoveUnmodifiedSetting = "removeUnmodified";
+
+    /// <summary>
+    /// WARNO's question, in the popup over the output: Yes removes the unmodified files, No (the default) keeps them.
+    /// Answered without asking when the setting says Yes or No; the popup's "Don't show this again" tick saves its answer there.
+    /// </summary>
     private async Task AskAboutUnmodifiedFiles()
     {
+        string saved = AppData.Current.Settings[RemoveUnmodifiedSetting]?.ToString() ?? "ask";
+        if (saved is "yes" or "no")
+        {
+            Say(Texts.Get("Generate.Unmodified.FromSettings", ("answer", Texts.Get(saved == "yes" ? "Generate.Unmodified.Yes" : "Generate.Unmodified.No"))), "accent");
+            AnswerScript(saved == "yes" ? "y" : "n");
+            return;
+        }
+        var never = new CheckBox { Content = Texts.Get("Generate.Unmodified.DontShow"), ToolTip = Texts.Get("Generate.Unmodified.DontShow.Tip") };
+        never.SetResourceReference(StyleProperty, "Tick");
         string message = unmodifiedFiles is int count
             ? Texts.Get("Generate.Unmodified.Text", ("game", mod.GameName), ("count", count.ToString(Texts.Catalog.Culture)))
             : Texts.Get("Generate.Unmodified.TextNoCount", ("game", mod.GameName));
@@ -375,9 +390,15 @@ public partial class GenerateWindow : Window
             Ok = Texts.Get("Generate.Unmodified.Yes"),
             Cancel = Texts.Get("Generate.Unmodified.No"),
             CancelIsDefault = true,
+            BesideButtons = never,
         });
         if (stopped || scriptInput is null) return;
         bool yes = reply.Choice == DialogChoice.Ok;
+        if (never.IsChecked == true)
+        {
+            AppData.Current.Settings[RemoveUnmodifiedSetting] = yes ? "yes" : "no";
+            AppData.Current.SaveSettings();
+        }
         Say(Texts.Get("Generate.Unmodified.Answered", ("answer", Texts.Get(yes ? "Generate.Unmodified.Yes" : "Generate.Unmodified.No"))), "accent");
         AnswerScript(yes ? "y" : "n");
     }

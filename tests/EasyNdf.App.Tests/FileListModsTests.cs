@@ -128,7 +128,7 @@ public sealed class FileListModsTests : IDisposable
             Listed("Decks.ndf", "GameData/Generated/Gameplay/Decks"),
             Listed("Other.ndf", "GameData/Generated/Gameplay/Decks"),
             Listed("divisions.NDF", "GameData/Generated/Gameplay/Decks"),
-            // the Armory writes only the game's Generated files
+            // WARNO has one file of each name, so one a game update moved out of Generated is written to
             Listed("Divisions.ndf", "GameData/Gameplay/Decks"),
             Listed("UNITS.csv", "GameData/Localisation/Test"),
             Listed("Heading.ndf", "GameData/Generated/Gameplay"),
@@ -136,7 +136,7 @@ public sealed class FileListModsTests : IDisposable
 
         Func<FileEntry, string> keys = FileListModel.ArmorySortKeys();
 
-        Assert.Equal(["B", "", "UD", "", "U", ""], rows.Select(keys));
+        Assert.Equal(["B", "", "UD", "UD", "U", ""], rows.Select(keys));
         // the same as going through every rule for each file
         var everyRule = (Func<FileEntry, string>)typeof(FileRunner).GetMethod("ArmorySortKey", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
             .CreateDelegate(typeof(Func<FileEntry, string>));

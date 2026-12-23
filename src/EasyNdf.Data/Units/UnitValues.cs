@@ -67,8 +67,8 @@ public abstract class UnitValues
     /// <inheritdoc cref="FrontArmor"/>
     public int? TopArmor { get; set; }
 
-    /// <summary>Its speed off road, in km/h; null to keep the unit's.</summary>
-    public int? Speed { get; set; }
+    /// <summary>Its speed off road, in km/h: a whole number in WARNO, with decimals in Steel Division 2; null to keep the unit's.</summary>
+    public double? Speed { get; set; }
 
     /// <summary>Its speed on roads, in km/h; null to keep the unit's.</summary>
     public int? RoadSpeed { get; set; }
@@ -76,14 +76,32 @@ public abstract class UnitValues
     /// <summary>Its fuel; null to keep the unit's.</summary>
     public int? Fuel { get; set; }
 
+    /// <summary>The supply it carries; null to keep the unit's.</summary>
+    public int? Supply { get; set; }
+
     /// <summary>Its optics; null to keep the unit's.</summary>
     public double? Optics { get; set; }
 
     /// <summary>How far it sees; null to keep the unit's.</summary>
     public double? Vision { get; set; }
 
+    /// <summary>How far outside the deployment zones it may be placed; null to keep the unit's.</summary>
+    public double? ForwardDeploy { get; set; }
+
     /// <summary>Its stealth; null to keep the unit's.</summary>
     public double? Stealth { get; set; }
+
+    /// <summary>Its ECM (<see cref="Unit.Ecm"/>); null to keep the unit's.</summary>
+    public double? Ecm { get; set; }
+
+    /// <summary>A squad's soldiers (<see cref="Unit.Soldiers"/>); null to keep the unit's.</summary>
+    public int? Soldiers { get; set; }
+
+    /// <summary>
+    /// Its specialties (<see cref="Unit.Specialties"/>), the whole list as its SpecialtiesList is to have it; null to
+    /// keep the unit's.
+    /// </summary>
+    public IReadOnlyList<string>? Specialties { get; set; }
 
     /// <summary>
     /// The changes to its weapons (swapped, taken off, added), by their places in the loadout of the unit it is given to;
@@ -98,6 +116,13 @@ public abstract class UnitValues
     /// </summary>
     public string? LoadoutFrom { get; set; }
 
+    /// <summary>
+    /// The weapons <see cref="LoadoutFrom"/> had at each place when the weapon changes were made
+    /// (<see cref="Weapons.LoadoutPlaces.TextOf"/>): after a game update that moved them, the changes follow their weapons
+    /// (<see cref="Weapons.LoadoutPlaces"/>). Null for changes made before it was kept, until the Armory next saves them.
+    /// </summary>
+    public string? LoadoutWas { get; set; }
+
     /// <summary>A stat given, by its field (<see cref="UnitField"/>); null when it is not given, or is not a stat.</summary>
     public double? Given(string field) => field switch
     {
@@ -110,9 +135,13 @@ public abstract class UnitValues
         UnitField.Speed => Speed,
         UnitField.RoadSpeed => RoadSpeed,
         UnitField.Fuel => Fuel,
+        UnitField.Supply => Supply,
         UnitField.Optics => Optics,
         UnitField.Vision => Vision,
+        UnitField.ForwardDeploy => ForwardDeploy,
         UnitField.Stealth => Stealth,
+        UnitField.Ecm => Ecm,
+        UnitField.Soldiers => Soldiers,
         _ => null,
     };
 
@@ -131,12 +160,16 @@ public abstract class UnitValues
             case UnitField.SideArmor: SideArmor = whole; break;
             case UnitField.RearArmor: RearArmor = whole; break;
             case UnitField.TopArmor: TopArmor = whole; break;
-            case UnitField.Speed: Speed = whole; break;
+            case UnitField.Speed: Speed = value; break;
             case UnitField.RoadSpeed: RoadSpeed = whole; break;
             case UnitField.Fuel: Fuel = whole; break;
+            case UnitField.Supply: Supply = whole; break;
             case UnitField.Optics: Optics = value; break;
             case UnitField.Vision: Vision = value; break;
+            case UnitField.ForwardDeploy: ForwardDeploy = value; break;
             case UnitField.Stealth: Stealth = value; break;
+            case UnitField.Ecm: Ecm = value; break;
+            case UnitField.Soldiers: Soldiers = whole; break;
         }
     }
 
@@ -162,9 +195,14 @@ public abstract class UnitValues
         Speed ??= other.Speed;
         RoadSpeed ??= other.RoadSpeed;
         Fuel ??= other.Fuel;
+        Supply ??= other.Supply;
         Optics ??= other.Optics;
         Vision ??= other.Vision;
+        ForwardDeploy ??= other.ForwardDeploy;
         Stealth ??= other.Stealth;
+        Ecm ??= other.Ecm;
+        Soldiers ??= other.Soldiers;
+        Specialties ??= other.Specialties;
     }
 
     /// <summary>The fields of the values given (<see cref="UnitField"/>), for the marks that show them as changed.</summary>
@@ -174,17 +212,19 @@ public abstract class UnitValues
         if (Nation is not null) yield return UnitField.Nation;
         if (Role is not null) yield return UnitField.Role;
         if (Factory is not null) yield return UnitField.Factory;
+        if (Specialties is not null) yield return UnitField.Specialties;
         foreach (EditableStat stat in EditableStat.All)
             if (Given(stat.Field) is not null) yield return stat.Field;
     }
 
     /// <summary>Whether it gives any value at all.</summary>
     public bool GivesAnything => Nation is not null || Side is not null || Role is not null || Factory is not null || PictureFile is not null || OwnModel is not null || LoadoutChanges.Count > 0
+        || Specialties is not null
         || EditableStat.All.Any(stat => Given(stat.Field) is not null);
 
     /// <summary>
     /// A unit as it is with these values: <paramref name="unit"/> with the values given in place of its own, and
-    /// everything else (weapons, specialties, model) its own.
+    /// everything else (weapons, model) its own.
     /// </summary>
     /// <param name="unit">The unit the values are given to.</param>
     /// <param name="descriptor">The descriptor of the unit made.</param>
@@ -215,10 +255,17 @@ public abstract class UnitValues
         RoadSpeed = RoadSpeed ?? unit.RoadSpeed,
         Optics = Optics ?? unit.Optics,
         Vision = Vision ?? unit.Vision,
+        ForwardDeploy = ForwardDeploy ?? unit.ForwardDeploy,
         MetresScale = unit.MetresScale,
         Stealth = Stealth ?? unit.Stealth,
         Fuel = Fuel ?? unit.Fuel,
-        Specialties = unit.Specialties,
+        Supply = Supply ?? unit.Supply,
+        Ecm = Ecm ?? unit.Ecm,
+        Soldiers = Soldiers ?? unit.Soldiers,
+        Specialties = Specialties ?? unit.Specialties,
+        Abilities = unit.Abilities,
+        SpecialOrders = unit.SpecialOrders,
+        OrderList = unit.OrderList,
         Tags = unit.Tags,
         CarriesTags = unit.CarriesTags,
         Seats = unit.Seats,
@@ -275,11 +322,17 @@ public abstract class UnitValues
         AddIfGiven(json, "Speed", Speed);
         AddIfGiven(json, "RoadSpeed", RoadSpeed);
         AddIfGiven(json, "Fuel", Fuel);
+        AddIfGiven(json, "Supply", Supply);
         AddIfGiven(json, "Optics", Optics);
         AddIfGiven(json, "Vision", Vision);
+        AddIfGiven(json, "ForwardDeploy", ForwardDeploy);
         AddIfGiven(json, "Stealth", Stealth);
+        AddIfGiven(json, "Ecm", Ecm);
+        AddIfGiven(json, "Soldiers", Soldiers);
+        if (Specialties is not null) json["Specialties"] = new JsonArray([.. Specialties.Select(name => (JsonNode)name)]);
         if (LoadoutChanges.Count > 0) json["Loadout"] = new JsonArray([.. LoadoutChanges.Select(change => (JsonNode)change.ToJson())]);
         AddIfGiven(json, "LoadoutFrom", LoadoutFrom);
+        if (LoadoutChanges.Count > 0) AddIfGiven(json, "LoadoutWas", LoadoutWas);
         AddIfGiven(json, "Prefix", Prefix);
         if (OwnModel is not null) json["OwnModel"] = OwnModel.ToJson();
     }
@@ -298,14 +351,20 @@ public abstract class UnitValues
         SideArmor = WholeNumber(json["SideArmor"]);
         RearArmor = WholeNumber(json["RearArmor"]);
         TopArmor = WholeNumber(json["TopArmor"]);
-        Speed = WholeNumber(json["Speed"]);
+        Speed = Number(json["Speed"]);
         RoadSpeed = WholeNumber(json["RoadSpeed"]);
         Fuel = WholeNumber(json["Fuel"]);
+        Supply = WholeNumber(json["Supply"]);
         Optics = Number(json["Optics"]);
         Vision = Number(json["Vision"]);
+        ForwardDeploy = Number(json["ForwardDeploy"]);
         Stealth = Number(json["Stealth"]);
+        Ecm = Number(json["Ecm"]);
+        Soldiers = WholeNumber(json["Soldiers"]);
+        Specialties = json["Specialties"] is JsonArray specialties ? [.. specialties.Select(Text).OfType<string>()] : null;
         LoadoutChanges = [.. (json["Loadout"] as JsonArray ?? []).Select(Weapons.LoadoutChange.FromJson).OfType<Weapons.LoadoutChange>()];
         LoadoutFrom = Text(json["LoadoutFrom"]);
+        LoadoutWas = Text(json["LoadoutWas"]);
         Prefix = Text(json["Prefix"]);
         OwnModel = OwnModel.FromJson(json["OwnModel"]);
     }

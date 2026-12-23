@@ -483,8 +483,11 @@ public class DivisionChangeRulesTests
     public void The_Armory_writes_only_to_a_game_folders_Generated_files(string source, bool writes)
     {
         // Steel Division 2 has a short DivisionCostMatrix.ndf outside Generated: a new division's costs added to it too were declared twice
-        var entry = new EasyNdf.Data.FileList.FileEntry { Name = "DivisionCostMatrix.ndf", Source = source };
+        var entry = new EasyNdf.Data.FileList.FileEntry { Name = "DivisionCostMatrix.ndf", Source = source, Game = GameTitle.SteelDivision2 };
         Assert.Equal(writes, DivisionChangeRules.WritesTo(entry));
+        // WARNO has one file of each name, wherever an update moves it
+        entry.Game = GameTitle.Warno;
+        Assert.True(DivisionChangeRules.WritesTo(entry));
     }
 
     [Fact]

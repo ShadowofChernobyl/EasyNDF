@@ -153,6 +153,24 @@ public class MissileSpeedsTests
     }
 
     [Fact]
+    public void Another_missile_brings_its_own_speed_and_the_old_ones_is_left_alone()
+    {
+        using var temp = new TemporaryFolder();
+        UnitCatalog game = GameFiles(temp, Files()).Game;
+        Weapon stinger = StingerOf(game);
+        var fast = new Dictionary<string, string>(stinger.FileValues) { [MissileSpeeds.Speed] = "7000", ["MissileDescriptor"] = "~/Descriptor_Missile_Fast" };
+        game = game with { Weapons = [.. game.Weapons!, stinger with { Descriptor = "Ammo_SAM_Fast", Missile = "~/Descriptor_Missile_Fast", FileValues = fast }] };
+        var mod = new Mod { Name = "My mod" };
+        WeaponEdit edit = WeaponEdit.For(mod, Stinger);
+        edit.Give(MissileSpeeds.Speed, 6000);
+        edit.Choose("MissileDescriptor", "~/Descriptor_Missile_Fast");
+
+        Assert.Equal(7000.0, WeaponStat.Of(MissileSpeeds.Speed)!.Read(StingerOf(ModWeaponView.Apply(mod, game, game, new TextCatalog()).Catalog)));
+        Assert.DoesNotContain(WeaponChangeRules.For(mod, game.Weapons!, new TextCatalog(), loadout => loadout),
+            rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == MissileSpeeds.File);
+    }
+
+    [Fact]
     public void A_copys_rules_never_write_a_missiles_speed_to_its_ammunition()
     {
         using var temp = new TemporaryFolder();

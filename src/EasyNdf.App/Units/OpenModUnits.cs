@@ -28,6 +28,9 @@ public sealed record ModUnits(UnitCatalog Catalog, UnitChanges Changes)
     /// </summary>
     public IReadOnlyList<string> FilesNotShown { get; init; } = [];
 
+    /// <summary>The mods whose rules changed the specialties the game describes (UnitSpecialties.ndf), in the order they ran; none when none did.</summary>
+    public IReadOnlyList<string> SpecialtyMods { get; init; } = [];
+
     /// <summary>
     /// The units files the open mod's Armory changes were run on as rules, before its rules kept by hand, as export
     /// runs them (<see cref="OpenModUnits.RunsArmoryRules"/>): its units there are as the game gets them, so the
@@ -259,11 +262,19 @@ public static class OpenModUnits
 
     private static bool RunsArmoryRules(FileEntry entry, Mod openMod, List<JsonNode> ruleSets, IReadOnlyList<JsonNode?> armoryRules)
     {
-        // with the Armory after the rule sets, the Armory's own changes come last and it shows them as it makes them
-        if (!openMod.ArmoryFirst) return false;
         if (!UnitsFiles.Contains(entry.Name, StringComparer.OrdinalIgnoreCase) || (openMod.UnitEdits.Count == 0 && openMod.Units.Count == 0)) return false;
-        bool byHand = ruleSets.Any(rule => (string?)rule["Kind"] != "Group") || HasRuleKeptByHand(armoryRules, entry);
-        return byHand && DivisionChangeRules.ForFile(armoryRules, entry).Any(rule => (string?)rule?["Kind"] != "Group" && ArmoryPresets.IsLocked(rule));
+        // a mod that runs after the open one changes the units as they are after the open mod's changes: a new unit is
+        // copied at the open mod's turn, so a later mod's change to the unit it is made from does not reach it (export
+        // gave 230 where the Armory showed 270)
+        IReadOnlyList<Mod> running = ModStack.RunningFor(entry.Game);
+        int at = -1;
+        for (int i = 0; i < running.Count; i++) if (ReferenceEquals(running[i], openMod)) at = i;
+        if (at < 0) return false;
+        bool later = at < running.Count - 1;
+        // with the Armory after the rule sets and no mod after, the Armory's own changes come last and it shows them as it makes them
+        if (!openMod.ArmoryFirst && !later) return false;
+        bool byHand = openMod.ArmoryFirst && (ruleSets.Any(rule => (string?)rule["Kind"] != "Group") || HasRuleKeptByHand(armoryRules, entry));
+        return (byHand || later) && DivisionChangeRules.ForFile(armoryRules, entry).Any(rule => (string?)rule?["Kind"] != "Group" && ArmoryPresets.IsLocked(rule));
     }
 
     /// <summary>
@@ -405,6 +416,7 @@ public static class OpenModUnits
         UnitCatalog catalog = UnitLibrary.ReadChanged(loaded, changedFiles, texts);
         return new ModUnits(catalog, UnitChanges.Between(modName, loaded.Catalog, catalog, edits))
         {
+            SpecialtyMods = [.. edits.Where(edit => edit.Descriptor.StartsWith("UnitSpecialties", StringComparison.Ordinal)).Select(edit => edit.Mod).Where(mod => mod != "").Distinct()],
             WeaponChanges = WeaponChanges.Between(modName, loaded.Catalog.Weapons ?? [], catalog.Weapons ?? [], edits),
         };
     }

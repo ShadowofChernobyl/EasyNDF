@@ -25,7 +25,7 @@ public class SteelDivisionLoadoutTests
 
     // laid out as the game's WeaponDescriptor.ndf: Salves padded with -1, SalvoIsMainSalvo one longer than the boxes in
     // use, mounts naming their ammunition with ~/, the machine gun's box hidden in the interface (-1)
-    private const string Loadouts = """
+    internal const string Loadouts = """
         export WeaponDescriptor_Test_Tank_US is TWeaponManagerModuleDescriptor
         (
             Salves               = [ 40, 20, 600, -1, -1 ]

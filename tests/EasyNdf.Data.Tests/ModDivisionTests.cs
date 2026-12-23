@@ -86,6 +86,40 @@ public class ModDivisionTests
     }
 
     [Fact]
+    public void A_signature_unit_goes_with_its_unit_when_that_is_taken_out_of_the_division()
+    {
+        static DivisionUnit Unit(string name, params string[] transports) => new() { Unit = name, Cards = 1, UnitsPerCard = 4, Transports = [.. transports] };
+        Division division = Game()[0] with { Units = [Unit("Tank"), Unit("Rifles", "Bradley"), Unit("Truck")], StandoutUnits = ["Tank", "Bradley", "Truck"] };
+        ModDivision Without(params string[] units) => new() { Descriptor = division.Descriptor, StartsFrom = division.Descriptor, Removed = [.. units] };
+
+        Assert.Equal(["Bradley", "Truck"], Without("Tank").Apply(division).StandoutUnits);
+        // one that is a transport goes with the last unit that rides in it
+        Assert.Equal(["Tank", "Truck"], Without("Rifles").Apply(division).StandoutUnits);
+        Assert.Equal(["Tank", "Bradley", "Truck"], Without().Apply(division).StandoutUnits);
+
+        string Rules(ModDivision change)
+        {
+            var mod = new Mod { Name = "Test" };
+            mod.Divisions.Add(change);
+            return DivisionChangeRules.For(mod, [division], new TextCatalog(), unit => unit).ToJsonString();
+        }
+        Assert.Contains("StandoutUnits", Rules(Without("Tank")), StringComparison.Ordinal);
+        Assert.DoesNotContain("StandoutUnits", Rules(Without()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_second_new_division_goes_after_the_first_in_the_list()
+    {
+        var mod = new Mod { Name = "Test" };
+        List<Division> game = [Game()[0] with { ListOrder = 3 }, Game()[1]];
+
+        DivisionChanges.AddNew(mod, game, "First", game[0], [], GameTitle.Warno);
+        DivisionChanges.AddNew(mod, game, "Second", game[0], [], GameTitle.Warno);
+
+        Assert.Equal([4.0, 5.0], mod.Divisions.Select(division => division.ListOrder));
+    }
+
+    [Fact]
     public void A_game_division_renamed_or_deleted_is_kept_as_a_change_and_comes_back_as_the_game_has_it()
     {
         var mod = new Mod { Name = "Test" };

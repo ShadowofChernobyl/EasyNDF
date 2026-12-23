@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Controls.Primitives;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Text;
@@ -46,8 +47,14 @@ public sealed record PageLook
     /// <summary>The text size of an h2.</summary>
     public double SectionHeadingSize { get; init; } = 12.5;
 
+    /// <summary>The text size of an h3 on the About tab's look (the change log's areas are a little larger).</summary>
+    public double SmallHeadingSize { get; init; } = 12.5;
+
     /// <summary>The space above an h2 that is not the first block.</summary>
     public double SectionHeadingMargin { get; init; } = 16;
+
+    /// <summary>Whether an h2 and an h3 are centered, the h3 with the diamond line under it (the change log's).</summary>
+    public bool HasCenteredHeadings { get; init; }
 
     /// <summary>A Help page: lines of 1.6 times the text, 4 pixels between items.</summary>
     public static readonly PageLook Wiki = new() { TextLineHeight = 20, ItemMargin = 4, HasWikiHeadings = true };
@@ -55,8 +62,8 @@ public sealed record PageLook
     /// <summary>The About tab: the page's usual lines, 3 pixels between items.</summary>
     public static readonly PageLook About = new() { TextLineHeight = 18.125, ItemMargin = 3, HasWikiHeadings = false };
 
-    /// <summary>The change log: as the About tab, with each version's heading larger and no space kept above it.</summary>
-    public static readonly PageLook ChangeLog = About with { SectionHeadingSize = 15, SectionHeadingMargin = 0 };
+    /// <summary>The change log: as the About tab, with larger, centered version and area headings and no space kept above a version.</summary>
+    public static readonly PageLook ChangeLog = About with { SectionHeadingSize = 17, SectionHeadingMargin = 0, SmallHeadingSize = 16, HasCenteredHeadings = true };
 
     /// <summary>The ? popup: a Help page with the usual lines, paragraphs 6 pixels apart, and lists less far in.</summary>
     public static readonly PageLook Popup = new()
@@ -163,7 +170,7 @@ public sealed class WikiRenderer(PageLook look)
         return template;
     }
 
-    private static bool IsBlock(string name) => name is "p" or "h2" or "h3" or "ul" or "ol" or "div" or "table" or "pre";
+    private static bool IsBlock(string name) => name is "p" or "h2" or "h3" or "h4" or "ul" or "ol" or "div" or "table" or "pre";
 
     /// <summary>Text that is not inside a block becomes a paragraph of its own.</summary>
     private void FlushLoose(List<WikiNode> loose, FlowDocument document)
@@ -180,6 +187,7 @@ public sealed class WikiRenderer(PageLook look)
         "h2" => SectionHeading(element, isFirst),
         "h3" when look.HasWikiHeadings => Heading(element, isFirst),
         "h3" => SmallHeading(element),
+        "h4" => KindHeading(element),
         "ol" when element.HasClass("wksteps") => Steps(element),
         "ul" or "ol" => List(element),
         "div" when element.HasClass("wkcall") => Callout(element),
@@ -233,6 +241,7 @@ public sealed class WikiRenderer(PageLook look)
         double below = look.SectionHeadingMargin == 0 ? 0 : 6;
         Paragraph heading = Paragraph(element.Children, look.SectionHeadingSize * 1.45, isFirst ? 0 : look.SectionHeadingMargin, below);
         heading.FontSize = look.SectionHeadingSize;
+        if (look.HasCenteredHeadings) heading.TextAlignment = TextAlignment.Center;
         heading.FontWeight = FontWeights.Bold;
         heading.Padding = new Thickness(0, 0, 0, 3);
         heading.BorderThickness = new Thickness(0, 0, 0, 1);
@@ -241,12 +250,55 @@ public sealed class WikiRenderer(PageLook look)
         return heading;
     }
 
-    /// <summary>h3 (the About tab's): a bold heading in the accent colour.</summary>
-    private Paragraph SmallHeading(WikiElement element)
+    /// <summary>h3 (the About tab's): a bold heading in the accent colour; in the change log, centered over a diamond line.</summary>
+    private Block SmallHeading(WikiElement element)
     {
-        Paragraph heading = Paragraph(element.Children, 18.125, 12, 5);
+        Paragraph heading = Paragraph(element.Children, look.SmallHeadingSize * 1.45, 12, 5);
+        heading.FontSize = look.SmallHeadingSize;
         heading.FontWeight = FontWeights.Bold;
         heading.SetResourceReference(TextElement.ForegroundProperty, "accent");
+        if (!look.HasCenteredHeadings) return heading;
+        heading.TextAlignment = TextAlignment.Center;
+        heading.Margin = new Thickness(0);
+        var area = new Section { Margin = new Thickness(0, 14, 0, 7) };
+        area.Blocks.Add(heading);
+        area.Blocks.Add(new BlockUIContainer(DiamondLine()) { Margin = new Thickness(0, 4, 0, 0) });
+        return area;
+    }
+
+    /// <summary>The line under an area of the change log: 90 pixels, a small diamond, 90 pixels, in the accent colour.</summary>
+    private static Grid DiamondLine()
+    {
+        var line = new Grid { Width = 201, Height = 7, HorizontalAlignment = HorizontalAlignment.Center, UseLayoutRounding = true, SnapsToDevicePixels = true };
+        Shape[] parts =
+        [
+            new Rectangle { Width = 90, Height = 1, HorizontalAlignment = HorizontalAlignment.Left },
+            new Polygon { Points = [new(3.5, 0), new(7, 3.5), new(3.5, 7), new(0, 3.5)], HorizontalAlignment = HorizontalAlignment.Center },
+            new Rectangle { Width = 90, Height = 1, HorizontalAlignment = HorizontalAlignment.Right },
+        ];
+        foreach (Shape part in parts)
+        {
+            part.VerticalAlignment = VerticalAlignment.Center;
+            part.SetResourceReference(Shape.FillProperty, "accent");
+            line.Children.Add(part);
+        }
+        return line;
+    }
+
+    /// <summary>h4 (the change log's Added, Changed...): a bold heading in its kind's colour, under its area's h3.</summary>
+    private Paragraph KindHeading(WikiElement element)
+    {
+        Paragraph heading = Paragraph(element.Children, 18.125, 4, 0);
+        heading.FontWeight = FontWeights.Bold;
+        heading.SetResourceReference(TextElement.ForegroundProperty, element.Attribute("data-kind") switch
+        {
+            "added" => "ok",
+            "changed" => "log-changed",
+            "updated" => "log-updated",
+            "fixed" => "log-fixed",
+            "removed" => "warn",
+            _ => "muted",
+        });
         return heading;
     }
 

@@ -57,20 +57,7 @@ internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictu
             }
             try
             {
-                List<MaterialPictures> PicturesOf(ModelMesh model)
-                {
-                    // Steel Division 2's models name their pictures as its pack has them, as the viewer reads them
-                    Func<ModelMaterial, MaterialPictures> picturesOf = model.Parts.Any(part => part.Material.IsPacked)
-                        ? new SteelDivisionPictures(archives).PicturesOf : ModelTextures.For(archives, model).PicturesOf;
-                    var byMaterial = new Dictionary<ModelMaterial, MaterialPictures>();
-                    List<MaterialPictures> each = [];
-                    foreach (ModelPart part in model.Parts)
-                    {
-                        if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = picturesOf(part.Material);
-                        each.Add(maps);
-                    }
-                    return each;
-                }
+                List<MaterialPictures> PicturesOf(ModelMesh model) => PicturesIn(archives, model);
                 ModelMesh? ReadFile(ModelFile model) =>
                     packs.FirstOrDefault(each => each.Has(model.Path))?.Read(model.Path) is ModelMesh read ? read with { Textures = model.Textures } : null;
                 ModelMesh? mesh = ReadFile(file);
@@ -89,6 +76,48 @@ internal sealed record CopiedModel(ModelMesh? Mesh, List<MaterialPictures> Pictu
         catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             return new CopiedModel(null, [], null, key, null, problem.Message);
+        }
+    }
+
+    /// <summary>Each of a model's parts' pictures, from the game's archives.</summary>
+    private static List<MaterialPictures> PicturesIn(GameArchives archives, ModelMesh model)
+    {
+        // Steel Division 2's models name their pictures as its pack has them, as the viewer reads them
+        Func<ModelMaterial, MaterialPictures> picturesOf = model.Parts.Any(part => part.Material.IsPacked)
+            ? new SteelDivisionPictures(archives).PicturesOf : ModelTextures.For(archives, model).PicturesOf;
+        var byMaterial = new Dictionary<ModelMaterial, MaterialPictures>();
+        List<MaterialPictures> each = [];
+        foreach (ModelPart part in model.Parts)
+        {
+            if (!byMaterial.TryGetValue(part.Material, out MaterialPictures? maps)) byMaterial[part.Material] = maps = picturesOf(part.Material);
+            each.Add(maps);
+        }
+        return each;
+    }
+
+    /// <summary>
+    /// A WARNO model by its descriptor (such as "Modele_M1A1HA_Abrams_US_MID", a farther detail level), with its
+    /// pictures; null when it is not found. Slow, run it in the background.
+    /// </summary>
+    /// <exception cref="IOException">The game's files could not be read.</exception>
+    public static (ModelMesh Mesh, List<MaterialPictures> Pictures)? ReadModel(UnitSource source, string descriptor)
+    {
+        static bool Wanted(ArchiveFile file) => MeshPack.IsPackFile(file.Name) || ModelTextures.IsModelTextureFile(file.Name);
+        GameArchives archives = GameArchives.Open(source.GameFolder, Wanted);
+        if (source.Mod?.Folder is string modFolder) archives.AddLooseFiles(System.IO.Path.Combine(modFolder, "Gen"), Wanted);
+        using var files = new GameDataFiles(GameInstall.BaseZipOf(source.GameFolder), source.Mod?.Folder);
+        if (new ModelLinks(files).MeshPath(descriptor) is not ModelFile file) return null;
+        MeshPack? pack = MeshPack.Open(archives);
+        List<IModelPack> packs = [.. MeshPack.OpenModPacks(archives), .. pack is null ? Array.Empty<MeshPack>() : [pack]];
+        try
+        {
+            if (packs.FirstOrDefault(each => each.Has(file.Path))?.Read(file.Path) is not ModelMesh read) return null;
+            ModelMesh mesh = read with { Textures = file.Textures };
+            return (mesh, PicturesIn(archives, mesh));
+        }
+        finally
+        {
+            foreach (IModelPack each in packs) each.Dispose();
         }
     }
 

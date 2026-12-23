@@ -61,11 +61,13 @@ public partial class MainView : UserControl
         {
             if (!ReferenceEquals(e.OriginalSource, Tabs)) return;
             SessionLog.Write("Tab", WhereTheUserIs());
+            ShowFilesHelp();
             if (Tabs.SelectedItem == EditorTabItem) { if (!IsPoppedOut(EditorTabItem)) EditorTab.Refresh(); }
             // a large file in the editor is let go of a while after its tab is left (EditorPage.LetGo.cs); in a window
             // of its own, the editor is still shown
             else if (e.RemovedItems.Contains(EditorTabItem) && !IsPoppedOut(EditorTabItem)) EditorTab.TabLeft();
         };
+        ShowFilesHelp();
         Memory.WhenIdle = PackUnusedRuleSets;
         Watermark.AppVersion = AppVersion;
         ModProperties.AppVersion = AppVersion;
@@ -93,7 +95,7 @@ public partial class MainView : UserControl
         SettingChanged += key => { if (key == "panesScale") Controls.PaneArrangement.Update(alwaysTell: true); };
         // the scope lines are drawn behind the text, which is not redrawn by itself
         SettingChanged += key => { if (key is "indentGuides" or "") EditorTab.RedrawIndentGuides(); };
-        SettingChanged += key => { if (key is "lineNumbers" or "wordWrap" or "") EditorTab.ApplyViewSettings(); };
+        SettingChanged += key => { if (key is "lineNumbers" or "wordWrap" or "minimap" or "") EditorTab.ApplyViewSettings(); };
         SettingChanged += key => { if (key is "treeShowsAll" or "") _ = EditorTab.RebuildTree(); };
         SettingChanged += key => { if (key is "uiScale" or "") { ApplyScale(); ScaleTabWindows(); } };
         SettingChanged += key => { if (key is "armoryMarks" or "armoryFileNames" or "") UnitsTab.MarksSettingChanged(); };
@@ -401,7 +403,7 @@ public partial class MainView : UserControl
 
     /// <summary>
     /// What closing the app now would lose, one line each: edits in the File Editor not yet saved, changes to the rule
-    /// open in its window not yet confirmed with Done, and an export still running. Mods, rules and settings are saved
+    /// open in its window not yet confirmed with Done, and an export or a backup still running. Mods, rules and settings are saved
     /// as they change, so they are never on the list.
     /// </summary>
     public List<string> WhatClosingLoses()
@@ -410,6 +412,7 @@ public partial class MainView : UserControl
         if (EditorTab.EditedFileName is string file) lost.Add(Texts.Get("Main.Close.EditorEdits", ("file", file)));
         if (RuleWindow.IsOpen && RulesTab.Model.HasUnsavedRuleChanges) lost.Add(Texts.Get("Main.Close.RuleChanges"));
         if (FilesTab.Model.IsBusy && FilesTab.Model.IsExporting) lost.Add(Texts.Get("Main.Close.Export"));
+        if (SettingsTab.IsBackingUp) lost.Add(Texts.Get("Main.Close.Backup"));
         return lost;
     }
 
@@ -437,9 +440,10 @@ public partial class MainView : UserControl
         bool onEditor = on == EditorTabItem;
         // not on Settings, whose changes Undo never takes back, nor on Help and About, which change nothing
         if (Messages.IsOpen || Watermark.IsOpen || ModProperties.IsOpen || (on != FilesTabItem && on != RulesTabItem && !onArmory && !onEditor)) return;
-        // nor under the Add Units window or a unit's pop-up: they act on the division as it was when they opened, so
-        // an Undo beneath them would be overwritten by their Done, or leave them adding to a division gone
-        if (AddUnits.IsOpen || NewUnit.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;
+        // nor under the Add Units window, Add a Card, a unit's pop-up, Change 3D Model, a weapon or turret chooser, Edit Tab or a rule
+        // set's Applies To: they act on the division, unit, tab or rule set as it was when they opened, so an Undo
+        // beneath them would be overwritten by their Done, or leave them changing one gone
+        if (AddUnits.IsOpen || NewUnit.IsOpen || AddCard.IsOpen || ChangeModel.IsOpen || SwapWeapon.IsOpen || AddTurret.IsOpen || TabEditor.IsOpen || AppliesTo.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;
         // Undo and redo work on the Files, Rules and Editor tabs and the Armory outside a text box (the File Editor's text
         // too), which keeps its own, and not while the rule window is open: its changes are not saved yet, and its × is
         // the way to take them back.
@@ -542,4 +546,21 @@ public partial class MainView : UserControl
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Window.GetWindow(this).Close();
+
+    /// <summary>The Files tab's ? sits in the tab row, beside the notifications, while that tab shows here.</summary>
+    private void ShowFilesHelp() =>
+        FilesHelpButton.Visibility = Tabs.SelectedItem == FilesTabItem && !IsPoppedOut(FilesTabItem) ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Ctrl+Shift+U shows or hides the usage readout, as its switch in Settings › Debug does, even while typing in a box.</summary>
+    internal void ToggleUsageReadoutOnKey(object? sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.U || System.Windows.Input.Keyboard.Modifiers != (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) return;
+        e.Handled = true;
+        if (e.IsRepeat) return;
+        var settings = AppData.Current.Settings;
+        settings["usageReadout"] = settings["usageReadout"]?.GetValue<bool>() != true;
+        AppData.Current.SaveSettings();
+        SettingsChanged("usageReadout");
+        SettingsTab.Show();
+    }
 }

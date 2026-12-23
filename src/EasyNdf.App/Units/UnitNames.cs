@@ -100,11 +100,15 @@ public static partial class UnitNames
         ["Cost"] = "Units.Stat.Cost", ["Strength"] = "Units.Stat.Strength", ["FrontArmor"] = "Units.Stat.FrontArmor",
         ["SideArmor"] = "Units.Stat.SideArmor", ["RearArmor"] = "Units.Stat.RearArmor", ["TopArmor"] = "Units.Stat.TopArmor",
         ["Speed"] = "Units.Stat.Speed", ["RoadSpeed"] = "Units.Stat.RoadSpeed", ["Optics"] = "Units.Stat.Optics",
-        ["Stealth"] = "Units.Stat.Stealth", ["LongestRange"] = "Units.Stat.LongestRange",
+        ["Stealth"] = "Units.Stat.Stealth", ["LongestRange"] = "Units.Stat.LongestRange", ["Ecm"] = "Units.Stat.Ecm", ["Soldiers"] = "Units.Stat.Soldiers",
     };
 
     /// <summary>A nation's name: "US" is "United States"; a code not known is shown as it is.</summary>
-    public static string Nation(string code) => Nations.TryGetValue(code, out string? name) ? Texts.Get(name) : code;
+    public static string Nation(string code) =>
+        ModNations.TryGetValue(code, out string? own) ? own : Nations.TryGetValue(code, out string? name) ? Texts.Get(name) : code;
+
+    /// <summary>The names of the nations the mods shown add (<see cref="Data.Divisions.ModNation"/>), by code; set as the Armory shows them.</summary>
+    public static IReadOnlyDictionary<string, string> ModNations { get; set; } = new Dictionary<string, string>();
 
     /// <summary>A side's name: "Allied" is "Allies".</summary>
     public static string Side(string code) => Sides.TryGetValue(code, out string? name) ? Texts.Get(name) : code;

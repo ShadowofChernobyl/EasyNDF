@@ -1,6 +1,6 @@
 <!--
   The Armory's tab window: Edit Tab (a tab's label and its tooltip's three texts) and New Tab (the same, with the
-  spare tab to bring in chosen first). A box left empty shows the game's text greyed; ↺ puts the game's text back.
+  spare tab to bring in chosen first). A box left empty shows the game's text greyed; the undo arrow puts the game's text back.
   The cost rows are set per division, in the Divisions view; the window's link there keeps the values and goes to
   them. Done keeps the values; Cancel, ×, Escape and a click beside the window close it without keeping them.
 -->
@@ -33,19 +33,19 @@
                         <TextBlock x:Name="SpareNote" Style="{StaticResource Note}" Margin="0,6,0,0" Text="{t:Text Units.Tabs.New.Note}" />
 
                         <DockPanel Margin="0,7,0,3">
-                            <Button x:Name="LabelReset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#x21BA;" Tag="{Binding ElementName=LabelBox}" Click="ResetClicked"
+                            <Button x:Name="LabelReset" DockPanel.Dock="Right" Style="{StaticResource UndoButton}" Tag="{Binding ElementName=LabelBox}" Click="ResetClicked"
                                     ToolTip="{t:Text Units.Tabs.Reset.Tip}" AutomationProperties.Name="{t:Text Units.Tabs.Reset.Tip}" Visibility="Collapsed" />
                             <TextBlock x:Name="LabelLabel" Foreground="{DynamicResource muted}" VerticalAlignment="Bottom" />
                         </DockPanel>
                         <TextBox x:Name="LabelBox" ToolTip="{t:Text Units.Tabs.Field.Label.Tip}" AutomationProperties.LabeledBy="{Binding ElementName=LabelLabel}" />
                         <DockPanel Margin="0,7,0,3">
-                            <Button x:Name="TitleReset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#x21BA;" Tag="{Binding ElementName=TipTitleBox}" Click="ResetClicked"
+                            <Button x:Name="TitleReset" DockPanel.Dock="Right" Style="{StaticResource UndoButton}" Tag="{Binding ElementName=TipTitleBox}" Click="ResetClicked"
                                     ToolTip="{t:Text Units.Tabs.Reset.Tip}" AutomationProperties.Name="{t:Text Units.Tabs.Reset.Tip}" Visibility="Collapsed" />
                             <TextBlock x:Name="TitleLabel" Foreground="{DynamicResource muted}" VerticalAlignment="Bottom" />
                         </DockPanel>
                         <TextBox x:Name="TipTitleBox" ToolTip="{t:Text Units.Tabs.Field.Tip.Tip}" AutomationProperties.LabeledBy="{Binding ElementName=TitleLabel}" />
                         <DockPanel Margin="0,7,0,3">
-                            <Button x:Name="TextReset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#x21BA;" Tag="{Binding ElementName=TipTextBox}" Click="ResetClicked"
+                            <Button x:Name="TextReset" DockPanel.Dock="Right" Style="{StaticResource UndoButton}" Tag="{Binding ElementName=TipTextBox}" Click="ResetClicked"
                                     ToolTip="{t:Text Units.Tabs.Reset.Tip}" AutomationProperties.Name="{t:Text Units.Tabs.Reset.Tip}" Visibility="Collapsed" />
                             <TextBlock x:Name="TextLabel" Foreground="{DynamicResource muted}" VerticalAlignment="Bottom" />
                         </DockPanel>
@@ -62,7 +62,7 @@
                             </Thumb.Template>
                         </Thumb>
                         <DockPanel Margin="0,7,0,3">
-                            <Button x:Name="MoreReset" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#x21BA;" Tag="{Binding ElementName=TipMoreBox}" Click="ResetClicked"
+                            <Button x:Name="MoreReset" DockPanel.Dock="Right" Style="{StaticResource UndoButton}" Tag="{Binding ElementName=TipMoreBox}" Click="ResetClicked"
                                     ToolTip="{t:Text Units.Tabs.Reset.Tip}" AutomationProperties.Name="{t:Text Units.Tabs.Reset.Tip}" Visibility="Collapsed" />
                             <TextBlock x:Name="MoreLabel" Foreground="{DynamicResource muted}" VerticalAlignment="Bottom" />
                         </DockPanel>

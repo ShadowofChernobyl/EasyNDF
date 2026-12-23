@@ -63,6 +63,26 @@ public static class MissileSpeeds
         return weapon with { FileValues = fileValues, SpeedInMissile = true };
     }
 
+    /// <summary>
+    /// A weapon the mod gave another missile, with that missile's speed and acceleration in place of the old one's:
+    /// they are the missile's own, so any other weapon that fires it has them; a weapon that had none (made a guided
+    /// missile) has its first one's. The weapon as it is when its missile is still its own, or no weapon among those given fires the new one.
+    /// </summary>
+    /// <param name="weapon">The weapon as changed.</param>
+    /// <param name="before">The weapon before the change.</param>
+    /// <param name="weapons">The weapons to look among.</param>
+    public static Weapon WithNewMissile(Weapon weapon, Weapon before, IEnumerable<Weapon> weapons)
+    {
+        if (!(weapon.SpeedInMissile || before.Missile is null) || weapon.Missile is not string missile || before.Missile == missile) return weapon;
+        string descriptor = DescriptorOf(missile);
+        if (weapons.FirstOrDefault(each => each.SpeedInMissile && each.Missile is string other && DescriptorOf(other) == descriptor) is not Weapon firing) return weapon;
+        var fileValues = new Dictionary<string, string>(weapon.FileValues, StringComparer.Ordinal);
+        foreach (string field in Fields)
+            if (firing.FileValue(field) is string written) fileValues[field] = written;
+            else fileValues.Remove(field);
+        return weapon with { FileValues = fileValues, SpeedInMissile = true };
+    }
+
     /// <summary>Whether a weapon's speed and acceleration are to be read from its missile: it fires one, and its ammunition has neither.</summary>
     public static bool NeedsMissile(Weapon weapon) =>
         weapon.Missile is not null && weapon.FileValue(Speed) is null && weapon.FileValue(Acceleration) is null;
@@ -81,7 +101,7 @@ public static class MissileSpeeds
         if (!IsField(field) || !weapon.SpeedInMissile || weapon.Missile is not string missile) return null;
         if (isCopy) return "Weapons.Pane.Off.CopyMissile";
         string descriptor = DescriptorOf(missile);
-        return game.Count(each => each.Missile is string other && DescriptorOf(other) == descriptor) > 1 ? "Weapons.Pane.Off.SharedMissile" : null;
+        return game.Any(each => each.Descriptor != weapon.Descriptor && each.Missile is string other && DescriptorOf(other) == descriptor) ? "Weapons.Pane.Off.SharedMissile" : null;
     }
 
     /// <summary>A value as the missile writes it: whole numbers without a point, as the game's are.</summary>

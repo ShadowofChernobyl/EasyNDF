@@ -43,6 +43,13 @@ public partial class WeaponsArmory
         ZoomChoice.SelectionChanged += ZoomChosen;
         // heard here, before the lists' own scrolling boxes, which would take the wheel for scrolling
         PreviewMouseWheel += WheelTurnedOverList;
+        // Ctrl and the middle button over Cards or Table: back to 100%
+        PreviewMouseDown += (_, e) =>
+        {
+            if (!Controls.ListZoom.IsReset(e) || !IsOverList(e.OriginalSource as DependencyObject)) return;
+            e.Handled = true;
+            SetZoom(UsualZoom);
+        };
         PreviewKeyDown += ZoomKeys;
         ApplyZoom(WeaponView.Cards);
         ApplyZoom(WeaponView.Table);

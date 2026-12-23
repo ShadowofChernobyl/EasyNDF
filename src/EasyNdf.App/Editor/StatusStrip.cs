@@ -18,8 +18,14 @@ public sealed class StatusStrip : Border
     private readonly DockPanel row = new();
     private readonly TextBlock caretPlace = new() { VerticalAlignment = VerticalAlignment.Center };
 
-    /// <summary>The caret's line and column, and what comes right after them (<see cref="AddAfterCaretPlace"/>), side by side.</summary>
-    private readonly StackPanel caretRow = new() { Orientation = Orientation.Horizontal };
+    /// <summary>
+    /// The caret's line and column, and what comes right after them (<see cref="AddAfterCaretPlace"/>), side by side; the
+    /// last of them gets only the room left before the size dropdown, and cuts its words short with "…" rather than run under it.
+    /// </summary>
+    private readonly DockPanel caretRow = new() { LastChildFill = true, ClipToBounds = true };
+
+    /// <summary>The shown text's state right of the caret place: its length, and editable or read-only (<see cref="ShowFileState"/>).</summary>
+    private readonly StackPanel fileState = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
     private readonly ComboBox sizeChoice = new() { MinWidth = 72, FontSize = 12, ToolTip = Texts.Get("Editor.TextSize.Tip") };
     private bool showing;
 
@@ -41,7 +47,10 @@ public sealed class StatusStrip : Border
         caretPlace.FontSize = 12;
         DockPanel.SetDock(sizeChoice, Dock.Right);
         row.Children.Add(sizeChoice);
+        DockPanel.SetDock(caretPlace, Dock.Left);
+        DockPanel.SetDock(fileState, Dock.Left);
         caretRow.Children.Add(caretPlace);
+        caretRow.Children.Add(fileState);
         row.Children.Add(caretRow);
         Child = row;
 
@@ -77,8 +86,28 @@ public sealed class StatusStrip : Border
     public void AddAfterCaretPlace(FrameworkElement element)
     {
         element.Margin = new Thickness(12, 0, 0, 0);
+        if (element is TextBlock words) words.TextTrimming = TextTrimming.CharacterEllipsis;
         caretRow.Children.Add(element);
     }
+
+    /// <summary>A part of the file's state: its text, a theme colour ("caution", "warn"; null for muted) and a tooltip.</summary>
+    public sealed record StatePart(string Text, string? Colour = null, string? Tip = null);
+
+    /// <summary>Shows the file's state right of the caret place, such as "73,263 lines   Editable".</summary>
+    public void ShowFileState(IReadOnlyList<StatePart> parts)
+    {
+        fileState.Children.Clear();
+        foreach (StatePart part in parts)
+        {
+            var block = new TextBlock { Text = part.Text, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, ToolTip = part.Tip };
+            if (fileState.Children.Count > 0) block.Margin = new Thickness(12, 0, 0, 0);
+            block.SetResourceReference(TextBlock.ForegroundProperty, part.Colour ?? "muted");
+            fileState.Children.Add(block);
+        }
+    }
+
+    /// <summary>The file's state as the strip shows it, its parts split by "   ".</summary>
+    internal string ShownFileState => string.Join("   ", fileState.Children.OfType<TextBlock>().Select(b => b.Text));
 
     /// <summary>The percentage the dropdown shows.</summary>
     internal string ShownPercent => sizeChoice.SelectedItem?.ToString() ?? "";

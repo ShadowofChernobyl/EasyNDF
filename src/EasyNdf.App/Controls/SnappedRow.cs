@@ -32,6 +32,16 @@ public sealed class SnappedRow : Panel
     /// <inheritdoc cref="WrapProperty"/>
     public bool Wrap { get => (bool)GetValue(WrapProperty); set => SetValue(WrapProperty, value); }
 
+    /// <summary>
+    /// With <see cref="Wrap"/>, whether each line is centered in the row, as a wrapping CSS flex row with
+    /// <c>justify-content:center</c>; off, every line starts at the left.
+    /// </summary>
+    public static readonly DependencyProperty CenterLinesProperty = DependencyProperty.Register(
+        nameof(CenterLines), typeof(bool), typeof(SnappedRow), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsArrange));
+
+    /// <inheritdoc cref="CenterLinesProperty"/>
+    public bool CenterLines { get => (bool)GetValue(CenterLinesProperty); set => SetValue(CenterLinesProperty, value); }
+
     /// <summary>The row's controls report their exact widths, so it does not round them.</summary>
     public SnappedRow()
     {
@@ -109,12 +119,19 @@ public sealed class SnappedRow : Panel
     {
         // one line fills the height it is given, as before; several lines each take their own height, a gap apart
         bool oneLine = lineHeights.Count <= 1;
+        var shift = new double[lineHeights.Count];
+        if (CenterLines && !oneLine)
+            for (int line = 0; line < shift.Length; line++)
+            {
+                var onLine = slots.Where(slot => slot.Line == line && slot.Width > 0).ToList();
+                if (onLine.Count > 0) shift[line] = Snap((finalSize.Width - onLine.Max(slot => slot.Left + slot.Width)) / 2);
+            }
         for (int i = 0; i < InternalChildren.Count && i < slots.Count; i++)
         {
             int line = slots[i].Line;
             double top = lineHeights.Take(line).Sum() + Gap * line;
             double height = oneLine ? finalSize.Height : lineHeights[line];
-            InternalChildren[i].Arrange(new Rect(slots[i].Left, top, slots[i].Width, height));
+            InternalChildren[i].Arrange(new Rect(slots[i].Left + shift[line], top, slots[i].Width, height));
         }
         return finalSize;
     }

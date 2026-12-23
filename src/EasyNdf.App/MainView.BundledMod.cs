@@ -158,6 +158,7 @@ public partial class MainView
         if (answer.Choice == DialogChoice.Ok)
         {
             UpdateInPlace(existing, bundled);
+            ArmoryRulesMade.Forget(existing.Name);
             AppData.Current.ModStore.Save(existing);
         }
         else if (answer.Choice == DialogChoice.Alternative)

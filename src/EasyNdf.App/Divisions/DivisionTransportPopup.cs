@@ -15,16 +15,16 @@ namespace EasyNdf.App.Divisions;
 /// The pop-up for a unit's transports in one division, opened from the transport button on its tile: every transport
 /// the game accepts for the unit, each with a tick (ticked, the unit has it in the division), grouped by kind, with a
 /// search box, a nation filter, a choice of order (by name, cost or nation), Tick All and Untick All, and "No
-/// transport needed". It is made for long lists: a freedom deck gives a
+/// transport needed", as cards (the Armory's tiles) or a table with column headings that sort. It is made for long lists: a freedom deck gives a
 /// unit every transport it can have, dozens of them, so the list scrolls at a fixed height and each kind can be folded
-/// away or ticked at once. Done or Enter keeps the changes, Esc or a click outside leaves them.
+/// away or ticked at once. Done or Enter keeps the changes, Cancel, Esc or a click outside leaves them.
 /// </summary>
 public sealed class DivisionTransportPopup
 {
     /// <summary>The pop-up's width, and the most its list grows to before it scrolls.</summary>
-    private const double Width = 360, ListHeight = 330;
+    private const double Width = 419, ListHeight = 495;
 
-    /// <summary>The layer of the app's window the pop-up is drawn on, beside its button (see <see cref="FloatingPanel"/>).</summary>
+    /// <summary>The layer of the app's window the pop-up is drawn on, in the middle over the app dimmed (see <see cref="FloatingPanel"/>).</summary>
     private readonly FloatingPanel floating;
     private readonly DivisionUnit rule;
     private readonly IDivisionEditing editing;
@@ -38,13 +38,52 @@ public sealed class DivisionTransportPopup
     private bool noTransportNeeded;
 
     private readonly HashSet<TransportKinds.Kind> folded = [];
-    private readonly TextBox search = new() { Margin = new Thickness(0, 0, 0, 5) };
+    private readonly TextBox search;
     private readonly ComboBox nationChoice = new();
-    private readonly ComboBox sortChoice = new() { Margin = new Thickness(6, 0, 0, 0) };
+    private readonly ComboBox sortChoice = new();
     private readonly TextBlock summary = new() { VerticalAlignment = VerticalAlignment.Center };
-    private readonly StackPanel list = new();
 
-    /// <summary>Opens the pop-up at the right of a tile's transport button.</summary>
+    /// <summary>The list, made only as it scrolls into view: a freedom deck offers hundreds of transports.</summary>
+    private readonly ItemsControl lines = new();
+
+    /// <summary>The table's column headings, over the rows; hidden in the Cards view.</summary>
+    private readonly Grid headings = new();
+
+    /// <summary>The scale the list is drawn at (Ctrl+wheel), 1 at 100%.</summary>
+    private double listScale = 1;
+
+    /// <summary>How many cards fit across, as in the Armory: fewer as the list is zoomed in, more as it is zoomed out.</summary>
+    private int cardColumns = 2;
+
+    /// <summary>
+    /// The cards laid out again when a different number fits across the list at its zoom, each in an equal share of
+    /// the width, as the Armory's.
+    /// </summary>
+    private void FitCards()
+    {
+        double width = lines.Template?.FindName("Scroller", lines) is ScrollViewer scroller && scroller.ViewportWidth > 0 ? scroller.ViewportWidth : lines.ActualWidth;
+        if (width <= 0) return;
+        int columns = CardRowView.ColumnsFor(width / listScale);
+        if (columns == cardColumns) return;
+        cardColumns = columns;
+        if (ShowsCards) ShowList(keepPlace: true);
+    }
+
+    /// <summary>The transports ticked, as the cards show them: a ticked card is sunk, as a picked one in Add Units.</summary>
+    private readonly UnitSelection tickedCards = new();
+
+    /// <summary>Whether the transports are shown as cards rather than a table, as the pop-up was last left.</summary>
+    private static bool ShowsCards
+    {
+        get => (string?)AppData.Current.State["transportsView"] == "cards";
+        set
+        {
+            AppData.Current.State["transportsView"] = value ? "cards" : "table";
+            AppData.Current.SaveState();
+        }
+    }
+
+    /// <summary>Opens the pop-up from a tile's transport button.</summary>
     /// <param name="button">The button clicked.</param>
     /// <param name="unit">The unit.</param>
     /// <param name="divisionName">The division's name, for the pop-up's second line.</param>
@@ -68,21 +107,20 @@ public sealed class DivisionTransportPopup
         ticked = [.. rule.Transports];
         noTransportNeeded = rule.AvailableWithoutTransport;
         floating = MainView.Of(button).Floating;
+        search = TransportListParts.Search(ShowList);
 
         var parts = new StackPanel();
-        parts.Children.Add(Title(unit.Name, divisionName));
-        search.Tag = Texts.Get("Divisions.Transports.Popup.Search.Hint");
-        search.ToolTip = Texts.Get("Divisions.Transports.Popup.Search.Tip");
-        search.TextChanged += (_, _) => ShowList();
+        parts.Children.Add(Title(unit.Name, divisionName, ViewButtons()));
         parts.Children.Add(search);
-        parts.Children.Add(Filters());
+        // the filters as they were left last time, while the app runs, as in the Add Units window
+        parts.Children.Add(TransportListParts.Filters(nationChoice, sortChoice, offered, left.Nation, left.Order, () => { KeepFilters(); ShowList(); }));
         parts.Children.Add(Tools());
-        var scroller = new ScrollViewer { Content = list, MaxHeight = ListHeight, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var well = new Bevel { Child = scroller };
-        well.SetResourceReference(Bevel.TopLeftProperty, "lo");
-        well.SetResourceReference(Bevel.BottomRightProperty, "hi");
-        well.SetResourceReference(Bevel.BackgroundProperty, "well");
-        parts.Children.Add(well);
+        parts.Children.Add(TransportListParts.LazyWell(lines, ListHeight, Headings(), scale =>
+        {
+            listScale = scale;
+            FitCards();
+        }));
+        lines.SizeChanged += (_, _) => FitCards();
         parts.Children.Add(Foot(unit));
 
         var box = new Bevel { Child = parts, Padding = new Thickness(9, 7, 9, 8), Width = Width, Focusable = true, FocusVisualStyle = null };
@@ -91,69 +129,120 @@ public sealed class DivisionTransportPopup
         box.SetResourceReference(Bevel.BackgroundProperty, "panel");
         box.PreviewKeyDown += KeyPressed;
         ShowList();
-        floating.Show(box, button);
+        floating.ShowOverApp(box, floating.Close);
         // the keyboard goes to the search box, so typing finds a transport at once and Esc closes the pop-up
         box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => search.Focus());
     }
 
-    /// <summary>"Transports" in bold, and the unit and division dim under it.</summary>
-    private static StackPanel Title(string unitName, string divisionName)
+    /// <summary>"Transports" in bold, and the unit and division dim under it; the view buttons at the right.</summary>
+    private static DockPanel Title(string unitName, string divisionName, FrameworkElement viewButtons)
     {
         var title = new TextBlock { Text = Texts.Get("Divisions.Transports.Popup.Title"), FontWeight = FontWeights.Bold };
         var sub = new TextBlock { Text = unitName + " · " + divisionName, FontSize = 11, Margin = new Thickness(0, 0, 0, 6), TextTrimming = TextTrimming.CharacterEllipsis };
         sub.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        return new StackPanel { Children = { title, sub } };
+        viewButtons.VerticalAlignment = VerticalAlignment.Top;
+        viewButtons.Margin = new Thickness(8, 0, 0, 0);
+        DockPanel.SetDock(viewButtons, Dock.Right);
+        return new DockPanel { Children = { viewButtons, new StackPanel { Children = { title, sub } } } };
+    }
+
+    /// <summary>Cards and Table, as icons joined side by side, as the Armory's and the Add Units window's.</summary>
+    private StackPanel ViewButtons()
+    {
+        var pressed = (Style)Application.Current.FindResource("PressedToggle");
+        var cards = new System.Windows.Controls.Primitives.ToggleButton { Style = pressed, Padding = new Thickness(0), Width = 26, Content = new ViewIcon { Shape = ViewShape.Cards }, ToolTip = Texts.Get("Units.AddUnits.Cards.Tip") };
+        var table = new System.Windows.Controls.Primitives.ToggleButton { Style = pressed, Padding = new Thickness(0), Width = 26, Margin = new Thickness(-1, 0, 0, 0), Content = new ViewIcon { Shape = ViewShape.Table }, ToolTip = Texts.Get("Units.AddUnits.Table.Tip") };
+        System.Windows.Automation.AutomationProperties.SetName(cards, Texts.Get("Units.Cards"));
+        System.Windows.Automation.AutomationProperties.SetName(table, Texts.Get("Units.Table"));
+        void Show()
+        {
+            cards.IsChecked = ShowsCards;
+            table.IsChecked = !ShowsCards;
+        }
+        cards.Click += (_, _) => { ShowsCards = true; Show(); ShowList(keepPlace: false); };
+        table.Click += (_, _) => { ShowsCards = false; Show(); ShowList(keepPlace: false); };
+        Show();
+        return new StackPanel { Orientation = Orientation.Horizontal, Children = { cards, table } };
     }
 
     /// <summary>
-    /// The nation filter (all nations, then those of the transports offered, A to Z) and the order, side by side, as
-    /// the Add Units window has them.
+    /// The table's column headings, in the rows' columns: Unit, Nation and Cost. A click sorts by the column, as the
+    /// order dropdown does; Cost again sorts the other way.
     /// </summary>
-    private Grid Filters()
+    private Bevel Headings()
     {
-        StringComparer names = StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true);
-        nationChoice.Items.Add(new ComboBoxItem { Content = Texts.Get("Units.AddUnits.AllNations"), Tag = "" });
-        foreach (string nation in offered.Select(transport => transport.Nation).Distinct().OrderBy(UnitNames.Nation, names))
-            nationChoice.Items.Add(new ComboBoxItem { Content = UnitNames.Nation(nation), Tag = nation });
-        nationChoice.SelectedIndex = 0;
-        nationChoice.ToolTip = Texts.Get("Units.AddUnits.Nation.Tip");
-        UnitOrder.Fill(sortChoice);
-        // the filters as they were left last time, while the app runs, as in the Add Units window
-        Choose(nationChoice, left.Nation);
-        Choose(sortChoice, left.Order);
-        nationChoice.SelectionChanged += (_, _) => { KeepFilters(); ShowList(); };
-        sortChoice.SelectionChanged += (_, _) => { KeepFilters(); ShowList(); };
-        var filters = new Grid { Margin = new Thickness(0, 0, 0, 5) };
-        filters.ColumnDefinitions.Add(new ColumnDefinition());
-        filters.ColumnDefinitions.Add(new ColumnDefinition());
-        Grid.SetColumn(sortChoice, 1);
-        filters.Children.Add(nationChoice);
-        filters.Children.Add(sortChoice);
-        return filters;
+        foreach (GridLength width in new[] { new GridLength(18), new GridLength(64), new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+            headings.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+        headings.ColumnDefinitions[3].SharedSizeGroup = TransportListParts.NationColumn;
+        headings.ColumnDefinitions[4].SharedSizeGroup = TransportListParts.CostColumn;
+        var bar = new Bevel { Child = headings, Padding = new Thickness(4, 0, 4, 0), Height = 24, Edges = new Thickness(0, 0, 0, 1) };
+        bar.SetResourceReference(Bevel.TopLeftProperty, "hi");
+        bar.SetResourceReference(Bevel.BottomRightProperty, "lo");
+        bar.SetResourceReference(Bevel.BackgroundProperty, "panel");
+        return bar;
+    }
+
+    /// <summary>The column headings again, the one the list is sorted by marked with its direction.</summary>
+    private void ShowHeadings()
+    {
+        ((FrameworkElement)headings.Parent).Visibility = ShowsCards ? Visibility.Collapsed : Visibility.Visible;
+        headings.Children.Clear();
+        string order = UnitOrder.Chosen(sortChoice);
+        Heading("Units.Table.Unit", 1, 2, 2, order == UnitOrder.Name ? " ▴" : "", UnitOrder.Name, TextAlignment.Left);
+        Heading("Units.Table.Nation", 3, 1, 6, order == UnitOrder.Nation ? " ▴" : "", UnitOrder.Nation, TextAlignment.Left);
+        Heading("Units.Stat.Cost", 4, 1, 6, order == UnitOrder.CostLowest ? " ▴" : order == UnitOrder.CostHighest ? " ▾" : "",
+            order == UnitOrder.CostLowest ? UnitOrder.CostHighest : UnitOrder.CostLowest, TextAlignment.Right);
+    }
+
+    /// <summary>One column heading: dim, the sorted one in full colour; a click sorts by it.</summary>
+    private void Heading(string text, int column, int span, double gapBefore, string arrow, string sortsBy, TextAlignment alignment)
+    {
+        var words = new TextBlock
+        {
+            Text = Texts.Get(text) + arrow, FontSize = 11, TextAlignment = alignment, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(gapBefore, 0, 0, 0),
+            Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = Texts.Get("Divisions.Transports.Popup.Sort.Tip"),
+        };
+        words.SetResourceReference(TextBlock.ForegroundProperty, arrow.Length > 0 ? "ink" : "muted");
+        words.MouseLeftButtonUp += (_, _) =>
+        {
+            if (sortChoice.Items.OfType<ComboBoxItem>().FirstOrDefault(each => (string?)each.Tag == sortsBy) is ComboBoxItem item) sortChoice.SelectedItem = item;
+        };
+        Grid.SetColumn(words, column);
+        Grid.SetColumnSpan(words, span);
+        headings.Children.Add(words);
     }
 
     /// <summary>The nation and the order as the pop-up was last left, while the app runs.</summary>
     private static (string Nation, string Order) left = ("", "");
 
-    private void KeepFilters() => left = ((nationChoice.SelectedItem as ComboBoxItem)?.Tag as string ?? "", UnitOrder.Chosen(sortChoice));
+    private void KeepFilters() => left = (TransportListParts.NationOf(nationChoice), UnitOrder.Chosen(sortChoice));
 
-    /// <summary>A filter set to the choice of that code, when it has one (a nation no transport here is of is left at All); left as it is otherwise.</summary>
-    private static void Choose(ComboBox choice, string code)
-    {
-        if (code.Length > 0 && choice.Items.OfType<ComboBoxItem>().FirstOrDefault(each => (string?)each.Tag == code) is ComboBoxItem item) choice.SelectedItem = item;
-    }
+    /// <summary>Whether only the transports ticked are shown, as the pop-up was last left, while the app runs.</summary>
+    private static bool onlyTicked;
 
-    /// <summary>How many are ticked, then Tick All and Untick All, which act on the transports the search shows.</summary>
+    /// <summary>How many are ticked, then Tick All and Untick All, which act on the transports shown, and Ticked Only, which hides the rest.</summary>
     private DockPanel Tools()
     {
         summary.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        // a switch, left of Tick All
+        var tickedOnly = new CheckBox
+        {
+            Style = (Style)Application.Current.FindResource("Toggle"), Content = Texts.Get("Divisions.Transports.Popup.TickedOnly"),
+            ToolTip = Texts.Get("Divisions.Transports.Popup.TickedOnly.Tip"), IsChecked = onlyTicked, Margin = new Thickness(8, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center,
+        };
+        tickedOnly.Click += (_, _) =>
+        {
+            onlyTicked = tickedOnly.IsChecked == true;
+            ShowList();
+        };
         var tickAll = new Button { Content = Texts.Get("Divisions.Transports.Popup.TickAll"), ToolTip = Texts.Get("Divisions.Transports.Popup.TickAll.Tip"), Margin = new Thickness(4, 0, 0, 0) };
         tickAll.Click += (_, _) => TickShown(Shown(), true);
         var untickAll = new Button { Content = Texts.Get("Divisions.Transports.Popup.UntickAll"), ToolTip = Texts.Get("Divisions.Transports.Popup.UntickAll.Tip"), Margin = new Thickness(4, 0, 0, 0) };
         untickAll.Click += (_, _) => TickShown(Shown(), false);
         DockPanel.SetDock(untickAll, Dock.Right);
         DockPanel.SetDock(tickAll, Dock.Right);
-        return new DockPanel { Margin = new Thickness(0, 0, 0, 5), Children = { untickAll, tickAll, summary } };
+        DockPanel.SetDock(tickedOnly, Dock.Right);
+        return new DockPanel { Margin = new Thickness(0, 0, 0, 5), Children = { untickAll, tickAll, tickedOnly, summary } };
     }
 
     /// <summary>"No transport needed", marked when the mod changed it, and Done.</summary>
@@ -175,34 +264,59 @@ public sealed class DivisionTransportPopup
         return new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = false, Children = { cancel, done, markedTick } };
     }
 
-    /// <summary>The transports the search and the nation filter let through, in the order chosen.</summary>
-    private List<Unit> Shown()
-    {
-        string wanted = search.Text.Trim();
-        string nation = (nationChoice.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
-        return UnitOrder.Sort(offered.Where(transport =>
-            (wanted == "" || transport.Name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase)) && (nation == "" || transport.Nation == nation)),
-            UnitOrder.Chosen(sortChoice));
-    }
+    /// <summary>The transports the search, the nation filter and Ticked Only let through, in the order chosen.</summary>
+    private List<Unit> Shown() => [.. TransportListParts.Shown(offered, search, nationChoice, sortChoice).Where(transport => !onlyTicked || ticked.Contains(transport.Descriptor))];
 
-    /// <summary>The list again: each kind's heading, then its transports unless it is folded away.</summary>
-    private void ShowList()
+    /// <summary>
+    /// The list again: each kind's heading, then its transports, as cards or rows, unless it is folded away. Only the
+    /// lines in view are made. After a tick or a fold the list stays where it was scrolled to.
+    /// </summary>
+    private void ShowList() => ShowList(keepPlace: false);
+
+    private void ShowList(bool keepPlace)
     {
-        list.Children.Clear();
+        ShowHeadings();
         List<Unit> shown = Shown();
+        tickedCards.SetAll(offered.Where(transport => ticked.Contains(transport.Descriptor)));
+        var made = new List<LazyLine>();
         foreach (IGrouping<TransportKinds.Kind, Unit> kind in shown.GroupBy(TransportKinds.KindOf).OrderBy(group => group.Key))
         {
-            list.Children.Add(KindHeading(kind.Key, [.. kind]));
+            List<Unit> ofKind = [.. kind];
+            made.Add(new LazyLine(() => KindHeading(kind.Key, ofKind)));
             if (folded.Contains(kind.Key)) continue;
-            foreach (Unit transport in kind) list.Children.Add(Row(transport));
+            if (ShowsCards)
+            {
+                // as many across as fit, 8 pixels apart and in from the sides, as the Armory's cards
+                int columns = cardColumns;
+                for (int at = 0; at < ofKind.Count; at += columns)
+                {
+                    List<Unit> row = ofKind.GetRange(at, Math.Min(columns, ofKind.Count - at));
+                    bool first = at == 0, last = at + columns >= ofKind.Count;
+                    made.Add(new LazyLine(() =>
+                    {
+                        var tiles = new System.Windows.Controls.Primitives.UniformGrid
+                        {
+                            Columns = columns, Rows = 1, Margin = new Thickness(CardRowView.Gap / 2, first ? CardRowView.Gap / 2 : 0, CardRowView.Gap / 2, last ? CardRowView.Gap / 2 : 0),
+                        };
+                        foreach (Unit transport in row) tiles.Children.Add(Tile(transport));
+                        return tiles;
+                    }));
+                }
+            }
+            else
+            {
+                foreach (Unit transport in ofKind) made.Add(new LazyLine(() => Row(transport)));
+            }
         }
         if (shown.Count == 0)
         {
             string empty = Texts.Get(offered.Count == 0 ? "Divisions.Transports.Popup.NoneAccepted" : "Divisions.Transports.Popup.NoneFound");
-            var note = new TextBlock { Text = empty, Margin = new Thickness(6), TextWrapping = TextWrapping.Wrap };
-            note.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-            list.Children.Add(note);
+            made.Add(new LazyLine(() => TransportListParts.Note(empty)));
         }
+        var scroller = lines.Template?.FindName("Scroller", lines) as ScrollViewer;
+        double offset = keepPlace ? scroller?.VerticalOffset ?? 0 : 0;
+        lines.ItemsSource = made;
+        if (scroller is not null) scroller.Dispatcher.BeginInvoke(() => scroller.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
         summary.Text = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(ticked.Count)), ("total", Texts.Number(offered.Count)));
     }
 
@@ -212,39 +326,14 @@ public sealed class DivisionTransportPopup
     /// </summary>
     private Bevel KindHeading(TransportKinds.Kind kind, List<Unit> shownOfKind)
     {
-        bool isFolded = folded.Contains(kind);
-        var fold = new Button
-        {
-            Content = isFolded ? "▸" : "▾", Style = (Style)Application.Current.FindResource("HeadingButton"), Padding = new Thickness(0), Width = 18,
-            ToolTip = Texts.Get(isFolded ? "Divisions.Heading.Unfold.Tip" : "Divisions.Heading.Fold.Tip"),
-        };
-        System.Windows.Automation.AutomationProperties.SetName(fold, (string)fold.ToolTip);
-        fold.Click += (_, _) =>
+        List<Unit> allOfKind = [.. offered.Where(transport => TransportKinds.KindOf(transport) == kind)];
+        string count = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(allOfKind.Count(transport => ticked.Contains(transport.Descriptor)))), ("total", Texts.Number(allOfKind.Count)));
+        return TransportListParts.KindHeading(kind, folded.Contains(kind), () =>
         {
             if (!folded.Remove(kind)) folded.Add(kind);
-            ShowList();
-        };
-        string heading = TransportKinds.Heading(kind);
-        List<Unit> allOfKind = [.. offered.Where(transport => TransportKinds.KindOf(transport) == kind)];
-        var name = new TextBlock { Text = heading, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
-        var count = new TextBlock
-        {
-            Text = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(allOfKind.Count(transport => ticked.Contains(transport.Descriptor)))), ("total", Texts.Number(allOfKind.Count))),
-            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0),
-        };
-        count.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        var words = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Cursor = Cursors.Hand, Children = { name, count } };
-        words.ToolTip = Texts.Get("Divisions.Transports.Group.Tip", ("kind", heading.ToLower(Texts.Catalog.Culture)));
-        void TickAll() => TickShown(shownOfKind, !shownOfKind.All(transport => ticked.Contains(transport.Descriptor)));
-        words.MouseLeftButtonUp += (_, _) => TickAll();
-        // Tab and the arrows reach the heading, Space ticks the kind's transports as a click does
-        KeyPick.Make(words, TickAll, "kind:" + kind);
-        System.Windows.Automation.AutomationProperties.SetName(words, heading);
-        var bar = new Bevel { Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { fold, words } }, Padding = new Thickness(2, 2, 6, 2), Edges = new Thickness(0, 1, 0, 1) };
-        bar.SetResourceReference(Bevel.TopLeftProperty, "hi");
-        bar.SetResourceReference(Bevel.BottomRightProperty, "lo");
-        bar.SetResourceReference(Bevel.BackgroundProperty, "panel");
-        return bar;
+            ShowList(keepPlace: true);
+        }, count, () => TickShown(shownOfKind, !shownOfKind.All(transport => ticked.Contains(transport.Descriptor))),
+            Texts.Get("Divisions.Transports.Group.Tip", ("kind", TransportKinds.Heading(kind).ToLower(Texts.Catalog.Culture))));
     }
 
     /// <summary>
@@ -257,8 +346,7 @@ public sealed class DivisionTransportPopup
         bool isTicked = ticked.Contains(transport.Descriptor);
         var tick = new CheckBox { IsChecked = isTicked, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center };
         tick.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
-        var name = new TextBlock { Text = transport.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        if (!isTicked) name.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        var name = new TextBlock { Text = transport.Name };
         // marked as the mod saved it, not as it is being ticked here
         if (DivisionMarks.TransportTipIfChanged(rule.Unit, transport.Descriptor, rule.Transports.Contains(transport.Descriptor)) is string tip)
         {
@@ -266,44 +354,27 @@ public sealed class DivisionTransportPopup
             name.ToolTip = transport.Name + "\n" + tip;
             if (ModMarks.AreShown) name.Inlines.Add(ModMarks.Star());
         }
-        // the cost as the Add Units window shows it
-        var cost = new TextBlock { Text = transport.Cost is null ? "" : UnitNumbers.Of(transport.Cost), TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, ToolTip = Texts.Get("Units.Stat.Cost") };
-        cost.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
-
-        var cells = new Grid();
-        foreach (GridLength width in new[] { new GridLength(18), new GridLength(40), new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(38) })
-            cells.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-        Place(cells, tick, 0, 0);
-        Place(cells, new UnitPicture { Source = transport.PictureSource, Factory = transport.Factory, Width = 40 }, 1, 2);
-        Place(cells, name, 2, 6);
-        Place(cells, new NationMark(transport.Nation, isFirstSide(transport)), 3, 6);
-        Place(cells, cost, 4, 6);
-
-        var row = new Bevel { Child = cells, Padding = new Thickness(4, 2, 4, 2), Edges = new Thickness(0, 0, 0, 1), Cursor = Cursors.Hand };
-        row.SetResourceReference(Bevel.BottomRightProperty, "line");
-        // ticked rows on the hover colour, as the Add Units window's; the selection colour under the mouse
-        void ShowState()
-        {
-            if (isTicked) row.SetResourceReference(Bevel.BackgroundProperty, "hover");
-            else if (row.IsMouseOver) row.SetResourceReference(Bevel.BackgroundProperty, "sel");
-            else row.Background = Brushes.Transparent;
-        }
-        row.MouseEnter += (_, _) => ShowState();
-        row.MouseLeave += (_, _) => ShowState();
-        row.MouseLeftButtonUp += (_, _) => TickShown([transport], !isTicked);
-        // Tab and the arrows reach the transports, Space ticks one as a click does; Enter keeps the pop-up's changes (see KeyPressed)
-        KeyPick.Make(row, () => TickShown([transport], !isTicked), "transport:" + transport.Descriptor);
-        System.Windows.Automation.AutomationProperties.SetName(row, transport.Name);
-        ShowState();
-        return row;
+        // Enter keeps the pop-up's changes (see KeyPressed)
+        return TransportListParts.Row(transport, tick, name, isTicked, isFirstSide, () => TickShown([transport], !isTicked), tall: true);
     }
 
-    /// <summary>Puts a cell in its column, with a gap before it.</summary>
-    private static void Place(Grid cells, FrameworkElement cell, int column, double gapBefore)
+    /// <summary>
+    /// A transport as the Armory's tile, with the Add Units window's tick box on its picture; ticked, it is sunk on the
+    /// selection colour. A click anywhere on it ticks or unticks it. A transport the mod gave the unit or took away
+    /// says so in its tooltip.
+    /// </summary>
+    private UnitTile Tile(Unit transport)
     {
-        cell.Margin = new Thickness(gapBefore, 0, 0, 0);
-        Grid.SetColumn(cell, column);
-        cells.Children.Add(cell);
+        bool isTicked = ticked.Contains(transport.Descriptor);
+        var tile = new UnitTile(transport, isFirstSide(transport), tickedCards) { Margin = new Thickness(CardRowView.Gap / 2) };
+        tile.ShowTick(alreadyChosen: false, "");
+        if (DivisionMarks.TransportTipIfChanged(rule.Unit, transport.Descriptor, rule.Transports.Contains(transport.Descriptor)) is string tip) tile.ToolTip = tip;
+        void Clicked() => TickShown([transport], !isTicked);
+        tile.MouseLeftButtonUp += (_, _) => Clicked();
+        // Tab and the arrows reach the transports, Space does as a click does
+        KeyPick.Make(tile, Clicked, "transport:" + transport.Descriptor);
+        System.Windows.Automation.AutomationProperties.SetName(tile, transport.Name);
+        return tile;
     }
 
     /// <summary>Ticks or unticks some transports, and shows the list again.</summary>
@@ -314,7 +385,7 @@ public sealed class DivisionTransportPopup
             if (tick) ticked.Add(transport.Descriptor);
             else ticked.Remove(transport.Descriptor);
         }
-        ShowList();
+        ShowList(keepPlace: true);
     }
 
     /// <summary>Esc leaves the changes; Enter keeps them.</summary>

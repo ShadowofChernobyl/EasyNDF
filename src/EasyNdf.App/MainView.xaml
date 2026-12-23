@@ -94,14 +94,17 @@
                         <pages:AboutPage x:Name="AboutTab" />
                     </TabItem>
                 </TabControl>
-                <!-- the recent notifications, at the right of the tab row -->
-                <Button x:Name="NoticesButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0"
+                <!-- the recent notifications, at the right of the tab row; the Files tab's ? before them while it shows -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0">
+                <Button x:Name="FilesHelpButton" Style="{StaticResource HelpButton}" Margin="0,0,6,0" VerticalAlignment="Top" controls:QuickHelp.Page="tab-files" AutomationProperties.Name="{t:Text Files.Help.Name}" />
+                <Button x:Name="NoticesButton" Style="{StaticResource IconButton}" VerticalAlignment="Top"
                         ToolTip="{t:Text Main.Notices.Tip}" AutomationProperties.Name="{t:Text Main.Notices.Title}" Click="NoticesClicked">
                     <StackPanel Orientation="Horizontal">
                         <Path Data="M 1,2 H 13 V 10 H 6 L 3,13 V 10 H 1 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.3" Width="14" Height="14" VerticalAlignment="Center" />
                         <TextBlock x:Name="NoticeCount" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
                     </StackPanel>
                 </Button>
+                </StackPanel>
                 </Grid>
 
             </DockPanel>
@@ -155,6 +158,8 @@
         <dialogs:ExportWindow x:Name="ExportWindow" />
         <!-- the Armory's New Unit window -->
         <dialogs:NewUnitWindow x:Name="NewUnit" />
+        <!-- the Armory's Add a Card window, from the + at the end of a battlegroup's row -->
+        <dialogs:AddCardWindow x:Name="AddCard" />
         <dialogs:OwnModelWindow x:Name="ChangeModel" />
         <!-- the Armory's Add Turret window, from "+ Add Turret…" under a ground vehicle's turrets -->
         <dialogs:AddTurretWindow x:Name="AddTurret" />

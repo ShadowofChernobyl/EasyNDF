@@ -100,10 +100,21 @@ public partial class EditorPage
                 continue;
             }
             if (mine != searchNumber) return;
-            int found = FindLines(text, wanted, (line, lineText) =>
+            int found;
+            try
             {
-                if (results.Count < MostResults) results.Add(new SearchResult(entry, names.Label(FileListModel.ScanKey(entry)), line, Engine.Text.JsText.TrimStart(lineText)));
-            });
+                found = FindLines(text, wanted, (line, lineText) =>
+                {
+                    if (results.Count < MostResults) results.Add(new SearchResult(entry, names.Label(FileListModel.ScanKey(entry)), line, Engine.Text.JsText.TrimStart(lineText)));
+                });
+            }
+            // an expression that takes too long on one file would on the others too: the search stops, as Find does
+            catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+            {
+                ResultsArea.Visibility = Visibility.Collapsed;
+                SearchNote.Text = Texts.Get("Editor.Find.TooSlow") + " (" + entry.Name + ")";
+                return;
+            }
             total += found;
             if (found > 0) filesWithLines++;
         }

@@ -9,8 +9,8 @@ namespace EasyNdf.Data.Divisions;
 public static class DivisionChanges
 {
     /// <summary>
-    /// The game's multiplayer divisions with the mod's changes made, then the mod's new divisions. A new division whose
-    /// starting division the source does not have is left out.
+    /// The game's multiplayer divisions with the mod's changes made, then the mod's new divisions, each once. A new
+    /// division whose starting division the source does not have is left out.
     /// </summary>
     /// <param name="game">The game's divisions.</param>
     /// <param name="mod">The mod.</param>
@@ -21,7 +21,10 @@ public static class DivisionChanges
         Dictionary<string, Division> byDescriptor = game.GroupBy(division => division.Descriptor).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var divisions = new List<Division>();
         Dictionary<string, string> fronts = SteelDivisionDivisions.FrontsOf(game);
-        foreach (Division division in game.Where(division => division.IsForMultiplayer))
+        // a new division of the mod that the divisions given already hold (read while the mod was on as another mod's)
+        // is listed once, as the mod has it
+        var madeNew = new HashSet<string>(mod.Divisions.Where(each => each.IsNew).Select(each => each.Descriptor), StringComparer.Ordinal);
+        foreach (Division division in game.Where(division => division.IsForMultiplayer && !madeNew.Contains(division.Descriptor)))
         {
             ModDivision? change = mod.Divisions.FirstOrDefault(each => !each.IsNew && each.Descriptor == division.Descriptor);
             divisions.Add(change is null ? division : change.Apply(division, fronts,

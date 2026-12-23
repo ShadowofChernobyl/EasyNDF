@@ -526,7 +526,7 @@ public partial class WeaponsArmory : UserControl
     /// <summary>The Delete key, outside a box: the weapon selected is deleted, or its changes taken back, once asked.</summary>
     private void DeleteKey(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || actions is null || view == WeaponView.Compare) return;
+        if (e.Key != Key.Delete || !KeyboardHelp.NoneOrShift() || actions is null || view == WeaponView.Compare) return;
         if (Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
         if (selected is null || AllWeapons.FirstOrDefault(weapon => weapon.Descriptor == selected) is not Weapon weapon) return;
         e.Handled = true;

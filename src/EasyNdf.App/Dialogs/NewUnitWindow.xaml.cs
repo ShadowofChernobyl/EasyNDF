@@ -39,7 +39,10 @@ public partial class NewUnitWindow : UserControl
     /// writes it), what it is in (km/h), and where the new unit keeps it.
     /// </summary>
     /// <param name="Family">For an armour side, its armour family, which sets the levels the game allows; null for other values.</param>
-    private sealed record StatField(string Name, Func<Unit, double?> Read, bool IsWhole, string? In, Action<ModUnit, double> Give, Func<UnitArmorFamilies, string?>? Family = null);
+    /// <param name="IsPercent">Whether it is shown and typed as a percentage (ECM), from -100% to 100%.</param>
+    /// <param name="OneOrMore">Whether it takes 1 or more rather than 0 or more (a squad's soldiers).</param>
+    private sealed record StatField(string Name, Func<Unit, double?> Read, bool IsWhole, string? In, Action<ModUnit, double> Give,
+        Func<UnitArmorFamilies, string?>? Family = null, bool IsPercent = false, bool OneOrMore = false);
 
     private IReadOnlyList<Unit> units = [];
     private GameTitle game = GameTitle.Warno;
@@ -123,7 +126,20 @@ public partial class NewUnitWindow : UserControl
     {
         InitializeComponent();
         ModelList.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(ModelPressed), handledEventsToo: true);
+        ListZoom.Attach(ModelList, "newUnitZoom", scale =>
+        {
+            modelScale = scale;
+            ListZoom.ScaleItems(ModelList, scale);
+            // in the Cards view, fewer or more tiles fit across
+            if (showsCards && IsOpen) FillModelList();
+        });
     }
+
+    /// <summary>The model list's zoom as a scale (Ctrl+wheel over it), 1 at 100%.</summary>
+    private double modelScale = 1;
+
+    /// <summary>The list's width for its rows, at the zoom: the room beside the scrollbar, which takes 14 pixels when it shows.</summary>
+    private double ZoomedModelWidth => Math.Max(0, ModelList.ActualWidth - 14) / modelScale;
 
     /// <summary>Raised when the model unit chosen changes, for the rows to show it.</summary>
     public event Action? ModelChanged;
@@ -145,10 +161,13 @@ public partial class NewUnitWindow : UserControl
     /// <param name="createUnit">Makes the unit, with the copies of weapons it mounts; false when it was refused (a file missing), which keeps the window open.</param>
     /// <param name="levels">How many armour levels each armour family has, for the armour boxes (<see cref="UnitCatalog.ArmorLevels"/>).</param>
     /// <param name="weapons">The model unit's loadout and the weapons editor, for the Weapons step.</param>
+    /// <param name="heldBy">A squad's soldiers' weapons, for the 3D Model step's view, as Change 3D Model shows them; null for none.</param>
     public void Open(IReadOnlyList<Unit> models, GameTitle fromGame, IReadOnlyCollection<string> taken, Func<string?> pickPicture,
         Func<ModUnit, IReadOnlyList<ModWeapon>, bool> createUnit, IReadOnlyDictionary<string, int>? levels, INewUnitWeapons weapons, Action<Unit>? showModel = null,
-        UnitSource? source = null, Func<byte[], string, string>? keepFile = null)
+        UnitSource? source = null, Func<byte[], string, string>? keepFile = null, Func<Unit, IReadOnlyList<Models.ModelViewer.HeldWeapon>?>? heldBy = null)
     {
+        isFullSize = false;
+        this.heldBy = heldBy;
         unitSource = keepFile is null ? null : source;
         keepModelFile = keepFile ?? ((_, name) => name);
         ownModelFor = null;
@@ -322,7 +341,7 @@ public partial class NewUnitWindow : UserControl
             Step.Weapons => Texts.Get("Units.New.Hint.Weapons", ("unit", modelUnit?.Name ?? "")),
             _ => StatsAreValid() ? Texts.Get("Units.New.Hint.Stats", ("unit", modelUnit?.Name ?? "")) : WrongStatHint(),
         };
-        // a value the game does not take is the one thing stopping Create: the hint says so in the caution colour
+        // a value the game does not take is the one thing stopping Next: the hint says so in the caution colour
         if (step == Step.Stats && !StatsAreValid()) HintText.SetResourceReference(TextBlock.ForegroundProperty, "caution");
         else HintText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
     }
@@ -334,11 +353,13 @@ public partial class NewUnitWindow : UserControl
         return Texts.Get("Units.New.Hint.StatWrong", ("stat", Texts.Get(field.Name)), ("takes", WhatItTakes(field)));
     }
 
-    /// <summary>What a stat's box takes, in a few words: "helicopter armor takes 1 to 3", "a whole number, 0 or more".</summary>
+    /// <summary>What a stat's box takes, in a few words: "helicopter armor takes 1 to 3", "a whole number, 0 or more", "a percentage from -100% to 100%".</summary>
     private string WhatItTakes(StatField field)
     {
         if (FamilyOf(field) is string family && ArmorLevels.RangeOf(armorLevels, family) is (int lowest, int highest))
             return Texts.Get("Units.New.Takes.Armor", ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest));
+        if (field.IsPercent) return Texts.Get("Units.New.Takes.Percent");
+        if (field.OneOrMore) return Texts.Get("Units.New.Takes.OneOrMore");
         return Texts.Get(field.IsWhole ? "Units.New.Takes.Whole" : "Units.New.Takes.Decimal");
     }
 
@@ -364,6 +385,8 @@ public partial class NewUnitWindow : UserControl
             ownModelFor = modelUnit;
             OwnModelStep.AwaitsName = true;
             OwnModelStep.Descriptor = DescriptorSoFar();
+            // the soldiers hold the unit copied's weapons, as in Change 3D Model; without them they stood unarmed
+            OwnModelStep.Held = heldBy?.Invoke(modelUnit);
             OwnModelStep.Open(modelUnit, unitSource, null, units, null);
         }
         if (target == Step.Stats) FillStatsStep();
@@ -506,8 +529,7 @@ public partial class NewUnitWindow : UserControl
     /// <summary>The units as rows of tiles, as many across as fit.</summary>
     private List<object> CardRows(List<Unit> matching)
     {
-        // the room beside the scrollbar, which takes 14 pixels when it shows
-        cardColumns = CardRowView.ColumnsFor(Math.Max(0, ModelList.ActualWidth - 14));
+        cardColumns = CardRowView.ColumnsFor(ZoomedModelWidth);
         var rows = new List<object>();
         for (int start = 0; start < matching.Count; start += cardColumns)
         {
@@ -556,6 +578,9 @@ public partial class NewUnitWindow : UserControl
 
     /// <summary>Opens the 3D model viewer on a model unit; null when the viewer cannot show this game's models.</summary>
     private Action<Unit>? showModel;
+
+    /// <summary>The weapons a squad's soldiers hold in the 3D Model step's view; null for none.</summary>
+    private Func<Unit, IReadOnlyList<Models.ModelViewer.HeldWeapon>?>? heldBy;
 
     /// <summary>
     /// The model unit's picture, larger, with "Show 3D Model…" over its bottom right corner, to see the model the new unit
@@ -708,7 +733,7 @@ public partial class NewUnitWindow : UserControl
     /// <summary>The list was resized: in the Cards view, the rows are made again when a different number of tiles fits across.</summary>
     private void ModelListResized(object sender, SizeChangedEventArgs e)
     {
-        if (showsCards && IsOpen && CardRowView.ColumnsFor(Math.Max(0, ModelList.ActualWidth - 14)) != cardColumns) FillModelList();
+        if (showsCards && IsOpen && CardRowView.ColumnsFor(ZoomedModelWidth) != cardColumns) FillModelList();
     }
 
     // ---- step 2: name and nation ----
@@ -832,12 +857,16 @@ public partial class NewUnitWindow : UserControl
             [
                 new("Units.Stat.Cost", unit => unit.Cost, true, null, (made, value) => made.Cost = (int)value),
                 new("Units.Stat.Strength", unit => unit.Strength, true, null, (made, value) => made.Strength = (int)value),
-                new("Units.Stat.Speed", unit => unit.Speed, true, speedIn, (made, value) => made.Speed = (int)value),
+                // squads only
+                new("Units.Stat.Soldiers", unit => unit.Soldiers, true, null, (made, value) => made.Soldiers = (int)value, OneOrMore: true),
+                new("Units.Stat.Speed", unit => unit.Speed, game == GameTitle.Warno, speedIn, (made, value) => made.Speed = value),
                 new("Units.Stat.RoadSpeed", unit => unit.RoadSpeed, true, Texts.Get("Units.New.KilometresPerHour"), (made, value) => made.RoadSpeed = (int)value),
                 new("Units.Stat.Optics", unit => unit.Optics, false, null, (made, value) => made.Optics = value),
                 new("Units.Stat.Stealth", unit => unit.Stealth, false, null, (made, value) => made.Stealth = value),
                 new("Units.Pane.Fuel", unit => unit.Fuel, true, null, (made, value) => made.Fuel = (int)value),
                 new("Units.Pane.Vision", unit => unit.Vision, false, null, (made, value) => made.Vision = value),
+                // aircraft only, in percent: -30 is the game's -0.3
+                new("Units.Stat.Ecm", unit => unit.Flies ? unit.Ecm : null, false, null, (made, value) => made.Ecm = value, IsPercent: true),
             ]),
             (Texts.Get("Units.Pane.Armor"),
             [
@@ -881,7 +910,8 @@ public partial class NewUnitWindow : UserControl
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var name = new TextBlock { Text = Texts.Get(field.Name), VerticalAlignment = VerticalAlignment.Center };
         name.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-        string modelValue = field.IsWhole ? UnitNumbers.Of(field.Read(modelUnit!), 0) : UnitNumbers.Of(field.Read(modelUnit!), 2);
+        string modelValue = field.IsPercent ? UnitNumbers.Percent(field.Read(modelUnit!))
+            : field.IsWhole ? UnitNumbers.Of(field.Read(modelUnit!), 0) : UnitNumbers.Of(field.Read(modelUnit!), 2);
         // the text box's hint (its Tag) shows the value an empty box keeps
         var box = new TextBox { Text = text, Tag = modelValue, Margin = new Thickness(0, 3, 0, 3), ToolTip = StatTip(field) };
         box.TextChanged += (_, _) => StatTyped(box, field);
@@ -933,10 +963,15 @@ public partial class NewUnitWindow : UserControl
     /// </summary>
     private double? ValueOf(string text, StatField field)
     {
-        string trimmed = text.Trim();
-        bool read = double.TryParse(trimmed, NumberStyles.Float, Texts.Catalog.Culture, out double value)
-            || double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-        if (!read || value < 0 || double.IsInfinity(value)) return null;
+        // the minus sign the app shows ("−20%") is taken as well as the keyboard's
+        string trimmed = text.Trim().Replace('−', '-');
+        if (field.IsPercent && trimmed.EndsWith('%')) trimmed = trimmed[..^1].TrimEnd();
+        if (Data.TypedNumber.Read(trimmed, Texts.Catalog.Culture) is not double value) return null;
+        // a percentage from -100% to 100%, kept as the game's fraction
+        if (field.IsPercent) return value is < -100 or > 100 ? null : Math.Round(value / 100, 10);
+        if (value < (field.OneOrMore ? 1 : 0)) return null;
+        // generation stops on a WARNO unit with no stealth
+        if (value == 0 && field.Name == "Units.Stat.Stealth" && game != Data.Game.GameTitle.SteelDivision2) return null;
         if (field.IsWhole && (value != Math.Floor(value) || value > int.MaxValue)) return null;
         if (FamilyOf(field) is string family && !ArmorLevels.Allows(armorLevels, family, (int)value)) return null;
         return value;
@@ -953,6 +988,8 @@ public partial class NewUnitWindow : UserControl
     {
         if (FamilyOf(field) is string family && ArmorLevels.RangeOf(armorLevels, family) is (int lowest, int highest))
             return Texts.Get("Units.New.Stat.Armor.Tip", ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest));
+        if (field.IsPercent) return Texts.Get("Units.New.Stat.Percent.Tip");
+        if (field.OneOrMore) return Texts.Get("Units.New.Stat.OneOrMore.Tip");
         return Texts.Get(field.IsWhole ? "Units.New.Stat.Whole.Tip" : "Units.New.Stat.Decimal.Tip");
     }
 
@@ -980,9 +1017,12 @@ public partial class NewUnitWindow : UserControl
             weaponsFor = modelUnit;
         }
         pendingWeapons.UnitName = ChosenName();
+        pendingWeapons.Soldiers = (int?)StatGiven("Units.Stat.Soldiers");
         pendingWeapons.UnitDescriptor = ModUnit.NewDescriptor(ChosenName(), ChosenNation() ?? modelUnit.Nation, takenDescriptors, AppData.Current.NamePrefix, ModUnit.KindOf(modelUnit.Descriptor));
+        // a unit with no weapons (a supply truck) says so, as the Unit pane does, rather than that its loadout can't be read
         WeaponsPanel.Content = weaponsSource.WeaponsEditorFor(modelUnit, pendingWeapons, FillWeaponsStep)
-            ?? (object)Units.UnitPane.Muted(Texts.Get("Units.New.Weapons.NotKnown", ("unit", modelUnit.Name)), new Thickness(0));
+            ?? (object)Units.UnitPane.Muted(modelUnit.Weapons.Count == 0 ? Texts.Get("Units.NoWeapons")
+                : Texts.Get("Units.New.Weapons.NotKnown", ("unit", modelUnit.Name)), new Thickness(0));
         WeaponChecksPanel.Content = weaponsSource.WeaponChecksFor(modelUnit, pendingWeapons, FillWeaponsStep);
     }
 
@@ -1176,7 +1216,7 @@ public partial class NewUnitWindow : UserControl
     {
         if (Backdrop.ActualWidth <= 0) return;
         ShowFullSizeButton();
-        if (IsFullSize)
+        if (isFullSize)
         {
             // as large as the app's window, on every step: the steps take all the height the title and foot leave
             Box.Width = Backdrop.ActualWidth;
@@ -1199,24 +1239,20 @@ public partial class NewUnitWindow : UserControl
         FitSideColumns(Box.Width - Box.Padding.Left - Box.Padding.Right);
     }
 
-    /// <summary>Where it is kept whether the window is as large as the app's own.</summary>
-    private const string FullSizeKey = "newUnitFullSize";
-
-    /// <summary>Whether the window fills the app's window, as last chosen with the button beside "?"; its usual size until then.</summary>
-    private static bool IsFullSize => AppData.Current.State[FullSizeKey] is System.Text.Json.Nodes.JsonValue kept && kept.TryGetValue(out bool full) && full;
+    /// <summary>Whether the window fills the app's window, chosen with its full-size button; never kept, so it always opens at its usual size.</summary>
+    private bool isFullSize;
 
     /// <summary>The button as Windows draws a title bar's: "maximize" at the usual size, "restore" at full size.</summary>
     private void ShowFullSizeButton()
     {
-        FullSizeButton.Content = IsFullSize ? "\uE923" : "\uE922";
-        FullSizeButton.ToolTip = Texts.Get(IsFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
+        FullSizeButton.Content = isFullSize ? "\uE923" : "\uE922";
+        FullSizeButton.ToolTip = Texts.Get(isFullSize ? "Main.Restore.Tip" : "Main.Maximize.Tip");
         System.Windows.Automation.AutomationProperties.SetName(FullSizeButton, (string)FullSizeButton.ToolTip);
     }
 
     private void FullSizeClicked(object sender, RoutedEventArgs e)
     {
-        AppData.Current.State[FullSizeKey] = !IsFullSize;
-        AppData.Current.SaveState();
+        isFullSize = !isFullSize;
         FitWidth();
     }
 

@@ -119,6 +119,18 @@ public static class ModStack
         Data.TellModsChanged(new ModsChange(OrderOnly: true));
     }
 
+    /// <summary>
+    /// Puts mods just made that have no place in the list yet at its end, in the order given: a backup's mods keep
+    /// their order, which decides whose change wins, rather than coming in by name.
+    /// </summary>
+    public static void PlaceLast(IReadOnlyList<Mod> mods)
+    {
+        HashSet<string> placed = [.. NamesIn(OrderKey)];
+        List<Mod> added = [.. mods.Where(mod => !placed.Contains(mod.Name))];
+        if (added.Count < 2) return;
+        SaveLayout([.. Layout.Where(entry => entry is not Mod mod || !added.Contains(mod)), .. added]);
+    }
+
     /// <summary>Whether a group of that name is in the list.</summary>
     public static bool HasGroup(string name) => Layout.OfType<ModGroup>().Any(group => group.Name == name);
 
@@ -426,7 +438,7 @@ public static class ModStack
             if (Data.State[key] is JsonArray names)
                 Data.State[key] = new JsonArray([.. names.Select(name => name is JsonValue value && value.TryGetValue(out string? text)
                     ? (JsonNode?)(text == oldName ? newName : text) : name?.DeepClone())]);
-        foreach (string key in new[] { "exportFolders", "gameMods", "scanPick" })
+        foreach (string key in new[] { "exportFolders", "gameMods", "scanPick", ArmoryRulesMade.Key })
             if (Data.State[key] is JsonObject byMod && byMod[oldName] is JsonNode kept)
             {
                 byMod.Remove(oldName);

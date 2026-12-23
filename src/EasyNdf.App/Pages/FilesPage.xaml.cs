@@ -37,6 +37,8 @@ public partial class FilesPage : UserControl
     public FilesPage()
     {
         InitializeComponent();
+        // Ctrl+wheel zooms the list, headings and all, so they stay in line; Ctrl+middle button puts it back
+        ListZoom.Attach(Rows, "filesListZoom", scale => Rows.LayoutTransform = ListZoom.Scale(scale));
         // the Conflicts button shows what the last run found
         Mods.ModConflictList.Changed += ShowConflictsButton;
         Texts.LanguageChanged += ShowConflictsButton;
@@ -81,7 +83,7 @@ public partial class FilesPage : UserControl
         Model.FilterChanged += ShowFilter;
         AppData.Current.ModsChanged += FollowMods;
         // once a burst: reading a thousand files tells of a thousand changes
-        var showState = new RunOnceSoon(() => { ShowListState(); ShowSourceCount(); });
+        var showState = new RunOnceSoon(ShowListState);
         Model.PropertyChanged += (_, _) => showState.Ask();
         // Add Its Files waits for a run, as Add files does
         Model.PropertyChanged += (_, e) =>
@@ -114,6 +116,8 @@ public partial class FilesPage : UserControl
     /// </summary>
     public void KeepSession()
     {
+        // closed during the tutorial: the list is kept as it was before it
+        Model.PutBackAfterTutorial(TutorialSample.Is);
         if (Model.Entries.Count == 0) return;
         AppData.Current.Session = FileSession.Keep(Model.Entries);
         AppData.Current.SaveSession();
@@ -148,7 +152,7 @@ public partial class FilesPage : UserControl
         if (chosen is not null && SourceBar.Selection?.Chosen?.Key == chosen.Key && sourceListed == chosen.Key)
         {
             (sourceListed, sourceListedStart) = (null, null);
-            await FollowSource();
+            await FollowSource(onlyMissing: true);
         }
     }
 
@@ -418,7 +422,6 @@ public partial class FilesPage : UserControl
     public void UseSources(Units.SourceSelection sources)
     {
         SourceBar.Selection = sources;
-        sources.Changed += ShowSourceCount;
         sources.Changed += () => _ = FollowSource();
         sources.RefreshAsked += () => _ = ReadSourceAgain();
     }
@@ -442,7 +445,6 @@ public partial class FilesPage : UserControl
         foreach (FileEntry entry in Model.Entries.ToList())
             if (entry.Scanned && entry.ArchivedContent is null && entry.Source is string path && path.StartsWith(start, StringComparison.OrdinalIgnoreCase))
                 await ReadInBackground(entry);
-        ShowSourceCount();
     }
 
     /// <summary>A mod source's .ndf files: those of its GameData folder, each of the source's game.</summary>
@@ -478,7 +480,7 @@ public partial class FilesPage : UserControl
     /// taken, without asking which: what a user needs of a source is theirs to say, and the list's filter shows the
     /// files with rules first. Waits for a run to finish.
     /// </summary>
-    private async Task FollowSource()
+    private async Task FollowSource(bool onlyMissing = false)
     {
         if (!AddsSourceFiles || followingSource || Model.IsBusy) return;
         if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source || source.Key == sourceListed) return;
@@ -498,6 +500,12 @@ public partial class FilesPage : UserControl
                 Model.RemoveWhere(entry => entry.Source?.StartsWith(before, StringComparison.OrdinalIgnoreCase) == true);
             sourceListed = source.Key;
             sourceListedStart = StartOf(source);
+            // after Reopen Last List: only the files the list lacks, without "4,966 duplicates skipped" for those it holds
+            if (onlyMissing)
+            {
+                HashSet<string> listed = [.. Model.Entries.Select(entry => entry.Key)];
+                files = [.. files.Where(file => !listed.Contains(EasyNdf.Engine.Export.FileReferences.Key(file.Folder, file.Name)))];
+            }
             IReadOnlyList<FileEntry> toRead = await Model.AddFiles(files, fromFolder: true, (_, _) => Task.FromResult(new DuplicateAnswer(DuplicateChoice.Skip, true)));
             await ReadAll(toRead);
         }
@@ -523,18 +531,6 @@ public partial class FilesPage : UserControl
     private static string StartOf(Data.Units.UnitSource source) => source.Mod is not null
         ? Path.GetFullPath(source.Mod.Folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar
         : Path.GetFullPath(Data.Game.GameInstall.BaseZipOf(source.GameFolder)) + " > ";
-
-    /// <summary>"✓ 17 of its files listed": how many rows hold a file from the source chosen.</summary>
-    private void ShowSourceCount()
-    {
-        if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source)
-        {
-            SourceBar.ShowListedCount(0);
-            return;
-        }
-        string start = StartOf(source);
-        SourceBar.ShowListedCount(Model.Entries.Count(entry => entry.Source?.StartsWith(start, StringComparison.OrdinalIgnoreCase) == true));
-    }
 
     private async void AddFolderClicked(object sender, RoutedEventArgs e)
     {
@@ -703,15 +699,46 @@ public partial class FilesPage : UserControl
     internal async Task<FileEntry?> EnsureTutorialFile()
     {
         FileEntry? Listed() => Model.Entries.FirstOrDefault(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase));
+        // the user's own Ammunition.ndf (the game's is large, deep in its folders, with other mods' edits) leaves the
+        // list while the tutorial runs, so the tutorial works on its sample as it says; it comes back as the tutorial ends
+        if (!Model.IsBusy)
+            Model.SetAsideForTutorial(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase) && !TutorialSample.Is(entry));
         if (Listed() is null && !Model.IsBusy)
             await AddAndRead([FileToAdd.OnDisk(TutorialSample.FilePath()) with { Game = GameTitle.Warno }], fromFolder: false);
         // a search or "Has rules" left from before would hide it (no rules apply to it yet): the list shows everything
-        if (Listed() is FileEntry sample && !Model.Shown.Any(row => row.Entry == sample))
+        if (Listed() is FileEntry sample)
         {
-            Model.Search = "";
-            Model.ShowOnly = ShowOnly.All;
+            if (!Model.Shown.Any(row => row.Entry == sample))
+            {
+                Model.Search = "";
+                Model.ShowOnly = ShowOnly.All;
+            }
+            // a closed folder hides its row, which the tutorial's later steps ask to click
+            Model.OpenFoldersOf(entry => ReferenceEquals(entry, sample));
+            if (Model.Shown.FirstOrDefault(row => ReferenceEquals(row.Entry, sample)) is FileRow shown) BringIntoSight(shown);
         }
         return Listed();
+    }
+
+    /// <summary>
+    /// The tutorial has ended: the user's own Ammunition.ndf it set aside comes back, and its sample goes. During a run
+    /// it waits for the run to end, as the run is using the list.
+    /// </summary>
+    internal void PutBackAfterTutorial()
+    {
+        if (!Model.IsBusy)
+        {
+            Model.PutBackAfterTutorial(TutorialSample.Is);
+            return;
+        }
+        var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        wait.Tick += (_, _) =>
+        {
+            if (Model.IsBusy) return;
+            wait.Stop();
+            Model.PutBackAfterTutorial(TutorialSample.Is);
+        };
+        wait.Start();
     }
 
     internal async Task<FileEntry?> AddForEditor(string path)
@@ -766,7 +793,7 @@ public partial class FilesPage : UserControl
             e.Handled = true;
             if (Model.HasFiles) Model.SelectAllShown();
         }
-        else if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None)
+        else if (e.Key == Key.Delete && KeyboardHelp.NoneOrShift())
         {
             e.Handled = true;
             if (Model.HasSelection) RemoveClicked(this, e);
@@ -841,7 +868,8 @@ public partial class FilesPage : UserControl
         new(Model, RunSettings.From(AppData.Current.Settings) is var settings && everyFile ? settings with { ExportEveryFile = true } : settings)
         {
             AskGameMod = AskGameMod, ShowFilesWithErrors = ShowFilesWithErrors,
-            AskRemovedNames = () => RemovedNamesFix.AskAfterRun(Messages, Model.Entries, generateAsked),
+            ShowStops = stops => _ = ShowStops(stops, Texts.Get("Files.Run.ExportWouldStop.Title"), ""),
+            AskRemovedNames = stopped => RemovedNamesFix.AskAfterRun(Messages, Model.Entries, generateAsked, stopped),
             OverwriteSource = overwriteSource, EveryFileToChosenFolder = everyFileToChosenFolder,
         };
 
@@ -930,6 +958,13 @@ public partial class FilesPage : UserControl
     /// </summary>
     internal async Task Preview()
     {
+        // during the tutorial only its Ammunition.ndf runs: quick, and only the tutorial's own rule shows
+        if (MainView.Find(this)?.Tour.IsRunning == true
+            && Model.Entries.FirstOrDefault(entry => string.Equals(entry.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase)) is FileEntry sample)
+        {
+            await PreviewOnly(sample);
+            return;
+        }
         await Runner.Run(write: false, ChooseExportFolder);
         if (Model.IsCancelRequested) return;
         foreach (UnitsPage.ModWarnings mod in await DivisionWarningsFound())
@@ -967,7 +1002,8 @@ public partial class FilesPage : UserControl
             await Runner.Run(write: true, ChooseExportFolder);
             return;
         }
-        if (await MainView.Of(this).ExportWindow.Open(Model.Entries, Model.SelectedEntries, LastExportFolder()) is not ExportChoice choice) return;
+        if (await MainView.Of(this).ExportWindow.Open(Model.Entries, Model.SelectedEntries, LastExportFolder(), GameOfList(),
+                RecentExportFolders.For(AppData.Current.Settings, GameOfList(), GameInstalls())) is not ExportChoice choice) return;
         // the card shows at once: the checks before the run can take seconds
         Model.StartProgress(exporting: true);
         Model.ShowStep(Texts.Get("Files.Run.Card.GettingReady"));
@@ -985,6 +1021,8 @@ public partial class FilesPage : UserControl
     /// <summary>Export after the Export window: the divisions' and watermarks' questions, then the run, as chosen there.</summary>
     private async Task ExportChosen(ExportChoice choice)
     {
+        // weapon changes made before a game update follow their weapons first, as the export writes them
+        await MainView.Of(this).UnitsTab.LookOverBeforeExport(Mods.ModStack.RunningOn(FilesToExport()));
         if (!await DivisionsAreChecked() || !await WatermarksAreUpToDate()) return;
         // a game mod folder a game update left behind: said before anything is written into it (not for a .zip)
         if (choice.Zip is null && !await ExportFoldersAreUpToDate(choice.Folder)) return;
@@ -1012,11 +1050,17 @@ public partial class FilesPage : UserControl
         try
         {
             await runner.Run(write: true, () => Task.FromResult(folder), skipped);
+            if (runner.Stopped)
+            {
+                if (!remember) PutBackExportFolders(folders, modFolders);
+                await SayExportStopped(runner);
+                return;
+            }
             string? opened = gathered is null ? MostExportedFolder() : null;
             if (gathered is not null && choice.Zip is not null) await Pack(gathered, choice.Zip);
             if (!remember) PutBackExportFolders(folders, modFolders);
             // names the game no longer has stop mod generation: the run asked about them, and the mod is not generated
-            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 })) GenerateIfAsked(choice);
+            if (!Model.Entries.Any(entry => entry.RemovedNames is { Count: > 0 }) && await GenerationGoesAhead(choice, runner)) GenerateIfAsked(choice, runner);
             if (AppData.Current.Settings["openAfterExport"]?.GetValue<bool>() != true) return;
             if (choice.Zip is not null && File.Exists(choice.Zip)) ShowInExplorer(choice.Zip);
             else if (opened is not null) OpenFolder(opened);
@@ -1034,15 +1078,92 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>
+    /// The export stopped before writing any file: what it stopped on, in a popup (<see cref="ShowStops"/>).
+    /// </summary>
+    private async Task SayExportStopped(FileRunner runner)
+    {
+        List<FileRunner.Stop> stops = [.. runner.StopsGeneration];
+        if (stops.Count == 0) return;
+        // the progress card goes: nothing is under way any more
+        Model.IsPreparing = false;
+        await ShowStops(stops, Texts.Get("Files.Run.ExportStopped.Title"),
+            Texts.Count(stops.All(stop => stop.Name is not null) ? "Files.Run.ExportStopped.Names" : "Files.Run.ExportStopped.Problems", stops.Count, ("game", GameOfList().Name)));
+    }
+
+    /// <summary>
+    /// What stops mod generation, in a popup. A click on a line opens the rule that writes the missing name, or shows the
+    /// file the problem is in.
+    /// </summary>
+    private async Task ShowStops(IReadOnlyList<FileRunner.Stop> stops, string title, string text)
+    {
+        List<Mod> running = [.. Mods.ModStack.Running];
+        Action? Opens(FileRunner.Stop stop)
+        {
+            if (stop.Name is { } missing)
+                foreach (Mod mod in running)
+                    if (mod.Presets.SelectMany(preset => preset.Rules).LastOrDefault(rule => (string?)rule?["Kind"] != "Group" && rule?["Enabled"]?.GetValue<bool>() != false
+                            && rule?.ToJsonString().Contains(missing.Name, StringComparison.Ordinal) == true) is System.Text.Json.Nodes.JsonNode rule)
+                        return () => MainView.Of(this).RulesTab.ShowRule(mod, rule);
+            return stop.Row is FileEntry row ? () => ShowFilesWithErrors(row) : null;
+        }
+        List<Dialogs.PopupLine> lines = [.. stops.Select(stop => stop.Name is { } missing
+            ? new Dialogs.PopupLine(NameOf(missing), KindOf(missing.Kind), missing.Name, IsBad: true, Opens(stop))
+            : new Dialogs.PopupLine(stop.Line, Open: Opens(stop)))];
+        await Dialogs.ListPopup.Show(Messages, DialogIcon.Error, title, text, lines);
+    }
+
+    /// <summary>What names a missing thing, as the Armory names it: a unit, by its own name or its loadout's, or a division.</summary>
+    private static string NameOf(Data.Units.MissingName missing)
+    {
+        string name = missing.In.EndsWith("_Rule", StringComparison.Ordinal) ? missing.In[..^"_Rule".Length] : missing.In;
+        if (name.StartsWith("Descriptor_Deck_Division_", StringComparison.Ordinal))
+            return UndoHistory.DivisionNames?.Invoke(name) ?? Data.Units.UnitReader.DivisionNameFromDescriptor(name);
+        string unit = name.StartsWith("WeaponDescriptor_", StringComparison.Ordinal) ? "Descriptor_Unit_" + name["WeaponDescriptor_".Length..].Replace("EZ_", "", StringComparison.Ordinal) : name;
+        if (!unit.StartsWith("Descriptor_Unit_", StringComparison.Ordinal)) return name;
+        return UndoHistory.UnitNames?.Invoke(unit) ?? Data.Units.UnitReader.NameFromDescriptor(unit, unit[(unit.LastIndexOf('_') + 1)..]);
+    }
+
+    private static string KindOf(Data.Units.MissingKind kind) => Texts.Get(kind switch
+    {
+        Data.Units.MissingKind.Unit => "Units.Table.Unit",
+        Data.Units.MissingKind.Weapon => "Units.Weapons.Weapon",
+        Data.Units.MissingKind.Ability => "Armory.Update.Ability",
+        Data.Units.MissingKind.Division => "Divisions.Pane.Division",
+        _ => "Armory.Update.Loadout",
+    });
+
+    /// <summary>
+    /// Before "Generate the mod after export": what the export found that stops the game's mod generation (too few
+    /// weapons for a squad's soldiers, and the like) is said in a popup, and the mod is not generated.
+    /// </summary>
+    private async Task<bool> GenerationGoesAhead(ExportChoice choice, FileRunner runner)
+    {
+        if (choice.Generate is null || choice.Zip is not null || runner.StopsGeneration.Count == 0) return true;
+        int count = runner.StopsGeneration.Count;
+        await Messages.Ask(Texts.Count("Files.Run.GenerationStops.Ask", count, ("count", FileStatus.Count(count)), ("first", runner.StopsGeneration[0].Line))
+            + "\n\n" + Texts.Get("Files.Run.GenerationStops.NotGenerated"), new DialogOptions
+        {
+            Icon = DialogIcon.Error,
+            Title = Texts.Get("Files.Run.RemovedNames.Title"),
+            Ok = Texts.Get("Files.Run.RemovedNames.Close"),
+            InfoOnly = true,
+        });
+        return false;
+    }
+
+    /// <summary>
     /// "Generate the mod after export": once the files are written into the mod, its console opens and runs the mod's
     /// GenerateMod.bat, then starts the game when "Launch" was ticked. Not when the export was stopped or wrote nothing there.
     /// </summary>
-    private void GenerateIfAsked(ExportChoice choice)
+    private void GenerateIfAsked(ExportChoice choice, FileRunner runner)
     {
         if (choice.Generate is not GameModFolder mod || choice.Zip is not null || Model.IsCancelRequested) return;
         string inside = Path.TrimEndingDirectorySeparator(mod.Folder) + Path.DirectorySeparatorChar;
         int written = Model.Entries.Count(entry => entry.Done && entry.ExportedPath is string path && path.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
         if (written == 0) return;
+        // the dictionaries it made and the files the mods carry count too, as in the Export window's list
+        HashSet<string> listed = new(Model.Entries.Where(entry => entry.Done && entry.ExportedPath is not null).Select(entry => Path.GetFullPath(entry.ExportedPath!)), StringComparer.OrdinalIgnoreCase);
+        written += runner.AlsoWritten.Count(path => path.StartsWith(inside, StringComparison.OrdinalIgnoreCase) && !listed.Contains(path));
         Dialogs.GenerateWindow.Start(Window.GetWindow(this), MainView.Of(this).CaptionButtons.Visibility != Visibility.Visible, mod, choice.Launch, choice.DevMode, choice.SkipIntro, written, mod.Folder, choice.Maps ?? []);
     }
 
@@ -1098,12 +1219,22 @@ public partial class FilesPage : UserControl
     /// </summary>
     private async Task<bool> DivisionsAreChecked()
     {
-        if (divisionCheckHidden) return true;
+        // what stops mod generation stops the export, unless files that fail the safety check are written all the same
+        bool mayGoOn = AppData.Current.Settings["holdBackFailing"]?.GetValue<bool>() == false;
         List<UnitsPage.ModWarnings> warnings = await DivisionWarningsFound();
-        if (warnings.Count == 0) return true;
+        if (!mayGoOn && warnings.Any(mod => mod.Warnings.AnyStops))
+        {
+            await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
+            {
+                Icon = DialogIcon.Error, Title = Texts.Get("Files.Run.ExportStopped.Title"), Extra = WarningList(warnings), InfoOnly = true, Ok = Texts.Get("Files.Run.RemovedNames.Close"),
+            });
+            return false;
+        }
+        if (divisionCheckHidden || warnings.Count == 0) return true;
         DialogAnswer answer = await Messages.Ask(Texts.Get(warnings.Count > 1 ? "Divisions.Check.AskSeveral" : "Divisions.Check.Ask"), new DialogOptions
         {
-            Icon = DialogIcon.Warning,
+            // one that stops mod generation is an error
+            Icon = warnings.Any(mod => mod.Warnings.AnyStops) ? DialogIcon.Error : DialogIcon.Warning,
             Extra = WarningList(warnings),
             Ok = Texts.Get("Divisions.Check.ExportAnyway"),
             CheckText = Texts.Get("Divisions.Check.HideForSession"),
@@ -1138,14 +1269,14 @@ public partial class FilesPage : UserControl
     {
         var open = new HashSet<UnitsPage.ModWarnings>();
         var headers = new Dictionary<UnitsPage.ModWarnings, Border>();
-        var list = new LinesInView(item => item is UnitsPage.ModWarnings mod ? headers[mod] : WarningLine(((WarningItem)item).Text)) { MaxHeight = 300 };
+        var list = new LinesInView(item => item is UnitsPage.ModWarnings mod ? headers[mod] : WarningLine((WarningItem)item)) { MaxHeight = 300 };
         void Show(UnitsPage.ModWarnings? clicked)
         {
             var items = new List<object>();
             foreach (UnitsPage.ModWarnings mod in found)
             {
                 items.Add(mod);
-                if (open.Contains(mod)) items.AddRange(mod.Warnings.Select(warning => new WarningItem(warning)));
+                if (open.Contains(mod)) items.AddRange(mod.Warnings.Select(warning => new WarningItem(warning, mod.Warnings.Stops(warning))));
             }
             list.ItemsSource = items;
             // the mod's line keeps the keyboard, and stays in sight
@@ -1173,7 +1304,7 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>A warning in <see cref="WarningList"/>: a class of its own, so two warnings of the same text are two lines.</summary>
-    private sealed record WarningItem(string Text)
+    private sealed record WarningItem(string Text, bool Stops)
     {
         public bool Equals(WarningItem? other) => ReferenceEquals(this, other);
         public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
@@ -1271,15 +1402,15 @@ public partial class FilesPage : UserControl
         return line;
     }
 
-    /// <summary>A warning in a mod's fold: the caution mark, then the warning, wrapped.</summary>
-    private static Border WarningLine(string warning)
+    /// <summary>A warning in a mod's fold: the caution mark, or a red ✕ for one that stops mod generation, then the warning, wrapped.</summary>
+    private static Border WarningLine(WarningItem warning)
     {
-        var mark = new TextBlock { Text = "⚠", Margin = new Thickness(0, 0, 5, 0) };
-        mark.SetResourceReference(TextBlock.ForegroundProperty, "caution");
+        var mark = new TextBlock { Text = warning.Stops ? "✕" : "⚠", Margin = new Thickness(0, 0, 5, 0) };
+        mark.SetResourceReference(TextBlock.ForegroundProperty, warning.Stops ? "warn" : "caution");
         DockPanel.SetDock(mark, Dock.Left);
         var row = new DockPanel();
         row.Children.Add(mark);
-        row.Children.Add(new TextBlock { Text = warning, TextWrapping = TextWrapping.Wrap });
+        row.Children.Add(new TextBlock { Text = warning.Text, TextWrapping = TextWrapping.Wrap });
         var line = new Border { Child = row, Padding = new Thickness(18, 3, 6, 3), BorderThickness = new Thickness(0, 0, 0, 1) };
         line.SetResourceReference(Border.BorderBrushProperty, "line");
         return line;
@@ -1369,21 +1500,24 @@ public partial class FilesPage : UserControl
 
     /// <summary>
     /// The folder exported to last, where the folder window starts: the open mod's, or else the one most files on
-    /// the list have; null when none is kept, or it is gone. A recent folder of another game than the files the mods
-    /// change (in its folder, or named for it) is passed over, so Steel Division 2 files are not offered a WARNO mod.
+    /// the list have; null when none is kept, or it is gone. A folder of another game than the list's files is passed
+    /// over, so Steel Division 2 files are not offered a WARNO mod.
     /// </summary>
     private string? LastExportFolder()
     {
-        List<GameTitle> games = [.. Model.Entries.Where(entry => entry.On && entry.HasRules).Select(entry => entry.Game).Distinct()];
+        GameTitle? game = GameOfList();
         List<(GameTitle Game, string Folder)> installs = GameInstalls();
-        bool ForTheseFiles(string folder) =>
-            games.Count != 1 || GameTitle.OfPath(Path.Combine(folder, "file"), installs) is not GameTitle other || other == games[0];
-        string? folder = (AppData.Current.Settings["recentExportFolders"] as System.Text.Json.Nodes.JsonArray)?.Select(JsonValues.AsText)
-                .FirstOrDefault(recent => recent is not null && Directory.Exists(recent) && ForTheseFiles(recent))
-            ?? AppData.Current.ExportFolderOf(AppData.Current.OpenMod)
+        string? modFolder = AppData.Current.ExportFolderOf(AppData.Current.OpenMod);
+        if (modFolder is not null && game is not null && (RecentExportFolders.GameOf(AppData.Current.Settings, modFolder, installs) ?? game) != game) modFolder = null;
+        string? folder = RecentExportFolders.For(AppData.Current.Settings, game, installs).FirstOrDefault(Directory.Exists)
+            ?? modFolder
             ?? Model.Entries.Where(entry => entry.ExportFolder is not null).GroupBy(entry => entry.ExportFolder!).OrderByDescending(group => group.Count()).Select(group => group.Key).FirstOrDefault();
         return folder is not null && Directory.Exists(folder) ? folder : null;
     }
+
+    /// <summary>The game of the files on the list, which holds one game's at a time; null for an empty list, or files of several.</summary>
+    private GameTitle? GameOfList() =>
+        Model.Entries.Select(entry => entry.Game).Distinct().Take(2).ToList() is [GameTitle only] ? only : null;
 
     /// <summary>"Export folder...": sets where the selected files are exported to.</summary>
     private async void ExportFolderClicked(object sender, RoutedEventArgs e)
@@ -1454,9 +1588,6 @@ public partial class FilesPage : UserControl
         e.Handled = true;
         switch (action)
         {
-            case FileRowView.RemoveAction:
-                Model.Remove(row);
-                break;
             case FileRowView.DetailsAction:
                 // the row chosen, Details opened on it when it was folded away, and on the rules its status is about
                 Model.Click(row, control: false, shift: false);

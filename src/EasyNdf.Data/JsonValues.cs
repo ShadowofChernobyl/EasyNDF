@@ -23,6 +23,17 @@ public static class JsonValues
         };
     }
 
+    /// <summary>
+    /// A number, read from a file or made in code; null for anything else. A value made from a whole number in code is
+    /// not read as a double, so it is tried as one first.
+    /// </summary>
+    public static double? Number(JsonNode? value)
+    {
+        if (value is not JsonValue plain) return null;
+        if (plain.TryGetValue(out int whole)) return whole;
+        return plain.TryGetValue(out double number) ? number : null;
+    }
+
     /// <summary>Whether JavaScript counts the value as true: anything but false, 0, "", null or a missing value.</summary>
     public static bool IsTruthy(JsonNode? value)
     {

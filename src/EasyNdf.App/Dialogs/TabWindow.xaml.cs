@@ -132,14 +132,14 @@ public partial class TabWindow : UserControl
     private string GameTextOf(TextBox box) =>
         (box == LabelBox ? gameTexts.Label : box == TipTitleBox ? gameTexts.TipTitle : box == TipTextBox ? gameTexts.TipText : gameTexts.TipMore) ?? "";
 
-    /// <summary>A box's ↺ shows while its text is not the game's.</summary>
+    /// <summary>A box's undo arrow shows while its text is not the game's.</summary>
     private void ShowResets()
     {
         foreach ((TextBox box, Button reset) in new[] { (LabelBox, LabelReset), (TipTitleBox, TitleReset), (TipTextBox, TextReset), (TipMoreBox, MoreReset) })
             reset.Visibility = box.Text.Trim() != GameTextOf(box).Trim() ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>↺: the box gets the game's text back.</summary>
+    /// <summary>The undo arrow: the box gets the game's text back.</summary>
     private void ResetClicked(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not TextBox box) return;

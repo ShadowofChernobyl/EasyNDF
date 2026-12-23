@@ -673,7 +673,7 @@ public sealed class FileListModel : INotifyPropertyChanged
     }
 
     /// <summary>Gives a notification, such as "No .ndf files were found in that folder.", with a button for what to do next when given.</summary>
-    public void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null, NoticeAction? second = null) => Notices.Say(message, kind, action, second);
+    public void Say(string message, NoticeKind kind = NoticeKind.Done, NoticeAction? action = null, NoticeAction? second = null, string details = "") => Notices.Say(message, kind, action, second, details);
 
     /// <summary>
     /// Reads a file to learn what it holds (the HTML app's <c>scanJob</c>), for its Status column and the Lines column.
@@ -861,6 +861,42 @@ public sealed class FileListModel : INotifyPropertyChanged
         return removed;
     }
 
+    /// <summary>Rows the tutorial took out of the list while it runs, each with where it was; null when none are.</summary>
+    private List<(int Index, FileEntry Entry)>? tutorialAside;
+
+    /// <summary>
+    /// The tutorial uses its own sample: rows a test picks (the user's own Ammunition.ndf) leave the list while it runs,
+    /// read as they are, so <see cref="PutBackAfterTutorial"/> gives them back unchanged. Nothing happens when rows are
+    /// set aside already.
+    /// </summary>
+    public void SetAsideForTutorial(Func<FileEntry, bool> picked)
+    {
+        if (tutorialAside is not null) return;
+        List<(int Index, FileEntry Entry)> aside = [.. entries.Select((entry, index) => (index, entry)).Where(pair => picked(pair.entry))];
+        if (aside.Count == 0) return;
+        tutorialAside = aside;
+        entries.RemoveAll(entry => picked(entry));
+        lastClicked = null;
+        Refilter();
+        FilesChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// The tutorial is over: the rows it set aside come back where they were, and the rows a test picks (its sample)
+    /// go. Nothing happens when none were set aside. Gives whether rows came back.
+    /// </summary>
+    public bool PutBackAfterTutorial(Func<FileEntry, bool> added)
+    {
+        if (tutorialAside is null) return false;
+        entries.RemoveAll(entry => added(entry));
+        foreach ((int index, FileEntry entry) in tutorialAside) entries.Insert(Math.Min(index, entries.Count), entry);
+        tutorialAside = null;
+        lastClicked = null;
+        Refilter();
+        FilesChanged?.Invoke();
+        return true;
+    }
+
     /// <summary>"Remove all": empties the list. Files on disk are not touched.</summary>
     public void RemoveAll()
     {
@@ -902,14 +938,6 @@ public sealed class FileListModel : INotifyPropertyChanged
 
     /// <summary>"1 file", "3 files".</summary>
     public static string Files(int count) => Texts.Count("Files.FileCount", count, ("count", FileStatus.Count(count)));
-
-    /// <summary>The × button on a row: takes that row out of the list.</summary>
-    public void Remove(FileRow row)
-    {
-        entries.Remove(row.Entry);
-        Refilter();
-        FilesChanged?.Invoke();
-    }
 
     /// <summary>
     /// Fits the columns to what is in them (the HTML app's <c>applyJobCols</c>).
@@ -967,7 +995,7 @@ public sealed class FileListModel : INotifyPropertyChanged
         ViewChanged?.Invoke();
     }
 
-    /// <summary>"Select its files" in a folder's menu: opens the folder and selects only its files.</summary>
+    /// <summary>"Select Its Files" in a folder's menu: opens the folder and selects only its files.</summary>
     public void SelectFolder(FolderRow folder)
     {
         openFolders.Add(folder.Path);
@@ -975,7 +1003,7 @@ public sealed class FileListModel : INotifyPropertyChanged
         Refilter();
     }
 
-    /// <summary>"Switch on" or "Switch off" in a row's menu: every selected file.</summary>
+    /// <summary>"Switch On" or "Switch Off" in a row's menu: every selected file.</summary>
     public void SetSelectedOn(bool on)
     {
         foreach (FileRow row in matching.Where(r => r.IsSelected)) row.Entry.On = on;

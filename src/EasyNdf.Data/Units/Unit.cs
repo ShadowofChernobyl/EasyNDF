@@ -155,8 +155,35 @@ public sealed class Unit
     /// <summary>Its fuel.</summary>
     public double? Fuel { get; init; }
 
+    /// <summary>The supply a supply unit carries (WARNO's SupplyCapacity); null for a unit that carries none.</summary>
+    public double? Supply { get; init; }
+
+    /// <summary>
+    /// How far outside its side's deployment zones it may be placed (WARNO's DeploymentShiftGRU, which the game shows
+    /// as metres); null for a unit without it, which deploys only inside them.
+    /// </summary>
+    public double? ForwardDeploy { get; init; }
+
+    /// <summary>
+    /// Its ECM: a guided missile's chance to hit it is multiplied by (1 + ECM), so -0.3 leaves 70% of it; WARNO's
+    /// HitRollECM, in Steel Division 2 too. 0 for most units; null where a unit has none.
+    /// </summary>
+    public double? Ecm { get; init; }
+
     /// <summary>Its specialties, as the game names them.</summary>
     public IReadOnlyList<string> Specialties { get; init; } = [];
+
+    /// <summary>
+    /// The abilities it has (TCapaciteModuleDescriptor's DefaultSkillList), each without "Capacite_": "Choc",
+    /// "resolute"; null when it has no abilities module.
+    /// </summary>
+    public IReadOnlyList<string>? Abilities { get; init; }
+
+    /// <summary>The orders of the order panel's Special column it can be given (smoke, unload, sell), for where an ability's button goes.</summary>
+    public SpecialOrders SpecialOrders { get; init; }
+
+    /// <summary>The list of the orders it takes (its ValidOrders): "Descriptor_OrderAvailability_AMX_30_FR"; null when it names none.</summary>
+    public string? OrderList { get; init; }
 
     /// <summary>Its tags (TTagsModuleDescriptor's TagSet), such as "Infanterie" or "Crew": what a transport looks at.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
@@ -166,6 +193,9 @@ public sealed class Unit
     /// needs one to be valid.
     /// </summary>
     public bool IsCommandUnit => Tags.Contains("Commandant");
+
+    /// <summary>Whether it is a plane or a helicopter.</summary>
+    public bool IsAircraft => Tags.Contains("Avion") || Tags.Contains("Helo");
 
     /// <summary>
     /// As a transport, the tags of the units it can carry (its TTransporterModuleDescriptor's TransportableTagSet), such
@@ -233,7 +263,9 @@ public sealed class Unit
     /// How the game names its 3D model, for the model viewer; null for a unit that names none. A unit made from another
     /// keeps its model unit's, as it keeps its model.
     /// </summary>
-    public UnitLook? Look { get; init; }
+    public UnitLook? Look { get => look; init => look = value; }
+
+    private UnitLook? look;
 
     /// <summary>
     /// A plane's ways to attack, by priority (AttackStrategiesDescriptorsSortedByPriority), such as
@@ -248,6 +280,14 @@ public sealed class Unit
     /// </summary>
     /// <param name="shownName">Its name.</param>
     /// <param name="picture">Its picture's file; null to keep its own.</param>
+    /// <summary>A copy of it with another look (the model it is shown with).</summary>
+    public Unit WithLook(UnitLook? look)
+    {
+        var copy = (Unit)MemberwiseClone();
+        copy.look = look;
+        return copy;
+    }
+
     public Unit WithNameAndPicture(string shownName, string? picture)
     {
         var copy = (Unit)MemberwiseClone();
@@ -303,6 +343,12 @@ public sealed record UnitCatalog(
 
     /// <summary>How Steel Division 2 shows the weapons its vehicles and aircraft fire (null for another game, or when not read).</summary>
     public SteelDivisionLooks? SteelDivisionLooks { get; init; }
+
+    /// <summary>The unit specialties the game describes (UnitSpecialties.ndf), in its order; empty for none (Steel Division 2).</summary>
+    public IReadOnlyList<UnitSpecialty> Specialties { get; init; } = [];
+
+    /// <summary>The files the Armory's rules are made with that the game does not have (<see cref="ArmoryFiles"/>), by name; WARNO's only.</summary>
+    public IReadOnlyList<string> MissingFiles { get; init; } = [];
 }
 
 /// <summary>

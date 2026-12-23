@@ -186,12 +186,12 @@ public partial class SettingsPage : UserControl
             NamePrefixRow.Note = Texts.Get("Settings.NamePrefix.Note");
             NamePrefixRow.NoteIsWarning = false;
             foreach (CheckBox toggle in new[] { CommentsSwitch, StampSwitch, WrapSwitch, FolderTreeSwitch, FitSwitch, AssignSwitch, ConfirmSwitch, SessionSwitch, SourceFilesSwitch, PanesScaleSwitch, GuidesSwitch, PairsSwitch,
-                AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
+                AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, MinimapSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
                 ArmoryFileNamesSwitch, MoveClashingSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
                 toggle.IsChecked = IsOn((string)toggle.Tag);
             // greyed out until a Preview or Export has written one
             OpenExportLogButton.IsEnabled = Files.ExportLog.FilePath is string exportLog && System.IO.File.Exists(exportLog);
-            foreach (ComboBox choice in new[] { LineEndChoice, ScopeChoice, FolderChoice, DuplicateChoice, UndoChoice, ScaleChoice, UsageEveryChoice, LogKeepChoice })
+            foreach (ComboBox choice in new[] { LineEndChoice, ScopeChoice, FolderChoice, DuplicateChoice, RemoveUnmodifiedChoice, UndoChoice, ScaleChoice, UsageEveryChoice, LogKeepChoice })
             {
                 string current = (string?)Settings[(string)choice.Tag] ?? "";
                 choice.SelectedItem = choice.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? choice.Items[0];
@@ -508,7 +508,14 @@ public partial class SettingsPage : UserControl
     /// <summary>Check Now: looks for a newer version at once, and says what it found.</summary>
     private void CheckUpdatesClicked(object sender, RoutedEventArgs e) => Updates.CheckNow();
 
-    private void BackupClicked(object sender, RoutedEventArgs e)
+    /// <summary>Whether a backup is being written.</summary>
+    internal bool IsBackingUp => !BackupButton.IsEnabled;
+
+    /// <summary>
+    /// "Back Up All Mods": every mod's package in one .zip (<see cref="ModBackup"/>), written in the background: the app stays
+    /// in use, the note under the buttons saying how far it is.
+    /// </summary>
+    private async void BackupClicked(object sender, RoutedEventArgs e)
     {
         int presets = AppData.Current.Mods.Sum(m => m.Presets.Count);
         if (presets == 0)
@@ -516,15 +523,30 @@ public partial class SettingsPage : UserControl
             DataNote.Text = Texts.Get("Settings.Backup.NoPresets");
             return;
         }
-        var dialog = new SaveFileDialog { Title = Texts.Get("Settings.BackUpAllMods"), FileName = "EasyNDF mods backup.json", Filter = Texts.Get("Settings.ModFiles") };
+        var dialog = new SaveFileDialog { Title = Texts.Get("Settings.BackUpAllMods"), FileName = "EasyNDF Mods Backup" + ModBackup.Extension, Filter = Texts.Get("Settings.Backup.Filter") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-        try { File.WriteAllText(dialog.FileName, ModFiles.BackupText(AppData.Current.Mods, AppData.Current.ModFileStore, Mods.ModPictures.Read)); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        List<(Data.Mod Mod, bool IsOn)> mods = [.. Mods.ModStack.Ordered.Select(mod => (mod, Mods.ModStack.IsOn(mod)))];
+        string path = dialog.FileName;
+        Data.ModFileStore store = AppData.Current.ModFileStore;
+        string Step(int at) => Texts.Get("Settings.Backup.Working", ("mod", mods[at].Mod.Name), ("number", at + 1), ("count", mods.Count));
+        BackupButton.IsEnabled = false;
+        using Work.Job job = Work.Start(Step(0));
+        var progress = new Progress<int>(at =>
         {
+            if (BackupButton.IsEnabled) return;
+            DataNote.Text = Step(at);
+            job.Rename(Step(at));
+        });
+        try { await Task.Run(() => ModBackup.Write(path, mods, store, Mods.ModPictures.Read, ((IProgress<int>)progress).Report)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OutOfMemoryException or InvalidOperationException)
+        {
+            DataNote.Text = "";
             _ = View.Messages.Tell(Texts.Get("Settings.Backup.NotSaved", ("reason", error.Message)), DialogIcon.Error);
             return;
         }
-        DataNote.Text = Texts.Get("Settings.Backup.Done", ("presets", Rules.RulesModel.Count(presets)), ("file", Path.GetFileName(dialog.FileName)));
+        finally { BackupButton.IsEnabled = true; }
+        DataNote.Text = Texts.Get("Settings.Backup.Done", ("mods", Texts.Count("Settings.Backup.Mods", mods.Count)), ("file", Path.GetFileName(path)));
+        Notices.Say(DataNote.Text);
     }
 
     /// <summary>"Restore backup...": the mods in it are added on the Rules tab, as Import mod adds them.</summary>

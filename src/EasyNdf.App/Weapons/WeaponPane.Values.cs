@@ -68,6 +68,22 @@ public static partial class WeaponPane
     /// <summary>A folding section of values: its key, its title's text key, whether it is folded at first, and its values.</summary>
     private sealed record ValueSection(string Key, string TitleKey, bool FoldedAtFirst, PaneValue[] Values);
 
+    /// <summary>
+    /// A value's name as the pane shows it, for the Undo message, with its section's title when the name alone is not
+    /// clear ("Ground (Range)"); null for a field the pane does not show.
+    /// </summary>
+    public static string? FieldName(string field)
+    {
+        foreach (ValueSection section in ValueSections)
+            foreach (PaneValue value in section.Values)
+            {
+                if (value.Field != field) continue;
+                string name = Texts.Get(value.NameKey), title = Texts.Get(section.TitleKey);
+                return name == title ? name : Texts.Get("Main.Change.Field.InSection", ("name", name), ("section", title));
+            }
+        return null;
+    }
+
     /// <summary>The sections of values, in the pane's order; Used By and Files follow them.</summary>
     private static readonly ValueSection[] ValueSections =
     [
@@ -172,6 +188,32 @@ public static partial class WeaponPane
             Choice("Weapons.Pane.Cursor", "Weapons.About.Cursor", "WeaponCursorType", Certainty.Known),
         ]),
     ];
+
+    /// <summary>A value WARNO does not take, said with the pane's names: "Ammo_X: Ground, minimum (500) must be less than Ground (500)."</summary>
+    public static string LimitText(BrokenWeaponLimit broken)
+    {
+        static string NameOf(string property) =>
+            ValueSections.SelectMany(section => section.Values).FirstOrDefault(value => value.Property == property) is PaneValue value ? Texts.Get(value.NameKey) : property;
+        string name = NameOf(broken.Property), number = broken.OtherValue;
+        string limit = broken.Other is null ? number : NameOf(broken.Other) + " (" + number + ")";
+        string other = broken.Other is null ? "" : Texts.WithColon(NameOf(broken.Other)) + " " + (number is WeaponChoice.On or WeaponChoice.Off
+            ? Texts.Get(number == WeaponChoice.On ? "Weapons.Value.Yes" : "Weapons.Value.No") : ChoiceNameKeys.TryGetValue(number, out string? key) ? Texts.Get(key) : Readable(number));
+        (string, object?)[] blanks = [("weapon", broken.Weapon), ("name", name), ("value", broken.Value), ("limit", limit), ("other", other)];
+        return broken.Limit switch
+        {
+            WeaponLimit.Below => Texts.Get("Files.Run.WeaponLimits.Below", blanks),
+            WeaponLimit.AtMost => Texts.Get("Files.Run.WeaponLimits.AtMost", blanks),
+            WeaponLimit.AtLeast => Texts.Get("Files.Run.WeaponLimits.AtLeast", blanks),
+            WeaponLimit.AboveZero => Texts.Get("Files.Run.WeaponLimits.AboveZero", blanks),
+            WeaponLimit.Between => Texts.Get("Files.Run.WeaponLimits.Between", blanks),
+            WeaponLimit.Step => Texts.Get("Files.Run.WeaponLimits.Step", blanks),
+            WeaponLimit.AboveZeroWith => Texts.Get("Files.Run.WeaponLimits.AboveZeroWith", blanks),
+            WeaponLimit.ZeroWith => Texts.Get("Files.Run.WeaponLimits.ZeroWith", blanks),
+            WeaponLimit.OnWith => Texts.Get("Files.Run.WeaponLimits.OnWith", blanks),
+            WeaponLimit.ChosenWith => Texts.Get("Files.Run.WeaponLimits.ChosenWith", blanks),
+            _ => Texts.Get("Files.Run.WeaponLimits.OffWith", blanks),
+        };
+    }
 
     // ---- the kinds of values ----
 
@@ -301,7 +343,7 @@ public static partial class WeaponPane
     private static StackPanel Values(Weapon weapon, IWeaponActions actions, PaneValue[] values)
     {
         // one pair a row in a narrow pane
-        var grid = new PairGrid();
+        var grid = new PairGrid { HasTexts = values.Any(value => value.Shape == Shape.Picture) };
         // the values at their own width, the names the rest, as the Unit pane's stats: a name gives way, never a value
         foreach (GridLength width in new[] { new GridLength(1, GridUnitType.Star), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
@@ -317,6 +359,8 @@ public static partial class WeaponPane
             grid.Children.Add(NameCell(value, WeaponChangeRules.PropertyIn(actions.Game, value.Field, value.Property), row, column, lastRow));
             Bevel cell = UnitPane.Cell("", row, column + 1, isName: false, lastRow);
             var text = (TextBlock)cell.Child;
+            // a long value is cut short with …, whole in its tooltip
+            text.TextTrimming = TextTrimming.CharacterEllipsis;
             ShowValue(text, weapon, value);
             // a value the Armory cannot write for the weapon's game says why, rather than take a change it would lose
             if (canChange && actions.WhyValueCannotChange(weapon, value.Field) is string why) text.ToolTip ??= why;
@@ -529,6 +573,26 @@ public static partial class WeaponPane
     /// from 0, 1 or -1).
     /// </summary>
     private static string ValueTip(Weapon weapon, WeaponStat stat, IWeaponActions actions)
+    {
+        string tip = KindTip(weapon, stat, actions);
+        if (actions.Game == Data.Game.GameTitle.SteelDivision2 || stat.ShownTimes != 1 || stat.LimitsNow(weapon) is not NumberLimits limits) return tip;
+        var parts = new List<string>();
+        void Say(string text, double? number)
+        {
+            if (number is double value) parts.Add(Texts.Get(text, ("number", WeaponNames.Number(value))));
+        }
+        Say("Weapons.Pane.Limits.AtLeast", limits.AtLeast is > 0 ? limits.AtLeast : null);
+        Say("Weapons.Pane.Limits.Above", limits.Above);
+        Say("Weapons.Pane.Limits.AtMost", limits.AtMost);
+        Say("Weapons.Pane.Limits.Below", limits.Below);
+        Say("Weapons.Pane.Limits.Step", limits.Step);
+        if (parts.Count == 0) return tip;
+        if (limits.OrZero) parts.Add(Texts.Get("Weapons.Pane.Limits.OrZero"));
+        return tip + "\n" + Texts.Get("Weapons.Pane.Limits.Now", ("limits", string.Join(Texts.Get("Weapons.Pane.Limits.Separator"), parts)));
+    }
+
+    /// <summary>What a number's box takes for its kind of value, before the limits it has now (<see cref="WeaponStat.LimitsNow"/>).</summary>
+    private static string KindTip(Weapon weapon, WeaponStat stat, IWeaponActions actions)
     {
         if (stat.Field == WeaponField.DamageLevel && ArmorLevels.RangeOf(actions.DamageLevels, WeaponStat.DamageFamilyKey(weapon)) is (int lowest, int highest))
             return Texts.Get("Weapons.Pane.Level.Tip", ("family", weapon.DamageFamily.Replace('_', ' ').ToUpperInvariant()), ("lowest", lowest), ("highest", highest));

@@ -75,12 +75,30 @@ public partial class UnitsPage
         });
     }
 
-    /// <summary>A stat changed, when the game takes the value typed; the unit's own value again lets go of it.</summary>
+    /// <summary>
+    /// A stat changed, when the game takes the value typed; the value the unit has without the change again lets go of
+    /// it. That is the value its specialties make, so the game's own value typed over theirs is kept.
+    /// </summary>
     private bool ChangeUnitStat(Unit unit, Unit before, string field, string typed)
     {
         if (EditableStat.Of(field) is not EditableStat stat) return false;
         if (stat.ValueOf(typed, unit, gameUnits?.Catalog.ArmorLevels, Texts.Catalog.Culture, Game) is not double value) return false;
-        return ChangeUnitValues(unit, values => values.Give(field, value == stat.Read(before) ? null : value));
+        return ChangeUnitValues(unit, values =>
+        {
+            values.Give(field, null);
+            values.Give(field, value == (ValueBySpecialties(values, unit.Descriptor, field) ?? stat.Read(before)) ? null : value);
+        });
+    }
+
+    /// <summary>The value a unit's specialties give a stat that the mod gives no value; null when they give it none.</summary>
+    private double? ValueBySpecialties(UnitValues values, string descriptor, string field)
+    {
+        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
+        if (effects.Count == 0) return null;
+        if (values is ModUnit added)
+            return GameUnits.FirstOrDefault(each => each.Descriptor == added.MadeFrom) is Unit madeFrom ? WithItsSpecialties(added, madeFrom).Given(field) : null;
+        return GameUnits.FirstOrDefault(each => each.Descriptor == descriptor) is Unit gameUnit
+            ? SpecialtyEffects.GivenToUnit((UnitEdit)values, gameUnit, effects, gameUnits?.Catalog.ArmorLevels).Given(field) : null;
     }
 
     /// <summary>
@@ -105,7 +123,7 @@ public partial class UnitsPage
     }
 
     /// <summary>The side of a nation, as the source's units have it.</summary>
-    private string SideOfNation(string nation) => GameUnits.FirstOrDefault(unit => unit.Nation == nation)?.Side ?? "";
+    private string SideOfNation(string nation) => Data.Divisions.ModNation.Of(OpenMod, nation)?.Side ?? GameUnits.FirstOrDefault(unit => unit.Nation == nation)?.Side ?? "";
 
     /// <inheritdoc/>
     public IReadOnlyList<(string Code, string Shown)> NationChoices
@@ -116,7 +134,8 @@ public partial class UnitsPage
             var byName = StringComparer.Create(Texts.Catalog.Culture, ignoreCase: true);
             foreach (string side in UnitNames.SidesOf(Game))
             {
-                IEnumerable<string> nations = GameUnits.Where(unit => unit.Side == side).Select(unit => unit.Nation).Distinct().OrderBy(UnitNames.Nation, byName);
+                IEnumerable<string> nations = GameUnits.Where(unit => unit.Side == side).Select(unit => unit.Nation)
+                    .Concat(ModNationsShown.Where(nation => nation.Side == side).Select(nation => nation.Code)).Distinct().OrderBy(UnitNames.Nation, byName);
                 foreach (string nation in nations) choices.Add((nation, UnitNames.Nation(nation) + " (" + UnitNames.Side(side) + ")"));
             }
             return choices;

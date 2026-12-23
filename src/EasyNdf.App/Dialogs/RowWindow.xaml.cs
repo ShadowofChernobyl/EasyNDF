@@ -68,6 +68,9 @@ public partial class RowWindow : UserControl
 
     /// <summary>The row as it was when the window opened on it, for Cancel.</summary>
     private JsonObject? rowBeforeEditing;
+
+    /// <summary>Whether the row was added just before the window opened on it: Cancel takes it away again, as it does a new rule.</summary>
+    private bool rowIsNew;
     private JsonObject? ruleOfRow;
     private TextBox? commentText;
 
@@ -104,7 +107,8 @@ public partial class RowWindow : UserControl
     /// <param name="place">The row's place in it.</param>
     /// <param name="names">The scanned property names that fill the Operand or Target dropdown, for a list.</param>
     /// <param name="scanned">The scanned descriptor names and types, suggested in a condition's Value; none when left out.</param>
-    public void Open(RulesModel rules, string rowList, int place, Func<string, IReadOnlyList<string>> names, ScanLists? scanned = null)
+    /// <param name="isNew">Whether the row was added just before (the + button, New Condition), so Cancel takes it away.</param>
+    public void Open(RulesModel rules, string rowList, int place, Func<string, IReadOnlyList<string>> names, ScanLists? scanned = null, bool isNew = false)
     {
         KeepSeveral();
         scan = scanned ?? ScanLists.None;
@@ -120,6 +124,7 @@ public partial class RowWindow : UserControl
         index = place;
         row = rows[place] as JsonObject;
         rowBeforeEditing = row?.DeepClone() as JsonObject;
+        rowIsNew = isNew;
         ruleOfRow = rules.OpenRule;
         bool wasOpen = IsOpen;
         Visibility = Visibility.Visible;
@@ -160,6 +165,7 @@ public partial class RowWindow : UserControl
         severalRows = picked;
         row = Mixed.Merge(picked);
         rowBeforeEditing = row.DeepClone() as JsonObject;
+        rowIsNew = false;
         ruleOfRow = rules.OpenRule;
         bool wasOpen = IsOpen;
         Visibility = Visibility.Visible;
@@ -193,6 +199,7 @@ public partial class RowWindow : UserControl
         Visibility = Visibility.Collapsed;
         row = null;
         rowBeforeEditing = null;
+        rowIsNew = false;
         OpenChanged?.Invoke(false);
         if (model is not null)
         {
@@ -216,6 +223,9 @@ public partial class RowWindow : UserControl
             if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Rules.DiscardChanges"), Texts.Get("Rules.Discard"), DialogIcon.Warning)) return;
             RulesModel.PutBack(row, rowBeforeEditing);
         }
+        // a row the + button added just before goes again, so Cancel leaves the rule as it was (an empty condition
+        // would match every descriptor)
+        if (rowIsNew && row is not null && model is not null) model.TakeAwayRow(list, row);
         Close();
     }
 

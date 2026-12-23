@@ -34,6 +34,7 @@ public static partial class ModFiles
         json["On"] = isOn;
         if (store is not null && CarriedFilesToJson([mod], store) is JsonObject files) json["Files"] = files;
         if (picture is not null && CarriedPicturesToJson(PicturesOf(json, picture)) is JsonObject pictures) json[PicturesKey] = pictures;
+        NameWithoutFolders(json);
         return JsonFiles.ToText(json);
     }
 
@@ -49,14 +50,26 @@ public static partial class ModFiles
         return files.Count > 0 ? files : null;
     }
 
+    /// <summary>
+    /// The bytes a JSON value holds as base64 text; null when it is not that. Read straight from the file's JSON: a
+    /// carried file made into text first needed five times its size in memory.
+    /// </summary>
+    private static byte[]? BytesIn(JsonNode? node)
+    {
+        if (node is JsonValue value && value.TryGetValue(out JsonElement element) && element.ValueKind == JsonValueKind.String)
+            return element.TryGetBytesFromBase64(out byte[]? read) ? read : null;
+        try { return Convert.FromBase64String(JsonValues.AsText(node)); }
+        catch (FormatException) { return null; }
+    }
+
     /// <summary>The files a mod file or backup carries, by name; none when it carries none, or one is not base64 text.</summary>
     private static Dictionary<string, byte[]> CarriedFilesFromJson(JsonNode? files)
     {
         var carried = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach ((string name, JsonNode? text) in files as JsonObject ?? [])
         {
-            try { carried[name] = Convert.FromBase64String(JsonValues.AsText(text)); }
-            catch (FormatException) { /* a damaged file is left out; its rule says so on export */ }
+            // a damaged file is left out; its rule says so on export
+            if (BytesIn(text) is byte[] bytes) carried[name] = bytes;
         }
         return carried;
     }
@@ -74,7 +87,8 @@ public static partial class ModFiles
     /// <param name="mods">Every mod.</param>
     /// <param name="store">Where the files of the mods' File rules are kept: the first entry carries them all. Null leaves them out.</param>
     /// <param name="picture">The bytes of a picture the mods name, as for <see cref="ExportText(Mod, bool, ModFileStore?, Func{string, byte[]?}?)"/>; the first entry carries them all.</param>
-    public static string BackupText(IEnumerable<Mod> mods, ModFileStore? store = null, Func<string, byte[]?>? picture = null)
+    /// <param name="isOn">Whether a mod is switched on, so a restore keeps its switch; null leaves that out. Earlier versions ignore it.</param>
+    public static string BackupText(IEnumerable<Mod> mods, ModFileStore? store = null, Func<string, byte[]?>? picture = null, Func<Mod, bool>? isOn = null)
     {
         var all = new JsonArray();
         foreach (Mod mod in mods)
@@ -84,6 +98,7 @@ public static partial class ModFiles
                 JsonObject entry = PresetToJson(mod.Presets[i], mod.Presets[i].Rules.DeepClone());
                 entry["Mod"] = mod.Name;
                 if (i == 0) entry["Game"] = mod.Game.Id;
+                if (i == 0 && isOn is not null) entry["On"] = isOn(mod);
                 if (i == 0 && mod.Watermark is not null) entry["Watermark"] = mod.Watermark.ToJson();
                 if (i == 0 && mod.ArmoryFirst) entry["ArmoryFirst"] = true;
                 // the divisions ride with the first preset, as the watermark does
@@ -93,6 +108,9 @@ public static partial class ModFiles
                 if (i == 0 && mod.UnitEdits.Count > 0) entry["UnitEdits"] = UnitEditsToJson(mod);
                 if (i == 0 && mod.Tabs.Count > 0) entry["Tabs"] = TabsToJson(mod);
                 if (i == 0 && mod.TabOrder is { Count: > 0 }) entry["TabOrder"] = TabOrderToJson(mod);
+                if (i == 0 && mod.Nations.Count > 0) entry["Nations"] = NationsToJson(mod);
+                if (i == 0 && mod.Specialties.Count > 0) entry["Specialties"] = SpecialtiesToJson(mod);
+                if (i == 0 && mod.Abilities.Count > 0) entry["Abilities"] = AbilitiesToJson(mod);
                 if (i == 0 && mod.WeaponEdits.Count > 0) entry["WeaponEdits"] = WeaponEditsToJson(mod);
                 if (i == 0 && mod.Weapons.Count > 0) entry["Weapons"] = WeaponsToJson(mod);
                 if (i == 0 && mod.UnitDeckNumbers.Count > 0) entry["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -101,6 +119,7 @@ public static partial class ModFiles
         }
         if (store is not null && all.Count > 0 && CarriedFilesToJson(mods, store) is JsonObject files) all[0]!["Files"] = files;
         if (picture is not null && all.Count > 0 && CarriedPicturesToJson(PicturesOf(all, picture)) is JsonObject pictures) all[0]![PicturesKey] = pictures;
+        NameWithoutFolders(all);
         return JsonFiles.ToText(all);
     }
 
@@ -152,6 +171,8 @@ public static partial class ModFiles
         {
             // a new division saved without a type would shut the game down
             foreach (Mod mod in mods) Divisions.NewDivisionStart.GivePlaceholderTypes(mod);
+            // a generated WARNO division saved with Defense slots shows a Defenses section WARNO has no units for
+            foreach (Mod mod in mods) Divisions.DivisionGeneration.ClearEmptyCategories(mod);
             // a mod saved before the Armory's texts and files were rules of their own gets them, so none is unseen
             foreach (Mod mod in mods) Divisions.ArmoryFileAndTextRules.AddMissing(mod);
             return mods;
@@ -175,6 +196,9 @@ public static partial class ModFiles
         mod.UnitEdits = UnitEditsFromJson(modFile["UnitEdits"]);
         mod.Tabs = TabsFromJson(modFile["Tabs"]);
         mod.TabOrder = TabOrderFromJson(modFile["TabOrder"]);
+        mod.Nations = NationsFromJson(modFile["Nations"]);
+        mod.Specialties = SpecialtiesFromJson(modFile["Specialties"]);
+        mod.Abilities = AbilitiesFromJson(modFile["Abilities"]);
         mod.WeaponEdits = WeaponEditsFromJson(modFile["WeaponEdits"]);
         mod.Weapons = WeaponsFromJson(modFile["Weapons"]);
         mod.UnitDeckNumbers = DeckNumbersFromJson(modFile["DeckNumbers"]);
@@ -187,6 +211,15 @@ public static partial class ModFiles
     /// <summary>A backup's presets, grouped into their mods in the order the mods first appear.</summary>
     private static List<Mod> ReadBackup(JsonArray list)
     {
+        // a backup's files and pictures ride with its first entry, for every mod: read once and shared, and taken out
+        // of the entry, which is copied below. Read again for each mod, a backup of 40 mods with 500 MB of files ran out of memory.
+        Dictionary<string, byte[]> files = [], pictures = [];
+        if (list.OfType<JsonObject>().FirstOrDefault() is JsonObject first)
+        {
+            (files, pictures) = (CarriedFilesFromJson(first["Files"]), CarriedPicturesFromJson(first[PicturesKey]));
+            first.Remove("Files");
+            first.Remove(PicturesKey);
+        }
         var byMod = new Dictionary<string, List<JsonObject>>();
         var order = new List<string>();
         foreach (JsonObject entry in list.Cast<JsonObject>())
@@ -215,15 +248,21 @@ public static partial class ModFiles
             if (withTabs is not null) mod.Tabs = TabsFromJson(withTabs["Tabs"]);
             JsonObject? withTabOrder = byMod[name].FirstOrDefault(e => e["TabOrder"] is JsonArray);
             if (withTabOrder is not null) mod.TabOrder = TabOrderFromJson(withTabOrder["TabOrder"]);
+            JsonObject? withNations = byMod[name].FirstOrDefault(e => e["Nations"] is JsonArray);
+            if (withNations is not null) mod.Nations = NationsFromJson(withNations["Nations"]);
+            JsonObject? withSpecialties = byMod[name].FirstOrDefault(e => e["Specialties"] is JsonArray);
+            if (withSpecialties is not null) mod.Specialties = SpecialtiesFromJson(withSpecialties["Specialties"]);
+            JsonObject? withAbilities = byMod[name].FirstOrDefault(e => e["Abilities"] is JsonArray);
+            if (withAbilities is not null) mod.Abilities = AbilitiesFromJson(withAbilities["Abilities"]);
             JsonObject? withWeaponEdits = byMod[name].FirstOrDefault(e => e["WeaponEdits"] is JsonArray);
             if (withWeaponEdits is not null) mod.WeaponEdits = WeaponEditsFromJson(withWeaponEdits["WeaponEdits"]);
             JsonObject? withWeapons = byMod[name].FirstOrDefault(e => e["Weapons"] is JsonArray);
             if (withWeapons is not null) mod.Weapons = WeaponsFromJson(withWeapons["Weapons"]);
             JsonObject? withDeckNumbers = byMod[name].FirstOrDefault(e => e["DeckNumbers"] is JsonObject);
             if (withDeckNumbers is not null) mod.UnitDeckNumbers = DeckNumbersFromJson(withDeckNumbers["DeckNumbers"]);
-            // a backup's files ride with its first entry, for every mod
-            mod.CarriedFiles = CarriedFilesFromJson(list.OfType<JsonObject>().FirstOrDefault()?["Files"]);
-            mod.CarriedPictures = CarriedPicturesFromJson(list.OfType<JsonObject>().FirstOrDefault()?[PicturesKey]);
+            mod.WasOn = byMod[name].Select(e => e["On"]).OfType<JsonValue>().FirstOrDefault() is JsonValue on && on.TryGetValue(out bool wasOn) ? wasOn : null;
+            mod.CarriedFiles = files;
+            mod.CarriedPictures = pictures;
             mods.Add(mod);
         }
         return mods;
@@ -290,6 +329,9 @@ public static partial class ModFiles
         if (mod.UnitEdits.Count > 0) json["UnitEdits"] = UnitEditsToJson(mod);
         if (mod.Tabs.Count > 0) json["Tabs"] = TabsToJson(mod);
         if (mod.TabOrder is { Count: > 0 }) json["TabOrder"] = TabOrderToJson(mod);
+        if (mod.Nations.Count > 0) json["Nations"] = NationsToJson(mod);
+        if (mod.Specialties.Count > 0) json["Specialties"] = SpecialtiesToJson(mod);
+        if (mod.Abilities.Count > 0) json["Abilities"] = AbilitiesToJson(mod);
         if (mod.WeaponEdits.Count > 0) json["WeaponEdits"] = WeaponEditsToJson(mod);
         if (mod.Weapons.Count > 0) json["Weapons"] = WeaponsToJson(mod);
         if (mod.UnitDeckNumbers.Count > 0) json["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -382,6 +424,21 @@ public static partial class ModFiles
 
     private static List<Divisions.ModTab> TabsFromJson(JsonNode? tabs) =>
         [.. (tabs as JsonArray ?? []).OfType<JsonObject>().Select(Divisions.ModTab.FromJson).Where(tab => tab.Factory != "")];
+
+    private static JsonArray NationsToJson(Mod mod) => new([.. mod.Nations.Select(nation => (JsonNode)nation.ToJson())]);
+
+    private static List<Divisions.ModNation> NationsFromJson(JsonNode? nations) =>
+        [.. (nations as JsonArray ?? []).OfType<JsonObject>().Select(Divisions.ModNation.FromJson).Where(nation => Divisions.ModNation.IsCode(nation.Code))];
+
+    private static JsonArray AbilitiesToJson(Mod mod) => new([.. mod.Abilities.Select(ability => (JsonNode)ability.ToJson())]);
+
+    private static List<Units.ModAbility> AbilitiesFromJson(JsonNode? abilities) =>
+        [.. (abilities as JsonArray ?? []).OfType<JsonObject>().Select(Units.ModAbility.FromJson).Where(ability => ability.Name != "")];
+
+    private static JsonArray SpecialtiesToJson(Mod mod) => new([.. mod.Specialties.Select(specialty => (JsonNode)specialty.ToJson())]);
+
+    private static List<Units.ModSpecialty> SpecialtiesFromJson(JsonNode? specialties) =>
+        [.. (specialties as JsonArray ?? []).OfType<JsonObject>().Select(Units.ModSpecialty.FromJson).Where(specialty => Units.ModSpecialty.IsName(specialty.Name))];
 
     private static JsonArray TabOrderToJson(Mod mod) => new([.. (mod.TabOrder ?? []).Select(tab => (JsonNode)tab)]);
 

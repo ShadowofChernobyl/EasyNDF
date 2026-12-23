@@ -58,22 +58,24 @@ public static partial class WeaponPane
 
     /// <summary>
     /// The head, as the mock's: the picture (with its ✎ where it can be changed), the name, what the weapon is ("Gun ·
-    /// Kinetic [its traits' pictures] · its descriptor"), the buttons, and, when it can be changed and more than one
+    /// Kinetic [its traits' pictures] · its descriptor"), its ⋯, and, when it can be changed and more than one
     /// unit carries it, a box in the caution colour saying a change reaches all of them; 10 pixels in.
     /// </summary>
     private static PictureBeside Head(Weapon weapon, IWeaponActions actions, Action<Weapon> compare, Action openCopy)
     {
         var name = new TextBlock { FontSize = 14, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap };
         WeaponMarks.Show(name, weapon, WeaponField.Name, weapon.Name, each => each.Name);
-        var nameCell = new Bevel { Child = name, Margin = new Thickness(0, 8, 0, 0) };
+        var nameCell = new Bevel { Child = name };
         // a copy of the mod's own is renamed here; the game's weapons keep the name made from their descriptor
         if (actions.IsCopy(weapon))
             ClickToChange.WithBox(nameCell, weapon.Name, typed => typed.Trim() != "", typed => actions.ChangeWeapon(weapon, WeaponField.Name, typed), Texts.Get("Weapons.Pane.Name.Tip"));
+        DockPanel title = MoreBeside.Title(new StackPanel { Children = { nameCell, What(weapon) } }, Texts.Get("Weapons.Compare.More.Tip"), () => Choices(weapon, actions, compare, openCopy));
+        title.Margin = new Thickness(0, 8, 0, 0);
         // from 560 pixels wide, the picture beside the rest
         var head = new PictureBeside
         {
             Margin = new Thickness(10, 10, 10, 10), SideWidth = PictureWidth,
-            Children = { PictureWithPencil(weapon, actions), nameCell, What(weapon), Buttons(weapon, actions, compare, openCopy) },
+            Children = { PictureWithPencil(weapon, actions), title },
         };
         if (actions.CanChangeWeapon(weapon) && weapon.Users.Count > 1) head.Children.Add(SharedBox(weapon, openCopy, canCopy: actions.WhyWeaponsCannotBeAdded is null));
         return head;
@@ -182,32 +184,21 @@ public static partial class WeaponPane
         return brush;
     }
 
-    /// <summary>Show in File Editor (dim while its file is not on the Files tab), Show Units (dim when no unit carries it), New Rule…, Compare and Copy…, as the mock's.</summary>
-    private static WrapRow Buttons(Weapon weapon, IWeaponActions actions, Action<Weapon> compare, Action openCopy)
+    /// <summary>The ⋯ menu: Show in File Editor (dim while its file is not on the Files tab), Show Units (dim when no unit carries it), New Rule…, Compare and, where the weapon can be changed, Copy….</summary>
+    private static IEnumerable<MenuChoice?> Choices(Weapon weapon, IWeaponActions actions, Action<Weapon> compare, Action openCopy)
     {
-        var showInEditor = new Button { Content = Texts.Get("Units.Pane.ShowInEditor"), IsEnabled = actions.CanShowInEditor(weapon) };
-        showInEditor.ToolTip = showInEditor.IsEnabled ? Texts.Get("Weapons.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", weapon.File));
-        ToolTipService.SetShowOnDisabled(showInEditor, true);
-        showInEditor.Click += (_, _) => actions.ShowInEditor(weapon);
-        var showUnits = new Button { Content = Texts.Get("Weapons.Pane.ShowUnits"), ToolTip = Texts.Get("Weapons.Pane.ShowUnits.Tip"), IsEnabled = weapon.Users.Count > 0 };
-        OffReason.SetText(showUnits, weapon.Users.Count > 0 ? null : Texts.Get("Weapons.Pane.CarriedByNone"));
-        showUnits.Click += (_, _) => actions.ShowUnitsUsing(weapon);
-        var newRule = new Button { Content = Texts.Get("Units.Pane.NewRule"), ToolTip = Texts.Get("Weapons.Pane.NewRule.Tip") };
-        newRule.Click += (_, _) => actions.NewRuleFor(weapon);
-        var compareButton = new Button { Content = Texts.Get("Units.Compare"), ToolTip = Texts.Get("Weapons.Pane.Compare.Tip") };
-        compareButton.Click += (_, _) => compare(weapon);
-        var row = new WrapRow { Gap = 4, Margin = new Thickness(0, 8, 0, 0), Children = { showInEditor, showUnits, newRule, compareButton } };
-        if (actions.CanChangeWeapon(weapon))
-        {
-            var copy = new Button { Content = Texts.Get("Weapons.Pane.Copy"), ToolTip = Texts.Get("Weapons.Pane.Copy.Tip") };
-            copy.Click += (_, _) => openCopy();
-            // switched off, with the reason, for a game the Armory does not add weapons to yet
-            string? noCopies = actions.WhyWeaponsCannotBeAdded;
-            copy.IsEnabled = noCopies is null;
-            OffReason.SetText(copy, noCopies);
-            row.Children.Add(copy);
-        }
-        return row;
+        bool canShow = actions.CanShowInEditor(weapon), isCarried = weapon.Users.Count > 0;
+        // dim, with the reason, for a game the Armory does not add weapons to yet
+        string? noCopies = actions.WhyWeaponsCannotBeAdded;
+        return
+        [
+            new MenuChoice(Texts.Get("Units.Pane.ShowInEditor"), () => actions.ShowInEditor(weapon), canShow,
+                Tip: canShow ? Texts.Get("Weapons.Pane.ShowInEditor.Tip") : Texts.Get("Units.Menu.NotLoaded.Tip", ("file", weapon.File))),
+            new MenuChoice(Texts.Get("Weapons.Pane.ShowUnits"), () => actions.ShowUnitsUsing(weapon), isCarried, Tip: Texts.Get(isCarried ? "Weapons.Pane.ShowUnits.Tip" : "Weapons.Pane.CarriedByNone")),
+            new MenuChoice(Texts.Get("Units.Pane.NewRule"), () => actions.NewRuleFor(weapon), Tip: Texts.Get("Weapons.Pane.NewRule.Tip")),
+            new MenuChoice(Texts.Get("Units.Compare"), () => compare(weapon), Tip: Texts.Get("Weapons.Pane.Compare.Tip")),
+            actions.CanChangeWeapon(weapon) ? new MenuChoice(Texts.Get("Weapons.Pane.Copy"), openCopy, noCopies is null, Tip: noCopies ?? Texts.Get("Weapons.Pane.Copy.Tip")) : null,
+        ];
     }
 
     /// <summary>A folding section of the pane.</summary>

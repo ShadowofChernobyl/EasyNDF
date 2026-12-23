@@ -91,7 +91,8 @@
                         <DockPanel Grid.Row="0">
                             <controls:Bevel DockPanel.Dock="Top" Style="{StaticResource Heading}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource HeadingButton}" Content="{t:Text Units.AllNations}" ToolTip="{t:Text Units.AllNations.Tip}" Click="AllNationsClicked" />
+                                    <Button x:Name="NewNationButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="+" FontWeight="Bold" ToolTip="{t:Text Units.Nation.New.Tip}"
+                                            AutomationProperties.Name="{t:Text Units.Nation.New.Tip}" Click="NewNationClicked" />
                                     <TextBlock Text="{t:Text Units.Nations}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </controls:Bevel>
@@ -121,6 +122,10 @@
                                     <Button x:Name="GenerateDivisionsButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,4,0"
                                             ToolTip="{t:Text Divisions.Generate.Tip}" AutomationProperties.Name="{t:Text Divisions.Generate}" Click="GenerateDivisionsClicked"
                                             controls:OffReason.Text="{t:Text Divisions.NoDivisionsYet.Off}" />
+                                    <!-- ⮃ sorts the divisions: drag them, Ctrl+Up/Down, or Move on their menu (UnitsPage.DivisionSort.cs) -->
+                                    <ToggleButton x:Name="SortDivisionsButton" DockPanel.Dock="Right" Style="{StaticResource PressedToggle}" Padding="0" Width="26" Height="26" Margin="0,0,4,0"
+                                                  Content="⮃" FontFamily="Segoe UI Symbol" ToolTip="{t:Text Divisions.Sort.Tip}" AutomationProperties.Name="{t:Text Divisions.Sort}"
+                                                  Click="SortDivisionsClicked" />
                                     <!-- ✕, on the Units sub-tab with a division chosen: every unit again -->
                                     <Button x:Name="ClearDivisionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,3,0" Content="✕"
                                             Visibility="Collapsed" ToolTip="{t:Text Divisions.Chosen.Clear.Tip}" AutomationProperties.Name="{t:Text Divisions.Chosen.Clear.Tip}"
@@ -140,7 +145,7 @@
                                         <Border BorderBrush="{DynamicResource accent}" BorderThickness="3,0,0,0" Padding="6,1,8,1">
                                             <DockPanel>
                                                 <ContentControl x:Name="ChosenDivisionEmblem" DockPanel.Dock="Left" Focusable="False" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                <TextBlock x:Name="ChosenDivisionName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock x:Name="ChosenDivisionName" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
                                         </Border>
                                     </Grid>
@@ -149,7 +154,8 @@
                             <controls:Bevel Style="{StaticResource SunkenBox}">
                                 <controls:WholeRows>
                                     <ScrollViewer x:Name="DivisionScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                        <StackPanel x:Name="DivisionList" KeyboardNavigation.TabNavigation="Once" />
+                                        <StackPanel x:Name="DivisionList" KeyboardNavigation.TabNavigation="Once" Background="Transparent" PreviewMouseLeftButtonDown="DivisionListPressed"
+                                                    PreviewMouseMove="DivisionListMoved" PreviewMouseLeftButtonUp="DivisionListReleased" LostMouseCapture="DivisionListLostCapture" />
                                     </ScrollViewer>
                                 </controls:WholeRows>
                             </controls:Bevel>
@@ -236,7 +242,9 @@
                         <!-- with a game mod as the source: files of the open mod whose changes are not shown; its tooltip says which, and why -->
                         <TextBlock x:Name="NotShownText" DockPanel.Dock="Right" Foreground="{DynamicResource caution}" Margin="12,0,0,0"
                                    Text="{t:Text Units.ModFilesNotShown}" Visibility="Collapsed" />
-                        <TextBlock x:Name="Footnote" Style="{StaticResource Note}" />
+                        <!-- at most two lines, then cut short with "…", rather than wrapping into a tall column that left no room for the cards in a narrow window; the tooltip has it all -->
+                        <TextBlock x:Name="Footnote" Style="{StaticResource Note}" TextTrimming="CharacterEllipsis" MaxHeight="40"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
                     </DockPanel>
 
                     <Grid>

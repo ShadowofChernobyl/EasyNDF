@@ -1,240 +1,504 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.3.0</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Hold Shift on a click or Shift+Delete to skip its OK/Cancel question.</li>
+  <li>Ctrl+wheel zooms more lists, such as Files, Nations and Transports; Ctrl+middle-click goes back to 100%.</li>
+  <li>Ctrl+Shift+U shows or hides the usage readout.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Undo and Redo name the change they undo or redo.</li>
+  <li>Popups open at their usual size, and are drawn smaller when the window is too small for them.</li>
+  <li>The change log groups each version by area.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>German, French, Russian, Chinese and Japanese texts checked and corrected.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Ctrl+Z and Ctrl+Y changed the mod behind some open popups.</li>
+  <li>Home and End switched tabs when a button on the page was in use.</li>
+</ul>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>New Nation: the + beside Nations makes a nation for your mod, with its name, code, side and flag (WARNO).</li>
+  <li>Specialties: tick a unit's specialties, or those of all units shown, in a popup with the game's pictures.</li>
+  <li>New Specialty: make your own, with an icon, tooltip, value changes and abilities, or edit, delete and restore the game's (WARNO).</li>
+  <li>New Ability: effects on the unit, on targets or in an area. An ability On order gets its own button in the unit's order panel.</li>
+  <li>Change 3D Model: change a squad's soldier models one at a time, with T-Pose and Wireframe views.</li>
+  <li>Change 3D Model: Textures shows the model's materials and pictures; checks name missing effect points and parts.</li>
+  <li>Unit pane: Soldiers, Supply, Forward Deploy and ECM can be changed.</li>
+  <li>Divisions list: a sort mode, by dragging or with Ctrl+Up and Ctrl+Down.</li>
+  <li>Transports: Cards and Table views, and Ticked Only.</li>
+  <li>After a WARNO update, a notice lists what the update removed or moved that your mod changes.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Unit and Weapon panes: the buttons are in one "…" menu beside the name.</li>
+  <li>Unit and weapon right-click menus are shorter, with File Editor, 3D Model and Specialties as submenus.</li>
+  <li>Add a Card, Transports and the specialty popups open in the middle of the window.</li>
+  <li>Weapon pane: a kind of projectile brings the values it needs; values that would stop mod generation are not accepted.</li>
+  <li>Card cost popup: keys pick a cost or remove it.</li>
+  <li>Filters and sub-tabs respond faster.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>One unit, weapon or division removed by a WARNO update locked every Armory change of the mod.</li>
+  <li>After an update moved a unit's weapons, your changes went to the wrong weapon.</li>
+  <li>Units with changed weapons or models showed no muzzle flash, and aircraft hung too few rockets and missiles, in the game.</li>
+  <li>An aircraft given another aircraft's model stopped the game from loading.</li>
+  <li>A unit copied from an FOB was never made.</li>
+  <li>Numbers typed as the app shows them were misread (20,000, or 3.600 in German).</li>
+  <li>Emblems, icons and flags chosen in another mod did not show.</li>
+  <li>3D viewer: tank tracks had dark smears, and soldiers from their own .fbx stood still.</li>
+</ul>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A minimap beside the text; Settings can switch it off.</li>
+  <li>Drag file tabs to reorder them.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>The line count and Editable or Read-only are in the bottom strip.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Undoing back to the file's own text still showed it as edited.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A source mod's pictures, models and dictionaries are copied into the exported mod.</li>
+  <li>Checks: many more weapon, squad, turret, unit, division and damage table values that would stop mod generation, and names that don't exist.</li>
+  <li>A notice names files with rules that are missing from the Files tab.</li>
+  <li>Remove unmodified files when generating: a setting answers WARNO's question for you (Ask, Yes or No).</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>A problem that would stop mod generation now stops Export, before any file is written.</li>
+  <li>The Export window keeps its folders for each game.</li>
+  <li>Division emblems that aren't square are written square, so WARNO doesn't stretch them.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Two mods with a specialty, nation or picture of the same name stopped mod generation.</li>
+  <li>Division changes stopped mod generation: a signature unit taken out, or a unit with 0 cards.</li>
+  <li>Turrets aimed 90 degrees up or down stopped mod generation.</li>
+  <li>A game file moved to another folder by an update was no longer read or written.</li>
+  <li>Steel Division 2: changes to ECM, specialties and supply were not exported.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>New Rule Set in a file's right-click menu.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Adding and removing files is on the Source bar; Preview, Export and Save as Zip are on the File List heading.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Reopen Last List reported thousands of duplicates.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>Pages for New Nation, Specialties, On order abilities, squad models, the minimap and Export stopping on problems.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>The tutorial changed your own Ammunition.ndf; it now uses its sample and puts yours back.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Back Up All Mods writes a .zip with each mod's own package, in the background. Earlier backups still restore.</li>
+  <li>Rule popup: a note under Formula says what is wrong with it.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Export Mod and Back Up All Mods left out a unit's own 3D model and textures.</li>
+  <li>Restoring a large backup could run out of memory.</li>
+  <li>Escape while dragging a line dropped it where it was instead of putting it back.</li>
+</ul>
 <h2>1.2.1</h2>
-<h3>Updated</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Maps: maps are counted in mods built on the new WARNO; an older map mod is marked as needing regeneration.</li>
-  <li>Export check: a warning when a file still uses a field or class the new WARNO removed (mod generation stops on those), naming each one.</li>
-  <li>Armory: Affected by number is hidden on new WARNO data, where no ammunition has it.</li>
-  <li>Armory: guided missiles show Speed and Acceleration again on new WARNO data, read from their missile; a change to them is written to the missile.</li>
-  <li>File Editor: the guide covers the new WARNO's fields.</li>
-  <li>Export: a new division's deck number is moved when a game division already has it.</li>
-  <li>3D viewer: Gfx_infantry_weapons.ndf is searched early for weapon models.</li>
-</ul>
-<h3>Fixed</h3>
-<ul>
-  <li>Export: two mods that each give one squad a look of its own no longer stop the game loading; the later mod's look wins.</li>
-  <li>Export: a new squad's look already in an earlier export is not added again, so GenerateMod no longer stops on a duplicated squad key.</li>
-  <li>Export: a new unit made from a unit the mod gives its own weapons uses its own loadout.</li>
-  <li>Export: a plane's swapped bomb hangs as many bombs as it now carries.</li>
-  <li>Export: an added turret with no weapons is left out, as mod generation stopped on it.</li>
-  <li>Export check: a new division's warnings are listed once.</li>
-  <li>Armory: Duplicate Unit on a unit the mod changes copies those changes; a new unit made from one starts with the mod's values and weapons.</li>
-  <li>Armory: a weapon taken off a squad leaves the squad's look too.</li>
-  <li>Armory: a unit's weapons show their own pictures, and pictures a mod adds.</li>
-  <li>Armory: the first read after a game update could take minutes at 'Getting the pictures ready'.</li>
-  <li>Steel Division 2: a renamed defense shows its name in the game.</li>
-  <li>Turret dialogs take a typed minus.</li>
   <li>Popups: a quick double click no longer opens and closes them.</li>
-  <li>Mod Conflicts: mods that only add items to one list are not flagged.</li>
-  <li>Files: adding a mod folder no longer lists the game's base copy and update backups.</li>
-  <li>Export: Selected writes every selected file, as its count says.</li>
-  <li>Update First: stops when the game's update leaves unmerged changes, warns before redoing a failed update, and says when a read-only base.zip blocks it.</li>
 </ul>
-<h3>Changed</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Armory: no turret without a weapon: Add Turret picks its weapon in a second step, and taking off a turret's last weapon takes the turret out.</li>
-  <li>Armory: names made for a change, new unit or division keep the name prefix set when they were made.</li>
+  <li>3D viewer: squads show each soldier holding his weapon and playing his standing animation (WARNO and Steel Division 2), with a T-Pose switch.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>No turret without a weapon: Add Turret picks its weapon in a second step, and taking off a turret's last weapon takes the turret out.</li>
+  <li>Names made for a change, new unit or division keep the name prefix set when they were made.</li>
   <li>Add Turret: the Firing Arc graph is now called Rotation; Reset to Default also switches Turret Center off.</li>
   <li>Unit pane: a click anywhere on a stat's row opens its value.</li>
-  <li>Show in File Editor puts the cursor on the changed line.</li>
-  <li>Generate: WARNO's new "remove unmodified files?" question is asked in a popup over the output, answered Yes or No (No by default); it no longer stops mod generation.</li>
 </ul>
-<h3>Added</h3>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>Affected by number is hidden on data from WARNO 217301 and later, where no ammunition has it.</li>
+  <li>Guided missiles show Speed and Acceleration again on data from WARNO 217301 and later, read from their missile; a change to them is written to the missile.</li>
+  <li>3D viewer: Gfx_infantry_weapons.ndf is searched early for weapon models.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Duplicate Unit on a unit the mod changes copies those changes; a new unit made from one starts with the mod's values and weapons.</li>
+  <li>A weapon taken off a squad leaves the squad's look too.</li>
+  <li>A unit's weapons show their own pictures, and pictures a mod adds.</li>
+  <li>The first read after a game update could take minutes at 'Getting the pictures ready'.</li>
+  <li>Turret dialogs take a typed minus.</li>
+</ul>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Show in File Editor puts the cursor on the changed line.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>The guide covers the fields of WARNO 217301 and later.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>Checks: warnings before mod generation stops on weapons sharing an ammo box with different shots a salvo, a squad with fewer weapons than soldiers, salvos on position that don't match CanShootOnPosition, and a squad key given twice.</li>
-  <li>3D viewer: squads show each soldier holding his weapon and playing his standing animation (WARNO and Steel Division 2), with a T-Pose switch.</li>
-  <li>Export: Fix for This WARNO Version… on the notice of names the game no longer has, and on the file's row, takes those lines out of the mods' rules, with a backup of each mod and Undo.</li>
+  <li>Fix for This WARNO Version… on the notice of names the game no longer has, and on the file's row, takes those lines out of the mods' rules, with a backup of each mod and Undo.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Generate: WARNO's new "remove unmodified files?" question is asked in a popup over the output, answered Yes or No (No by default); it no longer stops mod generation.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>Maps: maps are counted in mods built on WARNO 217301 and later; an older map mod is marked as needing regeneration.</li>
+  <li>Export check: a warning when a file still uses a field or class that WARNO 217301 and later no longer have (mod generation stops on those), naming each one.</li>
+  <li>A new division's deck number is moved when a game division already has it.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Two mods that each give one squad a look of its own no longer stop the game loading; the later mod's look wins.</li>
+  <li>A new squad's look already in an earlier export is not added again, so GenerateMod no longer stops on a duplicated squad key.</li>
+  <li>A new unit made from a unit the mod gives its own weapons uses its own loadout.</li>
+  <li>A plane's swapped bomb hangs as many bombs as it now carries.</li>
+  <li>An added turret with no weapons is left out, as mod generation stopped on it.</li>
+  <li>Export check: a new division's warnings are listed once.</li>
+  <li>Steel Division 2: a renamed defense shows its name in the game.</li>
+  <li>Selected writes every selected file, as its count says.</li>
+  <li>Update First: stops when the game's update leaves unmerged changes, warns before redoing a failed update, and says when a read-only base.zip blocks it.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Adding a mod folder no longer lists the game's base copy and update backups.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Mod Conflicts: mods that only add items to one list are not flagged.</li>
 </ul>
 <h2>1.2.0</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Export: no more freeze on mods with large divisions.</li>
-  <li>Export: a new unit whose deck number another unit already has gets a free number.</li>
-  <li>Export: squads with a look of their own get the deck builder entry the game needs to load them.</li>
-  <li>Export: planes given bombs or missiles they had no way to use get the attack that fires them, and a first bomb gets the setting WARNO needs to load it.</li>
-  <li>Import: Replace works on a read-only mod file.</li>
-  <li>Rules: a list item keeps its brackets when a rule rewrites the list.</li>
-  <li>Rules: Insert and Remove work on a list followed by a + (such as a depiction's Actions).</li>
-  <li>Armory: a division another mod makes can no longer be changed from the mod being edited (it stopped with an error); it names the mod that can.</li>
-  <li>Armory: the Division and Unit panes keep their widths after a sub-tab change, and the Unit pane keeps its scroll place when the unit changes.</li>
-  <li>WTO Update: Update replaces every Armory change, as its question says; closing the app with the question open asks again at the next start.</li>
-  <li>Mod Conflicts: two mods adding objects with no name no longer show as a name clash.</li>
-  <li>3D viewer: gunships' side guns aim and fire where the game points them; the Steel Division 2 203 mm H/17 shows its gun; closing the viewer while a model is read no longer gives an error.</li>
-  <li>File Editor: In Selection works in the read-only export view.</li>
-  <li>Start-up: an error before the window opens says EasyNDF could not start and closes it, instead of leaving it running with no window.</li>
-  <li>Armory: Show 3D Model works on new units again.</li>
-  <li>Armory: units offered only as transports are linked to their divisions and count for In a division.</li>
-  <li>Steel Division 2: a renamed or re-pictured defense gets its new name and picture.</li>
-  <li>Files: Show It on a notice of files that would not export opens closed folders, so the file is selected.</li>
-  <li>Swap: the Use column stays in view.</li>
-  <li>Details: no empty Armory groups in a file's run.</li>
-  <li>Divisions and Battlegroups: tiles follow a slow pane or window drag.</li>
-  <li>Languages: many wording and meaning fixes in German, French, Russian and Chinese, and texts that stayed in English after a language change.</li>
+  <li>Japanese.</li>
 </ul>
-<h3>Changed</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>Armory: a swapped weapon brings its own model, muzzle flash, sound and traits; bomb turrets take only bombs.</li>
-  <li>Armory: Change 3D Model can take another game unit's model, picked from its card, for vehicles, squads, helicopters and planes; the model brings the parts its unit hangs on it.</li>
-  <li>Armory: each weapon shows its kind's icon and exact kind under its name.</li>
-  <li>Armory: a unit's divisions follow Show Mods' Changes; its generated decks show as one tag.</li>
-  <li>Armory: a mod as the Source shows its own division and unit names; units a mod's own rules make show their turrets.</li>
-  <li>Armory: the Divisions title line shows the division's cards and points, and how many cards cost 1, 2, 3 and 4 or more.</li>
-  <li>Armory: new units get deck numbers from 10000 and new divisions from 1000, clear of the numbers game updates use.</li>
-  <li>Preview: checks divisions and units as Export does, and lists what it finds as notices.</li>
-  <li>WTO Update: a shorter question that says what Update removes, with Keep Both.</li>
-  <li>Generate window: a window of its own, and it shows the game's own message boxes while generating.</li>
   <li>Buttons have one standard size across the app; long pane button names shorten with "…".</li>
   <li>Menus and tooltips follow Interface size.</li>
-  <li>Reopen Last List and start-up bring back the Source as well as the files.</li>
-  <li>Rule popup of a rule the Armory made: its big texts can be selected, copied and opened full size.</li>
   <li>Rules, operators and Details notes show in the app's language.</li>
-  <li>New Unit: a new unit gets a default name.</li>
-  <li>Cards and veterancy: a first Enter ends typing in a box, a second closes the popup.</li>
-  <li>Mods: deleting a mod says it also deletes its Armory changes.</li>
-  <li>Weapons: Steel Division 2 damage types show plain, translated names.</li>
-  <li>Export: the deck-name check covers Steel Division 2.</li>
   <li>English texts use US spelling (Color, Center, Gray).</li>
 </ul>
-<h3>Moved</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Rule popup: Done and Cancel at the bottom right.</li>
-  <li>Armory: Show Mods' Changes sits in the Source heading, and the Find switches in the Find heading.</li>
-  <li>Unit pane: Linked To is in a new Info section at the bottom.</li>
+  <li>Start-up: an error before the window opens says EasyNDF could not start and closes it, instead of leaving it running with no window.</li>
+  <li>Languages: many wording and meaning fixes in German, French, Russian and Chinese, and texts that stayed in English after a language change.</li>
 </ul>
-<h3>Added</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Armory: Add Turret, in the Weapons section of the Unit pane, for vehicles, helicopters and planes: pick where it fires from, then set its firing arc, elevation and depression on graphs of the unit.</li>
-  <li>Armory: Edit Turret changes an existing turret's firing arc and aim.</li>
+  <li>Add Turret, in the Weapons section of the Unit pane, for vehicles, helicopters and planes: pick where it fires from, then set its firing arc, elevation and depression on graphs of the unit.</li>
+  <li>Edit Turret changes an existing turret's firing arc and aim.</li>
   <li>Steel Division 2: Add Turret, Edit Turret, Change 3D Model, New Unit's 3D step, Reset to Default for a division's units, new defenses made from defenses, and Launch with the mod switched on.</li>
   <li>Steel Division 2: units can be added to the free packs' divisions; DLC divisions carry a DLC tag (WARNO's too).</li>
-  <li>Rules: Applies to: Each constant, to change each top-level constant (such as each MAP in DivisionCostMatrix.ndf) on its own.</li>
-  <li>Rules: conditions can test a variable.</li>
-  <li>Export: Maps... starts the map mods you tick with the launched mod.</li>
-  <li>Armory: Ctrl+F finds in the Armory; Divisions has a Show Cost Slots switch.</li>
-  <li>Settings › Armory: Prefix for new names and Move clashing deck numbers.</li>
+  <li>Ctrl+F finds in the Armory; Divisions has a Show Cost Slots switch.</li>
   <li>3D viewer: a model of your own shows before Export and Generate, marked "Not generated yet".</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>A swapped weapon brings its own model, muzzle flash, sound and traits; bomb turrets take only bombs.</li>
+  <li>Change 3D Model can take another game unit's model, picked from its card, for vehicles, squads, helicopters and planes; the model brings the parts its unit hangs on it.</li>
+  <li>Each weapon shows its kind's icon and exact kind under its name.</li>
+  <li>A unit's divisions follow Show Mods' Changes; its generated decks show as one tag.</li>
+  <li>A mod as the Source shows its own division and unit names; units a mod's own rules make show their turrets.</li>
+  <li>The Divisions title line shows the division's cards and points, and how many cards cost 1, 2, 3 and 4 or more.</li>
+  <li>New units get deck numbers from 10000 and new divisions from 1000, clear of the numbers game updates use.</li>
+  <li>New Unit: a new unit gets a default name.</li>
+  <li>Cards and veterancy: a first Enter ends typing in a box, a second closes the popup.</li>
+  <li>Weapons: Steel Division 2 damage types show plain, translated names.</li>
+  <li>Show Mods' Changes sits in the Source heading, and the Find switches in the Find heading.</li>
+  <li>Unit pane: Linked To is in a new Info section at the bottom.</li>
+</ul>
+<h4 data-kind="removed">Removed</h4>
+<ul>
+  <li>3D viewer: the aim pad's tooltip.</li>
+  <li>The Divisions heading no longer repeats the Source and the mod being edited (the left column shows both); Weapons no longer shows the Source's folder.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A division another mod makes can no longer be changed from the mod being edited (it stopped with an error); it names the mod that can.</li>
+  <li>The Division and Unit panes keep their widths after a sub-tab change, and the Unit pane keeps its scroll place when the unit changes.</li>
+  <li>3D viewer: gunships' side guns aim and fire where the game points them; the Steel Division 2 203 mm H/17 shows its gun; closing the viewer while a model is read no longer gives an error.</li>
+  <li>Show 3D Model works on new units again.</li>
+  <li>Units offered only as transports are linked to their divisions and count for In a division.</li>
+  <li>Swap: the Use column stays in view.</li>
+  <li>Divisions and Battlegroups: tiles follow a slow pane or window drag.</li>
+</ul>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>In Selection works in the read-only export view.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Maps... starts the map mods you tick with the launched mod.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Preview: checks divisions and units as Export does, and lists what it finds as notices.</li>
+  <li>Generate window: a window of its own, and it shows the game's own message boxes while generating.</li>
+  <li>The deck-name check covers Steel Division 2.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>No more freeze on mods with large divisions.</li>
+  <li>A new unit whose deck number another unit already has gets a free number.</li>
+  <li>Squads with a look of their own get the deck builder entry the game needs to load them.</li>
+  <li>Planes given bombs or missiles they had no way to use get the attack that fires them, and a first bomb gets the setting WARNO needs to load it.</li>
+  <li>Steel Division 2: a renamed or re-pictured defense gets its new name and picture.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
   <li>Source lists: YuriWarnoToolkit's mods, under their own heading.</li>
   <li>Details: when Find matches nothing under a filter, it says how many rules match without it.</li>
   <li>Details: a note when Each descriptor runs on a file of constants only.</li>
-  <li>Japanese.</li>
 </ul>
-<h3>Removed</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>3D viewer: the aim pad's tooltip.</li>
-  <li>Armory: the Divisions heading no longer repeats the Source and the mod being edited (the left column shows both); Weapons no longer shows the Source's folder.</li>
+  <li>Reopen Last List and start-up bring back the Source as well as the files.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Show It on a notice of files that would not export opens closed folders, so the file is selected.</li>
+  <li>Details: no empty Armory groups in a file's run.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Rules: Applies to: Each constant, to change each top-level constant (such as each MAP in DivisionCostMatrix.ndf) on its own.</li>
+  <li>Rules: conditions can test a variable.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>WTO Update: a shorter question that says what Update removes, with Keep Both.</li>
+  <li>Rule popup of a rule the Armory made: its big texts can be selected, copied and opened full size.</li>
+  <li>Deleting a mod says it also deletes its Armory changes.</li>
+  <li>Rule popup: Done and Cancel at the bottom right.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Import: Replace works on a read-only mod file.</li>
+  <li>Rules: a list item keeps its brackets when a rule rewrites the list.</li>
+  <li>Rules: Insert and Remove work on a list followed by a + (such as a depiction's Actions).</li>
+  <li>WTO Update: Update replaces every Armory change, as its question says; closing the app with the question open asks again at the next start.</li>
+  <li>Mod Conflicts: two mods adding objects with no name no longer show as a name clash.</li>
+</ul>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Armory: Prefix for new names and Move clashing deck numbers.</li>
 </ul>
 <h2>1.1.9</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Lists: the box of a scrolling list ends at its last whole row; the spare room sits under the box.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
   <li>Panes: a click anywhere on an open pane's heading button folds it again, not only on its arrow.</li>
   <li>Lists: the last row of a scrolling list can be scrolled into view.</li>
-  <li>Rules: rules after an Add or Add Property rule change what it added, as they change the file's own descriptors; Remove Property takes out a property a rule added.</li>
-  <li>Rule popup: the Add Descriptor popup opens at its full width instead of a thin strip.</li>
-  <li>Export: pictures and File rule files copied from read-only files can be replaced by the next export instead of failing with "access denied".</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>The popup remembers All, New or Replaces and its file filter.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Pictures and File rule files copied from read-only files can be replaced by the next export instead of failing with "access denied".</li>
   <li>Generate window: keys and clicks no longer close it (Close or Escape do); its text can be selected and copied.</li>
   <li>Generate window: its ? button opens Help, and its colors follow a change of theme.</li>
 </ul>
-<h3>Changed</h3>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
   <li>Rule popup: each kind of rule opens at a size that fits it; condition and action popups open beside it when there is room.</li>
   <li>Rule popup: the full-size Value and Text popups fill the app window, with a small margin.</li>
   <li>Rule popup: a value is colored the same in the Value box and the Value popup.</li>
   <li>Keep Both is the default button wherever Replace or Keep Both is asked.</li>
-  <li>Lists: the box of a scrolling list ends at its last whole row; the spare room sits under the box.</li>
-  <li>Export: the popup remembers All, New or Replaces and its file filter.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Rules: rules after an Add or Add Property rule change what it added, as they change the file's own descriptors; Remove Property takes out a property a rule added.</li>
+  <li>Rule popup: the Add Descriptor popup opens at its full width instead of a thin strip.</li>
 </ul>
 <h2>1.1.8</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>
-  <li>New Unit: the 3D Model step's view moves with the right or wheel button held, as the unit's 3D view does.</li>
-  <li>Mods: a generated Official Battlegroup made editable or deleted no longer comes back as a locked copy.</li>
-  <li>3D viewer: a part attached on its own, such as the M-4 VBE's M2HB, is drawn.</li>
-  <li>3D viewer: gun smoke reaches forward from the muzzle instead of lying back over the turret.</li>
-  <li>Steel Division 2: a tracked vehicle's right-hand dust rises at its right track.</li>
-  <li>Armory: reading a mod no longer adds another File rule for its card pictures each time; repeated ones are dropped.</li>
-  <li>Own 3D models: a missing picture gets a plain stand-in, so the mod generates.</li>
-  <li>Export: a recent folder of another game is no longer offered.</li>
-  <li>Steel Division 2: Show in File Editor on a unit opens the generated UniteDescriptor.ndf, and the short one of the same name is no longer listed as changed by the Armory.</li>
-  <li>Files: the Status column and what a file holds follow a change of language.</li>
-  <li>Files: Details clears when the search or filter hides the file it shows.</li>
-  <li>Mods: a new or imported mod whose name differs from another only in capitals is refused, as the same name is.</li>
-  <li>Rule popup: it stays where a condition or action popup moved it until it closes, so a click meant for Done no longer lands elsewhere.</li>
-  <li>Applies To: the window keeps its height while the search narrows its list, so its buttons stay in place.</li>
+  <li>Panes: an open pane folds only from the arrow on its heading, not from a click on its name.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
   <li>Languages: German, French and Russian labels and hints that were cut off show whole.</li>
 </ul>
-<h3>Changed</h3>
-<ul>
-  <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>
-  <li>Mods: a mod's Armory changes can run before its rule sets, so your own rules can change what the Armory made, such as a unit made there. Switch it on in the mod's Properties; new mods have it on, and mods saved before keep their order.</li>
-  <li>Mods: every name, text, picture and 3D model the Armory writes now shows under Armory Changes as a Text or File rule of its own; switch one off to leave it out of the export.</li>
-  <li>Mods: Make Editable on an Armory group heading makes every rule under it editable; rules made editable stay under their group's heading.</li>
-  <li>Mod Conflicts: an earlier mod's value that a later Scale, Formula or Multiply builds on shows as used, not lost, and a line says how the later mod changes it.</li>
-  <li>Mods: mods of one game are on at a time. Switching on a mod of another game switches the others off, with a note; the Files tab leaves out files of a game other than the list's.</li>
-  <li>Armory: names and card pictures from Text and File rules you keep by hand show in the Armory.</li>
-  <li>Armory: New Rule from a unit or weapon puts the new rule set on that unit's or weapon's file.</li>
-  <li>Armory: divisions made by the Division Generator get a plain placeholder emblem.</li>
-  <li>Armory: in a division unit's popup, Esc first ends typing in a box; the Add Units window is twice as large; the Transports popup keeps its nation and order while the app runs.</li>
-  <li>Generate Divisions: the side-wide choice is named after its side, such as NATO Freedom Deck.</li>
-  <li>Panes: an open pane folds only from the arrow on its heading, not from a click on its name.</li>
-  <li>Restore Backup asks with Do this for all and Cancel.</li>
-  <li>Export: What will be written lists the dictionaries the export makes, such as UNITS.csv, and the Armory's pictures.</li>
-</ul>
-<h3>Moved</h3>
-<ul>
-  <li>Armory, Battlegroups: Generation Settings is at the top right of the cards, where New Unit is on the Units sub-tab.</li>
-</ul>
-<h3>Added</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>3D viewer: see-through textures, such as nets, feathers, track gaps and glass, in both games.</li>
   <li>Steel Division 2: the 3D viewer fires guns and runs engines and propellers, with the game's own effects and sounds.</li>
   <li>Steel Division 2: the 3D viewer shows models a mod adds or repaints.</li>
   <li>Steel Division 2: the 3D viewer shows fortifications: bunkers with their gun, machine gun nests, trenches and barbed wire.</li>
-  <li>Armory: right-click a division › Official Battlegroup to disable, enable or delete its Official Battlegroup.</li>
-  <li>Export: Generate the mod after export runs the mod's GenerateMod.bat and shows its output in a window of its own; Launch WARNO then starts the game with the mod, in dev mode or without the intro if ticked. Also on the Settings tab.</li>
-  <li>Export: a filter button beside the search box, as in the Editor, shows only some of the files to be written.</li>
-  <li>Export: Steel Division 2 mods can be generated after export and the game launched too; Launch names the game of the mods that are on.</li>
-  <li>Export: a warning when texts go into a mod whose LocalisationDicos.ndf doesn't declare them.</li>
-  <li>Mods: Properties for a mod, from a double-click or its right-click menu: its name, game, Armory order and watermark. Switch On, Game, Rename and Watermark left the right-click menu.</li>
+  <li>Right-click a division › Official Battlegroup to disable, enable or delete its Official Battlegroup.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Steel Division 2: in the 3D viewer, planes have an Engines switch instead of Drive.</li>
+  <li>Names and card pictures from Text and File rules you keep by hand show in the Armory.</li>
+  <li>New Rule from a unit or weapon puts the new rule set on that unit's or weapon's file.</li>
+  <li>Divisions made by the Division Generator get a plain placeholder emblem.</li>
+  <li>In a division unit's popup, Esc first ends typing in a box; the Add Units window is twice as large; the Transports popup keeps its nation and order while the app runs.</li>
+  <li>Generate Divisions: the side-wide choice is named after its side, such as NATO Freedom Deck.</li>
+  <li>Armory, Battlegroups: Generation Settings is at the top right of the cards, where New Unit is on the Units sub-tab.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>3D viewer: what is attached to a moving model no longer draws a frame behind it.</li>
+  <li>New Unit: the 3D Model step's view moves with the right or wheel button held, as the unit's 3D view does.</li>
+  <li>3D viewer: a part attached on its own, such as the M-4 VBE's M2HB, is drawn.</li>
+  <li>3D viewer: gun smoke reaches forward from the muzzle instead of lying back over the turret.</li>
+  <li>Steel Division 2: a tracked vehicle's right-hand dust rises at its right track.</li>
+  <li>Reading a mod no longer adds another File rule for its card pictures each time; repeated ones are dropped.</li>
+  <li>Own 3D models: a missing picture gets a plain stand-in, so the mod generates.</li>
+  <li>Steel Division 2: Show in File Editor on a unit opens the generated UniteDescriptor.ndf, and the short one of the same name is no longer listed as changed by the Armory.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Generate the mod after export runs the mod's GenerateMod.bat and shows its output in a window of its own; Launch WARNO then starts the game with the mod, in dev mode or without the intro if ticked. Also on the Settings tab.</li>
+  <li>A filter button beside the search box, as in the Editor, shows only some of the files to be written.</li>
+  <li>Steel Division 2 mods can be generated after export and the game launched too; Launch names the game of the mods that are on.</li>
+  <li>A warning when texts go into a mod whose LocalisationDicos.ndf doesn't declare them.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>What will be written lists the dictionaries the export makes, such as UNITS.csv, and the Armory's pictures.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A recent folder of another game is no longer offered.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>The Status column and what a file holds follow a change of language.</li>
+  <li>Details clears when the search or filter hides the file it shows.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Properties for a mod, from a double-click or its right-click menu: its name, game, Armory order and watermark. Switch On, Game, Rename and Watermark left the right-click menu.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>A mod's Armory changes can run before its rule sets, so your own rules can change what the Armory made, such as a unit made there. Switch it on in the mod's Properties; new mods have it on, and mods saved before keep their order.</li>
+  <li>Every name, text, picture and 3D model the Armory writes now shows under Armory Changes as a Text or File rule of its own; switch one off to leave it out of the export.</li>
+  <li>Make Editable on an Armory group heading makes every rule under it editable; rules made editable stay under their group's heading.</li>
+  <li>Mod Conflicts: an earlier mod's value that a later Scale, Formula or Multiply builds on shows as used, not lost, and a line says how the later mod changes it.</li>
+  <li>Mods of one game are on at a time. Switching on a mod of another game switches the others off, with a note; the Files tab leaves out files of a game other than the list's.</li>
+  <li>Restore Backup asks with Do this for all and Cancel.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A generated Official Battlegroup made editable or deleted no longer comes back as a locked copy.</li>
+  <li>A new or imported mod whose name differs from another only in capitals is refused, as the same name is.</li>
+  <li>Rule popup: it stays where a condition or action popup moved it until it closes, so a click meant for Done no longer lands elsewhere.</li>
+  <li>Applies To: the window keeps its height while the search narrows its list, so its buttons stay in place.</li>
 </ul>
 <h2>1.1.7</h2>
-<h3>Fixed</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Steel Division 2: the 3D viewer no longer says the Modding Assets aren't installed when they are.</li>
-  <li>Armory: a division value set back to the game's is kept when another mod or rule set changes it.</li>
-  <li>Armory: a changed division value's tooltip names the mod that changes it.</li>
+  <li>Right-click a division, Reset to Default, to put it back to the game's values. Other mods that change it are listed first.</li>
 </ul>
-<h3>Changed</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
   <li>Steel Division 2: the 3D viewer shows the models in the game's own files, for every unit that names one, with their turrets and textures. The Modding Assets are no longer needed.</li>
-  <li>Armory: the game's blank division emblem is called No Emblem.</li>
+  <li>The game's blank division emblem is called No Emblem.</li>
 </ul>
-<h3>Added</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Armory: right-click a division, Reset to Default, to put it back to the game's values. Other mods that change it are listed first.</li>
+  <li>Steel Division 2: the 3D viewer no longer says the Modding Assets aren't installed when they are.</li>
+  <li>A division value set back to the game's is kept when another mod or rule set changes it.</li>
+  <li>A changed division value's tooltip names the mod that changes it.</li>
 </ul>
 <h2>1.1.6</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Mods tab: folding a group, moving a line or editing a rule with a large mod loaded takes under 100 ms instead of about 300 ms.</li>
-  <li>Mods tab: Cut shows one message instead of two.</li>
-  <li>Settings: clicking Language or Data marks that category instead of Debug.</li>
-  <li>Help: a one-letter search of Types and Variables no longer freezes the tab.</li>
-  <li>Armory: units made in the Armory name their divisions.</li>
-  <li>Deck numbers: an entry DeckSerializer.ndf already has, when the source is an earlier export, is not added again.</li>
-  <li>An error when Details scrolled to a line not yet shown.</li>
   <li>An error at start with an empty Mods folder.</li>
-  <li>Rule popups: the Value box no longer shows a line under its sideways scrollbar.</li>
   <li>German, French, Russian and Chinese: "Game's order" reads right, and the cost choices fit their dropdown.</li>
 </ul>
-<h3>Changed</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>Cut (Ctrl+X) fades the rules or rule sets, and Paste moves them, also between mods, as one Undo step. Escape cancels a cut.</li>
   <li>Add Units keeps its filters from one opening to the next while the app runs.</li>
-  <li>Every rule type picks scanned names from one dropdown, with Custom to type a name, in place of Pick from Scan. With a file filter on, only the files that pass are listed.</li>
-  <li>The Lookup rule popup is 20 pixels wider.</li>
 </ul>
-<h3>Added</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Units made in the Armory name their divisions.</li>
+  <li>Deck numbers: an entry DeckSerializer.ndf already has, when the source is an earlier export, is not added again.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A Refresh source button beside the Source list on Files, Armory and Weapons.</li>
+  <li>The game-not-found banner names a missing base.zip.</li>
+  <li>A file whose rules made no edits says how many rules changed nothing.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>An error when Details scrolled to a line not yet shown.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A one-letter search of Types and Variables no longer freezes the tab.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>Mods tab: drag mods, rule sets and rules to a new place, into a group or out of one. Escape cancels.</li>
   <li>Mods tab: groups are boxes with an end. Ctrl+Down on a box's last item takes it out; Ctrl+Up just below puts it back.</li>
@@ -242,50 +506,100 @@
   <li>Add Descriptor: "Only add when": always, when a descriptor passes the conditions, or when none passes.</li>
   <li>Clone Descriptor: copy one descriptor or each that passes the conditions, named by a {Title} pattern.</li>
   <li>Lookup rule: Source File and This File sections, and an Applies to for the other file.</li>
-  <li>A Refresh source button beside the Source list on Files, Armory and Weapons.</li>
-  <li>The game-not-found banner names a missing base.zip.</li>
-  <li>A file whose rules made no edits says how many rules changed nothing.</li>
-  <li>Settings › Debug: Export log (off by default). Each Preview and Export lists what every rule looked at, why it passed or was skipped, and each edit. Open Export Log opens it.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Cut (Ctrl+X) fades the rules or rule sets, and Paste moves them, also between mods, as one Undo step. Escape cancels a cut.</li>
+  <li>Every rule type picks scanned names from one dropdown, with Custom to type a name, in place of Pick from Scan. With a file filter on, only the files that pass are listed.</li>
+  <li>The Lookup rule popup is 20 pixels wider.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Mods tab: folding a group, moving a line or editing a rule with a large mod loaded takes under 100 ms instead of about 300 ms.</li>
+  <li>Mods tab: Cut shows one message instead of two.</li>
+  <li>Rule popups: the Value box no longer shows a line under its sideways scrollbar.</li>
+</ul>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Debug: Export log (off by default). Each Preview and Export lists what every rule looked at, why it passed or was skipped, and each edit. Open Export Log opens it.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Clicking Language or Data marks that category instead of Debug.</li>
 </ul>
 <h2>1.1.5</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>Armory: a plane's Optics shows its low-altitude optics instead of 0, and a change applies to both low and high altitude.</li>
-  <li>Shared variables: the same name twice in one data file is no longer a clash; the last row counts.</li>
-  <li>The language list shows English by its own name in every language.</li>
-  <li>Weapon Find matches each word typed, in any order: "canon 105" finds Canon 105mm.</li>
-  <li>An operator saved by its short name, such as "Add", shows in the action's popup instead of "(choose)".</li>
-  <li>Help's Tutorials and Welcome Popup buttons are no longer cut off in a narrow window.</li>
-  <li>Divisions: a type's unit, card and point counts move to a line of their own when there is no room, instead of being cut short.</li>
-  <li>New Rule, then Cancel, leaves no empty rule behind, nor a rule set made for it.</li>
-  <li>Armory: Edit Tab's Done with nothing changed no longer changes the mod.</li>
-  <li>Reset Look and Layout and Clear All Data ask before unsaved File Editor edits are lost, and keep the file list.</li>
-  <li>The License text sits in the middle of its window again.</li>
-</ul>
-<h3>Changed</h3>
-<ul>
-  <li>Export Mod writes a package (Name.mod.zip) holding the mod, its File rules' files and its Armory pictures. A single .mod.json for older EasyNDF can still be chosen, and it carries the pictures too, as does Back Up All Mods.</li>
-  <li>Export Mod › To Clipboard copies the .mod.zip as a file, to paste into a folder, Discord or an email; To Clipboard as .JSON copies the mod as text, as before. Import Mod › From Clipboard reads both.</li>
-  <li>Menus and buttons say New Rule, New Rule Set, New Mod, New Action and New Condition, without "Create".</li>
-  <li>The rule sets' right-click menu has New Rule Set first.</li>
   <li>The box shown while EasyNDF starts uses the colours of the theme you used last.</li>
 </ul>
-<h3>Added</h3>
+<h3 data-area="about">About</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>The License text sits in the middle of its window again.</li>
+</ul>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A plane's Optics shows its low-altitude optics instead of 0, and a change applies to both low and high altitude.</li>
+  <li>Weapon Find matches each word typed, in any order: "canon 105" finds Canon 105mm.</li>
+  <li>Divisions: a type's unit, card and point counts move to a line of their own when there is no room, instead of being cut short.</li>
+  <li>Edit Tab's Done with nothing changed no longer changes the mod.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Double-clicking a rule in Details shows it on the Mods tab.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Help's Tutorials and Welcome Popup buttons are no longer cut off in a narrow window.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>Check rules: "Stop the export" when the check fails, before any file is written. The rule is named on the file's row and in a notice.</li>
   <li>Conditions take paths, as action targets do: Outer &gt; Inner, [Key] for one list entry, and Name[n].</li>
   <li>Conditions: "Parent:" tests the descriptor that holds the object, when a rule applies to each object of a type.</li>
   <li>Table and Variable rules can read their rows from a file (.csv, .tsv or .txt), read again at every export.</li>
   <li>Import Mod reads .mod.zip packages.</li>
-  <li>Settings › Armory: First deck number for new units.</li>
-  <li>Double-clicking a rule in Details shows it on the Mods tab.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Export Mod writes a package (Name.mod.zip) holding the mod, its File rules' files and its Armory pictures. A single .mod.json for older EasyNDF can still be chosen, and it carries the pictures too, as does Back Up All Mods.</li>
+  <li>Export Mod › To Clipboard copies the .mod.zip as a file, to paste into a folder, Discord or an email; To Clipboard as .JSON copies the mod as text, as before. Import Mod › From Clipboard reads both.</li>
+  <li>Menus and buttons say New Rule, New Rule Set, New Mod, New Action and New Condition, without "Create".</li>
+  <li>The rule sets' right-click menu has New Rule Set first.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Shared variables: the same name twice in one data file is no longer a clash; the last row counts.</li>
+  <li>An operator saved by its short name, such as "Add", shows in the action's popup instead of "(choose)".</li>
+  <li>New Rule, then Cancel, leaves no empty rule behind, nor a rule set made for it.</li>
+</ul>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Armory: First deck number for new units.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>The language list shows English by its own name in every language.</li>
+  <li>Reset Look and Layout and Clear All Data ask before unsaved File Editor edits are lost, and keep the file list.</li>
 </ul>
 <h2>1.1.4</h2>
-<h3>Added</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>F11 switches the main window, or a tab in its own window, to full screen and back. The title row stays. F11 does nothing while a popup, a question or the rule popup is open.</li>
 </ul>
-<h3>Fixed</h3>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Open in New Window is greyed out while a rule is open.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
   <li>The window's place and the File Editor's open files are kept again when the app closes.</li>
   <li>Tabs in their own windows: the File Editor's file list and buttons follow the Files tab at once.</li>
@@ -294,145 +608,242 @@
   <li>Tabs in their own windows: a window that cannot close yet comes to the front, showing why.</li>
   <li>Tabs in their own windows: the Theme Designer stays open when the Settings window closes.</li>
   <li>The maximize button shows Restore when a window opens maximized.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
   <li>Mod Conflicts: Show in File Editor on a conflicting constant goes to that constant.</li>
 </ul>
-<h3>Changed</h3>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
   <li>Reset Look and Layout also forgets where tabs in their own windows open.</li>
-  <li>Open in New Window is greyed out while a rule is open.</li>
 </ul>
 <h2>1.1.3</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Armory: a cost row set for one division no longer changes every division's.</li>
-  <li>Armory: the Units sub-tab's cards are grouped in the order of the tabs.</li>
-  <li>Armory: Edit Tab's boxes for Support start with the text the game shows for it, and New Tab fills in the tooltip of the tab chosen.</li>
-  <li>Armory: a column not resized is as wide as its heading in the language shown.</li>
-  <li>Mods: deleting the Armory's tab rules takes the tab changes back. They were made again at once and could not be deleted.</li>
-  <li>Mods: new rules are named in the language shown.</li>
-  <li>Mods: in German and Russian, the rule popup's Done and Cancel stay beside the Property Scan.</li>
-  <li>File Editor: a name declared in a listed file that is not read yet is found for its tooltip, Go to Descriptor and the Descriptor Tree.</li>
-  <li>File Editor: the tooltip of a value such as <span class="mono">~/ETerrainType/Default</span> names the whole path.</li>
-  <li>Details: a changed variable counts as an edit.</li>
-  <li>Files: the outline shown while dragging files goes away once the drag leaves or is cancelled.</li>
   <li>A tab in a window of its own can be used while the main window shows a 3D model, the License or the change log.</li>
   <li>A submenu starts right at its item's edge, so it can be reached with Windows' menu delay at 0.</li>
-  <li>Check Now in a copy not started from the installer says so.</li>
   <li>The What's New title follows the language shown.</li>
-  <li>The question about the bundled WARNO Tactical Overhaul asks again at the next start after Not Now.</li>
   <li>Languages: German's Export Mod label, two clipboard messages, and a Russian and Chinese text that read "open mod" as "open mode".</li>
 </ul>
-<h3>Changed</h3>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Armory: WARNO's tabs follow the order the game's files give them, or the mod's own. Steel Division 2's follow its armory screen (Recon first).</li>
-  <li>Armory: a division's categories and a battlegroup's rows follow the order of the tabs.</li>
-  <li>Armory: Edit Tab sets the label and the tooltip. A spare tab's card slots and their costs are set per division, under the tab's heading in the Divisions view; Edit Tab links there.</li>
+  <li>Edit Tab's empty boxes show the game's text, greyed, and ↺ puts it back.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>WARNO's tabs follow the order the game's files give them, or the mod's own. Steel Division 2's follow its armory screen (Recon first).</li>
+  <li>A division's categories and a battlegroup's rows follow the order of the tabs.</li>
+  <li>Edit Tab sets the label and the tooltip. A spare tab's card slots and their costs are set per division, under the tab's heading in the Divisions view; Edit Tab links there.</li>
   <li>Weapon tooltips say If True and If False.</li>
 </ul>
-<h3>Added</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Armory: Edit Tab's empty boxes show the game's text, greyed, and ↺ puts it back.</li>
-  <li>File Editor: a reference's tooltip says what it is for, and the name of the file that declares it opens that file at the declaration.</li>
-  <li>File Editor: a warning for a word in a number or True/False value that no file declares.</li>
+  <li>A cost row set for one division no longer changes every division's.</li>
+  <li>The Units sub-tab's cards are grouped in the order of the tabs.</li>
+  <li>Edit Tab's boxes for Support start with the text the game shows for it, and New Tab fills in the tooltip of the tab chosen.</li>
+  <li>A column not resized is as wide as its heading in the language shown.</li>
 </ul>
-<h3>Updated</h3>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A reference's tooltip says what it is for, and the name of the file that declares it opens that file at the declaration.</li>
+  <li>A warning for a word in a number or True/False value that no file declares.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A name declared in a listed file that is not read yet is found for its tooltip, Go to Descriptor and the Descriptor Tree.</li>
+  <li>The tooltip of a value such as <span class="mono">~/ETerrainType/Default</span> names the whole path.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Details: a changed variable counts as an edit.</li>
+  <li>The outline shown while dragging files goes away once the drag leaves or is cancelled.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="updated">Updated</h4>
 <ul>
   <li>WARNO Tactical Overhaul: more of its conditions and actions have plain-English names.</li>
 </ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Deleting the Armory's tab rules takes the tab changes back. They were made again at once and could not be deleted.</li>
+  <li>New rules are named in the language shown.</li>
+  <li>In German and Russian, the rule popup's Done and Cancel stay beside the Property Scan.</li>
+  <li>The question about the bundled WARNO Tactical Overhaul asks again at the next start after Not Now.</li>
+</ul>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Check Now in a copy not started from the installer says so.</li>
+</ul>
 <h2>1.1.2</h2>
-<h3>Changed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
   <li>What's New after an update lists every version since the one you had, not only the newest.</li>
 </ul>
 <h2>1.1.1</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
   <li>Updates: EasyNDF 1.0.2 and 1.1.0 never looked for a new version. This version does again. If you are on 1.0.2 or 1.1.0, install this one by hand from GitHub.</li>
 </ul>
-<h3>Added</h3>
+<h3 data-area="settings">Settings</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Settings &gt; Data: Check Now looks for a new version at once.</li>
+  <li>Data: Check Now looks for a new version at once.</li>
 </ul>
 <h2>1.1.0</h2>
-<h3>Fixed</h3>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
-  <li>Armory: every mod that is on shows, whatever the Files tab lists.</li>
-  <li>Armory: a division card draws a new unit's own picture, and a battlegroup card's veterancy chooser fits its card.</li>
-  <li>Armory: typing in the weapons' Find no longer stalls, and the Weapons sub-tab no longer opens on an empty Compare.</li>
-  <li>Armory: long damage names are no longer cut short in the Swap popup.</li>
-  <li>Mods: a rule made from the Armory keeps its switch on when clicked.</li>
-  <li>Mods: a Lookup rule's Other File lists only the files on the Files tab.</li>
-  <li>Mods: text boxes of several lines start their text at the top, and the sideways scrollbar no longer covers it.</li>
-  <li>Mods: a deleted mod no longer leaves an empty folder behind.</li>
-  <li>File Editor: changing the text size keeps the top line in place.</li>
-  <li>File Editor: Show in File Editor finds its descriptor every time.</li>
-  <li>Export: one export is one step to undo.</li>
-  <li>Errors in work that finishes by itself are written to Errors.txt.</li>
-  <li>Languages: labels that were cut short, texts in stray quotation marks, and Armory labels that stayed in the old language after a switch.</li>
-  <li>Russian: one word for a unit and one for a division.</li>
-  <li>File Editor: script templates written with a <span class="mono">meta</span> block, as in Bricks.ndf, no longer show an error.</li>
-  <li>Rule popup: a Value box's last line no longer shows through its sideways scrollbar.</li>
-  <li>Armory: the weapon table's headings follow a change of language, and the Source box shows its choice at the left.</li>
+  <li>Tabs in their own windows: right-click a tab, Open in New Window.</li>
+  <li>Mouse Back and Forward buttons in Help, the File Editor and between tabs.</li>
+  <li>What's New shows once after each update.</li>
 </ul>
-<h3>Changed</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>Files: choosing a Source lists all its files. A setting, on by default.</li>
-  <li>Files: two installs of the same game are told apart by their folder in the Source list.</li>
-  <li>Mods: rule sets are listed in the order they run. Ctrl+Up and Ctrl+Down move them, and groups of them.</li>
-  <li>Mods: an open rule holds back only its own window. The app's other windows go on working.</li>
-  <li>Divisions: a type's card slots stay on one line that scrolls, and Hide Slots hides them.</li>
-  <li>New Unit: finding a base unit is quick, missing files are named before the popup opens, and closing asks before dropping what you entered.</li>
   <li>Find shows its count beside the box.</li>
   <li>Usage bar: Memory is coloured by its share of the PC's memory.</li>
   <li>Start-up: a small form with the version and a loading bar. Large mods load faster.</li>
   <li>File and folder dialogs open in the middle of the screen the app is on.</li>
-  <li>Help says "popup" for the app's popups.</li>
 </ul>
-<h3>Moved</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
-  <li>Mods menu: Export Mod and Import Mod are submenus, each with file and clipboard.</li>
+  <li>Errors in work that finishes by itself are written to Errors.txt.</li>
+  <li>Languages: labels that were cut short, texts in stray quotation marks, and Armory labels that stayed in the old language after a switch.</li>
+  <li>Russian: one word for a unit and one for a division.</li>
 </ul>
-<h3>Added</h3>
+<h3 data-area="about">About</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A Discord button.</li>
+</ul>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>Your own 3D models for units: a 3D Model step in New Unit, and Change 3D Model in the Armory.</li>
-  <li>Armory: WARNO's tabs can be edited, moved, added and removed from a tab's right-click menu.</li>
-  <li>Armory: Move to Tab on a unit's menu, with four spare tabs.</li>
-  <li>Armory: Mod Being Edited, under the Source, chooses the mod your changes are saved in.</li>
-  <li>Tabs in their own windows: right-click a tab, Open in New Window.</li>
+  <li>WARNO's tabs can be edited, moved, added and removed from a tab's right-click menu.</li>
+  <li>Move to Tab on a unit's menu, with four spare tabs.</li>
+  <li>Mod Being Edited, under the Source, chooses the mod your changes are saved in.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Divisions: a type's card slots stay on one line that scrolls, and Hide Slots hides them.</li>
+  <li>New Unit: finding a base unit is quick, missing files are named before the popup opens, and closing asks before dropping what you entered.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Every mod that is on shows, whatever the Files tab lists.</li>
+  <li>A division card draws a new unit's own picture, and a battlegroup card's veterancy chooser fits its card.</li>
+  <li>Typing in the weapons' Find no longer stalls, and the Weapons sub-tab no longer opens on an empty Compare.</li>
+  <li>Long damage names are no longer cut short in the Swap popup.</li>
+  <li>The weapon table's headings follow a change of language, and the Source box shows its choice at the left.</li>
+</ul>
+<h3 data-area="editor">Editor</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Keys to save, open, close and reopen files, move, copy, delete and comment lines, go to a descriptor and back, fold a block and wrap lines.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Changing the text size keeps the top line in place.</li>
+  <li>Show in File Editor finds its descriptor every time.</li>
+  <li>Script templates written with a <span class="mono">meta</span> block, as in Bricks.ndf, no longer show an error.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
   <li>Game Update Check: Export asks to update a game mod folder made for an older game version first.</li>
+  <li>Export and File Editor: a deck number given twice is reported with both names.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>One export is one step to undo.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>After a run: a warning when units are in an Armory tab a division has no cost row for, or a deck has more packs than slots.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Choosing a Source lists all its files. A setting, on by default.</li>
+  <li>Two installs of the same game are told apart by their folder in the Source list.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Help and tips explain what each of 2,273 types is for.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Help says "popup" for the app's popups.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
+  <li>Every page brought up to date with the app, in all five languages.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
   <li>Variables: a Scope (This Rule Set, This Mod or All Mods), and a variable as an action's target.</li>
   <li>Configure Several: set up several rules, conditions or actions as one.</li>
   <li>Lookup rules have Applies to, Table rules take conditions, and a condition can be marked Must be true.</li>
-  <li>After a run: a warning when units are in an Armory tab a division has no cost row for, or a deck has more packs than slots.</li>
-  <li>Export and File Editor: a deck number given twice is reported with both names.</li>
-  <li>File Editor: keys to save, open, close and reopen files, move, copy, delete and comment lines, go to a descriptor and back, fold a block and wrap lines.</li>
-  <li>Mouse Back and Forward buttons in Help, the File Editor and between tabs.</li>
-  <li>Mods: Copy Mod to Clipboard and Import Mod from Clipboard.</li>
-  <li>Help and tips explain what each of 2,273 types is for.</li>
-  <li>What's New shows once after each update.</li>
+  <li>Copy Mod to Clipboard and Import Mod from Clipboard.</li>
   <li>Rule popup: the File Editor's file filter beside the Other File and Property Scan dropdowns.</li>
   <li>File dropdowns: a typed letter goes to the first file that starts with it.</li>
   <li>After an update that brings a newer WARNO Tactical Overhaul, EasyNDF asks whether to update yours. Settings > Data turns the question off and on.</li>
-  <li>About: a Discord button.</li>
 </ul>
-<h3>Updated</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
-  <li>Help: every page brought up to date with the app, in all five languages.</li>
+  <li>Rule sets are listed in the order they run. Ctrl+Up and Ctrl+Down move them, and groups of them.</li>
+  <li>An open rule holds back only its own window. The app's other windows go on working.</li>
+  <li>Mods menu: Export Mod and Import Mod are submenus, each with file and clipboard.</li>
+</ul>
+<h4 data-kind="updated">Updated</h4>
+<ul>
   <li>WARNO Tactical Overhaul: the version that comes with the app, with plain names for its conditions and actions.</li>
 </ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A rule made from the Armory keeps its switch on when clicked.</li>
+  <li>A Lookup rule's Other File lists only the files on the Files tab.</li>
+  <li>Text boxes of several lines start their text at the top, and the sideways scrollbar no longer covers it.</li>
+  <li>A deleted mod no longer leaves an empty folder behind.</li>
+  <li>Rule popup: a Value box's last line no longer shows through its sideways scrollbar.</li>
+</ul>
 <h2>1.0.2</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>French and German: the Escape key in the tutorial is drawn as a key.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="fixed">Fixed</h4>
 <ul>
   <li>Tutorial: with the panes below the list, Details and the Descriptor Tree can be opened, and Skip Step goes on from there.</li>
   <li>Tutorial: Skip Step is off on the steps the later chapters need, such as making the rule and running Preview.</li>
   <li>Tutorial: the condition's and the action's own line is outlined to double-click.</li>
-  <li>French and German: the Escape key in the tutorial is drawn as a key.</li>
 </ul>
 <h2>1.0.1</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="changed">Changed</h4>
 <ul>
   <li>The installer's progress bar looks like the app's own loading bar.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
   <li>French: the search hint in Help's Documentation is corrected.</li>
 </ul>
 <h2>1.0.0</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
 <ul>
   <li>The first version of EasyNDF as a Windows desktop app. It does what the browser version does, and opens the mods made in it.</li>
   <li>Your mods, settings and themes are kept in <span class="mono">%LOCALAPPDATA%\EasyNDF</span>.</li>

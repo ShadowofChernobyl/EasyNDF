@@ -38,6 +38,9 @@ public sealed class RowListView : Grid
     /// <summary>Raised when a row asks to be opened (double-click, Enter, Configure), with its place.</summary>
     public event Action<string, int>? RowOpenAsked;
 
+    /// <summary>Raised when the + button has added a row and asks for it to be opened, with its place.</summary>
+    public event Action<string, int>? NewRowOpenAsked;
+
     /// <summary>Raised when the selected rows ask to be opened together (Enter with several selected).</summary>
     public event Action<string>? SeveralOpenAsked;
 
@@ -228,7 +231,7 @@ public sealed class RowListView : Grid
     private void AddRow()
     {
         int at = model.AddRow(List);
-        if (at >= 0) RowOpenAsked?.Invoke(List, at);
+        if (at >= 0) NewRowOpenAsked?.Invoke(List, at);
     }
 
     /// <summary>Gives the list the keys, as a click on it does.</summary>

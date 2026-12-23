@@ -12,6 +12,7 @@ namespace EasyNdf.App.Tests;
 /// A mod runs only on files of its own game: each file on the Files tab knows its game, and the mods of another game
 /// are left out of what runs on it. The file list kept between sessions keeps each file's game.
 /// </summary>
+[Collection(AppModsTests.Name)]
 public sealed class FileGameTests : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "EasyNdf.App.Tests", Guid.NewGuid().ToString("N"));

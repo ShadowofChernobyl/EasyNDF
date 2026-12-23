@@ -226,7 +226,8 @@ public sealed class MeshPack : IModelPack
 
     /// <summary>
     /// A part's vertices, laid out as its kind of vertex says: "Position_3f" takes 12 bytes, every other value 4.
-    /// Texture places are two 16-bit numbers over 0 to 8; directions a byte each; BlIdx's four bytes are the nodes the
+    /// Texture places are two signed 16-bit numbers over -4 to 4 (a place just left of a texture's edge is
+    /// slightly below 0, not nearly 8); directions a byte each; BlIdx's four bytes are the nodes the
     /// vertex follows and BlW's how much it follows each (a vehicle's follow one node fully; a soldier's skin bends
     /// between up to four bones).
     /// </summary>
@@ -263,7 +264,7 @@ public sealed class MeshPack : IModelPack
             ref ModelVertex vertex = ref vertices[v];
             vertex.Position = new Vector3(BitConverter.ToSingle(bytes, at + position), BitConverter.ToSingle(bytes, at + position + 4), BitConverter.ToSingle(bytes, at + position + 8));
             if (texture >= 0)
-                vertex.TexturePlace = new Vector2(BitConverter.ToUInt16(bytes, at + texture) / 65535f * 8, BitConverter.ToUInt16(bytes, at + texture + 2) / 65535f * 8);
+                vertex.TexturePlace = new Vector2(BitConverter.ToInt16(bytes, at + texture) / 65535f * 8, BitConverter.ToInt16(bytes, at + texture + 2) / 65535f * 8);
             Vector3 along = tangent >= 0 ? Direction(bytes, at + tangent) : Vector3.UnitX;
             Vector3 across = binormal >= 0 ? Direction(bytes, at + binormal) : Vector3.UnitY;
             Vector3 facing = normal >= 0 ? Direction(bytes, at + normal) : Vector3.Cross(along, across);

@@ -186,7 +186,21 @@ public sealed class ModDivision
                 RuleName = Descriptor + "_Rule",
                 Units = units,
             };
-        return WithDetails(applied, fronts) with { Battlegroup = BattlegroupOf(start) };
+        Division detailed = WithDetails(applied, fronts);
+        // a generated division's units are not always made yet: which of its standout units it has isn't known then
+        bool unitsKnown = !IsGenerated || start.Units.Count > 0;
+        return detailed with { Battlegroup = BattlegroupOf(start), StandoutUnits = unitsKnown ? StandoutsIn(detailed) : detailed.StandoutUnits };
+    }
+
+    /// <summary>
+    /// The standout units a division still has, among its units or the transports they ride in: WARNO's generation stops
+    /// on one it doesn't have, as when that unit is taken out of the division.
+    /// </summary>
+    private static IReadOnlyList<string> StandoutsIn(Division division)
+    {
+        if (division.StandoutUnits.Count == 0) return division.StandoutUnits;
+        var has = new HashSet<string>(division.Units.SelectMany(unit => unit.Transports.Append(unit.Unit)), StringComparer.Ordinal);
+        return division.StandoutUnits.All(has.Contains) ? division.StandoutUnits : [.. division.StandoutUnits.Where(has.Contains)];
     }
 
     /// <summary>

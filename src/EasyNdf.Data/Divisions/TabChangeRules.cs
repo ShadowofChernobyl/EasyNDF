@@ -151,8 +151,7 @@ public static class TabChangeRules
                 // a division's own row, when the tab was edited with it shown; divisions sharing a cost matrix share it
                 List<int>? slots = sameMatrix.Select(division => tab.SlotsFor?.GetValueOrDefault(division.Descriptor)).FirstOrDefault(own => own is { Count: > 0 }) ?? tab.Slots;
                 if (slots is not { Count: > 0 }) continue;
-                List<int> row = [.. slots];
-                while (row.Count < packs) row.Add(row[^1]);
+                List<int> row = RowOf(slots, packs);
                 JsonObject rule = Rule(ruleName("Row", tab.Factory) + ": " + string.Join(", ", sameMatrix.Select(division => division.Name)), "DivisionCostMatrix.ndf", "TabRow:" + tab.Factory,
                     [], [Action(sameMatrix.Key, "Insert [array]", "LastIndex: (Factory/" + tab.Factory + ", [" + string.Join(", ", row.Select(cost => cost.ToString(CultureInfo.InvariantCulture))) + "])")], scope: "constants");
                 rules.Add(rule);
@@ -165,6 +164,27 @@ public static class TabChangeRules
             ["Params"] = new JsonObject(), [DivisionChangeRules.ArmoryKey] = new JsonObject { [DivisionChangeRules.ShowsKey] = "Group" },
         });
         return rules;
+    }
+
+    /// <summary>A cost row with a slot for each pack: its last cost again for those beyond it.</summary>
+    private static List<int> RowOf(List<int> slots, int packs) => [.. slots, .. Enumerable.Repeat(slots[^1], Math.Max(0, packs - slots.Count))];
+
+    /// <summary>
+    /// A division with the cost rows these changes give it (for a tab it has none for), as the export writes them, so its
+    /// ready-made deck can be checked before the export.
+    /// </summary>
+    /// <param name="tabs">The changes to the tabs of every mod that is on.</param>
+    /// <param name="tabOf">A unit's tab, by its descriptor, with the mods' changes.</param>
+    public static Division WithRows(Division division, IEnumerable<ModTab> tabs, Func<string, string?> tabOf)
+    {
+        Dictionary<string, IReadOnlyList<int>>? costs = null;
+        foreach (ModTab tab in tabs)
+        {
+            if (division.Costs.ContainsKey(tab.Factory) || tab.SlotsOf(division.Descriptor) is not { Count: > 0 } slots) continue;
+            costs ??= division.Costs.ToDictionary(row => row.Key, row => row.Value, StringComparer.Ordinal);
+            costs[tab.Factory] = RowOf(slots, division.Battlegroup?.Cards.Count(card => tabOf(card.Unit) == tab.Factory) ?? 0);
+        }
+        return costs is null ? division : division with { Costs = costs };
     }
 
     private static JsonObject Rule(string name, string file, string change, List<JsonObject> conditions, List<JsonObject> actions, string? scope = null, string? scopeType = null)

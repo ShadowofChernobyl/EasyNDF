@@ -31,12 +31,12 @@ public sealed class ColumnWidths : INotifyPropertyChanged
     public double ListMinWidth { get; private set; }
 
     /// <summary>
-    /// The column of each row's buttons: the × that removes it, and "Save anyway" on a row whose result was held back.
+    /// The column of each row's buttons: "Save anyway" on a row whose result was held back.
     /// </summary>
     public GridLength Buttons { get; private set; } = new(PlainButtonsWidth);
 
-    /// <summary>The buttons column with the × alone: the button, 2 pixels before it and 7 after.</summary>
-    public const double PlainButtonsWidth = 33;
+    /// <summary>The buttons column with no button in it: a small gap after the last column.</summary>
+    public const double PlainButtonsWidth = 7;
 
     /// <summary>
     /// How wide every row is: not set while the columns fit the list, or <see cref="ListMinWidth"/> when they are wider

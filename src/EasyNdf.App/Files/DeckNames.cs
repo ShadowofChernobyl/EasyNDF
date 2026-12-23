@@ -5,7 +5,7 @@ namespace EasyNdf.App.Files;
 /// <summary>The divisions and units DeckSerializer.ndf names, and the names a file declares, for Export's check that each is made.</summary>
 public static partial class DeckNames
 {
-    /// <summary>The names a list of DeckSerializer.ndf gives numbers to: DivisionIds = MAP [ (Descriptor_Deck_Division_..., 4), ... ].</summary>
+    /// <summary>The names a list of DeckSerializer.ndf gives numbers to: DivisionIds = MAP [ (Descriptor_Deck_Division_..., 4), ... ], or by their path, as WARNO's UnitIds: ($/GFX/Unit/Descriptor_Unit_..., 12).</summary>
     public static List<string> Keys(string deckSerializer, string list)
     {
         Match start = Regex.Match(deckSerializer, @"\b" + Regex.Escape(list) + @"\s*=\s*MAP\s*\[");
@@ -31,7 +31,7 @@ public static partial class DeckNames
     [GeneratedRegex(@"(?m)^[ \t]*~/([A-Za-z_][A-Za-z0-9_]*)[ \t]*,?[ \t]*\r?\n")]
     private static partial Regex PackLine();
 
-    [GeneratedRegex(@"\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,")]
+    [GeneratedRegex(@"\(\s*(?:[$~]/(?:[A-Za-z0-9_]+/)*)?([A-Za-z_][A-Za-z0-9_]*)\s*,")]
     private static partial Regex Key();
 
     [GeneratedRegex(@"(?m)^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]+is\b")]

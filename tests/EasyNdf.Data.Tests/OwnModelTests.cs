@@ -105,10 +105,34 @@ public class OwnModelTests
         // no firing point, with the gun's end offered; no gun mount; no wheels; faces split into triangles; the size is right
         Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.NoFiringPoint" && check.FixKind!.StartsWith("GunsEnd:"));
         Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.NoMount");
+        // WARNO won't start without either, so Done asks about both; not about the wheels
+        Assert.Contains("axe_canon_01", fit.MissingRequired);
+        Assert.Contains(fit.MissingRequired, name => name.StartsWith("fx_tourelle1_tir", StringComparison.Ordinal));
+        Assert.DoesNotContain(fit.MissingRequired, name => name.StartsWith("roue", StringComparison.Ordinal) || name == "tourelle_01");
         Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.Wheels");
         Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.Triangulated");
         Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.SizeOk");
         Assert.False(fit.Blocks);
+    }
+
+    [Fact]
+    public void A_missing_turret_gun_mount_gun_or_turret_base_is_a_problem_as_the_game_wont_load_the_model()
+    {
+        ModelMesh tank = CopiedTank();
+        static ModelNode Node(string name, int parent) => new(name, parent, Matrix4x4.Identity);
+        var twoTurrets = tank with { Nodes = [.. tank.Nodes, Node("base_tourelle_02", 0), Node("tourelle_02", 7), Node("axe_canon_02", 8), Node("canon_02", 9)] };
+        FbxScene scene = FbxScene.Read(TankFbx());
+        var fit = new ModelFit(scene, twoTurrets);
+        List<FitCheck> checks = fit.Checks(scene.ToMesh("x", material => new ModelMaterial(material.Name, null)));
+
+        Assert.Contains(fit.Expected, part => part.Role == PartRole.TurretBase && part.Number == 2 && part.Names[0] == "base_tourelle_02");
+        foreach (string key in new[] { "NoTurret", "NoTurretBase", "NoMount", "NoGun" })
+            Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check." + key && check.Level == CheckLevel.Problem);
+        // each names the part as the game wants it
+        Assert.Contains(checks, check => check.Text == "Units.OwnModel.Check.NoMount" && check.Blanks.Contains(("name", "axe_canon_02")));
+        // a game unit's model without the base can't be used either
+        Assert.Contains(ModelFit.MissingIn(fit.Expected, ["chassis", "tourelle_01", "axe_canon_01", "canon_01", "fx_tourelle1_tir_01", "tourelle_02", "axe_canon_02", "canon_02", "roue_d1"]),
+            part => part.Role == PartRole.TurretBase);
     }
 
     [Fact]
@@ -153,6 +177,41 @@ public class OwnModelTests
 
         Assert.True(fit.Blocks);
         Assert.Equal("Units.OwnModel.Check.Soldier", Assert.Single(fit.Checks(FbxScene.Read(file.Write()).ToMesh("x", material => new ModelMaterial(material.Name, null)))).Text);
+    }
+
+    [Fact]
+    public void A_skinned_meshs_points_follow_their_bones_so_a_soldier_moves_with_his_animation()
+    {
+        // a body mesh skinned to two bones: points 0-3 all to "Pelvis", points 4-7 three quarters "Spine", a quarter "Pelvis"
+        var file = new FbxFile { Version = 7400 };
+        file.Nodes.Add(new FbxNode("GlobalSettings", [], [new FbxNode("Properties70", [], [P("UpAxis", 2), P("UnitScaleFactor", 100.0)])]));
+        file.Nodes.Add(new FbxNode("Objects", [], [
+            Model(10, "Body", "Mesh", Vector3.Zero), Box(11, "Body", new Vector3(-0.2f, -0.2f, 0), new Vector3(0.2f, 0.2f, 1.8f)),
+            Model(20, "Pelvis", "LimbNode", new Vector3(0, 0, 1)), Model(30, "Spine", "LimbNode", new Vector3(0, 0, 0.3f)),
+            new FbxNode("Deformer", [50L, "Skin\0\u0001Deformer", "Skin"], []),
+            new FbxNode("Deformer", [51L, "Pelvis\0\u0001SubDeformer", "Cluster"], [new FbxNode("Indexes", new[] { 0, 1, 2, 3, 4, 5, 6, 7 }), new FbxNode("Weights", new double[] { 1, 1, 1, 1, 0.25, 0.25, 0.25, 0.25 })]),
+            new FbxNode("Deformer", [52L, "Spine\0\u0001SubDeformer", "Cluster"], [new FbxNode("Indexes", new[] { 4, 5, 6, 7 }), new FbxNode("Weights", new double[] { 0.75, 0.75, 0.75, 0.75 })]),
+        ]));
+        file.Nodes.Add(new FbxNode("Connections", [], [
+            new FbxNode("C", "OO", 10L, 0L), new FbxNode("C", "OO", 11L, 10L), new FbxNode("C", "OO", 20L, 0L), new FbxNode("C", "OO", 30L, 20L),
+            new FbxNode("C", "OO", 50L, 11L), new FbxNode("C", "OO", 51L, 50L), new FbxNode("C", "OO", 52L, 50L),
+            new FbxNode("C", "OO", 20L, 51L), new FbxNode("C", "OO", 30L, 52L),
+        ]));
+
+        ModelMesh mesh = FbxScene.Read(file.Write()).ToMesh("x", material => new ModelMaterial(material.Name, null));
+
+        int pelvis = mesh.Nodes.ToList().FindIndex(node => node.Name == "pelvis"), spine = mesh.Nodes.ToList().FindIndex(node => node.Name == "spine");
+        ModelVertex[] vertices = mesh.Parts.SelectMany(part => part.Vertices).ToArray();
+        float middle = (vertices.Min(vertex => vertex.Position.Z) + vertices.Max(vertex => vertex.Position.Z)) / 2;
+        // the low points follow the pelvis alone, as a game mesh writes a point with one bone (weights all 0)
+        Assert.Contains(vertices, vertex => vertex.Position.Z < middle && vertex.Node == pelvis && vertex.Weights == 0);
+        // the high points follow the spine most, then the pelvis: 191 and 64 out of 255
+        ModelVertex high = vertices.First(vertex => vertex.Position.Z > middle);
+        Assert.Equal(spine, high.Node);
+        Assert.Equal((uint)pelvis, high.MoreNodes & 0xFF);
+        Assert.Equal(191u, high.Weights & 0xFF);
+        Assert.Equal(64u, high.Weights >> 8 & 0xFF);
+        Assert.DoesNotContain(vertices, vertex => vertex.Node == mesh.Nodes.ToList().FindIndex(node => node.Name == "body"));
     }
 
     // ---- the rules ----
@@ -283,6 +342,45 @@ public class OwnModelTests
         Assert.Equal([UnitChangeRules.AlternativesFile, UnitChangeRules.VehicleDepictionsFile, UnitChangeRules.GhostsFile, UnitChangeRules.ShowroomFile], files);
         Assert.Contains(rules.OfType<JsonObject>().SelectMany(rule => rule["Actions"] as JsonArray ?? []).OfType<JsonObject>(),
             action => (string?)action["Target"] == "ReferenceMesh" && ((string?)action["Value"])?.Contains("Modele_Jeep_SOV") == true);
+    }
+
+    [Fact]
+    public void A_game_model_given_a_farther_level_of_the_users_own_keeps_the_games_others_and_carries_only_that_file()
+    {
+        (string depiction, string alternatives) = OwnModel.ReadLook(Vehicles, Alternatives, "Tank_US")!.Value;
+        // the levels as the panel shows them, with the turrets the far one hides
+        Assert.Equal([("High", "Modele_Tank_US", 0), ("Mid", "Modele_Tank_US_MID", 0), ("Low", "Modele_Tank_US_LOW", 1)],
+            OwnModel.LevelsOf(alternatives).Select(level => (level.Level, level.Mesh, level.Hidden.Count)));
+        Assert.Equal(["tourelle2"], OwnModel.LevelsOf(alternatives)[2].Hidden);
+        var own = new OwnModel
+        {
+            Key = "EZ_Tank_US", Folder = "Assets/3D/Units/US/Char/EZ_Tank_US", CopiedKey = "Tank_US", Depiction = depiction, Alternatives = alternatives,
+            Files = [new OwnModelFile("C:/Kept/Tank_LOW.fbx", "Tank_LOW.fbx", "Low")],
+        };
+        string levels = own.AlternativesText();
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_Tank_US )", levels);
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_Tank_US_MID )", levels);
+        Assert.Contains("DisabledOperators=[ \"tourelle2\" ] MeshDescriptor=$/GFX/DepictionResources/Modele_EZ_Tank_US_LOW", levels);
+        Assert.Equal("$/GFX/DepictionResources/Modele_Tank_US", own.ReferenceMesh());
+        Assert.DoesNotContain("export Modele_EZ_Tank_US is", own.ResourcesText());
+        Assert.Contains("export Modele_EZ_Tank_US_LOW is TResourceMesh", own.ResourcesText());
+
+        var mod = new Mod { Name = "My mod" };
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = "Descriptor_Unit_Tank_US", OwnModel = own });
+        var tank = new Unit { Descriptor = "Descriptor_Unit_Tank_US", Name = "TANK", File = UnitChangeRules.UnitsFile, Nation = "US", Side = "NATO" };
+        JsonArray rules = UnitChangeRules.For(mod, [tank], new TextCatalog());
+        JsonObject resources = rules.OfType<JsonObject>().Single(rule => (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == UnitChangeRules.ModelResourcesFile);
+        Assert.Equal([("C:/Kept/Tank_LOW.fbx", "Assets/3D/Units/US/Char/EZ_Tank_US/Tank_LOW.fbx")], DivisionExtras.CarriedFiles(resources));
+
+        // a game unit's model given one: the same, its other levels its own
+        var jeep = new OwnModel
+        {
+            Key = "EZ_Tank_US", Folder = "Assets/3D/Units/US/Char/EZ_Tank_US", CopiedKey = "Tank_US", Depiction = depiction, Alternatives = JeepAlternatives.Trim(),
+            ModelOf = "Descriptor_Unit_Jeep_SOV", ModelOfName = "JEEP", Files = [new OwnModelFile("C:/Kept/Jeep_LOW.fbx", "Jeep_LOW.fbx", "Low")],
+        };
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_Jeep_SOV )", jeep.AlternativesText());
+        Assert.Contains("MeshDescriptor=$/GFX/DepictionResources/Modele_EZ_Tank_US_LOW )", jeep.AlternativesText());
+        Assert.Equal("$/GFX/DepictionResources/Modele_Jeep_SOV", jeep.ReferenceMesh());
     }
 
     private const string PioneiroDepiction = """

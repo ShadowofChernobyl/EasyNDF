@@ -78,6 +78,12 @@ public partial class RuleWindow : UserControl
 
     /// <summary>The parts built for the open rule, for the tutorial to point at; null before a rule is open.</summary>
     internal RuleEditor? Parts => editor;
+
+    /// <summary>?: the Help page on rules, with how the open rule's kind works above it (kept off the popup's boxes).</summary>
+    private void HelpClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && MainView.Find(button) is MainView view) view.HelpPopup.Open(button, "rules", editor?.HowTo());
+    }
     private JsonObject? shownRule;
 
     /// <summary>Builds the window, closed.</summary>
@@ -215,7 +221,8 @@ public partial class RuleWindow : UserControl
         foreach (RowListView list in editor.Lists)
         {
             list.MenuAsked += ShowRowMenu;
-            list.RowOpenAsked += OpenRow;
+            list.RowOpenAsked += (rows, at) => OpenRow(rows, at);
+            list.NewRowOpenAsked += (rows, at) => OpenRow(rows, at, isNew: true);
             list.SeveralOpenAsked += OpenRows;
         }
     }
@@ -285,10 +292,11 @@ public partial class RuleWindow : UserControl
     }
 
     /// <summary>Opens the condition or action window on a row (the HTML app's <c>rowOpen</c>).</summary>
-    internal void OpenRow(string list, int index)
+    /// <param name="isNew">Whether the row was added just before, so Cancel takes it away again.</param>
+    internal void OpenRow(string list, int index, bool isNew = false)
     {
         if (model is null || Rows is null) return;
-        Rows.Open(model, list, index, NamesFor, model.OpenRule is { } rule ? ScanListsFor(rule) : null);
+        Rows.Open(model, list, index, NamesFor, model.OpenRule is { } rule ? ScanListsFor(rule) : null, isNew);
     }
 
     /// <summary>Opens the condition or action window on a list's selected rows as one.</summary>
@@ -799,7 +807,7 @@ public partial class RuleWindow : UserControl
         string create = list == RulesModel.Actions ? Texts.Get("Rules.Rows.NewAction") : Texts.Get("Rules.Rows.NewCondition");
         IEnumerable<Controls.MenuChoice?> tail =
         [
-            new Controls.MenuChoice(create, () => OpenRow(list, model.AddRow(list))),
+            new Controls.MenuChoice(create, () => OpenRow(list, model.AddRow(list), isNew: true)),
             new Controls.MenuChoice(Texts.Get("Common.Menu.Paste"), () => MainView.Of(this).PasteFromClipboard(), Key: "Ctrl+V"),
         ];
         if (index < 0) { Controls.Menus.Show(view, tail); return; }

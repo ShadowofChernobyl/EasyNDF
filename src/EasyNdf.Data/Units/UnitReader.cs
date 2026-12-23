@@ -91,6 +91,8 @@ public static class UnitReader
         "ButtonTexturesUnites.ndf", "DefenseTextures.ndf", "DivisionTextures.ndf",
         // where the weapons' pictures are: a mod's new weapon pictures are named there
         "WeaponTextures.ndf",
+        // the unit specialties and their pictures: a mod's new specialties are named there
+        UnitSpecialtyReader.File, UnitSpecialtyReader.TexturesFile,
         // the squads' looks: the soldiers of a mod's new squad hold their weapons in the 3D viewer
         WeaponLooks.InfantryFile,
         // the order of the Armory's tabs, as the game's armory screen lists them
@@ -138,19 +140,28 @@ public static class UnitReader
         IReadOnlyDictionary<string, string> flags = knownFlags ?? ReadFlagSources(files);
         Dictionary<string, int> deckNumbers = ReadDeckNumbers(files);
         Dictionary<string, int> armorLevels = ReadArmorLevels(files);
+        Dictionary<string, SpecialOrders> orders = game == GameTitle.Warno ? OnOrder.ReadOrders(files.Read("Generated/Gameplay/Gfx/OrderAvailability_Tactic.ndf") ?? "") : [];
 
         var units = new List<Unit>();
+        // each unit's weapon set, for a Steel Division 2 defence's bunker (the units file is read first)
+        var unitWeaponSets = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach ((string fileRead, bool mustExist) in UnitFilesRead)
         {
             (string path, string file) = WhereIs(files, fileRead);
             foreach (Declaration declaration in Declarations(files, path, IsUnitName, problems, mustExist))
             {
                 if (declaration.Value is not ObjectValue unit) continue;
-                units.Add(ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales));
+                Unit read = ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales, unitWeaponSets, orders);
+                units.Add(read);
+                if (read.WeaponSet is string set) unitWeaponSets[read.Descriptor] = set;
             }
         }
         return new UnitCatalog(game, units, flags, problems, allDivisions, battlegroupCards, armorLevels, Weapon.WithUsersAmong(ammunition.Values, units), loadouts,
-            WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files));
+            WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files))
+        {
+            Specialties = UnitSpecialtyReader.Read(files, texts),
+            MissingFiles = game == GameTitle.Warno ? ArmoryFiles.MissingFrom(files) : [],
+        };
     }
 
     // ---- one unit ----
@@ -158,7 +169,8 @@ public static class UnitReader
     private static Unit ReadUnit(
         string descriptor, string file, ObjectValue unit, GameTexts texts,
         Dictionary<string, List<(string Ammunition, int Count)>> weaponSets, Dictionary<string, Weapon> ammunition,
-        Dictionary<string, List<string>> divisions, Dictionary<string, string> pictures, Dictionary<string, int> deckNumbers, Scales scales)
+        Dictionary<string, List<string>> divisions, Dictionary<string, string> pictures, Dictionary<string, int> deckNumbers, Scales scales,
+        IReadOnlyDictionary<string, string> unitWeaponSets, IReadOnlyDictionary<string, SpecialOrders> orders)
     {
         // what transports go by: the unit's tags; as a transport, the tags it carries and its seats; the seats it takes in one
         var fields = new UnitFields(unit);
@@ -172,8 +184,15 @@ public static class UnitReader
         ObjectValue? defenceInterface = fields.ModuleOf("TDefenseUIModuleDescriptor");
         string nation = Text(fields.Find("MotherCountry")) ?? "";
         string? weaponSet = FirstReference(unit, "WeaponDescriptor_");
+        // a Steel Division 2 defence has no weapons of its own: its bunker unit (TBunkerModuleDescriptor's
+        // BunkerDescriptor, in BunkerDescriptors.ndf, which is not read) carries them, in the weapon set named after it
+        // (all 72 of the game's: Descriptor_Unit_Bunker_X has WeaponDescriptor_Bunker_X). Shown with the defence,
+        // which keeps no weapon set: they are the bunker's to change
+        string? bunkerSet = weaponSet is null && fields.ModuleOf("TBunkerModuleDescriptor") is ObjectValue bunkerModule && FirstReference(bunkerModule, "Descriptor_Unit_") is string bunker
+            ? unitWeaponSets.GetValueOrDefault(bunker) ?? "WeaponDescriptor_" + bunker["Descriptor_Unit_".Length..] : null;
         string? pictureKey = Text(fields.Find("ButtonTexture")) ?? (defenceInterface is null ? null : Text(Own(defenceInterface, "Vignette")));
         string? nameToken = Text(fields.Find("NameToken")) ?? (defenceInterface is null ? null : Text(Own(defenceInterface, "Name")));
+        string? orderList = orders.Count > 0 && fields.Find("ValidOrders") is ScalarValue { Kind: ScalarKind.Reference } list ? LastPart(list.Text) : null;
         Speeds speed = SpeedOf(fields, scales);
         (double? vision, double? metresScale) = VisionOf(fields, scales);
         return new Unit
@@ -208,9 +227,18 @@ public static class UnitReader
             MetresScale = metresScale,
             Stealth = Number(fields.Find("UnitConcealmentBonus")),
             Fuel = Number(fields.Find("FuelCapacity")),
+            Supply = Number(fields.Find("SupplyCapacity")),
+            ForwardDeploy = Number(fields.Find("DeploymentShiftGRU")),
+            Ecm = Number(fields.Find("HitRollECM")),
             Specialties = ItemsOf(fields.Find("SpecialtiesList")).Select(Text).OfType<string>().Where(s => s != "").ToList(),
+            Abilities = fields.Find("DefaultSkillList") is NdfValue skills
+                ? [.. ItemsOf(skills).OfType<ScalarValue>().Where(item => item.Kind == ScalarKind.Reference).Select(item => LastPart(item.Text)).OfType<string>()
+                    .Select(name => name.StartsWith(SpecialtyAbilities.Prefix, StringComparison.Ordinal) ? name[SpecialtyAbilities.Prefix.Length..] : name)]
+                : null,
+            OrderList = orderList,
+            SpecialOrders = orderList is null ? default : orders.GetValueOrDefault(orderList),
             WeaponSet = weaponSet,
-            Weapons = weaponSet is not null && weaponSets.TryGetValue(weaponSet, out var mounts)
+            Weapons = (weaponSet ?? bunkerSet) is string carried && weaponSets.TryGetValue(carried, out var mounts)
                 ? mounts.Select(mount => WeaponOf(mount.Ammunition, mount.Count, ammunition)).ToList()
                 : [],
             Divisions = divisions.TryGetValue(descriptor, out List<string>? inDivisions) ? inDivisions : [],
@@ -223,7 +251,9 @@ public static class UnitReader
             HasDeckNumber = deckNumbers.ContainsKey(descriptor),
             DeckNumber = deckNumbers.TryGetValue(descriptor, out int number) ? number : null,
             Look = LookOf(unit, fields),
-            AttackStrategies = fields.Find("AttackStrategiesDescriptorsSortedByPriority") is ListValue strategies ? TextsOf(strategies) : null,
+            // a way written as an object (TRotateAroundAttackStrategyDescriptor ( ... )) by its type
+            AttackStrategies = fields.Find("AttackStrategiesDescriptorsSortedByPriority") is ListValue strategies
+                ? [.. ItemsOf(strategies).Select(way => way is ObjectValue written ? written.TypeName : Text(way)).OfType<string>()] : null,
         };
     }
 
@@ -594,6 +624,7 @@ public static class UnitReader
             {
                 Motion = MotionOf(turret),
                 Bone = Number(Own(turret, "YulBoneOrdinal")) is double bone ? (int)bone : null,
+                Master = Number(Own(turret, "MasterTurretYulBoneOrdinal")) is double master ? (int)master : null,
                 TagText = Own(turret, "Tag") is ScalarValue tag ? tag.Text : null,
             });
         }
@@ -611,7 +642,10 @@ public static class UnitReader
         double? lowest = Number(Own(turret, "AngleRotationMinPitch"));
         double? highest = Number(Own(turret, "AngleRotationMaxPitch"));
         double? speed = Number(Own(turret, "VitesseRotation"));
-        return turn is null && lowest is null && highest is null && speed is null ? null : new TurretMotion(turn, lowest, highest, speed, Number(Own(turret, "AngleRotationBase")));
+        return turn is null && lowest is null && highest is null && speed is null ? null : new TurretMotion(turn, lowest, highest, speed, Number(Own(turret, "AngleRotationBase")))
+        {
+            BasePitch = Number(Own(turret, "AngleRotationBasePitch")),
+        };
     }
 
     /// <summary>The N of a mount's WeaponShootDataPropertyName, "WeaponShootData_0_N" or a list of one; 0 when it is not one.</summary>
@@ -855,6 +889,10 @@ public static class UnitReader
         bool IsTextureList(string path) =>
             path.EndsWith(".ndf", StringComparison.OrdinalIgnoreCase)
             && (path.Contains("/UserInterface/", StringComparison.OrdinalIgnoreCase) || path.Contains("/UI/Resources/Textures/", StringComparison.OrdinalIgnoreCase));
+        // a nation a mod adds names its flag's texture, whatever its picture is called: YSM's "TextureYSM_CountryFlag"
+        // is y-country-flag.png, so the name alone missed it
+        var textures = new Dictionary<string, string>(StringComparer.Ordinal);
+        var countryTextures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string path in files.PathsWhere(IsTextureList))
         {
             string text = files.ReadPath(path) ?? "";
@@ -862,8 +900,19 @@ public static class UnitReader
                 flags.TryAdd(flag.Groups[2].Value.ToUpperInvariant(), GamePictures.Normalised(flag.Groups[1].Value));
             foreach (Match flag in Regex.Matches(text, @"FileName\s*=\s*[""']([^""']*[\\/]Division[\\/]Flags[\\/]([A-Za-z]+)[\\/][A-Za-z]+_flag_00000\.png)[""']", RegexOptions.IgnoreCase))
                 divisionFlags.TryAdd(flag.Groups[2].Value.ToUpperInvariant(), GamePictures.Normalised(flag.Groups[1].Value));
+            if (text.Contains("TUISpecificCountryInfos", StringComparison.Ordinal))
+                foreach (Match country in Regex.Matches(text, @"TUISpecificCountryInfos\s*\([^()]*\)"))
+                {
+                    Match texture = Regex.Match(country.Value, @"FlagTexture\s*=\s*[""']?(\w+)"), code = Regex.Match(country.Value, @"\bCountry\s*=\s*[""']?(\w+)");
+                    if (texture.Success && code.Success) countryTextures[code.Groups[1].Value] = texture.Groups[1].Value;
+                }
+            if (text.Contains("TUIResourceTexture", StringComparison.Ordinal))
+                foreach (Match texture in Regex.Matches(text, @"(\w+)\s+is\s+TUIResourceTexture\w*\s*\(\s*FileName\s*=\s*[""']([^""']+)[""']"))
+                    textures[texture.Groups[1].Value] = texture.Groups[2].Value;
         }
         foreach (var (code, path) in divisionFlags) flags.TryAdd(code, path);
+        foreach (var (code, texture) in countryTextures)
+            if (textures.TryGetValue(texture, out string? file)) flags.TryAdd(code, GamePictures.Normalised(file));
         return flags;
     }
 

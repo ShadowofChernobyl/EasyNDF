@@ -120,9 +120,32 @@ public sealed record DivisionGeneration
     /// </summary>
     public IReadOnlyList<string> CostCategories => ByPhase ? SteelDivisionDivisions.CostCategories : [.. NewDivisionStart.WarnoCosts().Keys];
 
-    /// <summary>Its costs: every category with as many slots as <see cref="Slots"/>, each costing one point.</summary>
+    /// <summary>
+    /// Its costs: every category with as many slots as <see cref="Slots"/>, each costing one point; WARNO's Defense
+    /// gets none, as the game's divisions have none (WARNO has no units of it).
+    /// </summary>
     public Dictionary<string, List<int>> Costs() =>
-        CostCategories.ToDictionary(category => category, _ => Enumerable.Repeat(1, Slots).ToList(), StringComparer.Ordinal);
+        CostCategories.ToDictionary(category => category, category => HasNoSlots(category) ? [] : Enumerable.Repeat(1, Slots).ToList(), StringComparer.Ordinal);
+
+    /// <summary>Whether a category gets no slots: one WARNO's new divisions start with none of (Defense).</summary>
+    private bool HasNoSlots(string category) => !ByPhase && NewDivisionStart.WarnoCosts().GetValueOrDefault(category) is { Count: 0 };
+
+    /// <summary>
+    /// Takes the slots out of a category a generated WARNO division should have none of (Defense), as generations
+    /// before December 2026 gave it.
+    /// </summary>
+    /// <returns>Whether any were taken out.</returns>
+    public static bool ClearEmptyCategories(Mod mod)
+    {
+        bool cleared = false;
+        foreach (ModDivision division in mod.Divisions.Where(division => division.Generation is { ByPhase: false } && division.Costs is not null))
+            foreach (string category in division.Costs!.Keys.Where(category => division.Generation!.HasNoSlots(category) && division.Costs[category].Count > 0).ToList())
+            {
+                division.Costs[category] = [];
+                cleared = true;
+            }
+        return cleared;
+    }
 
     /// <summary>The generation as the mod file keeps it; what only a generation by phase has is written for one alone.</summary>
     public JsonObject ToJson()

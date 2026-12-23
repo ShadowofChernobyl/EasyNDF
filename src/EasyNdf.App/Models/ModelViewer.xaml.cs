@@ -30,10 +30,10 @@ public partial class ModelViewer : UserControl
     /// the model of another he carries on his back (a launcher, when the squad has more weapons than soldiers); null for none.
     /// A Steel Division 2 soldier's weapon is given by its model's path, on the bone his depiction names (Arme_1).
     /// </summary>
-    public sealed record HeldWeapon(string Model, string? Pose, string? Back = null, string Hand = "arme_1")
+    public sealed record HeldWeapon(string Model, string? Pose, string? Back = null, string Hand = "arme_1", string BackAnchor = "arme_2")
     {
-        /// <summary>What is hung on the soldier: the weapon in his hand (arme_1), the other on his back (arme_2).</summary>
-        public UnitDepiction Hung => new([], null, null) { SubModels = Back is null ? [new SubModel(Hand, Model)] : [new SubModel(Hand, Model), new SubModel("arme_2", Back)] };
+        /// <summary>What is hung on the soldier: the weapon in his hand (arme_1), the other on his back (arme_2, or the bone his squad's backpack depiction names).</summary>
+        public UnitDepiction Hung => new([], null, null) { SubModels = Back is null ? [new SubModel(Hand, Model)] : [new SubModel(Hand, Model), new SubModel(BackAnchor, Back)] };
     }
 
     /// <summary>What is being shown: a unit (with its turrets) or a missile.</summary>
@@ -296,6 +296,7 @@ public partial class ModelViewer : UserControl
 
     private void Open(Subject shown)
     {
+        ModelRenderer.Warm();
         CloseFiles();
         subject = shown;
         TitleText.Text = shown.Name;
@@ -521,7 +522,7 @@ public partial class ModelViewer : UserControl
         path.StartsWith("pc/animation/pack/gfxdescriptor", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".apk", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The soldiers' animations in the archives.</summary>
-    private static bool IsSoldierAnimation(string path) =>
+    internal static bool IsSoldierAnimation(string path) =>
         path.StartsWith("AllPlatforms/Animation/Assets/3D/Units/Common/Animations/", StringComparison.OrdinalIgnoreCase) && path.EndsWith(".baf", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>

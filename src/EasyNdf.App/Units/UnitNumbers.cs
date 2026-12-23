@@ -28,6 +28,19 @@ public static class UnitNumbers
         return (difference > 0 ? "+" : "−") + Of(Math.Abs(difference));
     }
 
+    /// <summary>A fraction as a percentage, whole: -0.3 is "-30%" (with a true minus sign); null is "–".</summary>
+    public static string Percent(double? fraction) =>
+        fraction is not double value ? None : (value < 0 ? "−" : "") + Of(Math.Abs(value) * 100, 0) + "%";
+
+    /// <summary>How far a fraction is from the pinned unit's, in percentage points: "+10%", "−5%", "=", or "".</summary>
+    public static string PercentDifference(double? value, double? pinned)
+    {
+        if (value is not double own || pinned is not double other) return "";
+        double points = Math.Round((own - other) * 100, 6);
+        if (points == 0) return "=";
+        return (points > 0 ? "+" : "−") + Of(Math.Abs(points), 0) + "%";
+    }
+
     /// <summary>Seconds, such as "4.5 s"; in a narrow table without the space, "4.5s".</summary>
     public static string Seconds(double? value, bool narrow) =>
         value is null ? None : Texts.Get(narrow ? "Units.Seconds.Short" : "Units.Seconds", ("seconds", Of(value)));

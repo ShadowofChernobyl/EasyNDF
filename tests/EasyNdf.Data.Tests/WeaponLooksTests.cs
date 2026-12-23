@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using EasyNdf.Data.Languages;
 using EasyNdf.Data.Units;
@@ -145,10 +146,13 @@ public class WeaponLooksTests
         (
             BlackHoleKey = 'Jet_US'
             Alternatives = Alternatives_Jet_US
-            Operators = [ DepictionOperator_SoundProbe, Op_Jet_US_Weapon2 ]
+            Operators = [ $/GFX/Sound/DepictionOperator_MovementSound_Jet, DepictionOperator_SoundProbe, Op_Jet_US_Weapon2, DepictionOperator_Flares ]
             Actions = MAP[
                         ( "weapon_effet_tag2", Weapon_Bomb_Mk82 ),
                     ]
+                    + DepictionAction_Flare_Double
+
+            SubDepictions = [ TSubDepiction( Anchors = [ "pilot" ] Depiction = Pilot_Jet ) ]
             SubDepictionGenerators = [ SubGenerators_Jet_US ]
         )
         Op_Bomber_US_Weapon1 is DepictionOperator_WeaponMissileCarriageFire
@@ -162,10 +166,12 @@ public class WeaponLooksTests
         (
             BlackHoleKey = 'Bomber_US'
             Alternatives = Alternatives_Bomber_US
-            Operators = [ Op_Bomber_US_Weapon1 ]
+            Operators = [ $/GFX/Sound/DepictionOperator_MovementSound_Bomber, Op_Bomber_US_Weapon1, DepictionOperator_TurretCannonGatling_SlowRotation( XAxisRotationNode="canon_01" ) ]
             Actions = MAP[
                         ( "weapon_effet_tag1", Weapon_RocketAir_Hydra ),
                     ]
+                    + DepictionAction_Flare_Simple
+            SubDepictions = [ TSubDepiction( Anchors = [ "pilot", "pilot2" ] Depiction = Pilot_Bomber ) ]
             SubDepictionGenerators = [ SubGenerators_Bomber_US ]
         )
         """;
@@ -366,10 +372,10 @@ public class WeaponLooksTests
         ["TacticalUnits.ndf"] = Units,
     };
 
-    private static WeaponLooks Looks()
+    private static WeaponLooks Looks(string infantry = Infantry)
     {
         using var files = new GameDataFiles([
-            new ChangedFile("GameData/Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf", Infantry),
+            new ChangedFile("GameData/Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf", infantry),
             new ChangedFile("GameData/Generated/Gameplay/Gfx/Depictions/DepictionAerialUnits.ndf", Aerial),
             new ChangedFile("GameData/Generated/Gameplay/Gfx/Depictions/DepictionGhosts.ndf", Ghosts),
             new ChangedFile("GameData/Generated/Gameplay/Gfx/Depictions/DepictionVehicles.ndf", Vehicles),
@@ -401,6 +407,55 @@ public class WeaponLooksTests
         Assert.Equal("", result.ParseError);
         Assert.All(result.Stats, stats => Assert.Equal(0, stats.Skipped));
         return result.Text!;
+    }
+
+    [Fact]
+    public void A_squad_with_its_own_list_of_soldier_models_has_them_in_battle_riding_and_as_a_ghost()
+    {
+        var model = new OwnModel
+        {
+            Key = "EZ_Rifles_US", CopiedKey = "Rifles_US", Kind = OwnModel.SquadKind,
+            SquadModels = ["Modele_Gunners_US_02", "Modele_Rifles_US", "Modele_Gunners_US"], SquadFrom = ["GUNNERS", null, "GUNNERS"],
+            SquadLow = "Modele_Gunners_US", SquadUnique = 1,
+        };
+        JsonArray rules = RulesFor(Rifles, model);
+        string depictions = Run(rules, "DepictionInfantry.ndf").Replace("\r", "", StringComparison.Ordinal);
+        // its own list, in its order, with its far-away model, and a selector with its unique count
+        Assert.Contains("TacticDepiction_EZ_Rifles_US_Alternatives is [\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '01'] MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US_02 ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '02'] MeshDescriptor = $/GFX/DepictionResources/Modele_Rifles_US ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_High, '03'] MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US ),\n"
+            + "  TDepictionVisual( SelectorId = [LOD_Low]  MeshDescriptor = $/GFX/DepictionResources/Modele_Gunners_US ),\n]", depictions);
+        Assert.Contains("InfantrySelectorTactic_EZ_Rifles_US is TemplateInfantrySelectorTactic( Surrogates=TacticDepiction_03_Surrogates UniqueCount=1 )", depictions);
+        string soldier = depictions[depictions.IndexOf("TacticDepiction_EZ_Rifles_US_Soldier is", StringComparison.Ordinal)..];
+        Assert.StartsWith("TacticDepiction_EZ_Rifles_US_Soldier is TemplateInfantryDepictionFactoryTactic\n(\n  Selector = InfantrySelectorTactic_EZ_Rifles_US\n  Alternatives = TacticDepiction_EZ_Rifles_US_Alternatives", soldier);
+        // its weapons stay its own
+        Assert.Contains("['WeaponAlternative_2'] MeshDescriptor = $/GFX/DepictionResources/Modele_M60", depictions);
+        // its ghost shows the same soldiers
+        Assert.Contains("TacticDepiction_EZ_Rifles_US_Ghost is TemplateInfantryDepictionFactoryGhost\n(\n  Selector = InfantrySelectorTactic_EZ_Rifles_US\n  Alternatives = TacticDepiction_EZ_Rifles_US_Alternatives", depictions);
+        // riding: the same models, count and unique count
+        string entry = depictions[depictions.IndexOf("Identifier = \"EZ_Rifles_US\"", StringComparison.Ordinal)..];
+        Assert.Matches("Count = 3\\s+Identifier = \"EZ_Rifles_US\"", depictions);
+        Assert.Contains("$/GFX/DepictionResources/Modele_Gunners_US_02,\n                $/GFX/DepictionResources/Modele_Rifles_US,\n                $/GFX/DepictionResources/Modele_Gunners_US,", entry);
+        Assert.Matches("^[^)]*UniqueCount = 1", entry);
+        Assert.Contains("UnitMimeticGhost = TacticDepiction_EZ_Rifles_US_Ghost", entry);
+        // the game's own squads are left as they are
+        Assert.Contains("TacticDepiction_Rifles_US_Soldier is TemplateInfantryDepictionFactoryTactic\n(\n  Selector = InfantrySelectorTactic_01_01", depictions);
+        Assert.Contains("SoldierBlackHoleKey = 'EZ_Rifles_US'", Run(rules, "TacticalUnits.ndf"));
+    }
+
+    [Fact]
+    public void A_squads_own_list_of_soldier_models_is_kept_in_the_mod_file()
+    {
+        var model = new OwnModel { Key = "EZ_Rifles_US", Kind = OwnModel.SquadKind, SquadModels = ["Modele_A", "Modele_B"], SquadFrom = [null, "GUNNERS"], SquadLow = "Modele_A_LOW", SquadLowFrom = "GUNNERS", SquadUnique = 2 };
+        OwnModel back = OwnModel.FromJson(model.ToJson())!;
+        Assert.Equal(["Modele_A", "Modele_B"], back.SquadModels);
+        Assert.Equal([null, "GUNNERS"], back.SquadFrom);
+        Assert.Equal("Modele_A_LOW", back.SquadLow);
+        Assert.Equal("GUNNERS", back.SquadLowFrom);
+        Assert.Equal(2, back.SquadUnique);
+        Assert.True(back.IsSquadList);
+        Assert.Null(new OwnModel().ToJson()["SquadModels"]);
     }
 
     [Fact]
@@ -448,6 +503,20 @@ public class WeaponLooksTests
         Assert.Contains("Weapon_Bomb_Mk82", copy);
         Assert.Contains("Op_EZ_Jet_US_Weapon2", copy);
         Assert.Contains("Connoisseur = MissileCarriage_EZ_Jet_US", aerial);
+        // what hangs on the model's points is the other plane's (the game stops on a flare point the model lacks);
+        // the weapons and the sound stay its own
+        string registration = copy[..copy.IndexOf("SubDepictionGenerators", StringComparison.Ordinal)];
+        Assert.Contains("DepictionAction_Flare_Simple", registration);
+        Assert.DoesNotContain("DepictionAction_Flare_Double", registration);
+        Assert.Contains("\"pilot2\"", registration);
+        Assert.Contains("Pilot_Bomber", registration);
+        Assert.DoesNotContain("Pilot_Jet", registration);
+        Assert.Contains("XAxisRotationNode=\"canon_01\"", registration);
+        Assert.DoesNotContain("DepictionOperator_Flares", registration);
+        Assert.DoesNotContain("Op_Bomber_US_Weapon1", registration);
+        Assert.DoesNotContain("Weapon_RocketAir_Hydra", registration);
+        Assert.Contains("$/GFX/Sound/DepictionOperator_MovementSound_Jet", registration);
+        Assert.DoesNotContain("MovementSound_Bomber", registration);
         // the carriage hangs the bombs on the other plane's model
         string carriages = Run(rules, "MissileCarriage.ndf");
         Assert.Matches(@"MissileCarriage_EZ_Jet_US is TMissileCarriageConnoisseur\s*\(\s*MeshDescriptor = \$/GFX/DepictionResources/Modele_Bomber_US", carriages);
@@ -462,6 +531,24 @@ public class WeaponLooksTests
         Assert.Contains("ReferenceMesh = $/GFX/DepictionResources/Modele_Bomber_US", units);
         Assert.Contains("Connoisseur = $/GFX/Depiction/MissileCarriage_EZ_Jet_US", units);
         Assert.Contains("ShowRoomBlackHoleIdentifier = \"showroom_EZ_Jet_US\"", units);
+        Assert.Contains("MimeticName = \"EZ_Jet_US\"", units);
+    }
+
+    [Fact]
+    public void A_backpack_depiction_of_a_mods_own_on_another_bone_still_hangs_the_squads_back_weapons()
+    {
+        WeaponLooks.Squad template = Looks().SquadOf("Rifles_US")!;
+        Assert.Equal("arme_2", template.BackAnchor);
+        Assert.Equal("$/GFX/DepictionResources/Modele_M60", WeaponLooks.BackBy(template, 2));
+
+        string own = Regex.Replace(Infantry, @"is TemplateAllSubBackpackWeaponDepiction\s*\(\s*Alternatives = AllWeaponAlternatives_Rifles_US\s*\)",
+            "is TSubDepiction( Anchors = ['bip01 spine1'] Depiction = TDepictionDescriptor( Selector = TInfantryBackpackWeaponSelector( "
+            + "MeshAlternativeKey = 'mesh_alternative_backpack' PrincipalDepiction = ['WeaponAlternative_1'] ) "
+            + "DepictionAlternatives = AllWeaponAlternatives_Rifles_US ) )");
+        Assert.NotEqual(Infantry, own);
+        WeaponLooks.Squad squad = Looks(own).SquadOf("Rifles_US")!;
+        Assert.Equal("bip01 spine1", squad.BackAnchor);
+        Assert.Equal("$/GFX/DepictionResources/Modele_M60", WeaponLooks.BackBy(squad, 2));
     }
 
     [Fact]
@@ -623,7 +710,7 @@ public class WeaponLooksTests
         string units = Run(rules, "TacticalUnits.ndf");
         Assert.Contains("BlackHoleKey = \"EZ_Jet_US\"", units);
         Assert.Contains("Connoisseur = $/GFX/Depiction/MissileCarriage_EZ_Jet_US", units);
-        Assert.Contains("MimeticName = \"Jet_US\"", units);
+        Assert.Contains("MimeticName = \"EZ_Jet_US\"", units);
     }
 
     [Fact]
@@ -646,6 +733,37 @@ public class WeaponLooksTests
         string generators = Run(rules, "MissileCarriageDepiction.ndf");
         string mine = generators[generators.IndexOf("SubGenerators_EZ_Jet_US", StringComparison.Ordinal)..];
         Assert.Matches(@"MissileCount\s*=\s*4", mine);
+    }
+
+    [Fact]
+    public void Rocket_pods_swapped_in_hang_as_many_rockets_as_the_plane_carries()
+    {
+        // every carriage of the game hangs salvos x shots a salvo: a copy of the Hydra pods firing 7 a salvo hangs 7, not the 38 of the plane it is shown as
+        var rockets = new Weapon { Descriptor = "Ammo_Hydra", File = "Ammunition.ndf", Name = "HYDRA", ShotsPerSalvo = 19 };
+        var mod = new Mod();
+        var copy = new ModWeapon { Descriptor = "Ammo_EZ_Hydra_x7", MadeFrom = "Ammo_Hydra", File = "Ammunition.ndf", Name = "HYDRA X7", Loadouts = ["WeaponDescriptor_Jet_US"] };
+        copy.Give(WeaponField.ShotsPerSalvo, 7);
+        mod.Weapons.Add(copy);
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = Jet, LoadoutChanges = [new LoadoutChange(LoadoutChange.Swap, 0, 0, "Ammo_EZ_Hydra_x7")] });
+        JsonArray rules = UnitChangeRules.For(mod, GameUnits, new TextCatalog(), Loadouts, null, [rockets], Looks());
+
+        Assert.Contains("TMissileCarriageWeaponInfo( MissileCount=7 MissileType=eAGM MountingType=eMountingPod WeaponIndex=2 )", Run(rules, "MissileCarriage.ndf"));
+    }
+
+    [Fact]
+    public void More_salvos_of_the_same_bomb_hang_more_bombs()
+    {
+        // the Mk 82 drops 8 a salvo; two salvos instead of one: the plane hangs 16
+        var bomb = new Weapon
+        {
+            Descriptor = "Ammo_Mk82", File = "Ammunition.ndf", Name = "MK 82", ShotsPerSalvo = 8,
+            FileValues = new Dictionary<string, string>(StringComparer.Ordinal) { ["ProjectileType"] = "EProjectileType/Bombe" },
+        };
+        var mod = new Mod();
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = Jet, LoadoutChanges = [new LoadoutChange(LoadoutChange.Salvos, 0, 0, Number: 2)] });
+        JsonArray rules = UnitChangeRules.For(mod, GameUnits, new TextCatalog(), Loadouts, null, [bomb], Looks());
+
+        Assert.Contains("MissileCount=16", Run(rules, "MissileCarriage.ndf"));
     }
 
     [Fact]
@@ -674,7 +792,7 @@ public class WeaponLooksTests
         Assert.Contains("Identifier = \"UAZ_DDR\"", crews);
         string units = Run(rules, "TacticalUnits.ndf");
         Assert.Contains("BlackHoleKey = \"EZ_UAZ_DDR\"", units);
-        Assert.Contains("MimeticName = \"UAZ_DDR\"", units);
+        Assert.Contains("MimeticName = \"EZ_UAZ_DDR\"", units);
     }
 
     [Fact]

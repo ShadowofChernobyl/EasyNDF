@@ -40,13 +40,13 @@ public static class ModWeaponView
         foreach (WeaponEdit edit in mod.WeaponEdits)
         {
             if (edit.ChangesNothing || !places.TryGetValue(edit.Descriptor, out int at) || !gameWeapons.TryGetValue(edit.Descriptor, out Weapon? gameWeapon)) continue;
-            weapons[at] = edit.Apply(weapons[at]);
+            weapons[at] = MissileSpeeds.WithNewMissile(edit.Apply(weapons[at]), weapons[at], game.Weapons ?? []);
             ruleNames[edit.Descriptor] = WeaponChangeRules.EditRuleName(gameWeapon, texts);
         }
         foreach (ModWeapon copy in mod.Weapons)
         {
             if (!places.TryGetValue(copy.MadeFrom, out int from)) continue;
-            Weapon made = copy.Apply(weapons[from]);
+            Weapon made = MissileSpeeds.WithNewMissile(copy.Apply(weapons[from]), weapons[from], game.Weapons ?? []);
             ruleNames[copy.Descriptor] = WeaponChangeRules.CopyRuleName(copy, weapons[from].Name, texts);
             // an earlier export of the copy, in a source that is the mod's own export, gives way to the copy as the mod has it
             if (places.TryGetValue(copy.Descriptor, out int already)) weapons[already] = made;

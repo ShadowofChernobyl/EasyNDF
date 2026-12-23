@@ -37,13 +37,7 @@ public partial class UnitsPage
     public void ShowModel(Unit unit)
     {
         if (loaded is null || WhyNoModel(unit) is not null) return;
-        // weapons changed in the Armory: its own loadout as the Unit pane shows it (the copy it gets, EZ_..., is not in
-        // the units read until the rules run again)
-        Loadout? loadout = CanChangeUnit(unit) && LoadoutChangesOf(unit) is { Count: > 0 } changes && OriginalLoadoutOf(unit) is Loadout changedFrom
-            ? LoadoutRules.Changed(changedFrom, changes, unit.WeaponSet ?? changedFrom.Descriptor)
-            : WeaponSetShown(unit) is string set
-                ? loaded.Catalog.Loadouts?.GetValueOrDefault(set) ?? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set)
-                : null;
+        Loadout? loadout = LoadoutShownOf(unit);
         Unit? original = gameUnits?.Catalog.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor);
         Loadout? originalLoadout = original is not null && WeaponSetShown(original) is string originalSet ? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(originalSet) : null;
         var originalWeapons = new Dictionary<string, Weapon>(StringComparer.Ordinal);
@@ -54,10 +48,24 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// The model of the weapon each soldier of a squad holds ("Modele_M16A2"), a soldier for each of a mount's weapons
-    /// (NbWeapons), mount by mount: the squad's own for a weapon it has, else as the game's squads hold it, else as the
+    /// A unit's loadout as the Unit pane shows it: with weapons changed in the Armory, its own (the copy it gets, EZ_...,
+    /// is not in the units read until the rules run again).
+    /// </summary>
+    private Loadout? LoadoutShownOf(Unit unit)
+    {
+        if (loaded is null) return null;
+        return CanChangeUnit(unit) && LoadoutChangesOf(unit) is { Count: > 0 } changes && OriginalLoadoutOf(unit) is Loadout changedFrom
+            ? LoadoutRules.Changed(changedFrom, changes, unit.WeaponSet ?? changedFrom.Descriptor)
+            : WeaponSetShown(unit) is string set
+                ? loaded.Catalog.Loadouts?.GetValueOrDefault(set) ?? gameUnits?.Catalog.Loadouts?.GetValueOrDefault(set)
+                : null;
+    }
+
+    /// <summary>
+    /// The model of the weapon each soldier of a squad holds ("Modele_M16A2"), turret by turret, a soldier for each
+    /// weapon of the turret's largest mount (NbWeapons; its other mounts are held by the same soldiers), its first mount's: the squad's own for a weapon it has, else as the game's squads hold it, else as the
     /// weapon whose place it took (as the game shows a weapon no squad holds); null for a unit that is no squad. A squad
-    /// has as many soldiers as its strength: weapons past them (a launcher) are carried on the first soldiers' backs.
+    /// has as many soldiers as its Soldiers row says: weapons past them (a launcher) are carried on the first soldiers' backs.
     /// </summary>
     private List<ModelViewer.HeldWeapon>? HeldBySoldier(Unit unit, Loadout? loadout)
     {
@@ -75,22 +83,39 @@ public partial class UnitsPage
         }
         if (looks is null || squad is null) return null;
         var soldiers = new List<ModelViewer.HeldWeapon>();
-        foreach (LoadoutMount mount in loadout.Turrets.SelectMany(turret => turret.Mounts))
+        // what each soldier's weapon looks like on a back: the backpack's own model for it, else the one held
+        var onBack = new List<string>();
+        // soldiers come turret by turret, as the game gives them: a turret's mounts are held by the same soldiers (a
+        // grenadier's carbine and its grenade launcher), so it has as many as its largest mount, not their sum
+        foreach (LoadoutTurret turret in loadout.Turrets)
         {
-            string ammunition = mount.Ammunition;
-            for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
-            bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
-            Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
-                ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);
-            if (held is null) continue;
-            var weapon = new ModelViewer.HeldWeapon(held.Model[(held.Model.LastIndexOf('/') + 1)..], held.Pose);
-            for (int soldier = 0; soldier < Math.Max(1, mount.Count); soldier++) soldiers.Add(weapon);
+            ModelViewer.HeldWeapon? weapon = null;
+            string? backModel = null;
+            foreach (LoadoutMount mount in turret.Mounts)
+            {
+                string ammunition = mount.Ammunition;
+                for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
+                bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
+                Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
+                    ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);
+                if (held is not null)
+                {
+                    weapon = new ModelViewer.HeldWeapon(held.Model[(held.Model.LastIndexOf('/') + 1)..], held.Pose);
+                    string? back = itsOwn ? Data.Units.WeaponLooks.BackBy(squad, mount.WeaponNumber) : null;
+                    backModel = back is null ? weapon.Model : back[(back.LastIndexOf('/') + 1)..];
+                    break;
+                }
+            }
+            if (weapon is null) continue;
+            int holding = Math.Max(1, turret.Mounts.Max(mount => mount.Count));
+            for (int soldier = 0; soldier < holding; soldier++) { soldiers.Add(weapon); onBack.Add(backModel!); }
         }
-        if (unit.Strength is double strength && strength >= 1 && soldiers.Count > (int)strength)
+        // its soldiers (SoldierCount), else its strength for a unit read without them
+        if ((unit.Soldiers is int given && given >= 1 ? given : unit.Strength is double strength && strength >= 1 ? (int)strength : (int?)null) is int count
+            && soldiers.Count > count)
         {
-            int count = (int)strength;
             for (int extra = count; extra < soldiers.Count && extra - count < count; extra++)
-                soldiers[extra - count] = soldiers[extra - count] with { Back = soldiers[extra].Model };
+                soldiers[extra - count] = soldiers[extra - count] with { Back = onBack[extra], BackAnchor = squad.BackAnchor };
             soldiers.RemoveRange(count, soldiers.Count - count);
         }
         return soldiers;
@@ -110,7 +135,10 @@ public partial class UnitsPage
         if (!Models.ModelViewer.CanShow(Game) || loaded is null) return null;
         // a unit the mod adds has the look of the unit it is made from
         Unit? copied = CopiedOf(unit);
-        string? why = copied is null ? Texts.Get("Units.OwnModel.Menu.ModRules.Tip")
+        // a unit another mod adds in the Armory changes its model there; one a mod's own rules make, in those rules
+        string? why = copied is null
+            ? Mods.ModStack.RunningFor(Game).LastOrDefault(mod => !ReferenceEquals(mod, OpenMod) && mod.Units.Any(each => each.Descriptor == unit.Descriptor)) is { } maker
+                ? Texts.Get("Units.OwnModel.Menu.OtherMod.Tip", ("mod", maker.Name)) : Texts.Get("Units.OwnModel.Menu.ModRules.Tip")
             : (copied.Look?.Depiction ?? copied.Look?.SteelDivisionDepiction) is null ? Texts.Get("Units.OwnModel.Menu.NoModel.Tip") : null;
         return new MenuChoice(Texts.Get("Units.OwnModel.Menu"), () => ChangeModel(unit), IsEnabled: why is null, Tip: why ?? Texts.Get("Units.OwnModel.Menu.Tip"));
     }
@@ -126,11 +154,55 @@ public partial class UnitsPage
     private void ChangeModel(Unit unit)
     {
         if (loaded is null || CopiedOf(unit) is not Unit copied) return;
+        if (RefusedBeforeOpening()) return;
         OwnModel? current = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.OwnModel
             ?? OpenMod.UnitEdits.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.OwnModel;
+        // a squad's soldiers hold their weapons in its 3D view, as in Show 3D Model
         MainView.Of(this).ChangeModel.Open(unit, copied, loaded.Source, current, KeepModelFile,
-            chosen => ChangeUnitValues(unit, values => values.OwnModel = chosen), GameUnits);
+            chosen => ChangeUnitValues(unit, values => values.OwnModel = chosen), ModelPickUnits(), HeldBySoldier(unit, LoadoutShownOf(unit)), OwnSquadLists());
     }
+
+    /// <summary>
+    /// The units whose model a unit can take in Change 3D Model: the game's, then those the mods add (the source mod's,
+    /// those the mods shown add, the open mod's own). A unit the open mod makes has its model as the Armory shows it: the
+    /// model it is given, else that of the unit it is made from, as the game's files have no look of its own until the
+    /// rules make it. So does a unit another mod that is on makes in its Armory: without it, such a unit was left out
+    /// of the list, its look being in none of the files read.
+    /// </summary>
+    private List<Unit> ModelPickUnits()
+    {
+        var all = new List<Unit>(GameUnits);
+        var known = new HashSet<string>(GameUnits.Select(each => each.Descriptor), StringComparer.Ordinal);
+        Unit? GameUnit(string? descriptor) => descriptor is null ? null : GameUnits.FirstOrDefault(each => each.Descriptor == descriptor);
+        Dictionary<string, ModUnit> madeByMods = UnitsMadeByMods();
+        foreach (Unit each in loaded?.Catalog.Units ?? [])
+        {
+            if (!known.Add(each.Descriptor)) continue;
+            ModUnit? made = madeByMods.GetValueOrDefault(each.Descriptor);
+            Unit? lookFrom = made is null ? null : GameUnit(made.OwnModel?.ModelOf) ?? GameUnit(made.MadeFrom);
+            all.Add(lookFrom is null ? each : each.WithLook(lookFrom.Look));
+        }
+        return all;
+    }
+
+    /// <summary>The units the mods shown and the open mod make in the Armory, by descriptor; the open mod's win.</summary>
+    private Dictionary<string, ModUnit> UnitsMadeByMods()
+    {
+        var made = new Dictionary<string, ModUnit>(StringComparer.Ordinal);
+        if (ArmoryShowsModChanges)
+            foreach (Data.Mod mod in Mods.ModStack.RunningFor(Game).Where(mod => !ReferenceEquals(mod, OpenMod)))
+                foreach (ModUnit unit in mod.Units) made[unit.Descriptor] = unit;
+        foreach (ModUnit unit in OpenMod.Units) made[unit.Descriptor] = unit;
+        return made;
+    }
+
+    /// <summary>
+    /// The squads the mods make with a list of soldier models of their own, by descriptor: Change 3D Model's Game Units
+    /// shows that list for them, not the list of the unit they are made from.
+    /// </summary>
+    private Dictionary<string, Data.Models.SquadModelList> OwnSquadLists() =>
+        UnitsMadeByMods().Values.Where(unit => unit.OwnModel is { IsSquadList: true })
+            .ToDictionary(unit => unit.Descriptor, unit => new Data.Models.SquadModelList(unit.OwnModel!.SquadModels, unit.OwnModel.SquadLow, unit.OwnModel.SquadUnique), StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public string? WhyNoModel(Weapon weapon)

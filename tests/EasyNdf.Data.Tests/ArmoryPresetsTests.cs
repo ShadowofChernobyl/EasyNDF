@@ -104,6 +104,21 @@ public class ArmoryPresetsTests
     }
 
     [Fact]
+    public void A_new_division_already_in_the_divisions_given_is_listed_once()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        string added = DivisionChanges.AddNew(mod, game, "Test Brigade", game[0], [], GameTitle.Warno);
+        // the divisions as read while the mod was on as another mod's: its new division is there already
+        List<Division> read = DivisionChanges.Apply(game, mod);
+
+        List<Division> shown = DivisionChanges.Apply(read, mod);
+
+        Assert.Single(shown, division => division.Descriptor == added);
+        Assert.Equal(game.Count(division => division.IsForMultiplayer) + 1, shown.Count);
+    }
+
+    [Fact]
     public void Deleting_a_new_divisions_battlegroup_rules_empties_its_battlegroup_and_keeps_the_division()
     {
         List<Division> game = Game();
