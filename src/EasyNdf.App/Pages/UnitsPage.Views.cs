@@ -62,7 +62,11 @@ public partial class UnitsPage
             }
         }
         if (lines.Count == 0) lines.Add(new EmptyLine(Texts.Get("Units.NoneMatch")));
-        CardsList.ItemsSource = lines;
+        Controls.LinesPanel.Show(CardsList, lines, (one, other) => (one, other) switch
+        {
+            (CardRowLine row, CardRowLine now) => row.Columns == now.Columns && row.IsLast == now.IsLast,
+            _ => one.GetType() == other.GetType(),
+        });
     }
 
     /// <summary>The width the units' cards have across, beside the scrollbar, in the rows' own units: less when zoomed in.</summary>

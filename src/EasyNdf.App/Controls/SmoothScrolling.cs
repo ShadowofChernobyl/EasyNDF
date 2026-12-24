@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -50,12 +49,21 @@ public static class SmoothScrolling
         // while any box scrolls, by the wheel, its scrollbar, the keyboard or a touchpad, edges are not checked on each
         // frame (see PixelSnapping.ScrollMoved)
         EventManager.RegisterClassHandler(typeof(ScrollViewer), ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(BoxScrolled));
+        EventManager.RegisterClassHandler(typeof(ToolTip), ToolTip.OpenedEvent, new RoutedEventHandler((tip, _) => lastTooltip = new WeakReference<ToolTip>((ToolTip)tip)));
     }
+
+    /// <summary>The tooltip opened last, open or closed since.</summary>
+    private static WeakReference<ToolTip>? lastTooltip;
 
     private static void BoxScrolled(object sender, ScrollChangedEventArgs e)
     {
         // only a move: a box growing or shrinking also raises this, with nothing moved
-        if (e.VerticalChange != 0 || e.HorizontalChange != 0) PixelSnapping.ScrollMoved();
+        if (e.VerticalChange == 0 && e.HorizontalChange == 0) return;
+        PixelSnapping.ScrollMoved();
+        // a tooltip open on something in the box closes, as in a browser: what it names is no longer under the mouse, and
+        // a list's row may be showing another unit already
+        if (lastTooltip?.TryGetTarget(out ToolTip? tip) == true && tip.IsOpen && tip.PlacementTarget is Visual named
+            && e.OriginalSource is ScrollViewer box && box.IsAncestorOf(named)) tip.IsOpen = false;
     }
 
     private static void WheelTurned(object sender, MouseWheelEventArgs e)
@@ -120,12 +128,26 @@ public static class SmoothScrolling
         return distance > 0 ? headedTo < scrollable : headedTo > 0;
     }
 
-    /// <summary>One box's glide from where it is to where the wheel sent it, drawn frame by frame.</summary>
+    /// <summary>
+    /// One box's glide from where it is to where the wheel sent it, drawn frame by frame. Tuned for speed: each frame is
+    /// placed by the time WPF says it will be seen (RenderingTime), not by the time it is made. Making a list's rows
+    /// brings WPF to draw several times for one frame on the screen; placed by the clock on the wall, each of those moved
+    /// the box again and only the last was seen, so the steps on the screen were uneven and came late. Keep it that way
+    /// when tidying.
+    /// </summary>
     private sealed class Glide(ScrollViewer box)
     {
+        /// <summary>How long before its first frame a glide counts as begun: the first frame is seen no sooner than this after it is made.</summary>
+        private static readonly TimeSpan HeadStart = TimeSpan.FromMilliseconds(16);
+
         private bool sideways;
         private double start, duration, velocityAtStart;
-        private readonly Stopwatch clock = new();
+
+        /// <summary>When the glide began, by the clock of WPF's frames; none until its first frame.</summary>
+        private TimeSpan? began;
+
+        /// <summary>When the glide's last frame is seen, by the same clock.</summary>
+        private TimeSpan lastFrame;
 
         /// <summary>Whether the box is still moving.</summary>
         public bool IsGliding { get; private set; }
@@ -157,7 +179,8 @@ public static class SmoothScrolling
             double notches = Math.Clamp((length - PixelsPerNotch * 1.2) / (PixelsPerNotch * 3.6), 0, 1);
             duration = LongestGlide - (LongestGlide - ShortestGlide) * notches;
             velocityAtStart = velocity;
-            clock.Restart();
+            // a glide under way goes on from its last frame
+            began = IsGliding && began is not null ? lastFrame : null;
             if (!IsGliding)
             {
                 IsGliding = true;
@@ -167,10 +190,18 @@ public static class SmoothScrolling
 
         private void NextFrame(object? sender, EventArgs e)
         {
-            double t = Math.Min(1, clock.Elapsed.TotalSeconds / duration);
+            TimeSpan seen = ((RenderingEventArgs)e).RenderingTime;
+            // drawn again for a frame that has its place already
+            if (began is not null && seen == lastFrame) return;
+            began ??= seen - HeadStart;
+            lastFrame = seen;
+            double t = Passed();
             ScrollTo(PositionAt(t));
             if (t >= 1) Stop();
         }
+
+        /// <summary>The part of the glide done at its last frame, from 0 to 1.</summary>
+        private double Passed() => began is TimeSpan from ? Math.Clamp((lastFrame - from).TotalSeconds / duration, 0, 1) : 0;
 
         /// <summary>
         /// Where the box is at a part of the glide, from 0 to 1. A glide from rest eases in and out; one that took over
@@ -191,10 +222,11 @@ public static class SmoothScrolling
             return start + length * eased;
         }
 
-        /// <summary>The box's speed now, in pixels per second.</summary>
+        /// <summary>The box's speed at its last frame, in pixels per second.</summary>
         private double Velocity()
         {
-            double t = Math.Min(1, clock.Elapsed.TotalSeconds / duration);
+            if (began is null) return 0;
+            double t = Passed();
             const double step = 0.01;
             double before = PositionAt(Math.Max(0, t - step)), after = PositionAt(Math.Min(1, t + step));
             double span = (Math.Min(1, t + step) - Math.Max(0, t - step)) * duration;

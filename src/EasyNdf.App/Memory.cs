@@ -68,6 +68,68 @@ public static class Memory
     /// <summary>How long without a key or the mouse before the idle clean-up runs, so it never stops the app under the user's hand.</summary>
     private static readonly TimeSpan QuietFor = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// <see cref="GiveBack"/> in a second or two, once no key or mouse button is used. Tuned for speed: a full clean-up
+    /// stops the app for up to half a second with large mods, and at the end of a job it did so just as its results were
+    /// to show. A little later it also frees what taking the results in leaves behind. What is let go of is freed
+    /// alongside the app until then. Keep it that way when tidying.
+    /// </summary>
+    public static void GiveBackSoon()
+    {
+        if (soon is null)
+        {
+            GiveBack();
+            return;
+        }
+        GiveBackAlongside();
+        soon.Stop();
+        soon.Start();
+    }
+
+    /// <summary>How much the app takes for its data, all told, before <see cref="GiveBackOnceIdle"/> frees what waits without waiting for a rest.</summary>
+    private const long MostWaitingForARest = 1024L * 1024 * 1024;
+
+    /// <summary>How much the app had taken for its data, all told, when <see cref="GiveBackOnceIdle"/> last freed what waited.</summary>
+    private static long allocatedAtLastFreeing;
+
+    /// <summary>
+    /// <see cref="GiveBack"/> at the next rest of the app, for work done in small pieces while the user scrolls, such as
+    /// taking the pictures of the units coming into sight out of the game's files. Tuned for speed: asked for after each
+    /// piece, even a clean-up that runs beside the app stops it once much of its memory is gaps (.NET closes them then,
+    /// as it is told to save memory: ConserveMemory), for a sixth of a second in the middle of a scroll. Keep it that way
+    /// when tidying.
+    /// </summary>
+    public static void GiveBackOnceIdle()
+    {
+        longJobEnded = true;
+        long allocated = GC.GetTotalAllocatedBytes();
+        if (allocated - allocatedAtLastFreeing < MostWaitingForARest) return;
+        // a long scroll through pictures never read before: what they leave behind is not let grow to gigabytes
+        allocatedAtLastFreeing = allocated;
+        GiveBackAlongside();
+    }
+
+    /// <summary>How much the app takes for its data, all told, before <see cref="GiveBackUnderCard"/> is worth its wait.</summary>
+    private const long WorkBeforeCardCleanUp = 1024L * 1024 * 1024;
+
+    /// <summary>
+    /// <see cref="GiveBack"/> now, as a reading card that covers the app is about to go, when much was read behind it.
+    /// Tuned for speed: the first scroll after the Armory opened stopped for a sixth of a second in its middle, as .NET
+    /// then closed the gaps the reading had left. Behind the card nobody sees it. Keep it that way when tidying.
+    /// </summary>
+    public static void GiveBackUnderCard()
+    {
+        if (GC.GetTotalAllocatedBytes() - allocatedAtLast < WorkBeforeCardCleanUp) return;
+        GiveBack();
+        NoteCleanUp();
+    }
+
+    /// <summary>The clean-up asked for with <see cref="GiveBackSoon"/>; null before the window is up (and in tests).</summary>
+    private static DispatcherTimer? soon;
+
+    /// <summary>How long without a key or a mouse button before the clean-up asked for with <see cref="GiveBackSoon"/>.</summary>
+    private static readonly TimeSpan QuietForSoon = TimeSpan.FromSeconds(1.5);
+
     /// <summary>When a key or the mouse was last used.</summary>
     private static DateTime lastInput = DateTime.UtcNow;
 
@@ -79,14 +141,27 @@ public static class Memory
     /// </summary>
     public static void TrimWhenIdle(Dispatcher dispatcher)
     {
+        soon = new DispatcherTimer(DispatcherPriority.ApplicationIdle, dispatcher) { Interval = TimeSpan.FromSeconds(1) };
+        soon.Stop();
+        soon.Tick += (_, _) =>
+        {
+            if (longJobs == 0 && (DateTime.UtcNow - lastInput < QuietForSoon || IsButtonHeld)) return;
+            soon.Stop();
+            // a job that began meanwhile asks for its own at its end
+            if (longJobs > 0) return;
+            GiveBack();
+            longJobEnded = false;
+            NoteCleanUp();
+        };
         InputManager.Current.PreProcessInput += (_, e) =>
         {
-            if (e.StagingItem.Input is KeyboardEventArgs or MouseButtonEventArgs or MouseWheelEventArgs) lastInput = DateTime.UtcNow;
+            // a move with a button held is a drag, such as of a scrollbar: stopping the app in the middle of one is seen
+            if (e.StagingItem.Input is KeyboardEventArgs or MouseButtonEventArgs or MouseWheelEventArgs or MouseEventArgs { LeftButton: MouseButtonState.Pressed }) lastInput = DateTime.UtcNow;
         };
         var check = new DispatcherTimer(DispatcherPriority.ApplicationIdle, dispatcher) { Interval = TimeSpan.FromSeconds(15) };
         check.Tick += (_, _) =>
         {
-            if (longJobs > 0 || DateTime.UtcNow - lastInput < QuietFor) return;
+            if (longJobs > 0 || DateTime.UtcNow - lastInput < QuietFor || IsButtonHeld) return;
             if (sharedBuffersLetGo)
             {
                 // what .NET let go of at the check before is freed
@@ -120,6 +195,8 @@ public static class Memory
         };
         check.Start();
     }
+
+    private static bool IsButtonHeld => Mouse.LeftButton == MouseButtonState.Pressed;
 
     /// <summary>Notes what an idle clean-up left, for the next to compare with.</summary>
     private static void NoteCleanUp()
@@ -165,11 +242,7 @@ public static class Memory
     private static long takenAfterLast;
 
     /// <summary>The memory the app takes, as Task Manager counts it.</summary>
-    private static long TakenNow()
-    {
-        using var process = System.Diagnostics.Process.GetCurrentProcess();
-        return process.PrivateMemorySize64;
-    }
+    private static long TakenNow() => Controls.UsageSampler.PrivateBytes();
 
     /// <summary>
     /// The memory .NET keeps without using: what it holds now, less what was in use after its last full clean-up. The
@@ -211,7 +284,7 @@ public static class Memory
     /// <summary>
     /// For a long job in the background, such as reading thousands of files: until the result is disposed, .NET's full
     /// clean-ups run alongside the app instead of stopping it, so typing and scrolling stay smooth while the job
-    /// allocates. Then the usual mode is back and what the job left behind is given back (<see cref="GiveBack"/>).
+    /// allocates. Then the usual mode is back and what the job left behind is given back (<see cref="GiveBackSoon"/>).
     /// </summary>
     public static IDisposable DuringLongWork()
     {
@@ -233,8 +306,8 @@ public static class Memory
             isDone = true;
             if (--longJobs > 0) return;
             GCSettings.LatencyMode = usualMode;
-            GiveBack();
             longJobEnded = true;
+            GiveBackSoon();
         }
     }
 }

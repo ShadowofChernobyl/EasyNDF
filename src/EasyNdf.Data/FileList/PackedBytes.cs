@@ -33,6 +33,28 @@ public sealed class PackedBytes
         return new PackedBytes(output.ToArray(), bytes.Length);
     }
 
+    /// <summary><see cref="Pack(ReadOnlySpan{byte})"/> with their fingerprint known already (<see cref="Print"/>).</summary>
+    internal static PackedBytes Pack(ReadOnlySpan<byte> bytes, byte[] print)
+    {
+        PackedBytes packed = Pack(bytes);
+        packed.print = print;
+        return packed;
+    }
+
+    private byte[]? print;
+
+    /// <summary>
+    /// A fingerprint (SHA-256) of the bytes before packing. Tuned for speed: worked out once, as packed bytes never
+    /// change, so telling whether they are the same as others does not unpack them again. Keep it that way when tidying.
+    /// </summary>
+    internal byte[] Print => print ??= System.Security.Cryptography.SHA256.HashData(Unpack());
+
+    /// <summary>What was worked out from these bytes, by what it is (<see cref="ModPreset.FromRules"/>).</summary>
+    internal System.Collections.Concurrent.ConcurrentDictionary<object, object> WorkedOut =>
+        workedOut ?? Interlocked.CompareExchange(ref workedOut, new(), null) ?? workedOut;
+
+    private System.Collections.Concurrent.ConcurrentDictionary<object, object>? workedOut;
+
     /// <summary>Packs a text exactly as it is, character for character.</summary>
     public static PackedBytes PackText(string text) => Pack(MemoryMarshal.AsBytes(text.AsSpan()));
 

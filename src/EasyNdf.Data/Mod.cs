@@ -131,15 +131,15 @@ public sealed class Mod
     /// <summary>A copy of the mod that shares nothing with it, so changing one leaves the other as it was.</summary>
     /// <param name="packRules">Whether the copy's rules are kept packed (<see cref="ModPreset.Copy"/>), as the Undo
     /// history keeps them; a packed copy is copied again unpacked, and stays packed itself.</param>
-    /// <param name="sameRulesAs">A packed copy whose rule sets hold the same rules, in the same order: their packed
-    /// rules are shared rather than packed again.</param>
-    public Mod DeepCopy(bool packRules = false, Mod? sameRulesAs = null) => new()
+    /// <param name="sameRulesAs">For each rule set, a packed copy holding the same rules, whose packed rules are
+    /// shared rather than packed again; null for one there is none of, or for none at all.</param>
+    public Mod DeepCopy(bool packRules = false, IReadOnlyList<ModPreset?>? sameRulesAs = null) => new()
     {
         Name = Name,
         Game = Game,
         Watermark = Watermark,
         ArmoryFirst = ArmoryFirst,
-        Presets = [.. Presets.Select((p, i) => p.Copy(packRules, sameRulesAs?.Presets.ElementAtOrDefault(i)))],
+        Presets = packRules ? PackedPresets(sameRulesAs) : [.. Presets.Select(p => p.Copy(packed: false))],
         PresetGroups = [.. PresetGroups.Select(group => new PresetGroup { Name = group.Name, IsFolded = group.IsFolded })],
         Divisions = [.. Divisions.Select(division => Data.Divisions.ModDivision.FromJson(division.ToJson()))],
         Units = [.. Units.Select(unit => unit.Copy())],
@@ -153,6 +153,17 @@ public sealed class Mod
         Weapons = [.. Weapons.Select(weapon => weapon.Copy())],
         UnitDeckNumbers = new(UnitDeckNumbers, StringComparer.Ordinal),
     };
+
+    /// <summary>
+    /// Copies of the rule sets with their rules packed. Tuned for speed: on several cores, as the window waits for it after a
+    /// change. Keep it that way when tidying.
+    /// </summary>
+    private List<ModPreset> PackedPresets(IReadOnlyList<ModPreset?>? sameRulesAs)
+    {
+        var copies = new ModPreset[Presets.Count];
+        ModPreset.ForEach(Presets, i => copies[i] = Presets[i].Copy(packed: true, sameRulesAs?[i]), i => sameRulesAs?[i] is not null);
+        return [.. copies];
+    }
 }
 
 /// <summary>A preset: a name and a list of rules, in the mod file format.</summary>
@@ -176,7 +187,7 @@ public sealed class ModPreset
                 if (rules is null)
                 {
                     rules = JsonNode.Parse(packedRules!.Unpack()) as JsonArray ?? [];
-                    packedRules = null;
+                    (lastPacked, packedRules) = (packedRules, null);
                 }
                 return rules;
             }
@@ -186,7 +197,7 @@ public sealed class ModPreset
             lock (packing)
             {
                 rules = value;
-                packedRules = null;
+                packedRules = lastPacked = null;
                 RulesVersion++;
             }
         }
@@ -208,11 +219,67 @@ public sealed class ModPreset
             return rules ?? JsonNode.Parse(packedRules!.Unpack()) as JsonArray ?? [];
     }
 
+    /// <summary>A copy of the rules, to change or to put elsewhere; rules put away stay so.</summary>
+    public JsonArray RulesCopy()
+    {
+        lock (packing)
+            return rules is not null ? (JsonArray)rules.DeepClone() : JsonNode.Parse(packedRules!.Unpack()) as JsonArray ?? [];
+    }
+
+    /// <summary>
+    /// Something worked out from the rules alone. Tuned for speed and memory: it is kept with rules put away, which never
+    /// change, so what the Armory asks of every rule set after every change is not worked out again, and the rules stay
+    /// put away. Keep it that way when tidying.
+    /// </summary>
+    /// <param name="what">Tells what is worked out from anything else that is: the same object each time.</param>
+    /// <param name="read">Works it out from the rules, which it must neither change nor keep.</param>
+    public T FromRules<T>(object what, Func<JsonArray, T> read) where T : class
+    {
+        FileList.PackedBytes? packed;
+        lock (packing) packed = packedRules;
+        return packed is null ? read(RulesToRead()) : (T)packed.WorkedOut.GetOrAdd(what, _ => read(JsonNode.Parse(packed.Unpack()) as JsonArray ?? []));
+    }
+
+    /// <summary>
+    /// As <see cref="FromRules"/>, ahead of when it is asked, for rules put away: from any thread, as those never change.
+    /// Rules in use are left alone.
+    /// </summary>
+    public void PrepareFromRules<T>(object what, Func<JsonArray, T> read) where T : class
+    {
+        FileList.PackedBytes? packed;
+        lock (packing) packed = packedRules;
+        packed?.WorkedOut.GetOrAdd(what, _ => read(JsonNode.Parse(packed.Unpack()) as JsonArray ?? []));
+    }
+
     /// <summary>The rules as JSON text, as <see cref="Rules"/> writes it, read from the packed text while put away rather than unpacked.</summary>
     public string RulesText()
     {
         lock (packing)
             return rules is not null ? JsonFiles.TextOf(rules) : System.Text.Encoding.UTF8.GetString(packedRules!.Unpack());
+    }
+
+    /// <summary>Goes through the rules without unpacking those put away for good; they must be neither changed nor kept.</summary>
+    internal void ReadRules(Action<JsonArray> read)
+    {
+        lock (packing) read(rules ?? JsonNode.Parse(packedRules!.Unpack()) as JsonArray ?? []);
+    }
+
+    /// <summary><see cref="RulesText"/> as UTF-8, as it is packed: no text is made of it.</summary>
+    internal byte[] RulesUtf8()
+    {
+        lock (packing)
+            return rules is not null ? JsonFiles.Utf8Of(rules) : packedRules!.Unpack();
+    }
+
+    /// <summary>
+    /// A fingerprint of the rules, the same for the same <see cref="RulesText"/>, for telling whether they changed.
+    /// Tuned for speed: rules put away keep theirs, and those in use are gone through once as they are written out,
+    /// without making their text. Keep it that way when tidying.
+    /// </summary>
+    public byte[] RulesPrint()
+    {
+        lock (packing)
+            return rules is not null ? JsonFiles.PiecesOf(rules).Print() : packedRules!.Print;
     }
 
     private JsonArray? rules = [];
@@ -239,9 +306,64 @@ public sealed class ModPreset
         {
             if (rules is null) return;
             packedCounts = Counts(rules);
-            packedRules = FileList.PackedBytes.Pack(JsonFiles.Utf8Of(rules));
+            packedRules = PackedNow();
             rules = null;
         }
+    }
+
+    /// <summary>
+    /// Puts the rules away as a copy just made of this rule set has them, with nothing changed since, so they are not
+    /// written out a second time. As <see cref="PackRules"/>, only while no rule of the set is held elsewhere.
+    /// </summary>
+    public void PackRulesAs(ModPreset copy)
+    {
+        FileList.PackedBytes? packed;
+        lock (copy.packing) packed = copy.packedRules;
+        if (packed is null) return;
+        lock (packing)
+        {
+            if (rules is null) return;
+            packedCounts = Counts(rules);
+            packedRules = lastPacked = packed;
+            rules = null;
+        }
+    }
+
+    /// <summary>The rules packed with their fingerprint. Called holding <see cref="packing"/>.</summary>
+    /// <remarks>
+    /// Tuned for speed: rules only read since they were unpacked, as most are, are found unchanged by their fingerprint,
+    /// and the packed ones they were unpacked from serve again, with what was worked out from them
+    /// (<see cref="FromRules"/>). Keep it that way when tidying.
+    /// </remarks>
+    private FileList.PackedBytes PackedNow()
+    {
+        if (rules is null) return packedRules!;
+        PiecedBytes written = JsonFiles.PiecesOf(rules);
+        byte[] print = written.Print();
+        if (lastPacked is not null && lastPacked.Print.AsSpan().SequenceEqual(print)) return lastPacked;
+        return lastPacked = FileList.PackedBytes.Pack(written.ToArray(), print);
+    }
+
+    /// <summary>The packed rules those in use were last unpacked from, or packed into; null for none.</summary>
+    private FileList.PackedBytes? lastPacked;
+
+    /// <summary>How many rules in use, all told, are worth threads of their own to write out: fewer are written sooner than the threads start.</summary>
+    private const int WorthThreads = 1000;
+
+    /// <summary>
+    /// Does something that writes out rules in use (not those put away, which are written already) to each of several
+    /// rule sets, and returns when all are done: on threads of its own (<see cref="OwnThreads"/>) when there are many.
+    /// </summary>
+    /// <param name="ruleSets">The rule sets.</param>
+    /// <param name="work">Does it to the one at a place.</param>
+    /// <param name="isQuick">Whether the one at a place needs no writing out, though in use; none when not given.</param>
+    public static void ForEach(IReadOnlyList<ModPreset> ruleSets, Action<int> work, Func<int, bool>? isQuick = null)
+    {
+        int toWrite = 0;
+        for (int i = 0; i < ruleSets.Count; i++)
+            if (!ruleSets[i].IsPacked && isQuick?.Invoke(i) != true) toWrite += ruleSets[i].RuleCount;
+        if (toWrite >= WorthThreads) OwnThreads.For(ruleSets.Count, work);
+        else for (int i = 0; i < ruleSets.Count; i++) work(i);
     }
 
     /// <summary>How many rules there are, without unpacking them.</summary>
@@ -262,9 +384,10 @@ public sealed class ModPreset
     /// <summary>
     /// A copy that shares nothing with it but packed rules, which never change. Packed, its rules are kept as packed
     /// text whatever their number: the Undo history keeps each step so, at about a twentieth of what the rules take as
-    /// JSON objects. Unpacked, its rules are read from this one's, leaving this one as it is, packed or not.
+    /// JSON objects. Otherwise its rules are in use when this one's are, and put away when this one's are, until read.
+    /// Tuned for speed: copying a mod to try a change on unpacked every rule set of it. Keep it that way when tidying.
     /// </summary>
-    /// <param name="packed">Whether the copy's rules are kept packed.</param>
+    /// <param name="packed">Whether the copy's rules are put away even when this one's are in use.</param>
     /// <param name="sameRulesAs">A packed copy holding the same rules, whose packed rules the copy shares.</param>
     public ModPreset Copy(bool packed, ModPreset? sameRulesAs = null)
     {
@@ -276,10 +399,11 @@ public sealed class ModPreset
             if (packed)
             {
                 copy.packedCounts = rules is not null ? Counts(rules) : packedCounts;
-                copy.packedRules = shared ?? packedRules ?? FileList.PackedBytes.Pack(JsonFiles.Utf8Of(rules!));
+                copy.packedRules = shared ?? PackedNow();
                 copy.rules = null;
             }
-            else copy.rules = rules is not null ? (JsonArray)rules.DeepClone() : JsonNode.Parse(packedRules!.Unpack()) as JsonArray ?? [];
+            else if (rules is not null) copy.rules = (JsonArray)rules.DeepClone();
+            else (copy.packedCounts, copy.packedRules, copy.rules) = (packedCounts, packedRules, null);
         }
         return copy;
     }

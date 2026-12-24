@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -32,6 +33,56 @@ public static class WeaponArt
         BitmapSource drawn = Draw(picture, scale, art, frame);
         Kept[(picture, scale, art, frame)] = drawn;
         return drawn;
+    }
+
+    private static readonly Dictionary<(BitmapSource Picture, Color Fill), BitmapSource> KeptFilled = [];
+
+    /// <summary>
+    /// Draws a picture's shape (its pixels' opacity) filled with a brush, as large as fits, centered. Tuned for speed:
+    /// the filled shape is made once and shared. Filled through the picture each time (an opacity mask), WPF made a
+    /// drawing surface for every icon in every frame, which took most of each frame while the weapons' cards scrolled.
+    /// Keep it that way when tidying.
+    /// </summary>
+    public static void DrawFilled(DrawingContext drawing, ImageSource picture, Brush fill, Rect room)
+    {
+        if (picture is not BitmapSource shape || fill is not SolidColorBrush { Opacity: 1 } one)
+        {
+            drawing.PushOpacityMask(new ImageBrush(picture) { Stretch = Stretch.Uniform });
+            drawing.DrawRectangle(fill, null, room);
+            drawing.Pop();
+            return;
+        }
+        if (!KeptFilled.TryGetValue((shape, one.Color), out BitmapSource? filled))
+        {
+            if (KeptFilled.Count >= MostKept) KeptFilled.Clear();
+            KeptFilled[(shape, one.Color)] = filled = Filled(shape, one.Color);
+        }
+        drawing.DrawImage(filled, Fitted(room, filled.Width, filled.Height));
+    }
+
+    /// <summary>A picture's shape in one color, each pixel as opaque as the picture's (and the color) is there.</summary>
+    private static BitmapSource Filled(BitmapSource picture, Color fill)
+    {
+        var bgra = new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0);
+        int width = bgra.PixelWidth, height = bgra.PixelHeight;
+        byte[] pixels = new byte[width * height * 4];
+        bgra.CopyPixels(pixels, width * 4, 0);
+        for (int at = 0; at < pixels.Length; at += 4)
+        {
+            (pixels[at], pixels[at + 1], pixels[at + 2]) = (fill.B, fill.G, fill.R);
+            pixels[at + 3] = (byte)(pixels[at + 3] * fill.A / 255);
+        }
+        BitmapSource result = BitmapSource.Create(width, height, picture.DpiX, picture.DpiY, PixelFormats.Bgra32, null, pixels, width * 4);
+        result.Freeze();
+        return result;
+    }
+
+    /// <summary>The largest rectangle of a picture's proportions inside <paramref name="room"/>, centered.</summary>
+    internal static Rect Fitted(Rect room, double pictureWidth, double pictureHeight)
+    {
+        double scale = Math.Min(room.Width / pictureWidth, room.Height / pictureHeight);
+        double width = pictureWidth * scale, height = pictureHeight * scale;
+        return new Rect(room.X + (room.Width - width) / 2, room.Y + (room.Height - height) / 2, width, height);
     }
 
     private static BitmapSource Draw(BitmapSource picture, int scale, Color? art, Color frame)

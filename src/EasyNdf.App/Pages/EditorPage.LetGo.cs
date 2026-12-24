@@ -45,7 +45,7 @@ public partial class EditorPage
         if (IsVisible) return;
         bool any = false;
         foreach (FileView v in openViews) any |= LetGo(v);
-        if (any) Memory.GiveBack();
+        if (any) Memory.GiveBackSoon();
     }
 
     /// <summary>Lets go of a tab's file, when it is a large unedited file of the Files tab; whether it did.</summary>

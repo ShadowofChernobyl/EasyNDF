@@ -18,6 +18,9 @@ public sealed class NationMark : Grid
     private readonly Rectangle sideStripe = new() { Width = 3, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(1) };
     private string shownNation = "";
 
+    /// <summary>The side the stripe has the color of; null before the first.</summary>
+    private bool? shownSide;
+
     /// <summary>Builds the mark for a nation, on a side (true for the game's first side: NATO, or the Allies).</summary>
     public NationMark(string nation, bool firstSide)
     {
@@ -39,24 +42,36 @@ public sealed class NationMark : Grid
     /// <summary>Shows another nation, on a side: a card reused for another unit shows that unit's.</summary>
     public void Show(string nation, bool firstSide)
     {
-        sideStripe.SetResourceReference(Shape.FillProperty, firstSide ? "side-a" : "side-b");
+        if (firstSide != shownSide) sideStripe.SetResourceReference(Shape.FillProperty, firstSide ? "side-a" : "side-b");
+        shownSide = firstSide;
         ShowNation(nation);
     }
 
-    /// <summary>Shows a nation: the code at once, the flag when it has been read.</summary>
+    /// <summary>Shows a nation: its flag at once when it is in memory, else the code until it has been read.</summary>
+    /// <remarks>Tuned for speed: a card used again as a list scrolls goes from one flag to the next, not through the code each time. Keep it that way when tidying.</remarks>
     private async void ShowNation(string nation)
     {
         shownNation = nation;
-        code.Text = nation;
         ToolTip = UnitNames.Nation(nation);
+        UnitPictureLibrary? library = UnitPictureLibrary.Current;
+        string? source = library?.FlagSourceOf(nation);
+        ImageSource? kept = null;
+        bool isKept = source is not null && library!.TryGetKept(source, flag.Width, out kept);
+        if (kept is not null)
+        {
+            flag.Source = kept;
+            ShowCode(false);
+            return;
+        }
+        code.Text = nation;
         ShowCode(true);
-        if (UnitPictureLibrary.Current is not { } library) return;
-        if (library.FlagSourceOf(nation) is not string source)
+        if (library is null) return;
+        if (source is null)
         {
             ShowDrawnFlag(nation);
             return;
         }
-        ImageSource? picture = library.TryGetKept(source, flag.Width, out ImageSource? kept) ? kept : await library.GetAsync(source, flag.Width);
+        ImageSource? picture = isKept ? null : await library.GetAsync(source, flag.Width, () => shownNation == nation);
         // the card may show another nation by now, as the list's rows are reused while it scrolls
         if (shownNation != nation) return;
         if (picture is null)

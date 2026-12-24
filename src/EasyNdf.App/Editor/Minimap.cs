@@ -32,9 +32,21 @@ public sealed class Minimap : FrameworkElement
     // Tuned for speed: the minimap is drawn again on each frame of a scroll, some hundred lines each time
     private readonly Dictionary<(int Block, string Text), List<ColouredPart>> coloured = [];
 
+    /// <summary>A line as the minimap draws it: the block its colors were worked out in, and its strokes, from one place across to another.</summary>
+    private sealed record DrawnLine(int Block, List<(string Colour, double Left, double Right)> Strokes);
+
+    /// <summary>
+    /// The lines drawn before, by their number from 0, until the text changes. Tuned for speed: a step of a scroll shows
+    /// nearly the same lines again, and reading the text of each of them and cutting it into words took most of drawing
+    /// the minimap. Keep it that way when tidying.
+    /// </summary>
+    private readonly Dictionary<int, DrawnLine> drawnLines = [];
+
+    /// <summary>The coloring and the width in letters <see cref="drawnLines"/> are for.</summary>
+    private (NdfColourizer? Colours, int Letters) drawnFor;
+
     /// <summary>Where the box was grabbed, from its top, while it is dragged; null otherwise.</summary>
     private double? grabbedAt;
-
 
     /// <summary>Follows an editor's text and scrolling.</summary>
     public Minimap(TextEditor editor, Func<NdfColourizer?> colourizer)
@@ -47,10 +59,15 @@ public sealed class Minimap : FrameworkElement
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
         editor.TextArea.TextView.ScrollOffsetChanged += (_, _) => Redraw();
         editor.TextArea.TextView.VisualLinesChanged += (_, _) => Redraw();
-        editor.TextChanged += (_, _) => Redraw();
+        editor.TextChanged += (_, _) =>
+        {
+            drawnLines.Clear();
+            Redraw();
+        };
         editor.DocumentChanged += (_, _) =>
         {
             coloured.Clear();
+            drawnLines.Clear();
             Redraw();
         };
         IsVisibleChanged += (_, _) => Redraw();
@@ -186,25 +203,27 @@ public sealed class Minimap : FrameworkElement
         int first = Math.Max(0, (int)(offset / LineHeight));
         int last = Math.Min(document.LineCount - 1, (int)((offset + ActualHeight) / LineHeight));
         int letters = (int)(ActualWidth / LetterWidth) + 1;
+        if (drawnFor != (colours, letters)) drawnLines.Clear();
+        drawnFor = (colours, letters);
+        IReadOnlyList<int>? blocks = colours?.Blocks;
         // one shape per colour, so the hundreds of strokes are a handful of drawings
         // Tuned for speed: drawn on each frame of a scroll
         var shapes = new Dictionary<string, StreamGeometryContext>();
         var geometries = new Dictionary<string, StreamGeometry>();
         for (int index = first; index <= last; index++)
         {
-            string text = document.GetText(document.GetLineByNumber(index + 1));
-            if (text.Length == 0) continue;
             double y = Math.Round(index * LineHeight - offset);
-            foreach ((int start, int end, string colour) in PartsOf(text, colours, index))
-                AddStrokes(text, start, end, y, letters, Shape(colour));
+            foreach ((string colour, double left, double right) in LineOf(index, document, colours, blocks, letters).Strokes) Stroke(Shape(colour), left, right, y);
         }
         foreach (StreamGeometryContext shape in shapes.Values) shape.Close();
         foreach ((string colour, StreamGeometry geometry) in geometries)
         {
             geometry.Freeze();
-            context.PushOpacity(0.7);
-            context.DrawGeometry(BrushOf(colour), null, geometry);
-            context.Pop();
+            // see-through in the brush itself: drawn see-through as a whole (PushOpacity), each color took a drawing surface of its own
+            Brush brush = BrushOf(colour).CloneCurrentValue();
+            brush.Opacity *= 0.7;
+            brush.Freeze();
+            context.DrawGeometry(brush, null, geometry);
         }
         DrawBox(context);
 
@@ -215,6 +234,19 @@ public sealed class Minimap : FrameworkElement
             geometries[colour] = geometry;
             return shapes[colour] = geometry.Open();
         }
+    }
+
+    /// <summary>A line's strokes, worked out the first time and kept until its text or its block changes.</summary>
+    private DrawnLine LineOf(int index, TextDocument document, NdfColourizer? colours, IReadOnlyList<int>? blocks, int letters)
+    {
+        int block = blocks is not null && index < blocks.Count ? blocks[index] : -1;
+        if (drawnLines.TryGetValue(index, out DrawnLine? kept) && kept.Block == block) return kept;
+        if (drawnLines.Count > 20000) drawnLines.Clear();
+        var strokes = new List<(string, double, double)>();
+        string text = document.GetText(document.GetLineByNumber(index + 1));
+        if (text.Length > 0)
+            foreach ((int start, int end, string colour) in PartsOf(text, colours, index)) AddStrokes(text, start, end, letters, colour, strokes);
+        return drawnLines[index] = new DrawnLine(block, strokes);
     }
 
     /// <summary>A line's coloured parts; the whole line as plain text when there is no colouring or no part.</summary>
@@ -244,7 +276,7 @@ public sealed class Minimap : FrameworkElement
     }
 
     /// <summary>A stroke for each word in a stretch of a line; spaces and tabs are left empty.</summary>
-    private static void AddStrokes(string text, int start, int end, double y, int letters, StreamGeometryContext shape)
+    private static void AddStrokes(string text, int start, int end, int letters, string colour, List<(string, double, double)> strokes)
     {
         int column = ColumnOf(text, start);
         int wordStart = -1;
@@ -254,12 +286,18 @@ public sealed class Minimap : FrameworkElement
             if (!blank && wordStart < 0) wordStart = column;
             if (blank && wordStart >= 0)
             {
-                Stroke(shape, wordStart, column, y);
+                Add(wordStart, column);
                 wordStart = -1;
             }
             if (i < end) column += text[i] == '\t' ? TabWidth - column % TabWidth : 1;
         }
-        if (wordStart >= 0) Stroke(shape, wordStart, column, y);
+        if (wordStart >= 0) Add(wordStart, column);
+
+        void Add(int from, int to)
+        {
+            double left = Math.Round(from * LetterWidth);
+            strokes.Add((colour, left, Math.Max(left + 1, Math.Round(to * LetterWidth))));
+        }
     }
 
     /// <summary>The column a letter of a line is drawn at, tabs counted to their width.</summary>
@@ -270,9 +308,8 @@ public sealed class Minimap : FrameworkElement
         return column;
     }
 
-    private static void Stroke(StreamGeometryContext shape, int from, int to, double y)
+    private static void Stroke(StreamGeometryContext shape, double left, double right, double y)
     {
-        double left = Math.Round(from * LetterWidth), right = Math.Max(left + 1, Math.Round(to * LetterWidth));
         shape.BeginFigure(new Point(left, y), isFilled: true, isClosed: true);
         shape.LineTo(new Point(right, y), false, false);
         shape.LineTo(new Point(right, y + StrokeHeight), false, false);

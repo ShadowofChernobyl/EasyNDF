@@ -26,12 +26,15 @@ public class UnitWeaponChecksTests
         Assert.Equal(found, UnitWeaponChecks.Find(Unit(part), Weapons, [Shot(kind, deploys)], null).Select(problem => problem.Fault + " " + problem.About).SingleOrDefault());
 
     [Theory]
-    [InlineData(1550, true)]
-    [InlineData(1500, false)]
-    public void A_plane_that_circles_its_target_needs_weapons_that_reach_beyond_its_circle(int range, bool fits)
+    [InlineData("MaximumRangeGRU = 1500", "Obus", true)]
+    [InlineData("MaximumRangeGRU = 1450", "Obus", false)]
+    // the longest of its ranges counts, and a bomb is not one it fires on the way round
+    [InlineData("MaximumRangeGRU = 0\n    MaximumRangeAirplaneGRU = 4000", "GuidedMissile", true)]
+    [InlineData("MaximumRangeGRU = 0", "Bombe", true)]
+    public void A_plane_that_circles_its_target_needs_weapons_that_reach_as_far_as_its_circle(string range, string kind, bool fits)
     {
         string gunship = Unit("AgilityRadiusGRU = 1500\n    AttackStrategiesDescriptorsSortedByPriority = [ TRotateAroundAttackStrategyDescriptor ( Policy = EAirplaneRotateAroundPolicy/TurnLeft ) ]");
-        string gun = Shot("Obus").Replace("(\n", "(\n    MaximumRangeGRU = " + range + "\n", StringComparison.Ordinal);
+        string gun = Shot(kind).Replace("(\n", "(\n    " + range + "\n", StringComparison.Ordinal);
         Assert.Equal(fits ? [] : [UnitWeaponFault.RangeInsideCircle], UnitWeaponChecks.Find(gunship, Weapons, [gun], null).Select(problem => problem.Fault));
     }
 

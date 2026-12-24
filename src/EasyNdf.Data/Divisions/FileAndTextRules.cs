@@ -86,12 +86,15 @@ public static class FileAndTextRules
     /// Tuned for speed: each place is looked up by its key rather than compared with every file before it (a mod
     /// with thousands of File rules took seconds); the order is as before, each file where its last rule put it.
     /// </remarks>
-    public static List<CarriedFile> FilesOf(IEnumerable<JsonNode?> rules)
+    public static List<CarriedFile> FilesOf(IEnumerable<JsonNode?> rules) =>
+        LastOfEachPlace(DivisionExtras.RulesThatAreOn(rules).Select(CarriedFileOf).OfType<CarriedFile>());
+
+    /// <summary>Each place once, with the last file given for it, in the order of those last ones.</summary>
+    public static List<CarriedFile> LastOfEachPlace(IEnumerable<CarriedFile> all)
     {
         var files = new Dictionary<string, (int At, CarriedFile File)>(StringComparer.OrdinalIgnoreCase);
         int at = 0;
-        foreach (JsonNode rule in DivisionExtras.RulesThatAreOn(rules))
-            if (CarriedFileOf(rule) is CarriedFile file) files[PlaceKey(file.Destination)] = (at++, file);
+        foreach (CarriedFile file in all) files[PlaceKey(file.Destination)] = (at++, file);
         return [.. files.Values.OrderBy(each => each.At).Select(each => each.File)];
     }
 

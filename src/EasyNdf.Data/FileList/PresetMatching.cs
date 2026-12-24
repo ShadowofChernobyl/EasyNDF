@@ -57,18 +57,24 @@ public static class PresetMatching
     /// Where the last whole copy of the file's name starts in a preset name: one without a letter, digit, "_", "." or "-"
     /// just before or after it. -1 when there is none.
     /// </summary>
+    /// <remarks>
+    /// Tuned for speed, as every file listed is held against every rule set: .NET looks for the name many letters at a
+    /// time. Keep it that way when tidying.
+    /// </remarks>
     private static int NameAt(string raw, string fileName)
     {
         if (fileName == "") return -1;
-        for (int at = raw.Length - fileName.Length; at >= 0; at--)
+        for (int end = raw.Length; ;)
         {
-            if (string.CompareOrdinal(raw, at, fileName, 0, fileName.Length) != 0) continue;
+            int at = raw.AsSpan(0, end).LastIndexOf(fileName.AsSpan());
+            if (at < 0) return -1;
             int after = at + fileName.Length;
             bool clearBefore = at == 0 || !IsNameCharacter(raw[at - 1]);
             bool clearAfter = after >= raw.Length || !IsNameCharacter(raw[after]);
             if (clearBefore && clearAfter) return at;
+            // the next one back may overlap this one
+            end = after - 1;
         }
-        return -1;
     }
 
     /// <summary>The characters a file or folder name is made of, as the HTML app's <c>[\w.-]</c>.</summary>

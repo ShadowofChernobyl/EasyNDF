@@ -178,6 +178,15 @@ public static partial class Conditions
         string op = condition.Operator ?? "";
         string value = condition.Value ?? "";
 
+        // Tuned for speed: a title, a type or the whole text is one text, never a number, and most conditions read one of
+        // them: it is tested as it is, with nothing made for it. Keep it that way when tidying.
+        if (condition.VariableValue is null && OneTextOf(descriptor, operand) is string one)
+        {
+            if (NumberTests.ContainsKey(op)) return false;
+            bool isNegated = Negations.TryGetValue(op, out string? opposite);
+            return TextTests.TryGetValue(isNegated ? opposite! : op, out var test) && test(one, value) != isNegated;
+        }
+
         List<Candidate> candidates = CandidatesFor(descriptor, operand, condition.VariableValue);
 
         if (NumberTests.TryGetValue(op, out var numberTest))
@@ -193,23 +202,27 @@ public static partial class Conditions
         return negated ? !any : any;
     }
 
+    /// <summary>The descriptor's whole text, its title or its type, for an operand that is one of those; null for any other.</summary>
+    private static string? OneTextOf(Declaration descriptor, string? operand)
+    {
+        if (operand == DescriptorTitle) return descriptor.Name;
+        if (operand == DescriptorType) return descriptor.TypeName;
+        if (operand != EntireDescriptor) return null;
+        // The text is kept on the descriptor until a rule changes it, so several rules testing it write it out once.
+        string? text = descriptor.IsStandIn ? null : descriptor.CachedConditionText;
+        if (text is null)
+        {
+            text = CanonicalWriter.Write(descriptor);
+            if (!descriptor.IsStandIn) descriptor.CachedConditionText = text;
+        }
+        return text;
+    }
+
     private static List<Candidate> CandidatesFor(Declaration descriptor, string? operand, string? variableValue = null)
     {
         // "{Name}": the variable's value, the same for every descriptor
         if (variableValue is not null) return [new Candidate([variableValue], NumberText.ParseTyped(variableValue))];
-        if (operand == EntireDescriptor)
-        {
-            // The text is kept on the descriptor until a rule changes it, so several rules testing it write it out once.
-            string? text = descriptor.IsStandIn ? null : descriptor.CachedConditionText;
-            if (text is null)
-            {
-                text = CanonicalWriter.Write(descriptor);
-                if (!descriptor.IsStandIn) descriptor.CachedConditionText = text;
-            }
-            return [new Candidate([text], double.NaN)];
-        }
-        if (operand == DescriptorTitle) return [new Candidate([descriptor.Name], double.NaN)];
-        if (operand == DescriptorType) return [new Candidate([descriptor.TypeName], double.NaN)];
+        if (OneTextOf(descriptor, operand) is string one) return [new Candidate([one], double.NaN)];
 
         var values = new List<NdfValue>();
         // "Outer > Inner" or "> A > B": the last part found only along the path, as an action's target path finds it
@@ -246,8 +259,23 @@ public static partial class Conditions
     }
 
     /// <summary>Splits a comma-separated list typed into a condition, leaving out empty parts.</summary>
-    private static List<string> SplitList(string text) =>
-        text.Split(',').Select(JsText.Trim).Where(p => p != "").ToList();
+    /// <remarks>
+    /// Tuned for speed: the last few lists are kept, as a rule tests the same one on every descriptor of a file. Keep it
+    /// that way when tidying.
+    /// </remarks>
+    private static List<string> SplitList(string text)
+    {
+        (string Text, List<string> Parts)[] last = lastLists ??= new (string, List<string>)[4];
+        foreach (var (kept, its) in last)
+            if (ReferenceEquals(kept, text)) return its;
+        List<string> parts = text.Split(',').Select(JsText.Trim).Where(p => p != "").ToList();
+        last[nextList] = (text, parts);
+        nextList = (nextList + 1) % last.Length;
+        return parts;
+    }
+
+    [ThreadStatic] private static (string Text, List<string> Parts)[]? lastLists;
+    [ThreadStatic] private static int nextList;
 
     private static readonly Dictionary<string, Func<string, string, bool>> TextTests = new()
     {

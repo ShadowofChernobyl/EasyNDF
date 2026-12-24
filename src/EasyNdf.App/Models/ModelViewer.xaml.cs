@@ -2000,7 +2000,7 @@ public partial class ModelViewer : UserControl
         CloseFiles();
         renderer?.Dispose();
         renderer = null;
-        Memory.GiveBack();
+        Memory.GiveBackSoon();
     }
 
     /// <summary>What is under the viewer while it fills the window (the app, and any window open under the viewer), with how each was cached before.</summary>

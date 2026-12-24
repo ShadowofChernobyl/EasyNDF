@@ -132,7 +132,7 @@ You need **Visual Studio 2026** (Community is free) with the **.NET desktop deve
 
 ### The App's Texts and Languages
 
-Every text the app shows has a fixed name, such as `Files.AddFolder`, and its English is in `src/EasyNdf.App/Languages/en`, one file per part of the app (`files.json`, `rules.json`, `settings.json`...). French, German, Russian and Chinese come with the app (`fr.json`, `de.json`, `ru.json`, `zh.json`).
+Every text the app shows has a fixed name, such as `Files.AddFolder`, and its English is in `src/EasyNdf.App/Languages/en`, one file per part of the app (`files.json`, `rules.json`, `settings.json`...). French, German, Russian, Chinese and Japanese come with the app (`fr.json`, `de.json`, `ru.json`, `zh.json`, `ja.json`).
 
 - **In a screen (XAML):** `Content="{t:Text Files.AddFolder}"`, with `xmlns:t="clr-namespace:EasyNdf.App.Text"` at the top of the file.
 - **In code:** `Texts.Get("Files.AddFolder")`. A text with blanks: `"Delete \"{name}\"?"` and `Texts.Get("Rules.DeleteAsk", ("name", rule.Name))`. A text that depends on a number lists its forms with `|`: `"{count} edit|{count} edits"` and `Texts.Count("Files.Edits", 5)`.

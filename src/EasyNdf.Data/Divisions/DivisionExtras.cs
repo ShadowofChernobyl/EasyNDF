@@ -419,17 +419,34 @@ public static class DivisionExtras
     {
         bool groupIsOn = true;
         foreach (JsonNode? rule in rules)
+            if (IsOn(rule, ref groupIsOn)) yield return rule!;
+    }
+
+    /// <summary>Whether a rule is on, the rules before it gone through in turn; a group heading, which is not a rule, starts its group.</summary>
+    private static bool IsOn(JsonNode? rule, ref bool groupIsOn)
+    {
+        if (rule is null) return false;
+        if ((string?)rule["Kind"] == "Group")
         {
-            if (rule is null) continue;
-            if ((string?)rule["Kind"] == "Group")
-            {
-                groupIsOn = !JsonValues.IsFalse(rule["Enabled"]);
-                continue;
-            }
-            // a rule after a group's box: the group ended above it
-            if (JsonValues.IsTruthy(rule["OutOfGroup"])) groupIsOn = true;
-            if (groupIsOn && !JsonValues.IsFalse(rule["Enabled"])) yield return rule;
+            groupIsOn = !JsonValues.IsFalse(rule["Enabled"]);
+            return false;
         }
+        // a rule after a group's box: the group ended above it
+        if (JsonValues.IsTruthy(rule["OutOfGroup"])) groupIsOn = true;
+        return groupIsOn && !JsonValues.IsFalse(rule["Enabled"]);
+    }
+
+    /// <summary><see cref="RulesThatAreOn(IEnumerable{JsonNode?})"/>, for one rule set of several read one after the other as one list.</summary>
+    /// <param name="rules">The rule set's rules.</param>
+    /// <param name="groupIsOn">Whether the last group of the rule sets before is on; true for the first.</param>
+    /// <param name="lastGroupIsOn">Whether its last group is on, for the rule set after.</param>
+    public static List<JsonNode> RulesThatAreOn(IEnumerable<JsonNode?> rules, bool groupIsOn, out bool lastGroupIsOn)
+    {
+        var on = new List<JsonNode>();
+        foreach (JsonNode? rule in rules)
+            if (IsOn(rule, ref groupIsOn)) on.Add(rule!);
+        lastGroupIsOn = groupIsOn;
+        return on;
     }
 
     /// <summary>The files the rules that give pictures of the user's own are for, such as Divisions.ndf; the pictures go into the GameData folder their export is in.</summary>

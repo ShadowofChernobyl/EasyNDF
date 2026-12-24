@@ -27,21 +27,45 @@ public static class JsonFiles
     /// WARNO ACTUAL's rules left some 33 MB of them held for good ("Other .NET data" should stay small). Keep it
     /// that way when tidying.
     /// </summary>
-    public static byte[] Utf8Of(JsonNode value, JsonSerializerOptions? options = null)
+    public static byte[] Utf8Of(JsonNode value, JsonSerializerOptions? options = null) => PiecesOf(value, options).ToArray();
+
+    /// <summary><see cref="Utf8Of"/>, in the pieces it was written in: for what goes through them once, such as a fingerprint.</summary>
+    internal static PiecedBytes PiecesOf(JsonNode value, JsonSerializerOptions? options = null)
     {
-        var written = new System.Buffers.ArrayBufferWriter<byte>();
-        var writerOptions = new JsonWriterOptions
-        {
-            Encoder = options?.Encoder,
-            Indented = options?.WriteIndented ?? false,
-            IndentSize = options?.IndentSize ?? 2,
-            // as deep as ToJsonString writes: 64 unless the options say otherwise (a writer's own default is 1,000)
-            MaxDepth = options?.MaxDepth is int depth and > 0 ? depth : 64,
-        };
-        using (var writer = new Utf8JsonWriter(written, writerOptions))
+        // Tuned for speed: written in pieces rather than in one block made twice as large, and copied, each time it is
+        // full, which took a third of the time for a large mod. Keep it that way when tidying.
+        var written = new PiecedBytes();
+        using (var writer = new Utf8JsonWriter(written, WriterOptions(options)))
             value.WriteTo(writer, options);
-        return written.WrittenSpan.ToArray();
+        return written;
     }
+
+    /// <summary><see cref="PiecesOf(JsonNode, JsonSerializerOptions?)"/> of what <see cref="ToText"/> gives.</summary>
+    internal static PiecedBytes PiecesOf(JsonNode value, bool asText) => PiecesOf(value, asText ? Options : null);
+
+    private static JsonWriterOptions WriterOptions(JsonSerializerOptions? options) => new()
+    {
+        Encoder = options?.Encoder,
+        Indented = options?.WriteIndented ?? false,
+        IndentSize = options?.IndentSize ?? 2,
+        // as deep as ToJsonString writes: 64 unless the options say otherwise (a writer's own default is 1,000)
+        MaxDepth = options?.MaxDepth is int depth and > 0 ? depth : 64,
+    };
+
+    /// <summary>A writer that writes as <see cref="ToText"/> does, for a text put together from parts (<see cref="ModFiles.StoredUtf8"/>).</summary>
+    internal static Utf8JsonWriter WriterAsText(System.Buffers.IBufferWriter<byte> to) => new(to, WriterOptions(Options));
+
+    /// <summary>Writes a value with <see cref="WriterAsText"/>, as <see cref="ToText"/> writes it.</summary>
+    internal static void WriteAsText(this JsonNode? value, Utf8JsonWriter writer)
+    {
+        if (value is null) writer.WriteNullValue();
+        else value.WriteTo(writer, Options);
+    }
+
+    /// <summary><see cref="AsMadeAgain(string)"/> of a text in UTF-8.</summary>
+    internal static byte[] AsMadeAgain(byte[] text) =>
+        text.AsSpan().IndexOf("\\uFFFD"u8) >= 0 || text.AsSpan().IndexOf("\\ufffd"u8) >= 0
+            ? System.Text.Encoding.UTF8.GetBytes(AsMadeAgain(System.Text.Encoding.UTF8.GetString(text))) : text;
 
     /// <summary>A JSON value's text, as <see cref="JsonNode.ToJsonString"/> writes it, without .NET's shared buffers (see <see cref="Utf8Of"/>).</summary>
     public static string TextOf(JsonNode value, JsonSerializerOptions? options = null) => System.Text.Encoding.UTF8.GetString(Utf8Of(value, options));
@@ -83,13 +107,16 @@ public static class JsonFiles
     /// <summary>
     /// Writes JSON text the app has already made with <see cref="ToText"/>, safely, as <see cref="Write"/> does.
     /// </summary>
-    public static void WriteText(string path, string text)
+    public static void WriteText(string path, string text) => WriteText(path, System.Text.Encoding.UTF8.GetBytes(text));
+
+    /// <summary><see cref="WriteText(string, string)"/> of a text in UTF-8 already.</summary>
+    internal static void WriteText(string path, byte[] text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temporary = path + ".saving";
         using (FileStream file = File.Create(temporary))
         {
-            file.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            file.Write(text);
             file.Flush(flushToDisk: true);
         }
         PutInPlace(temporary, path);

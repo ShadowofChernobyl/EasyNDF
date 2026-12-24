@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using EasyNdf.App.Controls;
 using EasyNdf.App.Units;
 
 namespace EasyNdf.App.Weapons;
@@ -31,6 +32,7 @@ public sealed class WeaponPicture : FrameworkElement
     /// <summary>The frame's edge and the room between it and the shape.</summary>
     private const double Inset = 3;
 
+    private readonly PixelSnapping snapping;
     private BitmapSource? picture;
 
     /// <summary>Whether <see cref="picture"/> keeps its own colours, as the game's pictures are in colour.</summary>
@@ -43,10 +45,10 @@ public sealed class WeaponPicture : FrameworkElement
         SetResourceReference(LoProperty, "lo");
         SetResourceReference(HiProperty, "hi");
         SetResourceReference(ArtProperty, "weapon-art");
-        // the frame starts on a whole screen pixel, so the shape's pixels fall on the screen's
-        UseLayoutRounding = true;
+        // the frame and the shape are drawn on whole screen pixels, so the shape's pixels fall on the screen's. Not with
+        // WPF's own rounding (UseLayoutRounding): in a card kept as a picture (KeptPictures), it blurs the text around it
+        snapping = new PixelSnapping(this);
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
-        SnapsToDevicePixels = true;
     }
 
     /// <inheritdoc cref="SourceProperty"/>
@@ -56,7 +58,7 @@ public sealed class WeaponPicture : FrameworkElement
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? PictureWidth + 2 * Inset : availableSize.Width;
-        return new Size(width, Math.Round(width * PictureHeight / PictureWidth + 2 * Inset));
+        return new Size(width, Math.Round(Math.Round(width) * PictureHeight / PictureWidth + 2 * Inset));
     }
 
     /// <summary>Shows the picture of <see cref="Source"/>: at once when it is in memory, else when it has been read.</summary>
@@ -76,7 +78,7 @@ public sealed class WeaponPicture : FrameworkElement
             return;
         }
         Show(null);
-        ImageSource? read = await library.GetAsync(source, PictureWidth);
+        ImageSource? read = await library.GetAsync(source, PictureWidth, () => Source == source);
         // the frame may show another weapon by now, as a list's rows are reused while it scrolls
         if (Source == source) Show(read);
     }
@@ -93,12 +95,12 @@ public sealed class WeaponPicture : FrameworkElement
     {
         double width = ActualWidth, height = ActualHeight;
         if (width <= 2 || height <= 2) return;
-        drawing.DrawRectangle(Brush(WellProperty), null, new Rect(0, 0, width, height));
+        drawing.DrawRectangle(Brush(WellProperty), null, snapping.Snap(0, 0, width, height));
         // a sunken edge: dark above and at the left, light below and at the right
-        drawing.DrawRectangle(Brush(LoProperty), null, new Rect(0, 0, width, 1));
-        drawing.DrawRectangle(Brush(LoProperty), null, new Rect(0, 0, 1, height));
-        drawing.DrawRectangle(Brush(HiProperty), null, new Rect(0, height - 1, width, 1));
-        drawing.DrawRectangle(Brush(HiProperty), null, new Rect(width - 1, 0, 1, height));
+        drawing.DrawRectangle(Brush(LoProperty), null, snapping.Snap(0, 0, width, 1));
+        drawing.DrawRectangle(Brush(LoProperty), null, snapping.Snap(0, 0, 1, height));
+        drawing.DrawRectangle(Brush(HiProperty), null, snapping.Snap(0, height - 1, width, 1));
+        drawing.DrawRectangle(Brush(HiProperty), null, snapping.Snap(width - 1, 0, 1, height));
         if (picture is null || Brush(ArtProperty) is not SolidColorBrush art || Brush(WellProperty) is not SolidColorBrush well) return;
 
         // the room inside the frame, in the screen's own pixels
@@ -109,22 +111,14 @@ public sealed class WeaponPicture : FrameworkElement
         {
             // smaller than the picture's own size, as in the table's rows: it is shrunk to fit, smoothly
             BitmapSource small = WeaponArt.Drawn(picture, 1, inColour ? null : art.Color, well.Color);
-            drawing.DrawImage(small, Fitted(new Rect(Inset, Inset, width - 2 * Inset, height - 2 * Inset), small.PixelWidth, small.PixelHeight));
+            drawing.DrawImage(small, WeaponArt.Fitted(new Rect(Inset, Inset, width - 2 * Inset, height - 2 * Inset), small.PixelWidth, small.PixelHeight));
             return;
         }
         BitmapSource shape = WeaponArt.Drawn(picture, scale, inColour ? null : art.Color, well.Color);
         // where it goes, centred, on whole screen pixels; its own size in the screen's pixels, so nothing is stretched
         double left = Math.Round(Inset * dpi + (roomWidth - shape.PixelWidth) / 2) / dpi;
         double top = Math.Round(Inset * dpi + (roomHeight - shape.PixelHeight) / 2) / dpi;
-        drawing.DrawImage(shape, new Rect(left, top, shape.PixelWidth / dpi, shape.PixelHeight / dpi));
-    }
-
-    /// <summary>The largest rectangle of a picture's proportions inside <paramref name="room"/>, centred.</summary>
-    private static Rect Fitted(Rect room, double pictureWidth, double pictureHeight)
-    {
-        double scale = Math.Min(room.Width / pictureWidth, room.Height / pictureHeight);
-        double width = pictureWidth * scale, height = pictureHeight * scale;
-        return new Rect(room.X + (room.Width - width) / 2, room.Y + (room.Height - height) / 2, width, height);
+        drawing.DrawImage(shape, snapping.Snap(left, top, shape.PixelWidth / dpi, shape.PixelHeight / dpi));
     }
 
     private Brush? Brush(DependencyProperty colour) => (Brush?)GetValue(colour);

@@ -63,7 +63,7 @@ public sealed class WeaponTable : UserControl
         VirtualizingPanel.SetIsVirtualizing(rows, true);
         VirtualizingPanel.SetVirtualizationMode(rows, VirtualizationMode.Recycling);
         VirtualizingPanel.SetScrollUnit(rows, ScrollUnit.Pixel);
-        rows.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
+        rows.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(LinesPanel)));
         var scroller = new FrameworkElementFactory(typeof(ScrollViewer));
         scroller.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
         // the rows scroll both ways in the one box, so the scrollbar down stays at the right edge however wide the table is
@@ -154,7 +154,7 @@ public sealed class WeaponTable : UserControl
     {
         if (rows.ItemsSource is not List<object> lines) return;
         int at = lines.FindIndex(line => line is Weapon weapon && weapon.Descriptor == descriptor);
-        if (at >= 0 && WeaponsArmory.VisualsIn<VirtualizingStackPanel>(rows).FirstOrDefault() is VirtualizingStackPanel panel) panel.BringIndexIntoViewPublic(at);
+        if (at >= 0 && WeaponsArmory.VisualsIn<LinesPanel>(rows).FirstOrDefault() is LinesPanel panel) panel.BringIndexIntoViewPublic(at);
     }
 
     /// <summary>

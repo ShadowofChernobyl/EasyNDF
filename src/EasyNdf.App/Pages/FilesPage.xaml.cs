@@ -198,21 +198,46 @@ public partial class FilesPage : UserControl
     }
 
     /// <summary>
-    /// Reads rows one at a time, as the HTML app reads them, so the first ones are ready soonest. While thousands are
-    /// read, the window stays smooth (<see cref="Memory.DuringLongWork"/>), and what reading left behind is given back
-    /// at the end.
+    /// Reads rows in their order, so the first ones are ready soonest. While thousands are read, the window stays smooth
+    /// (<see cref="Memory.DuringLongWork"/>), and what reading left behind is given back at the end. Tuned for speed:
+    /// several files are read side by side, as one after the other a game's 5,000 took 8 to 14 seconds on any computer;
+    /// what each holds is still shown and kept one by one, in order. Keep it that way when tidying.
     /// </summary>
     private async Task ReadAll(IReadOnlyList<FileEntry> rows)
     {
         if (rows.Count == 0) return;
         using Work.Job job = Work.Start("");
-        using (Memory.DuringLongWork())
-            for (int i = 0; i < rows.Count; i++)
+        using IDisposable longWork = Memory.DuringLongWork();
+        using var free = new SemaphoreSlim(FilesReadAtOnce);
+        var reading = new Queue<Task<LoadSummary?>>();
+        long holding = Environment.TickCount64;
+        for (int i = 0, started = 0; i < rows.Count; i++)
+        {
+            for (; started < rows.Count && reading.Count < FilesReadAtOnce * 4; started++)
             {
-                job.Rename(Texts.Get("Main.Usage.Job.ReadingFiles", ("done", i + 1), ("count", rows.Count)));
-                await ReadInBackground(rows[i]);
+                FileEntry next = rows[started];
+                Model.StartReading(next);
+                reading.Enqueue(Task.Run(async () =>
+                {
+                    await free.WaitAsync();
+                    try { return FileListModel.Read(next); }
+                    finally { free.Release(); }
+                }));
             }
+            job.Rename(Texts.Get("Main.Usage.Job.ReadingFiles", ("done", i + 1), ("count", rows.Count)));
+            ShowRead(rows[i], await reading.Dequeue());
+            // many can be done at once: the window goes on between them
+            if (Environment.TickCount64 - holding < 15) continue;
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+            holding = Environment.TickCount64;
+        }
     }
+
+    /// <summary>
+    /// How many files are read side by side when many are: more take more memory, each file whole while it is read, for
+    /// little more speed. One core is left to the window.
+    /// </summary>
+    private static readonly int FilesReadAtOnce = Math.Clamp(Environment.ProcessorCount - 1, 1, 6);
 
     /// <summary>
     /// Reads a row's file in the background, then shows what it holds; what it holds also fills the rule window's
@@ -221,7 +246,12 @@ public partial class FilesPage : UserControl
     public async Task ReadInBackground(FileEntry entry)
     {
         Model.StartReading(entry);
-        LoadSummary? summary = await Task.Run(() => FileListModel.Read(entry));
+        ShowRead(entry, await Task.Run(() => FileListModel.Read(entry)));
+    }
+
+    /// <summary>Shows what a file just read holds, and keeps it for the rule window's dropdowns.</summary>
+    private void ShowRead(FileEntry entry, LoadSummary? summary)
+    {
         Model.RowChanged(entry);
         if (summary is not null) AppData.Current.SetScan(FileListModel.ScanKey(entry), summary);
     }
@@ -1096,13 +1126,13 @@ public partial class FilesPage : UserControl
     /// </summary>
     private async Task ShowStops(IReadOnlyList<FileRunner.Stop> stops, string title, string text)
     {
-        List<Mod> running = [.. Mods.ModStack.Running];
+        List<string> names = [.. stops.Select(stop => stop.Name?.Name).OfType<string>()];
+        List<(Mod Mod, Dictionary<string, System.Text.Json.Nodes.JsonNode> Rules)> running = [.. Mods.ModStack.Running.Select(mod => (mod, Data.RulesNaming.LastWith(mod, names)))];
         Action? Opens(FileRunner.Stop stop)
         {
             if (stop.Name is { } missing)
-                foreach (Mod mod in running)
-                    if (mod.Presets.SelectMany(preset => preset.Rules).LastOrDefault(rule => (string?)rule?["Kind"] != "Group" && rule?["Enabled"]?.GetValue<bool>() != false
-                            && rule?.ToJsonString().Contains(missing.Name, StringComparison.Ordinal) == true) is System.Text.Json.Nodes.JsonNode rule)
+                foreach ((Mod mod, Dictionary<string, System.Text.Json.Nodes.JsonNode> rules) in running)
+                    if (rules.TryGetValue(missing.Name, out System.Text.Json.Nodes.JsonNode? rule))
                         return () => MainView.Of(this).RulesTab.ShowRule(mod, rule);
             return stop.Row is FileEntry row ? () => ShowFilesWithErrors(row) : null;
         }

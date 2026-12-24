@@ -75,31 +75,55 @@ public sealed partial class ModPictureSources
     /// <summary>What a mod's rules carry and name, in their order: a later one takes the place of an earlier one.</summary>
     private sealed record Found(List<(string, string)> Files, List<(string, string)> Pictures, List<(string, string)> Textures, List<(string, string)> Countries);
 
-    /// <summary>Each mod's last <see cref="Found"/>, with the packed rule sets and the folder it was found from.</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mod, Tuple<object?[], Found>> foundByMod = [];
+    /// <summary>What one rule set's rules carry and name, and whether its last group is on, which the rule set after it goes by.</summary>
+    private sealed record FoundInSet(List<FileAndTextRules.CarriedFile> Files, Found Named, bool LastGroupIsOn);
+
+    /// <summary>What <see cref="FoundInRules"/> works out, for <see cref="ModPreset.FromRules"/>: after a group that is on, and one that is off.</summary>
+    private static readonly object AfterGroupOn = new(), AfterGroupOff = new();
+
+    /// <summary>Works out what a rule set put away carries, ahead of <see cref="Of"/>: after a group that is on, as nearly all are.</summary>
+    internal static void Prepare(ModPreset ruleSet) => ruleSet.PrepareFromRules(AfterGroupOn, rules => FoundInRules(rules, groupIsOn: true));
 
     /// <summary>
     /// Tuned for memory and speed: what a mod's rules carry and name, read without unpacking its rule sets put away
     /// (each Armory visit unpacked every rule set of the mods shown, some 200, only for the idle clean-up to put them
-    /// away again), and kept while they all stay put away, as packed rules never change. Keep it that way when tidying.
+    /// away again), and kept for each while it stays put away, as packed rules never change: after a change, only the
+    /// rule sets in use are looked at again. Keep it that way when tidying.
     /// </summary>
     private static Found FoundIn(Mod mod)
     {
-        object?[] key = [.. mod.Presets.Select(preset => preset.PackedRules)];
-        bool allPacked = key.All(packed => packed is not null);
-        if (allPacked && foundByMod.TryGetValue(mod, out Tuple<object?[], Found>? known)
-            && known.Item1.Length == key.Length && known.Item1.Zip(key).All(pair => Equals(pair.First, pair.Second)))
-            return known.Item2;
         var found = new Found([], [], [], []);
-        List<JsonNode?> rules = [.. mod.Presets.SelectMany(preset => preset.RulesToRead())];
-        foreach (FileAndTextRules.CarriedFile file in FileAndTextRules.FilesOf(rules))
+        var carried = new List<FileAndTextRules.CarriedFile>();
+        bool groupIsOn = true;
+        // the rule sets are gone through as one list: a group switched off goes on into the next
+        foreach (ModPreset ruleSet in mod.Presets)
+        {
+            bool before = groupIsOn;
+            FoundInSet inSet = ruleSet.FromRules(before ? AfterGroupOn : AfterGroupOff, rules => FoundInRules(rules, before));
+            groupIsOn = inSet.LastGroupIsOn;
+            carried.AddRange(inSet.Files);
+            found.Pictures.AddRange(inSet.Named.Pictures);
+            found.Textures.AddRange(inSet.Named.Textures);
+            found.Countries.AddRange(inSet.Named.Countries);
+        }
+        foreach (FileAndTextRules.CarriedFile file in FileAndTextRules.LastOfEachPlace(carried))
         {
             if (!ModFileStore.IsStoredName(file.StoredName)) continue;
             string place = file.Destination.Replace('\\', '/').TrimStart('/');
             if (!place.StartsWith("GameData/", StringComparison.OrdinalIgnoreCase)) continue;
             found.Files.Add((place["GameData/".Length..].ToLowerInvariant(), file.StoredName));
         }
-        foreach (JsonNode rule in DivisionExtras.RulesThatAreOn(rules))
+        return found;
+    }
+
+    /// <summary>What a rule set's rules carry and name.</summary>
+    /// <param name="all">Its rules.</param>
+    /// <param name="groupIsOn">Whether the last group of the rule sets before it is on.</param>
+    private static FoundInSet FoundInRules(JsonArray all, bool groupIsOn)
+    {
+        var found = new Found([], [], [], []);
+        List<JsonNode> rules = DivisionExtras.RulesThatAreOn(all, groupIsOn, out bool lastGroupIsOn);
+        foreach (JsonNode rule in rules)
             if (rule[DivisionChangeRules.ArmoryKey] is JsonObject armory && (string?)armory[DivisionChangeRules.PictureFileKey] is string picture
                 && (string?)armory[DivisionChangeRules.PicturePathKey] is string path)
                 found.Pictures.Add((path.Replace('\\', '/').TrimStart('/').ToLowerInvariant(), picture));
@@ -112,17 +136,17 @@ public sealed partial class ModPictureSources
                 if (flag.Success && code.Success) found.Countries.Add((code.Groups[1].Value, flag.Groups[1].Value));
             }
         }
-        if (allPacked) foundByMod.AddOrUpdate(mod, Tuple.Create(key, found));
-        return found;
+        return new FoundInSet([.. rules.Select(FileAndTextRules.CarriedFileOf).OfType<FileAndTextRules.CarriedFile>()], found, lastGroupIsOn);
     }
 
     /// <summary>
     /// The NDF the rules write that can name a texture or a nation: Add rules' text and actions' values, only those that
     /// mention one, so a large mod's thousands of other rules cost a quick look each.
     /// </summary>
-    private static IEnumerable<string> TextsOf(IEnumerable<JsonNode?> rules)
+    /// <param name="rules">The rules that are on.</param>
+    private static IEnumerable<string> TextsOf(IEnumerable<JsonNode> rules)
     {
-        foreach (JsonNode rule in DivisionExtras.RulesThatAreOn(rules))
+        foreach (JsonNode rule in rules)
         {
             if (rule["Params"]?["Text"] is JsonValue text && text.TryGetValue(out string? added) && Names(added)) yield return added;
             if (rule["Actions"] is not JsonArray actions) continue;
@@ -131,8 +155,8 @@ public sealed partial class ModPictureSources
         }
     }
 
-    private static bool Names(string text) =>
-        text.Contains("TUIResourceTexture", StringComparison.Ordinal) || text.Contains("TUISpecificCountryInfos", StringComparison.Ordinal);
+    private static bool Names(string text) => text.Contains("TUI", StringComparison.Ordinal) &&
+        (text.Contains("TUIResourceTexture", StringComparison.Ordinal) || text.Contains("TUISpecificCountryInfos", StringComparison.Ordinal));
 
     // X is TUIResourceTexture_Common ( FileName = 'GameData:/....png' )
     [GeneratedRegex(@"(\w+)\s+is\s+TUIResourceTexture\w*\s*\(\s*FileName\s*=\s*[""']([^""']+)[""']")]

@@ -490,7 +490,8 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Grid x:Name="Row" Background="Transparent" Height="20">
+                                <!-- as wide as the widest word needs, though only the lines in sight are made (Suggestions.cs) -->
+                                <Grid x:Name="Row" Background="Transparent" Height="20" MinWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}">
                                     <Border x:Name="Mark" Width="2" HorizontalAlignment="Left" Background="{DynamicResource accent}" Visibility="Collapsed" />
                                     <ContentPresenter Margin="8,0" VerticalAlignment="Center" />
                                 </Grid>
@@ -512,7 +513,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBox">
-                    <ScrollViewer Focusable="False" CanContentScroll="False">
+                    <ScrollViewer Focusable="False" CanContentScroll="True">
                         <ItemsPresenter />
                     </ScrollViewer>
                 </ControlTemplate>
@@ -1644,7 +1645,7 @@
         <Setter Property="ItemsPanel">
             <Setter.Value>
                 <ItemsPanelTemplate>
-                    <VirtualizingStackPanel />
+                    <controls:LinesPanel />
                 </ItemsPanelTemplate>
             </Setter.Value>
         </Setter>

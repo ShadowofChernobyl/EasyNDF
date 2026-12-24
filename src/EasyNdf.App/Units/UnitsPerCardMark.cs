@@ -10,7 +10,7 @@ namespace EasyNdf.App.Units;
 /// The box is fitted to the drawn number itself rather than to the font's line height, which leaves uneven room above
 /// and below digits.
 /// </summary>
-public sealed class UnitsPerCardMark : FrameworkElement
+public sealed class UnitsPerCardMark : FrameworkElement, ICountFontMark
 {
     /// <summary>The sizes the game gives the × and the number (UISpecificUnitButtonView.ndf, NbUnitInThePack), made larger for the tile.</summary>
     private const double CrossSize = 15, NumberSize = 22;
@@ -27,11 +27,11 @@ public sealed class UnitsPerCardMark : FrameworkElement
     public static readonly DependencyProperty NumberProperty = DependencyProperty.Register(
         nameof(Number), typeof(string), typeof(UnitsPerCardMark), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>The font, from <see cref="UnitCountFont.FamilyKey"/>.</summary>
+    /// <summary>The font, from <see cref="UnitCountFont"/>.</summary>
     public static readonly DependencyProperty FontFamilyProperty = DependencyProperty.Register(
         nameof(FontFamily), typeof(FontFamily), typeof(UnitsPerCardMark), new FrameworkPropertyMetadata(SystemFonts.MessageFontFamily, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>The font's weight, from <see cref="UnitCountFont.WeightKey"/>.</summary>
+    /// <summary>The font's weight, from <see cref="UnitCountFont"/>.</summary>
     public static readonly DependencyProperty FontWeightProperty = DependencyProperty.Register(
         nameof(FontWeight), typeof(FontWeight), typeof(UnitsPerCardMark), new FrameworkPropertyMetadata(FontWeights.Bold, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -61,8 +61,7 @@ public sealed class UnitsPerCardMark : FrameworkElement
     /// <summary>Follows the app's font, colours and theme, as the other marks do.</summary>
     public UnitsPerCardMark()
     {
-        SetResourceReference(FontFamilyProperty, UnitCountFont.FamilyKey);
-        SetResourceReference(FontWeightProperty, UnitCountFont.WeightKey);
+        UnitCountFont.Follow(this);
         SetResourceReference(ForegroundProperty, "ok");
         SetResourceReference(BoxProperty, "well");
     }

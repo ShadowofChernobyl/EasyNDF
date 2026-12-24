@@ -445,7 +445,7 @@ public partial class WeaponsArmory : UserControl
         var rows = new List<WeaponCardRow>();
         for (int start = 0; start < shown.Count; start += cardColumns)
             rows.Add(new WeaponCardRow([.. shown.Skip(start).Take(cardColumns)], cardColumns, IsLast: start + cardColumns >= shown.Count));
-        CardsList.ItemsSource = rows;
+        LinesPanel.Show(CardsList, rows, (one, other) => one.Columns == other.Columns && one.IsLast == other.IsLast);
     }
 
     /// <summary>The width the cards have across, beside the scrollbar, in their own units: less when zoomed in.</summary>

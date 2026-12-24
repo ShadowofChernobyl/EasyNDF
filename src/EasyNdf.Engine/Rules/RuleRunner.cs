@@ -405,6 +405,10 @@ public sealed partial class RuleRunner
         };
     }
 
+    // the Export log's reasons, the same words given once for the items they are the same for
+    private (object? Group, string? Answer, string Why) lastGroupAnswer = (null, null, "");
+    private readonly Conditions.KeptAnswers answers = new(), groupAnswers = new(), titleAnswers = new();
+
     // the "too many digits" warning is given once per rule
     private bool tooManyDigitsWarned;
 
@@ -414,7 +418,7 @@ public sealed partial class RuleRunner
     private ScopeStep? Look(Declaration item, bool passed, List<Condition> conditions, bool gateIsAll, bool whenNoConditions)
     {
         if (currentSteps is null) return null;
-        var looked = new ScopeStep(item.LogName, passed, Conditions.Explain(item, conditions, gateIsAll, whenNoConditions));
+        var looked = new ScopeStep(item.LogName, passed, Conditions.Explain(item, conditions, gateIsAll, whenNoConditions, answers));
         currentSteps.Add(looked);
         return looked;
     }
@@ -423,7 +427,9 @@ public sealed partial class RuleRunner
     private void LookOutOfGroup(Declaration item)
     {
         if (currentSteps is null || group is null) return;
-        string why = "left out by group [" + group.Name + "]: " + Conditions.Explain(item, group.Conditions, group.GateIsAll, whenNoConditions: true);
+        string answer = Conditions.Explain(item, group.Conditions, group.GateIsAll, whenNoConditions: true, groupAnswers);
+        if (!ReferenceEquals(answer, lastGroupAnswer.Answer) || !ReferenceEquals(group, lastGroupAnswer.Group)) lastGroupAnswer = (group, answer, "left out by group [" + group.Name + "]: " + answer);
+        string why = lastGroupAnswer.Why;
         currentSteps.Add(new ScopeStep(item.LogName, passed: false, why));
     }
 
@@ -571,7 +577,7 @@ public sealed partial class RuleRunner
                 {
                     // the Export log: none of its objects can pass, so none is looked at
                     runner.Trace(w.Declaration!.LogName, false, "its " + TypeName + " objects not looked at: " +
-                        Conditions.Explain(w.Declaration!, conditions.Where(c => c.OperandInUse == Conditions.DescriptorTitle).ToList(), gateIsAll: true, whenNoConditions: true));
+                        Conditions.Explain(w.Declaration!, conditions.Where(c => c.OperandInUse == Conditions.DescriptorTitle).ToList(), gateIsAll: true, whenNoConditions: true, runner.titleAnswers));
                     continue;
                 }
                 var found = ObjectsOfType(w.Declaration!.Value, []);

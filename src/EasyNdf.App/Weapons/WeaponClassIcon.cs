@@ -225,8 +225,6 @@ public sealed class WeaponClassIcon : FrameworkElement
             drawing.DrawImage(shaded, new Rect((ActualWidth - width) / 2, (ActualHeight - height) / 2, width, height));
             return;
         }
-        drawing.PushOpacityMask(new ImageBrush(shape) { Stretch = Stretch.Uniform });
-        drawing.DrawRectangle(art, null, new Rect(0, 0, ActualWidth, ActualHeight));
-        drawing.Pop();
+        WeaponArt.DrawFilled(drawing, shape, art, new Rect(0, 0, ActualWidth, ActualHeight));
     }
 }

@@ -67,6 +67,9 @@ public sealed class CardRowView : Grid
         DataContextChanged += (_, _) => Build();
     }
 
+    /// <summary>Tiles the row has no unit for now, kept for its next line. Tuned for speed: making a tile takes far longer than showing another unit in it.</summary>
+    private readonly Stack<UnitTile> spare = new();
+
     /// <summary>
     /// Shows the row's line. The list reuses rows while it scrolls, and when a different number of tiles fits across:
     /// the row keeps its tiles and shows the new units in them, so neither makes new tiles.
@@ -90,7 +93,11 @@ public sealed class CardRowView : Grid
             }
         }
         // the last row may have fewer units than columns
-        while (Children.Count > line.Units.Count) Children.RemoveAt(Children.Count - 1);
+        while (Children.Count > line.Units.Count)
+        {
+            if (Children[^1] is UnitTile unused) spare.Push(unused);
+            Children.RemoveAt(Children.Count - 1);
+        }
         for (int at = 0; at < line.Units.Count; at++)
         {
             Unit unit = line.Units[at];
@@ -102,7 +109,9 @@ public sealed class CardRowView : Grid
                 line.Decorate?.Invoke(kept);
                 continue;
             }
-            var tile = new UnitTile(unit, firstSide, line.Selection);
+            UnitTile tile;
+            if (spare.TryPop(out UnitTile? again)) (tile = again).Show(unit, firstSide);
+            else tile = new UnitTile(unit, firstSide, line.Selection);
             SetColumn(tile, at * 2);
             Children.Insert(at, tile);
             line.Decorate?.Invoke(tile);

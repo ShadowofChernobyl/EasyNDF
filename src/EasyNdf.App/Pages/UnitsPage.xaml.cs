@@ -262,7 +262,7 @@ public partial class UnitsPage : UserControl
             CardMarksInBoxes = read.Source.Game.CardMarksInBoxes,
         };
         UnitCountFont.Use(read.UnitCountFontFile);
-        Memory.GiveBack();
+        Memory.GiveBackSoon();
         ProblemsText.Visibility = read.Problems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ProblemsText.ToolTip = ProblemsTip(read.Problems);
         ReadDivisions();

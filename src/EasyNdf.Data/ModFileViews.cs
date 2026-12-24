@@ -62,19 +62,76 @@ public sealed class ModFileViews
     /// </summary>
     public static Dictionary<string, string> WantedIn(string modText)
     {
+        try { return WantedIn(JsonNode.Parse(modText)); }
+        catch (JsonException) { return new(StringComparer.OrdinalIgnoreCase); }
+    }
+
+    private static Dictionary<string, string> WantedIn(JsonNode? root)
+    {
         var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        JsonNode? root;
-        try { root = JsonNode.Parse(modText); }
-        catch (JsonException) { return wanted; }
+        AddWanted(root, wanted);
+        return wanted;
+    }
+
+    /// <summary>
+    /// <see cref="WantedIn(string)"/>, for a mod: what its text would give, without making it. Tuned for speed and
+    /// memory: its rules are gone through as the packed text they are kept as, as reading a large mod as JSON borrows
+    /// some hundred MB of .NET's shared buffers, which it holds for minutes. Keep it that way when tidying.
+    /// </summary>
+    /// <param name="packedCopy">A copy of the mod with its rules put away, which stay so.</param>
+    public static Dictionary<string, string> WantedIn(Mod packedCopy)
+    {
+        var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (ModPreset ruleSet in packedCopy.Presets) AddWanted(ruleSet.RulesUtf8(), wanted);
+        AddWanted(ModFiles.StoredJsonWithoutRules(packedCopy), wanted);
+        return wanted;
+    }
+
+    /// <summary>Adds the files JSON text (UTF-8) names to those wanted: only a File rule, and a text ending as a picture's name does, is read out of it.</summary>
+    private static void AddWanted(ReadOnlySpan<byte> json, Dictionary<string, string> wanted)
+    {
+        var reader = new Utf8JsonReader(json);
+        // each object being read: where it starts, and whether it is a File rule
+        var open = new Stack<(int Start, bool IsFileRule)>();
+        while (reader.Read())
+            switch (reader.TokenType)
+            {
+                case JsonTokenType.StartObject:
+                    open.Push(((int)reader.TokenStartIndex, false));
+                    break;
+                case JsonTokenType.EndObject:
+                    (int start, bool isFileRule) = open.Pop();
+                    if (isFileRule && FileAndTextRules.CarriedFileOf(JsonNode.Parse(json[start..(int)reader.BytesConsumed])) is { } file) AddWanted(file, wanted);
+                    break;
+                case JsonTokenType.PropertyName when reader.ValueTextEquals("Kind"u8):
+                    reader.Read();
+                    if (reader.TokenType == JsonTokenType.StartObject) open.Push(((int)reader.TokenStartIndex, false));
+                    else if (reader.TokenType == JsonTokenType.String && reader.ValueTextEquals(FileAndTextRules.FileKind)) open.Push((open.Pop().Start, true));
+                    break;
+                case JsonTokenType.String when reader.ValueSpan.Length > 4 && (EndsWith(reader.ValueSpan, ".png"u8) || EndsWith(reader.ValueSpan, ".fbx"u8)):
+                    if (PictureNameIn(reader.GetString()!) is string picture) AddWanted(picture, wanted);
+                    break;
+            }
+    }
+
+    private static bool EndsWith(ReadOnlySpan<byte> text, ReadOnlySpan<byte> end) => System.Text.Ascii.EqualsIgnoreCase(text[^end.Length..], end);
+
+    private static void AddWanted(FileAndTextRules.CarriedFile file, Dictionary<string, string> wanted)
+    {
+        if (ModFileStore.IsStoredName(file.StoredName) && SafePlace(file.Destination) is string place) wanted[place] = file.StoredName;
+    }
+
+    private static void AddWanted(string picture, Dictionary<string, string> wanted) =>
+        wanted[Path.Combine(PicturesFolderName, picture)] = PicturePrefix + picture;
+
+    /// <summary>Adds the files a mod's text, read as JSON, names to those wanted.</summary>
+    private static void AddWanted(JsonNode? root, Dictionary<string, string> wanted)
+    {
         foreach (JsonNode? node in Walk(root))
         {
-            if (node is JsonObject && FileAndTextRules.CarriedFileOf(node) is { } file && ModFileStore.IsStoredName(file.StoredName)
-                && SafePlace(file.Destination) is string place)
-                wanted[place] = file.StoredName;
-            else if (node is JsonValue value && value.TryGetValue(out string? text) && PictureNameIn(text) is string picture)
-                wanted[Path.Combine(PicturesFolderName, picture)] = PicturePrefix + picture;
+            if (node is JsonObject && FileAndTextRules.CarriedFileOf(node) is { } file) AddWanted(file, wanted);
+            else if (node is JsonValue value && value.TryGetValue(out string? text) && PictureNameIn(text) is string picture) AddWanted(picture, wanted);
         }
-        return wanted;
     }
 
     /// <summary>
@@ -134,6 +191,15 @@ public sealed class ModFileViews
                     if (File.Exists(path)) return path;
         }
         return null;
+    }
+
+    /// <summary>
+    /// Reads where the mods' stored files are, ahead of the first <see cref="FindStored"/>. Tuned for speed: done in the
+    /// background once the folders are laid out, as the Armory's first showing waited for it. Keep it that way when tidying.
+    /// </summary>
+    public void PrepareFinding()
+    {
+        lock (indexGate) index ??= ReadIndex();
     }
 
     /// <summary>
@@ -225,9 +291,13 @@ public sealed class ModFileViews
     /// what changed since the last time is touched (the folder's list says what was there); a problem with one file
     /// (held by another program) leaves it for the next time.
     /// </summary>
-    public void Sync(string modFileStem, string modText)
+    public void Sync(string modFileStem, string modText) => Sync(modFileStem, WantedIn(modText));
+
+    /// <summary><see cref="Sync(string, string)"/>, from a copy of the mod with its rules put away, which stay so.</summary>
+    public void Sync(string modFileStem, Mod packedCopy) => Sync(modFileStem, WantedIn(packedCopy));
+
+    private void Sync(string modFileStem, Dictionary<string, string> wanted)
     {
-        Dictionary<string, string> wanted = WantedIn(modText);
         lock (gate)
         {
             string folder = FolderOf(modFileStem);

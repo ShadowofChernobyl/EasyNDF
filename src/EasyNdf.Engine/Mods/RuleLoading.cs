@@ -221,6 +221,32 @@ public static class RuleLoading
     }
 
     /// <summary>Loads a list of rules and reads them for the engine.</summary>
-    public static List<Rule?> LoadForEngine(JsonNode? list) =>
-        System.Text.Json.JsonSerializer.Deserialize<List<Rule?>>(LoadRules(list), RuleJson.Options) ?? [];
+    /// <remarks>
+    /// Tuned for speed and memory: a very long value (a generated division's units, 20 million characters with large mods)
+    /// is handed over as it is rather than written out as JSON and read again, which took some 500 MB of .NET's shared
+    /// buffers for minutes. Keep it that way when tidying.
+    /// </remarks>
+    public static List<Rule?> LoadForEngine(JsonNode? list)
+    {
+        JsonArray loaded = LoadRules(list);
+        var aside = new List<(int Rule, int Action, string Value)>();
+        for (int rule = 0; rule < loaded.Count; rule++)
+        {
+            var actions = (JsonArray)loaded[rule]!["Actions"]!;
+            for (int action = 0; action < actions.Count; action++)
+                if (actions[action]!["Value"] is JsonValue value && value.TryGetValue(out string? text) && text.Length >= LongValue
+                    // half of a character pair is the one thing JSON does not give back as it was
+                    && !text.AsSpan().ContainsAnyInRange('\uD800', '\uDFFF'))
+                {
+                    aside.Add((rule, action, text));
+                    actions[action]!["Value"] = "";
+                }
+        }
+        List<Rule?> rules = System.Text.Json.JsonSerializer.Deserialize<List<Rule?>>(loaded, RuleJson.Options) ?? [];
+        foreach ((int rule, int action, string value) in aside) rules[rule]!.Actions![action]!.Value = value;
+        return rules;
+    }
+
+    /// <summary>How long an action's value is, in characters, to be handed over as it is by <see cref="LoadForEngine"/>.</summary>
+    internal const int LongValue = 20_000;
 }

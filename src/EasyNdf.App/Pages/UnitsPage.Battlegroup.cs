@@ -31,6 +31,7 @@ public partial class UnitsPage : IBattlegroupEditing
         BattlegroupContent.Content = BattlegroupView.Build(WithTabRows(chosenDivision), unitsByDescriptor, Game, selection, battlegroupColumns, this,
             (button, type) => MainView.Of(button).AddCard.Open(type, () => chosenDivision, unitsByDescriptor, ((IUnitActions)this).IsFirstSide, Game, this),
             foldedBattlegroupCategories, BattlegroupFoldClicked, hasPlace, cardsTried, WhyChosen, TabsShown());
+        KeepBattlegroupTilesSoon();
     }
 
     /// <summary>The categories folded away in the Battlegroups view, by code; kept apart from the Divisions view's.</summary>
@@ -56,7 +57,7 @@ public partial class UnitsPage : IBattlegroupEditing
         var units = new List<Unit>();
         if (BattlegroupContent.Content is not StackPanel rows) return units;
         foreach (UniformGrid tiles in rows.Children.OfType<UniformGrid>())
-            units.AddRange(tiles.Children.OfType<Border>().Select(place => place.Child).OfType<UnitTile>().Select(tile => tile.Unit));
+            units.AddRange(tiles.Children.OfType<UIElement>().Select(BattlegroupView.TileIn).OfType<UnitTile>().Select(tile => tile.Unit));
         return units;
     }
 

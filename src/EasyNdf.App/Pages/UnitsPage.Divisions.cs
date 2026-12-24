@@ -126,9 +126,14 @@ public partial class UnitsPage
     /// <summary>A division as the rules other than the open mod's own Armory changes make it; null when there is none.</summary>
     private Division? MadeBefore(string descriptor) => DivisionsBeforeArmoryChanges.FirstOrDefault(division => division.Descriptor == descriptor);
 
+    /// <summary>A division's tiles in sight, and a battlegroup's, kept as ready pictures while they scroll.</summary>
+    private Controls.KeptTiles divisionTilesKept = null!, battlegroupTilesKept = null!;
+
     /// <summary>Sets up the parts of the tab that show divisions, once, as the tab is built.</summary>
     private void PrepareDivisions()
     {
+        divisionTilesKept = new(DivisionCardsScroller, () => DivisionCardsContent.Content as Panel);
+        battlegroupTilesKept = new(BattlegroupScroller, () => BattlegroupContent.Content as Panel);
         // another mod opened, or the open one changed: its divisions are shown
         AppData.Current.ModsChanged += _ => ModChanged();
         DivisionCardsScroller.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(UnitListDoubleClicked), handledEventsToo: true);
@@ -325,7 +330,11 @@ public partial class UnitsPage
         if (loaded is null) return;
         List<Division> shownDivisions = [.. divisions.Where(division => filter.Side == "" || division.Side == filter.Side)];
         HashSet<string> madeByRuleSets = DivisionsMadeByRuleSets();
-        bool ModsOwn(Division division) => IsNewInMod(division) || madeByRuleSets.Contains(division.Descriptor);
+        // Tuned for speed: which mod is open, and whether its changes show, is found once for all the rows. Keep it that way when tidying.
+        Mod open = OpenMod;
+        bool showsOpen = ShowsOpenMod;
+        bool ModsOwn(Division division) => IsNewIn(open, division) || madeByRuleSets.Contains(division.Descriptor);
+        void AddDivisionRow(Division division) => this.AddDivisionRow(division, open, showsOpen);
         // in their place-in-list order, as the game's are within a nation (and as the sort mode moves them)
         List<Division> modsOwn = [.. shownDivisions.Where(ModsOwn).OrderBy(division => division.ListOrder ?? double.MaxValue)];
         // sorting lists the mod's own among the game's, by place in list, as the game does; otherwise under the mod's name
@@ -399,11 +408,15 @@ public partial class UnitsPage
     }
 
     /// <summary>A division's row in the list, with its menu on a right-click.</summary>
-    private void AddDivisionRow(Division division)
+    /// <param name="division">The division.</param>
+    /// <param name="open">The open mod (<see cref="OpenMod"/>).</param>
+    /// <param name="showsOpen">Whether its changes show (<see cref="ShowsOpenMod"/>).</param>
+    private void AddDivisionRow(Division division, Mod open, bool showsOpen)
     {
-        bool isChanged = !IsNewInMod(division) && EntryShown(division.Descriptor) is not null;
-        bool isRemoved = ShowsOpenMod && DivisionChanges.IsRemoved(OpenMod, division.Descriptor);
-        bool isGenerated = EntryShown(division.Descriptor) is { IsGenerated: true };
+        ModDivision? entryShown = showsOpen ? DivisionChanges.EntryOf(open, division.Descriptor) : null;
+        bool isChanged = !IsNewIn(open, division) && entryShown is not null;
+        bool isRemoved = showsOpen && DivisionChanges.IsRemoved(open, division.Descriptor);
+        bool isGenerated = entryShown is { IsGenerated: true };
         var row = new DivisionListRow(division, ReferenceEquals(division, chosenDivision), isChanged, isRemoved, isGenerated);
         // a click keeps the sub-tab: on Units, it shows only the division's units
         row.Chosen += chosen => ChooseDivision(chosen, keepsPart: true);
@@ -416,7 +429,9 @@ public partial class UnitsPage
     }
 
     /// <summary>Whether a division is one of the mod's new divisions, rather than the game's.</summary>
-    private bool IsNewInMod(Division division) => DivisionChanges.EntryOf(OpenMod, division.Descriptor) is { IsNew: true };
+    private bool IsNewInMod(Division division) => IsNewIn(OpenMod, division);
+
+    private static bool IsNewIn(Mod mod, Division division) => DivisionChanges.EntryOf(mod, division.Descriptor) is { IsNew: true };
 
     /// <summary>
     /// The new divisions the open mod's rule sets make (an Add rule that writes the division, or a Clone rule that
@@ -427,14 +442,27 @@ public partial class UnitsPage
     {
         var made = new HashSet<string>(StringComparer.Ordinal);
         foreach (ModPreset ruleSet in OpenMod.Presets.Where(each => each.ArmoryPart is null))
-            foreach (System.Text.Json.Nodes.JsonNode? rule in ruleSet.Rules)
-            {
-                string kind = (string?)rule?["Kind"] ?? "";
-                if (kind == "Clone" && (string?)rule?["Params"]?["NewName"] is { Length: > 0 } name) made.Add(name);
-                else if (kind == "Add" && (string?)rule?["Params"]?["Text"] is string text)
-                    foreach (System.Text.RegularExpressions.Match match in DivisionDeclaration.Matches(text)) made.Add(match.Groups[1].Value);
-            }
+            made.UnionWith(ruleSet.FromRules(NamesMade, NamesMadeBy));
         if (made.Count > 0) made.ExceptWith(GameDivisions.Select(division => division.Descriptor));
+        return made;
+    }
+
+    /// <summary>What <see cref="NamesMadeBy"/> works out, for <see cref="ModPreset.FromRules"/>.</summary>
+    private static readonly object NamesMade = new();
+
+    /// <summary>The names a rule set's rules make that may be divisions: each Clone rule's, and each division an Add rule's text declares.</summary>
+    private static List<string> NamesMadeBy(System.Text.Json.Nodes.JsonArray rules)
+    {
+        var made = new List<string>();
+        foreach (System.Text.Json.Nodes.JsonNode? rule in rules)
+        {
+            string kind = (string?)rule?["Kind"] ?? "";
+            if (kind == "Clone" && (string?)rule?["Params"]?["NewName"] is { Length: > 0 } name) made.Add(name);
+            else if (kind == "Add" && (string?)rule?["Params"]?["Text"] is string text
+                // Tuned for speed: most texts name no division's type at all. Keep it that way when tidying.
+                && text.Contains("TDeckDivisionDescriptor", StringComparison.Ordinal))
+                foreach (System.Text.RegularExpressions.Match match in DivisionDeclaration.Matches(text)) made.Add(match.Groups[1].Value);
+        }
         return made;
     }
 
@@ -544,6 +572,7 @@ public partial class UnitsPage
         if (!DivisionCardsScroller.IsVisible || DivisionCardsContent.Content is not StackPanel cards) return;
         DivisionCardsScroller.UpdateLayout();
         DivisionCards.MakeTilesInView(cards, DivisionCardsScroller);
+        divisionTilesKept.Follow();
     }
 
     /// <summary>
@@ -553,7 +582,11 @@ public partial class UnitsPage
     private void MakeDivisionTilesSoon() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
     {
         if (DivisionCardsContent.Content is StackPanel cards) DivisionCards.MakeTilesInView(cards, DivisionCardsScroller);
+        divisionTilesKept.Follow();
     });
+
+    /// <summary>Keeps the battlegroup's tiles in sight as pictures, once they are laid out.</summary>
+    private void KeepBattlegroupTilesSoon() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, battlegroupTilesKept.Follow);
 
     /// <summary>The phase chosen above a Steel Division 2 division's cards, 0 to 2 for A to C; -1 for every phase.</summary>
     private int divisionPhase = -1;

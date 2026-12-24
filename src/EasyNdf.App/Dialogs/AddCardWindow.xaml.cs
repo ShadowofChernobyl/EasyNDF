@@ -266,6 +266,9 @@ public partial class AddCardWindow : UserControl
     /// <summary>The room for tiles: the list's width beside its scrollbar, which takes 14 pixels when it shows.</summary>
     private double TilesWidth => Math.Max(0, UnitList.ActualWidth - 14 - CardRowView.Gap);
 
+    /// <summary>The rows of tiles as ready pictures, for a smooth scroll.</summary>
+    private readonly Controls.KeptPictures rowPictures = new();
+
     /// <summary>The list's scroller, from its template.</summary>
     private ScrollViewer? Scroller => UnitList.Template?.FindName("Scroller", UnitList) as ScrollViewer;
 
@@ -328,6 +331,7 @@ public partial class AddCardWindow : UserControl
                     // as many columns on every line, so a short last line keeps the tiles' width
                     var tiles = new UniformGrid { Columns = columns, Rows = 1, Margin = new Thickness(CardRowView.Gap / 2, first ? CardRowView.Gap / 2 : 0, CardRowView.Gap / 2, 0) };
                     foreach (DivisionUnit rule in row) tiles.Children.Add(Tile(rule, cardsOf.GetValueOrDefault(rule.Unit)));
+                    rowPictures.KeepRow(tiles);
                     return tiles;
                 }));
             }

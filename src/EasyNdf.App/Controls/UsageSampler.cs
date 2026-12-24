@@ -175,6 +175,17 @@ public sealed class UsageSampler : IDisposable
         return (long)(counters.PrivateWorkingSetSize != 0 ? counters.PrivateWorkingSetSize : counters.PrivateUsage);
     }
 
+    /// <summary>
+    /// The memory the app has taken for itself, in use or not. Tuned for speed: asked of Windows for this app alone, as
+    /// .NET's Process looks through every program running for it, which took a quarter of a second. Keep it that way
+    /// when tidying.
+    /// </summary>
+    internal static long PrivateBytes()
+    {
+        var counters = new ProcessMemoryCounters { Size = (uint)Marshal.SizeOf<ProcessMemoryCounters>() };
+        return GetProcessMemoryInfo(GetCurrentProcess(), ref counters, counters.Size) ? (long)counters.PrivateUsage : 0;
+    }
+
     /// <summary>Every byte the app has read and written, files and all, since it started.</summary>
     private static ulong BytesMoved() =>
         GetProcessIoCounters(GetCurrentProcess(), out IoCounters counters) ? counters.ReadTransferCount + counters.WriteTransferCount : 0;

@@ -50,12 +50,22 @@ public sealed partial class UndoHistory
     {
         this.data = data;
         this.files = files;
-        now = Here();
+        now = Here(null);
         marking = new RunOnceSoon(Mark);
+        // Tuned for speed and memory: the rules of the mods nothing shows or runs yet are put away at once, as they were
+        // just packed for the copies filed, rather than written out again at the first idle moment. Keep it that way
+        // when tidying.
+        HashSet<Mod> inUse = [.. Mods.ModStack.Running, data.OpenMod];
+        foreach ((Mod mod, FiledMod filed) in data.Mods.Zip(now.Mods))
+            if (!inUse.Contains(mod))
+                foreach ((ModPreset ruleSet, ModPreset copy) in mod.Presets.Zip(filed.Copy.Presets)) ruleSet.PackRulesAs(copy);
     }
 
     /// <summary>Raised when <see cref="CanUndo"/> or <see cref="CanRedo"/> may have changed.</summary>
     public event Action? Changed;
+
+    /// <summary>The mods as last filed: a copy of each, in the mods' order, with its rules put away. Only to be read.</summary>
+    internal IEnumerable<Mod> FiledCopies => now.Mods.Select(mod => mod.Copy);
 
     /// <summary>Whether there is a change to undo.</summary>
     public bool CanUndo => undoSteps.Count > 0;
@@ -88,7 +98,7 @@ public sealed partial class UndoHistory
         else if (change.Only is Mod changed && SameModsAsPrinted() && IndexOf(changed) is int at and >= 0)
         {
             List<string> prints = [.. modsPrints!];
-            prints[at] = PrintOf(changed);
+            prints[at] = PrintOf(changed, ruleSetPrints[changed] = PrintsOf(changed));
             modsPrints = prints;
             modsPrintsShape = ShapeOf(data.Mods);
         }
@@ -279,21 +289,49 @@ public sealed partial class UndoHistory
         isInOneAction = false;
         modsPrints = null;
         modsPrintsShape = null;
-        now = Here();
+        now = Here(now);
         Changed?.Invoke();
     }
 
     /// <summary>The state as it is now.</summary>
-    private UndoState Here()
+    /// <param name="before">The state filed before, whose packed rules can be shared; null for none, as the app starts.</param>
+    private UndoState Here(UndoState? before)
     {
-        IReadOnlyList<string> modsNow = ModsPrintsNow();
+        List<FiledMod> filed;
+        if (before is null)
+        {
+            // Tuned for speed: the rules are packed first, and their fingerprints are those of the packed ones, so each
+            // rule set is written out once, not twice, before the window opens. Keep it that way when tidying.
+            filed = [.. data.Mods.Select(mod => mod.DeepCopy(packRules: true)).Zip(data.Mods, (copy, mod) => new FiledMod(copy, PrintOf(mod, PrintsOf(copy))))];
+            TakePrints([.. filed.Select(mod => mod.Print)], [.. filed.Select(mod => PrintsOf(mod.Copy))]);
+        }
+        else
+        {
+            IReadOnlyList<string> modsNow = ModsPrintsNow();
+            filed = File(data.Mods, modsNow, before);
+        }
         List<UndoRow> rows = [.. files.Entries.Select(UndoRow.Of)];
-        return new UndoState(File(data.Mods, modsNow, null), rows, RowsText(rows), FoldersText(data));
+        return new UndoState(filed, rows, RowsText(rows), FoldersText(data));
     }
 
+    /// <summary>Keeps the mods' fingerprints as they are now, and each of their rule sets'.</summary>
+    private void TakePrints(IReadOnlyList<string> prints, IEnumerable<byte[][]> ofRuleSets)
+    {
+        modsPrints = prints;
+        modsPrintsShape = ShapeOf(data.Mods);
+        printedMods = [.. data.Mods];
+        ruleSetPrints.Clear();
+        foreach ((Mod mod, byte[][] each) in data.Mods.Zip(ofRuleSets)) ruleSetPrints[mod] = each;
+    }
+
+    /// <summary>The fingerprints of each mod's rule sets' rules, as <see cref="modsPrints"/> was worked out from them.</summary>
+    private readonly Dictionary<Mod, byte[][]> ruleSetPrints = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>
-    /// Puts a filed state back (the HTML app's <c>histApply</c>). The mods get unpacked copies of the filed ones, so the
-    /// history keeps its own, packed. A mod that comes back is opened; when the open mod is gone, the first one is.
+    /// Puts a filed state back (the HTML app's <c>histApply</c>). The mods get copies of the filed ones, their rules put
+    /// away as the history's own are, until something reads them: rules put away never change, so the two can share them.
+    /// Tuned for speed: unpacking every rule set of every mod took a second with large mods. Keep it that way when tidying.
+    /// A mod that comes back is opened; when the open mod is gone, the first one is.
     /// </summary>
     private void PutBack(UndoState state)
     {
@@ -301,7 +339,7 @@ public sealed partial class UndoHistory
         try
         {
             var hadMods = data.Mods.Select(m => m.Name).ToHashSet();
-            List<Mod> mods = [.. state.Mods.Select(m => m.Copy.DeepCopy())];
+            List<Mod> mods = [.. state.Mods.Select(m => m.Copy.DeepCopy(packRules: true))];
             // the watermarks stay as they are now, as in the HTML app
             foreach (Mod mod in mods)
                 if (data.ModStore.Find(mod.Name) is Mod current) mod.Watermark = current.Watermark;
@@ -317,6 +355,7 @@ public sealed partial class UndoHistory
             modsPrints = state.ModPrints;
             modsPrintsShape = null;
             printedMods = null;
+            ruleSetPrints.Clear();
             // not as another mod opened: the rows keep the presets they had
             data.TellModsChanged();
         }
@@ -354,11 +393,21 @@ public sealed partial class UndoHistory
     {
         if (modsPrints is null)
         {
-            modsPrints = [.. data.Mods.Select(PrintOf)];
-            modsPrintsShape = ShapeOf(data.Mods);
-            printedMods = [.. data.Mods];
+            // Tuned for speed: every mod's rule sets at once, on several cores, as the window waits for it as the app
+            // starts. Keep it that way when tidying.
+            ModPreset[] ruleSets = [.. data.Mods.SelectMany(mod => mod.Presets)];
+            var ofRuleSet = new byte[ruleSets.Length][];
+            ModPreset.ForEach(ruleSets, i => ofRuleSet[i] = ruleSets[i].RulesPrint());
+            var byMod = new List<byte[][]>(data.Mods.Count);
+            int first = 0;
+            foreach (Mod mod in data.Mods)
+            {
+                byMod.Add(ofRuleSet[first..(first + mod.Presets.Count)]);
+                first += mod.Presets.Count;
+            }
+            TakePrints([.. data.Mods.Zip(byMod, (mod, each) => PrintOf(mod, each))], byMod);
         }
-        return modsPrints;
+        return modsPrints!;
     }
 
     /// <summary>
@@ -387,16 +436,19 @@ public sealed partial class UndoHistory
     /// nothing to undo: some 90 MB for mods of 65 MB on disk. A fingerprint takes a few bytes, and no such text is ever
     /// put together. Keep it that way when tidying.
     /// </summary>
-    private static string PrintOf(Mod mod)
+    /// <param name="mod">The mod.</param>
+    /// <param name="ofRuleSets">Each of its rule sets' fingerprint of its rules (<see cref="ModPreset.RulesPrint"/>).</param>
+    private static string PrintOf(Mod mod, byte[][] ofRuleSets)
     {
         using var print = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         void Add(string text) => print.AppendData(MemoryMarshal.AsBytes(text.AsSpan()));
         Add("mod " + mod.Name + "\n");
         Add("game " + mod.Game.Id + "\n");
-        foreach (ModPreset preset in mod.Presets)
+        for (int i = 0; i < mod.Presets.Count; i++)
         {
+            ModPreset preset = mod.Presets[i];
             Add("preset " + preset.Name + "\n");
-            Add(preset.RulesText());
+            print.AppendData(ofRuleSets[i]);
             Add("\napplies to " + (preset.AppliesTo is null ? "-" : string.Join("|", preset.AppliesTo)) + "\n");
         }
         foreach (Data.Divisions.ModDivision division in mod.Divisions) Add("division " + division.ToJson().ToJsonString() + "\n");
@@ -405,6 +457,14 @@ public sealed partial class UndoHistory
         foreach (Data.Weapons.WeaponEdit edit in mod.WeaponEdits) Add("weapon edit " + edit.ToJson().ToJsonString() + "\n");
         foreach (Data.Weapons.ModWeapon weapon in mod.Weapons) Add("weapon " + weapon.ToJson().ToJsonString() + "\n");
         return Convert.ToHexString(print.GetHashAndReset());
+    }
+
+    /// <summary>The fingerprint of each of a mod's rule sets' rules, worked out on several cores.</summary>
+    private static byte[][] PrintsOf(Mod mod)
+    {
+        var prints = new byte[mod.Presets.Count][];
+        ModPreset.ForEach(mod.Presets, i => prints[i] = mod.Presets[i].RulesPrint());
+        return prints;
     }
 
     /// <summary>
@@ -437,13 +497,13 @@ public sealed partial class UndoHistory
     /// <summary>
     /// The mods as filed: copies with their rules packed. Tuned for speed and memory: each step kept every mod as JSON
     /// objects, some hundreds of MB a step for a mod of 8,000 rules (WARNO ACTUAL); packed, a few MB. A mod as it was in
-    /// the state before shares that state's packed rules, so a change to one mod packs that one only. Keep it that way
-    /// when tidying.
+    /// the state before shares that state's packed rules, and in a mod that changed, each rule set that did not: a change
+    /// to one rule set packs that one only. Keep it that way when tidying.
     /// </summary>
     /// <param name="mods">The mods now.</param>
     /// <param name="prints">Their fingerprints (see <see cref="PrintOf"/>).</param>
     /// <param name="before">The state filed before, whose packed mods can be shared; null for none.</param>
-    private static List<FiledMod> File(IReadOnlyList<Mod> mods, IReadOnlyList<string> prints, UndoState? before)
+    private List<FiledMod> File(IReadOnlyList<Mod> mods, IReadOnlyList<string> prints, UndoState? before)
     {
         var earlier = new Dictionary<string, FiledMod>(StringComparer.Ordinal);
         if (before is not null)
@@ -451,10 +511,24 @@ public sealed partial class UndoHistory
         var filed = new List<FiledMod>(mods.Count);
         for (int i = 0; i < mods.Count; i++)
         {
-            bool same = earlier.TryGetValue(mods[i].Name, out FiledMod? was) && was.Print == prints[i];
-            filed.Add(new FiledMod(mods[i].DeepCopy(packRules: true, sameRulesAs: same ? was!.Copy : null), prints[i]));
+            ModPreset?[]? same = null;
+            if (earlier.TryGetValue(mods[i].Name, out FiledMod? was))
+                same = was.Print == prints[i] ? [.. was.Copy.Presets] : SameRules(mods[i], was.Copy);
+            filed.Add(new FiledMod(mods[i].DeepCopy(packRules: true, sameRulesAs: same), prints[i]));
         }
         return filed;
+    }
+
+    /// <summary>
+    /// For each of a changed mod's rule sets, the one filed before that holds the same rules, told by their
+    /// fingerprints; null for one whose rules changed. None when the fingerprints of its rule sets are not known.
+    /// </summary>
+    private ModPreset?[]? SameRules(Mod mod, Mod filed)
+    {
+        if (!ruleSetPrints.TryGetValue(mod, out byte[][]? prints) || prints.Length != mod.Presets.Count) return null;
+        var byPrint = new Dictionary<string, ModPreset>(StringComparer.Ordinal);
+        foreach (ModPreset ruleSet in filed.Presets) byPrint.TryAdd(Convert.ToHexString(ruleSet.RulesPrint()), ruleSet);
+        return [.. prints.Select(print => byPrint.GetValueOrDefault(Convert.ToHexString(print)))];
     }
 
     /// <summary>A mod as filed: a copy with its rules packed, and its fingerprint (see <see cref="PrintOf"/>).</summary>
