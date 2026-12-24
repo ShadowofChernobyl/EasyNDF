@@ -267,6 +267,9 @@ public sealed class DivisionTransportPopup
     /// <summary>The transports the search, the nation filter and Ticked Only let through, in the order chosen.</summary>
     private List<Unit> Shown() => [.. TransportListParts.Shown(offered, search, nationChoice, sortChoice).Where(transport => !onlyTicked || ticked.Contains(transport.Descriptor))];
 
+    /// <summary>The rows of tiles as ready pictures, for a smooth scroll.</summary>
+    private readonly KeptPictures rowPictures = new();
+
     /// <summary>
     /// The list again: each kind's heading, then its transports, as cards or rows, unless it is folded away. Only the
     /// lines in view are made. After a tick or a fold the list stays where it was scrolled to.
@@ -299,6 +302,7 @@ public sealed class DivisionTransportPopup
                             Columns = columns, Rows = 1, Margin = new Thickness(CardRowView.Gap / 2, first ? CardRowView.Gap / 2 : 0, CardRowView.Gap / 2, last ? CardRowView.Gap / 2 : 0),
                         };
                         foreach (Unit transport in row) tiles.Children.Add(Tile(transport));
+                        rowPictures.KeepRow(tiles);
                         return tiles;
                     }));
                 }

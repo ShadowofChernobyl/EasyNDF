@@ -82,6 +82,26 @@ public class ModStoreSaveTests
     }
 
     [Fact]
+    public void A_large_mod_put_together_from_its_rule_sets_is_written_as_in_one_go()
+    {
+        var mod = new Mod { Name = "Large " + (char)0xE4, ArmoryFirst = true, PresetGroups = [new PresetGroup { Name = "Group" }] };
+        for (int at = 0; at < 40; at++)
+        {
+            JsonArray rules = [];
+            for (int rule = 0; rule < (at == 7 ? 0 : 60); rule++) rules.Add(at == 5 && rule == 3 ? null : RuleWithEveryKindOfValue(at * 100 + rule));
+            mod.Presets.Add(new ModPreset { Name = AwkwardText(at), Rules = rules, AppliesTo = at % 3 == 0 ? ["A.ndf"] : null, Group = at % 4 == 0 ? "Group" : null });
+            if (at % 2 == 0) mod.Presets[at].PackRules();
+        }
+        Assert.Equal(ModFiles.StoredText(mod), Encoding.UTF8.GetString(ModFiles.StoredUtf8(mod)));
+        Assert.Equal(Encoding.UTF8.GetBytes(SavedBefore(mod)), JsonFiles.AsMadeAgain(ModFiles.StoredUtf8(mod)));
+        Assert.True(mod.Presets[2].IsPacked);
+        // one rule too deep is refused as before
+        mod.Presets[1].Rules.Add(Nested(70));
+        Assert.Throws<InvalidOperationException>(() => ModFiles.StoredText(mod));
+        Assert.Throws<InvalidOperationException>(() => ModFiles.StoredUtf8(mod));
+    }
+
+    [Fact]
     public void Every_character_is_saved_as_before()
     {
         // each UTF-16 character on its own (halves of pairs among them), and with a whole pair after it

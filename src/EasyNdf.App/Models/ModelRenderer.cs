@@ -348,9 +348,10 @@ internal sealed class ModelRenderer : IDisposable
         try
         {
             string source = ShaderSource();
-            foreach ((string entry, string profile) in Shaders) Compile(source, entry, profile);
+            // side by side: a view opened a moment later waits for the slowest, not for all of them
+            Parallel.ForEach(Shaders, shader => Compile(source, shader.Entry, shader.Profile));
         }
-        catch (Exception problem) when (problem is SharpGen.Runtime.SharpGenException or DllNotFoundException or InvalidOperationException)
+        catch (AggregateException)
         {
             // made again, and said, when a view makes its renderer
         }

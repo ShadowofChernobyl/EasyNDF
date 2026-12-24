@@ -166,6 +166,8 @@ public partial class NewUnitWindow : UserControl
         Func<ModUnit, IReadOnlyList<ModWeapon>, bool> createUnit, IReadOnlyDictionary<string, int>? levels, INewUnitWeapons weapons, Action<Unit>? showModel = null,
         UnitSource? source = null, Func<byte[], string, string>? keepFile = null, Func<Unit, IReadOnlyList<Models.ModelViewer.HeldWeapon>?>? heldBy = null)
     {
+        // Tuned for speed: the 3D step's shaders are made while the user picks the unit. Keep it that way when tidying.
+        if (Models.ModelViewer.CanShow(fromGame)) Models.ModelRenderer.Warm();
         isFullSize = false;
         this.heldBy = heldBy;
         unitSource = keepFile is null ? null : source;

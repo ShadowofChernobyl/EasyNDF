@@ -35,7 +35,15 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
     private readonly LinkedList<(string Source, int Width)> lastUsed = [];
 
     /// <summary>The pictures asked for and not yet read, so two cards with the same picture read it once.</summary>
-    private readonly Dictionary<(string Source, int Width), TaskCompletionSource<ImageSource?>> reading = [];
+    private readonly Dictionary<(string Source, int Width), Asked> reading = [];
+
+    /// <summary>A picture asked for: who waits for it, and for each, whether it still does.</summary>
+    private sealed class Asked
+    {
+        public TaskCompletionSource<ImageSource?> Answer { get; } = new();
+        public List<Func<bool>> Waiting { get; } = [];
+        public bool IsWanted => Waiting.Exists(still => still());
+    }
 
     /// <summary>
     /// The pictures waiting to be read, newest last. The newest is read first: while a list scrolls fast, the cards
@@ -107,7 +115,14 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
     /// A picture, for drawing <paramref name="width"/> pixels wide: from memory, else read in the background. Null
     /// when the game has no such picture, or it cannot be read.
     /// </summary>
-    public async Task<ImageSource?> GetAsync(string source, double width)
+    /// <param name="source">The picture's path in the game.</param>
+    /// <param name="width">How wide it is drawn.</param>
+    /// <param name="isWanted">
+    /// Whether it is still wanted when its turn comes; always when null. Tuned for speed: a card scrolled past shows
+    /// another unit by then, and reading some thousand pictures nobody sees kept the computer busy, and .NET cleaning
+    /// up, long after the scroll. Keep it that way when tidying.
+    /// </param>
+    public async Task<ImageSource?> GetAsync(string source, double width, Func<bool>? isWanted = null)
     {
         var key = (source, SizeFor(width));
         if (kept.TryGetValue(key, out ImageSource? picture))
@@ -115,19 +130,20 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
             MarkUsed(key);
             return picture;
         }
-        if (reading.TryGetValue(key, out TaskCompletionSource<ImageSource?>? asked))
+        if (reading.TryGetValue(key, out Asked? asked))
         {
             // asked for again: it moves to the front of the queue
             if (waiting.Remove(key)) waiting.Add(key);
         }
         else
         {
-            asked = new TaskCompletionSource<ImageSource?>();
+            asked = new Asked();
             reading[key] = asked;
             waiting.Add(key);
-            if (readers < MostReaders) ReadWaiting();
         }
-        return await asked.Task;
+        asked.Waiting.Add(isWanted ?? (() => true));
+        if (readers < MostReaders && waiting.Count > 0) ReadWaiting();
+        return await asked.Answer.Task;
     }
 
     /// <summary>Reads the waiting pictures, newest first, until none are left; runs on the screen's thread between reads.</summary>
@@ -139,9 +155,15 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
         {
             (string Source, int Width) key = waiting[^1];
             waiting.RemoveAt(waiting.Count - 1);
+            if (reading.TryGetValue(key, out Asked? asked) && !asked.IsWanted)
+            {
+                reading.Remove(key);
+                asked.Answer.SetResult(null);
+                continue;
+            }
             ImageSource? picture = await Task.Run(() => Read(key.Source, key.Width));
             Keep(key, picture);
-            if (reading.Remove(key, out TaskCompletionSource<ImageSource?>? asked)) asked.SetResult(picture);
+            if (reading.Remove(key, out asked)) asked.Answer.SetResult(picture);
         }
         readers--;
         // taking pictures out of the game's textures leaves large blocks of memory behind; once the last reader is
@@ -150,7 +172,7 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
         if (readers == 0 && store.PicturesTakenOut != takenOutBefore)
         {
             store.LetGoOfGameTextures();
-            Memory.GiveBack();
+            Memory.GiveBackOnceIdle();
         }
     }
 
@@ -184,11 +206,19 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
             // a picture read from a stream keeps the whole file as well as its pixels; a copy of the pixels alone is kept
             var pixels = new FormatConvertedBitmap(picture, PixelFormats.Pbgra32, null, 0);
             int stride = pixels.PixelWidth * 4;
-            byte[] copied = new byte[stride * pixels.PixelHeight];
-            pixels.CopyPixels(copied, stride, 0);
-            BitmapSource kept = BitmapSource.Create(pixels.PixelWidth, pixels.PixelHeight, picture.DpiX, picture.DpiY, PixelFormats.Pbgra32, null, copied, stride);
-            kept.Freeze();
-            return kept;
+            // a borrowed buffer, which the picture made copies: a new one for each was a large block left behind
+            byte[] copied = System.Buffers.ArrayPool<byte>.Shared.Rent(stride * pixels.PixelHeight);
+            try
+            {
+                pixels.CopyPixels(copied, stride, 0);
+                BitmapSource kept = BitmapSource.Create(pixels.PixelWidth, pixels.PixelHeight, picture.DpiX, picture.DpiY, PixelFormats.Pbgra32, null, copied, stride);
+                kept.Freeze();
+                return kept;
+            }
+            finally
+            {
+                System.Buffers.ArrayPool<byte>.Shared.Return(copied);
+            }
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException or ArgumentException)
         {

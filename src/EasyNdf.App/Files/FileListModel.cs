@@ -167,7 +167,7 @@ public sealed class FileListModel : INotifyPropertyChanged
     /// Works out which mods run on each of these files, with the files each mod's Armory presets have rules for already
     /// worked out (<see cref="FileRunner.ArmoryFilesByMod"/>), so files added one by one can share them.
     /// </summary>
-    private static void MarkModsOnFiles(IEnumerable<FileEntry> files, List<(Mod Mod, IReadOnlySet<string> Files)> armoryFiles)
+    private static void MarkModsOnFiles(IEnumerable<FileEntry> files, List<FileRunner.RunningMod> armoryFiles)
     {
         foreach (FileEntry entry in files)
         {
@@ -578,7 +578,7 @@ public sealed class FileListModel : INotifyPropertyChanged
         // The files each mod's Armory presets have rules for, worked out once for all the files rather than for each:
         // a big mod's thousands of rules, gone through again for each of a game's 4,000 files, held the window for
         // seconds. They are worked out again after asking about a duplicate, as the mods could change while the question waits.
-        List<(Mod Mod, IReadOnlySet<string> Files)>? armoryFiles = null;
+        List<FileRunner.RunningMod>? armoryFiles = null;
 
         foreach (FileToAdd file in files)
         {
@@ -638,7 +638,7 @@ public sealed class FileListModel : INotifyPropertyChanged
     /// <summary>A new row for a file, with the mods that run on it.</summary>
     /// <param name="file">The file.</param>
     /// <param name="armoryFiles">The files each mod's Armory presets have rules for (<see cref="FileRunner.ArmoryFilesByMod"/>).</param>
-    private FileEntry NewRow(FileToAdd file, List<(Mod Mod, IReadOnlySet<string> Files)> armoryFiles)
+    private FileEntry NewRow(FileToAdd file, List<FileRunner.RunningMod> armoryFiles)
     {
         var row = new FileEntry
         {

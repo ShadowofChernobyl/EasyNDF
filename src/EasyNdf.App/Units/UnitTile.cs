@@ -584,11 +584,18 @@ public sealed class UnitTile : Grid
     /// <summary>Raised, or sunk on the selection colour when selected; the name in the accent colour when selected or under the mouse.</summary>
     private void ShowState()
     {
-        bool isSelected = selection.IsSelected(Unit);
+        bool isSelected = selection.IsSelected(Unit), isLit = isSelected || IsMouseOver;
+        if (tickMark is not null) tickMark.Text = isSelected ? "✓" : "";
+        // Tuned for speed: a tile that shows another unit as a list scrolls, or hears that some other was selected,
+        // mostly looks as it did
+        if (shownState == (isSelected, isLit)) return;
+        shownState = (isSelected, isLit);
         tile.SetResourceReference(Bevel.TopLeftProperty, isSelected ? "lo" : "hi");
         tile.SetResourceReference(Bevel.BottomRightProperty, isSelected ? "hi" : "lo");
         tile.SetResourceReference(Bevel.BackgroundProperty, isSelected ? "sel" : "panel");
-        name.SetResourceReference(TextBlock.ForegroundProperty, isSelected || IsMouseOver ? "accent" : "ink");
-        if (tickMark is not null) tickMark.Text = isSelected ? "✓" : "";
+        name.SetResourceReference(TextBlock.ForegroundProperty, isLit ? "accent" : "ink");
     }
+
+    /// <summary>How the tile looks now: selected, and its name in the accent color; null before the first time.</summary>
+    private (bool Selected, bool Lit)? shownState;
 }

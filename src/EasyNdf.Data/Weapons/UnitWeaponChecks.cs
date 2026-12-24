@@ -27,12 +27,12 @@ public enum UnitWeaponFault
     /// <summary>A bomb in a loadout that doesn't say how its bombs fall, as only bombers' do (the weapon); the loadout stands for the unit.</summary>
     NoBombTrajectory,
 
-    /// <summary>A plane that circles its target, with a weapon that reaches no further than its circle (the weapon).</summary>
+    /// <summary>A plane that circles its target, with a weapon that does not reach as far as its circle (the weapon, its Range and the circle's Radius).</summary>
     RangeInsideCircle,
 }
 
 /// <summary>A unit whose weapons stop generation, and the weapon or way to attack it is about; null where it is about none.</summary>
-public sealed record UnitWeaponProblem(string Unit, UnitWeaponFault Fault, string? About);
+public sealed record UnitWeaponProblem(string Unit, UnitWeaponFault Fault, string? About, double Range = 0, double Radius = 0);
 
 /// <summary>A turret set on another that its loadout does not have: both by their parts of the 3D model.</summary>
 public sealed record LostMasterTurret(string Loadout, int Turret, int Master);
@@ -46,6 +46,7 @@ public static partial class UnitWeaponChecks
     // a right angle, which the game writes as 1.5707963267948966
     private const double RightAngle = Math.PI / 2 + 1e-7;
 
+    /// <param name="Range">The longest of its ranges: on the ground, against helicopters, planes and projectiles.</param>
     private sealed record Shot(string Weapon, string Kind, bool MustDeploy, double Range);
 
     /// <summary>The units with a problem, each problem once.</summary>
@@ -58,7 +59,8 @@ public static partial class UnitWeaponChecks
         var shots = new Dictionary<string, Shot>(StringComparer.Ordinal);
         foreach (string text in ammunitionTexts)
             foreach ((string weapon, string body) in GenerationChecks.Declarations(text, "TAmmunitionDescriptor"))
-                shots[weapon] = new Shot(weapon, WeaponLimits.KindOf(KindLine().Match(body).Groups[1].Value), DeployLine().IsMatch(body), Number(RangeLine(), body) ?? 0);
+                shots[weapon] = new Shot(weapon, WeaponLimits.KindOf(KindLine().Match(body).Groups[1].Value), DeployLine().IsMatch(body),
+                    RangeLine().Matches(body).Select(line => double.TryParse(line.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double range) ? range : 0).DefaultIfEmpty(0).Max());
         // a loadout with a weapon these files do not have is left out: what it fires isn't known
         var bySet = new Dictionary<string, List<Shot>>(StringComparer.Ordinal);
         foreach ((string set, string body) in GenerationChecks.Declarations(weaponsText, "TWeaponManagerModuleDescriptor"))
@@ -97,8 +99,8 @@ public static partial class UnitWeaponChecks
             if (carried.FirstOrDefault(shot => WeaponLimits.Arcing.Contains(shot.Kind)) is Shot arcing && FlyingPart().IsMatch(body))
                 found.Add(new UnitWeaponProblem(unit, UnitWeaponFault.ArcOnAircraft, arcing.Weapon));
             if (body.Contains("TRotateAroundAttackStrategyDescriptor", StringComparison.Ordinal) && Number(RadiusLine(), body) is double radius
-                && carried.FirstOrDefault(shot => shot.Range <= radius) is Shot near)
-                found.Add(new UnitWeaponProblem(unit, UnitWeaponFault.RangeInsideCircle, near.Weapon));
+                && carried.FirstOrDefault(shot => shot.Kind != "Bombe" && shot.Range < radius) is Shot near)
+                found.Add(new UnitWeaponProblem(unit, UnitWeaponFault.RangeInsideCircle, near.Weapon, near.Range, radius));
             if (withOrder.Count > 0 && !carried.Any(shot => shot.Kind == "Artillerie") && OrdersUsed().Match(body) is { Success: true } orders && withOrder.Contains(orders.Groups[1].Value))
                 found.Add(new UnitWeaponProblem(unit, UnitWeaponFault.NoArtillery, null));
         }
@@ -155,7 +157,7 @@ public static partial class UnitWeaponChecks
     private static double? Number(Regex line, string text) =>
         line.Match(text) is { Success: true } found && double.TryParse(found.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : null;
 
-    [GeneratedRegex(@"^[ \t]*MaximumRangeGRU[ \t]*=[ \t]*([0-9.]+)", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^[ \t]*MaximumRange(?:Helicopter|Airplane|Projectile)?GRU[ \t]*=[ \t]*([0-9.]+)", RegexOptions.Multiline)]
     private static partial Regex RangeLine();
 
     [GeneratedRegex(@"^[ \t]*AgilityRadiusGRU[ \t]*=[ \t]*([0-9.]+)", RegexOptions.Multiline)]

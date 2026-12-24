@@ -144,9 +144,13 @@ public static class VeterancyMarks
         for (int level = counts.Count - 1; level >= 0; level--)
         {
             Path mark = StripMark(level);
-            var place = new Border { Background = Brushes.Transparent, Child = mark, Padding = PlacePadding, ToolTip = CountTip(level, counts[level]) };
             bool offered = counts[level] > 0;
             bool isChosen = level == chosen;
+            Border place = isChosen ? new OutlinedPlace() : new Border();
+            place.Background = Brushes.Transparent;
+            place.Child = mark;
+            place.Padding = PlacePadding;
+            place.ToolTip = CountTip(level, counts[level]);
             if (isChosen)
             {
                 place.BorderThickness = new Thickness(1);
@@ -183,6 +187,26 @@ public static class VeterancyMarks
         strip.Child = null;
         strip.Child = new Squeezable { Child = marks };
         return strip;
+    }
+
+    /// <summary>
+    /// The chosen level's place, with its outline on whole pixels: a plain border's was drawn half on one pixel and
+    /// half on the next, and so blurred and dimmer, wherever the strip's thirds and quarters left it between two.
+    /// </summary>
+    private sealed class OutlinedPlace : Border
+    {
+        private readonly PixelSnapping snapping;
+
+        public OutlinedPlace() => snapping = new PixelSnapping(this);
+
+        protected override void OnRender(DrawingContext drawing)
+        {
+            Rect around = snapping.Snap(0, 0, ActualWidth, ActualHeight);
+            double line = BorderThickness.Left;
+            if (around.Width <= line || around.Height <= line) return;
+            around.Inflate(-line / 2, -line / 2);
+            drawing.DrawRectangle(Background, new Pen(BorderBrush, line), around);
+        }
     }
 
     /// <summary>

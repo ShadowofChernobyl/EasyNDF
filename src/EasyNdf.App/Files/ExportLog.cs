@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -25,13 +27,77 @@ public sealed class ExportLog
     // the text file in the zip, and the name it is unzipped as to open it
     private const string TextName = "ExportLog.txt";
 
-    private readonly StringBuilder text = new();
-    private readonly object writing = new();
+    // Tuned for speed and memory: what is logged is written in the background as the run goes on, into a file packed as it
+    // is written: a large mod's log is 2 GB of text, which took 8 GB of memory kept as text until the end. Only a few files'
+    // results wait at a time. Keep it that way when tidying.
+    private readonly BlockingCollection<Action<LogText>> waiting = new(boundedCapacity: 3);
+    private readonly Task<FileStream?> body;
     private readonly DateTime started = DateTime.Now;
     private readonly bool export;
     private int files, rules, looked, edits;
 
-    private ExportLog(bool export) => this.export = export;
+    private ExportLog(bool export)
+    {
+        this.export = export;
+        body = Task.Run(WriteBody);
+    }
+
+    /// <summary>Writes what is logged, in order, into a packed file of its own, which is gone once closed; null when it can't be written.</summary>
+    private FileStream? WriteBody()
+    {
+        FileStream? file = null;
+        try
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "EasyNDF");
+            Directory.CreateDirectory(folder);
+            file = new FileStream(Path.Combine(folder, "log-" + Guid.NewGuid().ToString("N")[..8]), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.DeleteOnClose);
+            using (var writer = new StreamWriter(new DeflateStream(file, CompressionLevel.Fastest, leaveOpen: true), Utf8, 1 << 16))
+            {
+                var text = new LogText(writer);
+                foreach (Action<LogText> part in waiting.GetConsumingEnumerable()) part(text);
+            }
+            return file;
+        }
+        // any failure: what waits must still be taken, or the run would wait for it for good
+        catch (Exception problem)
+        {
+            notWritten = problem.Message;
+            file?.Dispose();
+            // the run goes on without its log
+            foreach (Action<LogText> _ in waiting.GetConsumingEnumerable()) { }
+            return null;
+        }
+    }
+
+    private static readonly UTF8Encoding Utf8 = new(false);
+
+    private string? notWritten;
+
+    /// <summary>The log's text as it is written: a line break kept in a name or a note is made the file's own.</summary>
+    private sealed class LogText(TextWriter to)
+    {
+        private static readonly SearchValues<char> Breaks = SearchValues.Create("\r\n\f\u0085\u2028\u2029");
+
+        public LogText Append(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return this;
+            to.Write(text.AsSpan().ContainsAny(Breaks) ? text.ReplaceLineEndings("\r\n") : text);
+            return this;
+        }
+
+        public LogText Append(char character, int times)
+        {
+            for (; times > 0; times--) to.Write(character);
+            return this;
+        }
+
+        public LogText AppendLine(string? text = null)
+        {
+            Append(text);
+            to.Write("\r\n");
+            return this;
+        }
+    }
 
     /// <summary>The zipped log; null when the app keeps no data folder.</summary>
     public static string? FilePath => AppData.Current.Folders?.Root is string root ? Path.Combine(root, FileName) : null;
@@ -58,10 +124,15 @@ public sealed class ExportLog
     /// </summary>
     public void Add(FileEntry entry, RunResult result, IReadOnlyList<RuleSource> sources, long milliseconds)
     {
-        var part = new StringBuilder();
+        string name = FileShown(entry);
+        waiting.Add(text => Write(text, name, result, sources, milliseconds));
+    }
+
+    private void Write(LogText part, string name, RunResult result, IReadOnlyList<RuleSource> sources, long milliseconds)
+    {
         part.Append('=', 100).AppendLine();
         // the file as the Files tab shows it, its folder with forward slashes
-        part.AppendLine(FileShown(entry));
+        part.AppendLine(name);
         int fileEdits = result.Edits;
         part.AppendLine($"{Count(fileEdits, "edit", "edits")}, {milliseconds.ToString(CultureInfo.InvariantCulture)} ms"
             + (result.ParseError != "" ? ", ERROR: " + result.ParseError : ""));
@@ -92,7 +163,7 @@ public sealed class ExportLog
             {
                 int width = Math.Min(80, steps.Max(each => each.Item.Length)) + 3;
                 foreach (ScopeStep each in steps)
-                    part.Append("      ").Append(each.Item.PadRight(width)).Append(What(each)).Append("    <- ").AppendLine(each.Reason);
+                    part.Append("      ").Append(each.Item).Append(' ', width - each.Item.Length).Append(What(each)).Append("    <- ").AppendLine(each.Reason);
             }
             else if (notes.Count == 0)
             {
@@ -102,15 +173,11 @@ public sealed class ExportLog
             }
         }
         foreach (RunWarning warning in result.Warnings) part.AppendLine("  Warning: " + warning.Rule + ": " + OneLine(warning.Message));
-        lock (writing)
-        {
-            lastFile = FileShown(entry);
-            files++;
-            rules += ruleCount;
-            looked += lookedCount;
-            edits += fileEdits;
-            text.Append(Lines(part));
-        }
+        lastFile = name;
+        files++;
+        rules += ruleCount;
+        looked += lookedCount;
+        edits += fileEdits;
     }
 
     /// <summary>
@@ -119,16 +186,16 @@ public sealed class ExportLog
     /// </summary>
     public void Result(FileEntry entry, IReadOnlyList<Data.FileList.RunValueError> valueErrors)
     {
-        string name = FileShown(entry);
-        var part = new StringBuilder();
-        lock (writing)
+        // the row's message now: it says something else once the file is written
+        string name = FileShown(entry), message = entry.Message;
+        waiting.Add(part =>
         {
             if (lastFile != name)
             {
                 part.Append('=', 100).AppendLine().AppendLine(name).AppendLine("No rule ran on this file.");
                 files++;
             }
-            part.AppendLine("Status    " + (entry.Message == "" ? "done" : OneLine(entry.Message)));
+            part.AppendLine("Status    " + (message == "" ? "done" : OneLine(message)));
             foreach (var error in valueErrors)
             {
                 var problem = error.Error.Problem;
@@ -137,15 +204,14 @@ public sealed class ExportLog
                     + (problem.Expected != "" ? ", takes " + problem.Expected : "") + ")");
             }
             part.AppendLine();
-            text.Append(Lines(part));
             lastFile = null;
-        }
+        });
     }
 
     /// <summary>A line for the run as a whole, such as the export stopped by a Check rule before any file was written.</summary>
     public void Note(string line)
     {
-        lock (writing) text.AppendLine(OneLine(line)).AppendLine();
+        waiting.Add(text => text.AppendLine(OneLine(line)).AppendLine());
     }
 
     /// <summary>The export was stopped by a Check rule before any file was written: the summary says so, not "cancelled".</summary>
@@ -158,35 +224,43 @@ public sealed class ExportLog
 
     private static string FileShown(FileEntry entry) => (entry.Folder == "" ? "" : entry.Folder.Replace('\\', '/').TrimEnd('/') + "/") + entry.Name;
 
-    // the lines as the file has them: a line break kept in a name or a note is made the file's own
-    private static string Lines(StringBuilder part) => part.ToString().ReplaceLineEndings("\r\n");
-
     /// <summary>
     /// Writes the log, zipped, replacing the last one; off the window's thread, as a large mod's log takes seconds to
     /// zip. A file that cannot be written is left as it was.
     /// </summary>
     public Task Finish(int fileCount, bool cancelled)
     {
+        waiting.CompleteAdding();
         if (FilePath is not string path) return Task.CompletedTask;
+        string mods = string.Join(", ", Mods.ModStack.Running.Select(mod => mod.Name));
+        return Task.Run(() => Finish(path, mods, fileCount, cancelled));
+    }
+
+    private void Finish(string path, string mods, int fileCount, bool cancelled)
+    {
+        using FileStream? written = body.GetAwaiter().GetResult();
+        if (written is null)
+        {
+            SessionLog.Write("Export log", "Not written: " + notWritten);
+            return;
+        }
         string version = MainView.AppVersion;
         var head = new StringBuilder();
         head.AppendLine($"EasyNDF {version} - Export log ({(export ? "Export" : "Preview")})");
         head.AppendLine("Started   " + started.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-        head.AppendLine("Mods on   " + string.Join(", ", Mods.ModStack.Running.Select(mod => mod.Name)));
-        lock (writing)
-        {
-            head.AppendLine($"Result    {Count(files, "file", "files")}, {Count(rules, "rule", "rules")}, {N(looked)} looked at, {Count(edits, "edit", "edits")}"
-                + (stopped ? " (stopped by a Check rule: no file written)" : cancelled ? $" (cancelled after {files} of {fileCount} files)" : ""));
-            head.AppendLine();
-            head.Append(text);
-        }
-        head.Append('=', 100).AppendLine();
-        head.AppendLine("Done      " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-        return Task.Run(() => Write(path, head));
+        head.AppendLine("Mods on   " + mods);
+        head.AppendLine($"Result    {Count(files, "file", "files")}, {Count(rules, "rule", "rules")}, {N(looked)} looked at, {Count(edits, "edit", "edits")}"
+            + (stopped ? " (stopped by a Check rule: no file written)" : cancelled ? $" (cancelled after {files} of {fileCount} files)" : ""));
+        head.AppendLine();
+        var foot = new StringBuilder();
+        foot.Append('=', 100).AppendLine();
+        foot.AppendLine("Done      " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        written.Position = 0;
+        Write(path, head.ToString(), written, foot.ToString());
     }
 
-    // written in the text's pieces, not copied into one string first, as a large mod's log is hundreds of MB
-    private static void Write(string path, StringBuilder log)
+    // the text between passes from one packed file to the other as it is, never whole in memory
+    private static void Write(string path, string head, Stream packed, string foot)
     {
         string part = path + ".part";
         try
@@ -194,9 +268,13 @@ public sealed class ExportLog
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using (var file = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
             using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
-            using (var writer = new StreamWriter(zip.CreateEntry(TextName, CompressionLevel.Optimal).Open(), new UTF8Encoding(true)))
+            using (Stream entry = zip.CreateEntry(TextName, CompressionLevel.Optimal).Open())
+            using (var text = new DeflateStream(packed, CompressionMode.Decompress, leaveOpen: true))
             {
-                foreach (ReadOnlyMemory<char> chunk in log.GetChunks()) writer.Write(chunk.Span);
+                entry.Write(Encoding.UTF8.Preamble);
+                entry.Write(Utf8.GetBytes(head));
+                text.CopyTo(entry, 1 << 20);
+                entry.Write(Utf8.GetBytes(foot));
             }
             File.Move(part, path, overwrite: true);
         }
@@ -234,7 +312,7 @@ public sealed class ExportLog
         (edit.Target + " " + OneLine(edit.Old) + " → " + OneLine(edit.New)).Trim();
 
     // a value written over several lines is shown on one, as the line is one item
-    private static string OneLine(string value) => string.Join(" ", value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()));
+    private static string OneLine(string value) => !value.AsSpan().ContainsAny('\r', '\n') ? value.Trim() : string.Join(" ", value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()));
 
     // a kind's name as words: NumberGivenTwice is "number given twice"
     private static string Words(string name) => System.Text.RegularExpressions.Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant();

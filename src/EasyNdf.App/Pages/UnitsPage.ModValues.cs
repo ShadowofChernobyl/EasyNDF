@@ -101,7 +101,7 @@ public partial class UnitsPage
         var entries = main.FilesTab.Model.Entries.Where(entry => !Files.TutorialSample.Is(entry)).ToList();
         var settings = RunSettings.From(AppData.Current.Settings);
         // with "Show mods' changes" off, the units are shown as the source has them
-        string inputs = ArmoryShowsModChanges ? Fingerprint(OpenModUnits.InputsOf(entries, OpenMod, game.Source.Game, settings)) : "as the source has them";
+        string inputs = ArmoryShowsModChanges ? OpenModUnits.InputsOf(entries, OpenMod, game.Source.Game, settings) : "as the source has them";
         bool readNow = inputs != modValuesFrom;
         if (readNow && !ArmoryShowsModChanges)
         {
@@ -150,10 +150,6 @@ public partial class UnitsPage
         // once they are drawn: saving tells every tab, this one too
         if (ArmoryShowsModChanges) _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, MakeArmoryPresetsAgainIfDue);
     }
-
-    /// <summary>A text's fingerprint: the same for the same text, short whatever its length.</summary>
-    private static string Fingerprint(string text) =>
-        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(text.AsSpan())));
 
     /// <summary>
     /// The units as the mods shown make them, when they are not the source's own: kept beside the source's, for the
@@ -341,12 +337,26 @@ public partial class UnitsPage
                 if (!ArmoryPresets.IsLocked(rule) && (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PicturePathKey] is string place
                     && PictureFileOf((string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey]) is string file)
                     pictures[PicturePlace(place)] = file;
-            IEnumerable<IEnumerable<System.Text.Json.Nodes.JsonNode?>> ruleSets = mod.PresetsInOrder().Where(ruleSet => !ruleSet.IsArmoryPreset).Select(ruleSet => (IEnumerable<System.Text.Json.Nodes.JsonNode?>)ruleSet.Rules);
-            foreach (FileAndTextRules.CarriedFile carried in FileAndTextRules.FilesOf(FileAndTextRules.EachInItsOwnRuleSet(ruleSets)))
+            // each rule set judged on its own; a later one's file for a place wins
+            IEnumerable<FileAndTextRules.CarriedFile> files = mod.PresetsInOrder().Where(ruleSet => !ruleSet.IsArmoryPreset)
+                .SelectMany(ruleSet => ruleSet.FromRules(FilesCarried, FilesCarriedBy));
+            foreach (FileAndTextRules.CarriedFile carried in FileAndTextRules.LastOfEachPlace(files))
                 if (AppData.Current.ModFileStore.PathOf(carried.StoredName) is string kept && System.IO.File.Exists(kept))
                     pictures[PicturePlace(carried.Destination)] = kept;
         }
         return pictures;
+    }
+
+    /// <summary>The files a rule set's File rules carry, judged on its own, for <see cref="Data.ModPreset.FromRules"/>.</summary>
+    private static readonly object FilesCarried = new();
+
+    private static List<FileAndTextRules.CarriedFile> FilesCarriedBy(System.Text.Json.Nodes.JsonArray rules) => FileAndTextRules.FilesOf(FileAndTextRules.EachInItsOwnRuleSet([rules]));
+
+    /// <summary>Works out what the Armory asks of a rule set put away, ahead of when it does (<see cref="ArmoryAhead"/>).</summary>
+    internal static void PrepareRuleSet(Data.ModPreset ruleSet)
+    {
+        ruleSet.PrepareFromRules(NamesMade, NamesMadeBy);
+        if (!ruleSet.IsArmoryPreset) ruleSet.PrepareFromRules(FilesCarried, FilesCarriedBy);
     }
 
     /// <summary>A picture's place under GameData, the same however it is written: "GameData:/Assets/2D/x.png", "GameData/Assets/2D/x.png" or with backslashes.</summary>

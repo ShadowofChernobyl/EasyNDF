@@ -14,15 +14,40 @@ public static class DivisionReader
 {
     private const string DecksFolder = "Generated/Gameplay/Decks/";
 
+    /// <summary>The rules of the divisions being read in the background (<see cref="StartRules"/>).</summary>
+    internal sealed record RulesRead(Task<(Dictionary<string, List<DivisionUnit>> Rules, Dictionary<string, Dictionary<string, int>> TransportCaps, List<string> Problems)> Task);
+
+    /// <summary>
+    /// Starts reading the divisions' rules in the background. Tuned for speed: Steel Division 2's, and WARNO's with large
+    /// mods, take as long as half of the rest. The file is opened here, as the files are read by one thread at a time.
+    /// Keep it that way when tidying.
+    /// </summary>
+    internal static RulesRead StartRules(GameDataFiles files)
+    {
+        TextReader? open = files.Open(DecksFolder + "DivisionRules.ndf");
+        if (open is not null and not StringReader)
+            using (TextReader file = open) open = new StringReader(file.ReadToEnd());
+        return new RulesRead(Task.Run(() =>
+        {
+            var transportCaps = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
+            var problems = new List<string>();
+            return (ReadRules(open, problems, transportCaps), transportCaps, problems);
+        }));
+    }
+
     /// <summary>Every division, in the order of Divisions.ndf. What cannot be read is added to <paramref name="problems"/>.</summary>
     /// <param name="files">The game's files.</param>
     /// <param name="texts">The game's texts.</param>
     /// <param name="problems">What could not be read.</param>
     /// <param name="cardNames">When given, it gets the descriptor of every battlegroup card in DeckPacks.ndf.</param>
-    public static List<Division> Read(GameDataFiles files, GameTexts texts, List<string> problems, HashSet<string>? cardNames = null)
+    public static List<Division> Read(GameDataFiles files, GameTexts texts, List<string> problems, HashSet<string>? cardNames = null) =>
+        Read(files, texts, problems, cardNames, StartRules(files));
+
+    /// <summary>The same, with the divisions' rules started before.</summary>
+    internal static List<Division> Read(GameDataFiles files, GameTexts texts, List<string> problems, HashSet<string>? cardNames, RulesRead rulesRead)
     {
-        var transportCaps = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-        Dictionary<string, List<DivisionUnit>> rules = ReadRules(files, problems, transportCaps);
+        (Dictionary<string, List<DivisionUnit>> rules, Dictionary<string, Dictionary<string, int>> transportCaps, List<string> found) = rulesRead.Task.GetAwaiter().GetResult();
+        problems.AddRange(found);
         Dictionary<string, CostMatrix> costs = ReadCosts(files, problems);
         HashSet<string>? listed = ReadDivisionList(files, problems);
         Dictionary<string, string> emblems = ReadEmblemSources(files, problems);
@@ -184,11 +209,11 @@ public static class DivisionReader
     /// Division 2's by the division's descriptor (the key of its MAP), with its transports' caps.
     /// </summary>
     /// <param name="transportCaps">Gets Steel Division 2's caps on each division's transports (<see cref="Division.TransportCaps"/>).</param>
-    private static Dictionary<string, List<DivisionUnit>> ReadRules(GameDataFiles files, List<string> problems, Dictionary<string, Dictionary<string, int>> transportCaps)
+    private static Dictionary<string, List<DivisionUnit>> ReadRules(TextReader? reader, List<string> problems, Dictionary<string, Dictionary<string, int>> transportCaps)
     {
         var rules = new Dictionary<string, List<DivisionUnit>>(StringComparer.Ordinal);
         var shared = new SharedTexts();
-        foreach (Declaration declaration in UnitReader.Declarations(files, DecksFolder + "DivisionRules.ndf", _ => true, problems))
+        foreach (Declaration declaration in UnitReader.Declarations(reader, DecksFolder + "DivisionRules.ndf", _ => true, problems))
         {
             if (declaration.Value is ObjectValue { TypeName: "TDeckDivisionRule" } rule) rules[declaration.Name] = UnitsOf(rule, shared);
             foreach (var (key, value) in PairsOf(Find(declaration.Value, "DivisionRules")))

@@ -127,6 +127,7 @@ public static class UnitReader
     public static UnitCatalog Read(GameDataFiles files, GameTitle game, GameTexts texts, IReadOnlyDictionary<string, string>? knownFlags = null)
     {
         var problems = new List<string>();
+        DivisionReader.RulesRead divisionRules = DivisionReader.StartRules(files);
         Dictionary<string, Loadout> loadouts = [];
         Dictionary<string, ObjectValue> firstMounts = new(StringComparer.Ordinal);
         Dictionary<string, string> weaponPictures = ReadWeaponPictures(files);
@@ -134,7 +135,7 @@ public static class UnitReader
         Scales scales = ReadScales(files);
         Dictionary<string, Weapon> ammunition = ReadAmmunition(files, problems, weaponPictures, scales, firstMounts);
         var battlegroupCards = new HashSet<string>(StringComparer.Ordinal);
-        List<Division> allDivisions = DivisionReader.Read(files, texts, problems, battlegroupCards);
+        List<Division> allDivisions = DivisionReader.Read(files, texts, problems, battlegroupCards, divisionRules);
         Dictionary<string, List<string>> divisions = DivisionsOfEachUnit(allDivisions);
         Dictionary<string, string> pictures = ReadPictureSources(files);
         IReadOnlyDictionary<string, string> flags = knownFlags ?? ReadFlagSources(files);
@@ -921,32 +922,61 @@ public static class UnitReader
     /// <summary>
     /// The declarations of a file whose names <paramref name="wanted"/> picks, each parsed on its own as the file is read
     /// line by line. Steel Division 2's UniteDescriptor.ndf is over 100 MB: read and parsed whole, it takes well over a
-    /// gigabyte of memory; this way only one declaration is held at a time, and the ones not wanted are not parsed.
+    /// gigabyte of memory; this way only a few are held at a time, and the ones not wanted are not parsed. Tuned for
+    /// speed: those few are parsed side by side, and given in the file's order. Keep it that way when tidying.
     /// A declaration that is not valid NDF is noted in <paramref name="problems"/> and left out. Nothing, with a
     /// problem noted, when the file is missing and <paramref name="mustExist"/>.
     /// </summary>
-    internal static IEnumerable<Declaration> Declarations(GameDataFiles files, string endOfPath, Func<string, bool> wanted, List<string> problems, bool mustExist = true)
+    internal static IEnumerable<Declaration> Declarations(GameDataFiles files, string endOfPath, Func<string, bool> wanted, List<string> problems, bool mustExist = true) =>
+        Declarations(() => files.Open(endOfPath), endOfPath, wanted, problems, mustExist);
+
+    /// <summary>The same, of a file opened already; null for one that is missing.</summary>
+    internal static IEnumerable<Declaration> Declarations(TextReader? opened, string endOfPath, Func<string, bool> wanted, List<string> problems, bool mustExist = true) =>
+        Declarations(() => opened, endOfPath, wanted, problems, mustExist);
+
+    private static IEnumerable<Declaration> Declarations(Func<TextReader?> open, string endOfPath, Func<string, bool> wanted, List<string> problems, bool mustExist)
     {
-        using TextReader? reader = files.Open(endOfPath);
+        using TextReader? reader = open();
         if (reader is null)
         {
             if (mustExist) problems.Add(Path.GetFileName(endOfPath) + ": not found");
             yield break;
         }
+        var few = new List<(string Name, string Text)>();
+        int length = 0;
         foreach (var (name, text) in DeclarationTexts(reader))
         {
             if (!wanted(name)) continue;
-            List<Declaration> parsed;
-            try
-            {
-                parsed = Parser.Parse(text).Declarations;
-            }
-            catch (NdfParseException problem)
-            {
-                problems.Add(Path.GetFileName(endOfPath) + ", " + name + ": " + problem.Message);
-                continue;
-            }
-            foreach (Declaration declaration in parsed) yield return declaration;
+            few.Add((name, text));
+            length += text.Length;
+            if (length < ParsedAtOnce) continue;
+            foreach (Declaration declaration in Parsed(few, endOfPath, problems)) yield return declaration;
+            few.Clear();
+            length = 0;
+        }
+        foreach (Declaration declaration in Parsed(few, endOfPath, problems)) yield return declaration;
+    }
+
+    /// <summary>How much text of a file's declarations is parsed at once, in characters: some 100 of WARNO's units.</summary>
+    private const int ParsedAtOnce = 1_000_000;
+
+    private static IEnumerable<Declaration> Parsed(List<(string Name, string Text)> few, string endOfPath, List<string> problems)
+    {
+        if (few.Count == 0) yield break;
+        var parsed = new (List<Declaration>? Declarations, NdfParseException? Problem)[few.Count];
+        void Parse(int at)
+        {
+            try { parsed[at] = (Parser.Parse(few[at].Text).Declarations, null); }
+            catch (NdfParseException problem) { parsed[at] = (null, problem); }
+        }
+        if (few.Count == 1) Parse(0);
+        else Parallel.For(0, few.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(6, Environment.ProcessorCount) }, Parse);
+        for (int at = 0; at < parsed.Length; at++)
+        {
+            if (parsed[at].Problem is { } problem) problems.Add(Path.GetFileName(endOfPath) + ", " + few[at].Name + ": " + problem.Message);
+            foreach (Declaration declaration in parsed[at].Declarations ?? []) yield return declaration;
+            // read by now: the memory of one need not wait for the others
+            parsed[at] = default;
         }
     }
 

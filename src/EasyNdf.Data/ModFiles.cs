@@ -81,6 +81,80 @@ public static partial class ModFiles
     public static string StoredText(Mod mod) => JsonFiles.ToText(ToJson(mod, nameRows: false));
 
     /// <summary>
+    /// <see cref="StoredText"/> in UTF-8. Tuned for speed: every change saves the mod, and a large one's rules are written
+    /// out by several threads, each rule set's as it stands in the whole, then put together. Keep it that way when tidying.
+    /// </summary>
+    internal static byte[] StoredUtf8(Mod mod)
+    {
+        // fewer rules are written sooner than the threads start
+        if (mod.Presets.Sum(preset => preset.RuleCount) < 1000) return JsonFiles.PiecesOf(ToJson(mod, nameRows: false), asText: true).ToArray();
+        var rules = new byte[mod.Presets.Count][];
+        OwnThreads.For(rules.Length, at => rules[at] = RulesInPlace(mod.Presets[at]));
+        var written = new PiecedBytes();
+        using (Utf8JsonWriter writer = JsonFiles.WriterAsText(written))
+        {
+            writer.WriteStartObject();
+            foreach ((string key, JsonNode? value) in StoredJsonWithoutRules(mod))
+            {
+                writer.WritePropertyName(key);
+                if (key != "Presets")
+                {
+                    value.WriteAsText(writer);
+                    continue;
+                }
+                writer.WriteStartArray();
+                int at = 0;
+                foreach (JsonNode? preset in (JsonArray)value!)
+                {
+                    writer.WriteStartObject();
+                    foreach ((string part, JsonNode? its) in (JsonObject)preset!)
+                    {
+                        writer.WritePropertyName(part);
+                        if (part == "Rules") writer.WriteRawValue(rules[at++], skipInputValidation: true);
+                        else its.WriteAsText(writer);
+                    }
+                    writer.WriteEndObject();
+                }
+                writer.WriteEndArray();
+            }
+            writer.WriteEndObject();
+        }
+        return written.ToArray();
+    }
+
+    /// <summary>A rule set's rules as they are written in a stored mod: as deep, and indented as far, as they are there.</summary>
+    private static byte[] RulesInPlace(ModPreset preset)
+    {
+        var written = new PiecedBytes();
+        int before = 0;
+        using (Utf8JsonWriter writer = JsonFiles.WriterAsText(written))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartArray("Presets");
+            writer.WriteStartObject();
+            writer.WritePropertyName("Rules");
+            writer.Flush();
+            before = (int)writer.BytesCommitted;
+            preset.ReadRules(rules => rules.WriteAsText(writer));
+            writer.Flush();
+            int end = (int)writer.BytesCommitted;
+            // the space after the name is written with it or with the value: the value starts at its bracket
+            byte[] all = written.ToArray();
+            while (all[before] != (byte)'[') before++;
+            return all[before..end];
+        }
+    }
+
+    /// <summary>
+    /// Whether two mods have the same <see cref="StoredText"/>. Tuned for speed: the rules, nearly all of it, are
+    /// compared by their fingerprints, which rules put away keep, rather than written out. Keep it that way when tidying.
+    /// </summary>
+    internal static bool StoredTheSame(Mod one, Mod other) =>
+        one.Presets.Count == other.Presets.Count
+        && JsonFiles.ToText(StoredJsonWithoutRules(one)) == JsonFiles.ToText(StoredJsonWithoutRules(other))
+        && one.Presets.Zip(other.Presets).All(pair => pair.First.RulesPrint().AsSpan().SequenceEqual(pair.Second.RulesPrint()));
+
+    /// <summary>
     /// The text "Back up all mods" saves: a list of every preset, each naming its mod. The first preset of each mod also
     /// carries the mod's game and watermark; versions before 0.71.0 ignore them. Mods without presets are not in it, as in the HTML app.
     /// </summary>
@@ -278,6 +352,13 @@ public static partial class ModFiles
             if (presets[i] is not JsonObject preset || preset["Rules"] is not JsonArray)
                 throw new ModFileException(DataTexts.Get("Rules.ModFile.PresetWithoutRules", ("number", i + 1)));
 
+        // Tuned for speed, as the app's window waits for the mods: the rule sets' rules are tidied on all cores, each
+        // on its own (taken out of the file one by one first, as looking one up in the file changes it). Keep it that
+        // way when tidying.
+        JsonNode?[] rules = [.. presets.Select(preset => preset!["Rules"])];
+        var tidied = new JsonArray[rules.Length];
+        OwnThreads.For(rules.Length, i => tidied[i] = RuleLoading.LoadRules(rules[i]));
+
         var mod = new Mod { Name = modName };
         for (int i = 0; i < presets.Count; i++)
         {
@@ -287,7 +368,7 @@ public static partial class ModFiles
             mod.Presets.Add(new ModPreset
             {
                 Name = mod.FreePresetName(presetName),
-                Rules = RuleLoading.LoadRules(preset["Rules"]),
+                Rules = tidied[i],
                 ArmoryPart = ArmoryPartOf(preset),
                 AppliesTo = AppliesToOf(preset),
                 Group = JsText.Trim(JsonValues.AsText(preset["Group"])) is { Length: > 0 } group ? group : null,
@@ -317,12 +398,20 @@ public static partial class ModFiles
         return name;
     }
 
-    private static JsonObject ToJson(Mod mod, bool nameRows)
+    private static JsonObject ToJson(Mod mod, bool nameRows) =>
+        ToJson(mod, preset => nameRows ? RulesWithRowNames(preset.RulesToRead()) : preset.RulesCopy());
+
+    /// <summary>
+    /// What <see cref="StoredText"/> is the text of, but with every rule set empty.
+    /// </summary>
+    internal static JsonObject StoredJsonWithoutRules(Mod mod) => ToJson(mod, _ => new JsonArray());
+
+    private static JsonObject ToJson(Mod mod, Func<ModPreset, JsonNode> rulesOf)
     {
         var json = new JsonObject { ["ModName"] = mod.Name, ["FormatVersion"] = 1, ["Game"] = mod.Game.Id };
         if (mod.Watermark is not null) json["Watermark"] = mod.Watermark.ToJson();
         if (mod.ArmoryFirst) json["ArmoryFirst"] = true;
-        json["Presets"] = new JsonArray(mod.Presets.Select(p => (JsonNode)PresetToJson(p, nameRows ? RulesWithRowNames(p.Rules) : p.Rules.DeepClone())).ToArray());
+        json["Presets"] = new JsonArray(mod.Presets.Select(p => (JsonNode)PresetToJson(p, rulesOf(p))).ToArray());
         if (mod.PresetGroups.Count > 0) json["PresetGroups"] = PresetGroupsToJson(mod);
         if (mod.Divisions.Count > 0) json["Divisions"] = DivisionsToJson(mod);
         if (mod.Units.Count > 0) json["Units"] = UnitsToJson(mod);

@@ -29,6 +29,9 @@ public partial class UnitsPage
         }
     }
 
+    /// <summary>The place among the units shown that the arrow keys reached last; -1 before the first.</summary>
+    private int keyReached = -1;
+
     /// <summary>A key in a view of units: the unit beside, above or below is selected and brought into view.</summary>
     private void UnitListKeys(object sender, KeyEventArgs e)
     {
@@ -38,6 +41,8 @@ public partial class UnitsPage
         IReadOnlyList<Unit> units = UnitsInOrder();
         if (units.Count == 0) return;
         int at = selection.Selected is Unit current ? IndexIn(units, current) : -1;
+        // a battlegroup can have several cards of one unit: the keys go on from the one they reached
+        if (at >= 0 && keyReached >= 0 && keyReached < units.Count && ReferenceEquals(units[keyReached], units[at])) at = keyReached;
         if (e.Key is Key.Space or Key.Enter or Key.Apps)
         {
             e.Handled = true;
@@ -65,7 +70,8 @@ public partial class UnitsPage
         };
         if (to is not int wanted) return;
         e.Handled = true;
-        Unit unit = units[at < 0 ? 0 : Math.Clamp(wanted, 0, units.Count - 1)];
+        keyReached = at < 0 ? 0 : Math.Clamp(wanted, 0, units.Count - 1);
+        Unit unit = units[keyReached];
         if (Keyboard.Modifiers == ModifierKeys.Shift) selection.SelectRange(units, unit);
         else selection.Selected = unit;
         BringUnitIntoView(unit);
@@ -124,7 +130,7 @@ public partial class UnitsPage
         if (content is StackPanel groups)
             foreach (UniformGrid grid in groups.Children.OfType<UniformGrid>())
             {
-                int count = grid.Children.OfType<FrameworkElement>().Count(child => child is UnitTile or Divisions.LazyTile || child is Border { Child: UnitTile });
+                int count = grid.Children.OfType<FrameworkElement>().Count(child => child is UnitTile or Divisions.LazyTile || Divisions.BattlegroupView.TileIn(child) is not null);
                 int across = Math.Max(1, grid.Columns);
                 for (int start = 0; start < count && done + start < units.Count; start += across)
                     rows.Add([.. units.Skip(done + start).Take(Math.Min(across, count - start))]);
@@ -143,8 +149,8 @@ public partial class UnitsPage
         }
         if (!ShowsBattlegroup && !ShowsDivisionUnits)
         {
-            if (CardsList.ItemsSource is not List<CardLine> lines) return;
-            int line = lines.FindIndex(each => each is CardRowLine row && row.Units.Any(shownUnit => ReferenceEquals(shownUnit, unit)));
+            if (CardsList.ItemsSource is not IEnumerable<CardLine> lines) return;
+            int line = lines.ToList().FindIndex(each => each is CardRowLine row && row.Units.Any(shownUnit => ReferenceEquals(shownUnit, unit)));
             if (line >= 0 && WeaponsArmory.VisualsIn<Controls.LinesPanel>(CardsList).FirstOrDefault() is Controls.LinesPanel panel) panel.BringIndexIntoViewPublic(line);
             return;
         }

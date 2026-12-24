@@ -98,6 +98,7 @@ public partial class UnitsPage
         // the cards that came into view are made once laid out: the list's size changed while they were held, so no
         // scroll of it will make them (DivisionCardsScrolled), and they stayed empty places
         MakeDivisionTilesSoon();
+        KeepBattlegroupTilesSoon();
         if (ShowsBattlegroup && Units.CardRowView.ColumnsFor(RoomIn(BattlegroupScroller)) != battlegroupColumns) DrawBattlegroup();
     }
 }

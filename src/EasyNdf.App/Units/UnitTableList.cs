@@ -201,7 +201,7 @@ public sealed class UnitTableList : ItemsControl
         int at = -1;
         for (int index = 0; index < UnitsInOrder.Count && at < 0; index++)
             if (ReferenceEquals(UnitsInOrder[index], unit)) at = index;
-        if (at >= 0 && (rowsPanel ??= ItemsHostIn(this)) is VirtualizingStackPanel panel) panel.BringIndexIntoViewPublic(at);
+        if (at >= 0 && (rowsPanel ??= ItemsHostIn(this)) is Controls.LinesPanel panel) panel.BringIndexIntoViewPublic(at);
     }
 
     /// <summary>The rows made for the units in sight (the list makes only those).</summary>

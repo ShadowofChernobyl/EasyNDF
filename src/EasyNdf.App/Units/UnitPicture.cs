@@ -107,7 +107,7 @@ public sealed class UnitPicture : FrameworkElement
             return;
         }
         Show(null);
-        ImageSource? read = await library.GetAsync(source, width);
+        ImageSource? read = await library.GetAsync(source, width, () => Source == source);
         // the frame may show another unit by now, as the list's rows are reused while it scrolls
         if (Source == source) Show(read, wanted);
     }

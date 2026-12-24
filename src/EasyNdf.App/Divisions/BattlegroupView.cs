@@ -239,6 +239,9 @@ public static class BattlegroupView
         return outline;
     }
 
+    /// <summary>The unit's tile in a card's place; null for the + at a row's end, or a unit the source does not have.</summary>
+    public static UnitTile? TileIn(UIElement place) => place is Border { Tag: CardPlace, Child: Grid { Children: [UnitTile tile, ..] } } ? tile : null;
+
     /// <summary>The transport button's tooltip: the card's transport, or that it has none.</summary>
     private static string TransportTip(string? transport) => transport is null
         ? Texts.Get("Divisions.Battlegroup.Transport.None.Tip")

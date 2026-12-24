@@ -116,7 +116,18 @@ public sealed record UnitTableColumn(string Key, double Width, Func<Unit, double
 /// <param name="Most">Each number column's biggest number among the units listed, which fills its bar.</param>
 /// <param name="Selection">Which unit is selected.</param>
 /// <param name="Actions">The tab the row is on.</param>
-public sealed record TableRowLine(Unit Unit, IReadOnlyList<UnitTableColumn> Columns, double[] Widths, IReadOnlyDictionary<string, double> Most, UnitSelection Selection, IUnitActions Actions);
+public sealed record TableRowLine(Unit Unit, IReadOnlyList<UnitTableColumn> Columns, double[] Widths, IReadOnlyDictionary<string, double> Most, UnitSelection Selection, IUnitActions Actions)
+{
+    private readonly FrameworkElement?[] boxes = new FrameworkElement?[Columns.Count];
+
+    /// <summary>
+    /// The boxes of a column whose values can be changed, or null: made the first time the unit comes into sight and
+    /// kept for the next, until the table is filled again. Tuned for speed: a division's row has six boxes, which took
+    /// longer to make than all the rest of it, and scrolling back and forth made them each time. Keep it that way when
+    /// tidying.
+    /// </summary>
+    public FrameworkElement? BoxesIn(int column) => boxes[column] ??= Columns[column].Editor?.Invoke(Unit);
+}
 
 /// <summary>
 /// A unit's row in the Table view, about 38 pixels high: its picture with its name and nation, its nation's mark, its
@@ -209,8 +220,13 @@ public sealed class UnitTableRowView : Bevel
             UnitTableColumn shown = line.Columns[column];
             (StackPanel cell, TextBlock number, BlockMeter meter, ContentControl editorSlot) = numbers[column - FirstNumberColumn];
             // a column to change values in shows its boxes instead of the number
-            FrameworkElement? editor = shown.Editor?.Invoke(unit);
-            editorSlot.Content = editor;
+            FrameworkElement? editor = line.BoxesIn(column);
+            if (!ReferenceEquals(editorSlot.Content, editor))
+            {
+                // a row out of sight, waiting for its next unit, still holds the boxes it showed last
+                if (editor?.Parent is ContentControl before) before.Content = null;
+                editorSlot.Content = editor;
+            }
             cell.Visibility = editor is null ? Visibility.Visible : Visibility.Collapsed;
             double? value = shown.Number?.Invoke(unit);
             Func<Unit, double?>? read = shown.Number;

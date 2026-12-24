@@ -116,8 +116,10 @@ public sealed class AppData
         AppFolders folders = AppFolders.ForThisApp();
         folders.CreateAll();
         var settingsStore = new SettingsStore(folders.Settings);
+        // Tuned for speed, as the app's window waits for this: the scans are read beside the mods. Keep it that way when tidying.
+        Task<ScanStore> readingScans = Task.Run(() => new ScanStore(Path.Combine(folders.Settings, "scans.json")));
         var modStore = new ModStore(folders.Mods);
-        var scans = new ScanStore(Path.Combine(folders.Settings, "scans.json"));
+        ScanStore scans = readingScans.GetAwaiter().GetResult();
         var data = new AppData(settingsStore, modStore, scans, settingsStore.LoadSettings(), settingsStore.LoadState());
         data.Session = settingsStore.LoadSession() ?? TakeOldSession(data.State);
         if (data.State["defaultModsAdded"] is null)
@@ -133,7 +135,7 @@ public sealed class AppData
         data.Themes = new ThemeStore(folders.Themes);
         data.Languages = new LanguageStore(folders.Languages);
         Current = data;
-        // each mod's folder beside its file, laid out from its rules (in the background)
+        // each mod's folder beside its file, laid out from its rules as it is saved, and as the app opens (MainView)
         ModFolders.Start(data);
     }
 

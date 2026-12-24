@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -72,13 +73,15 @@ public static class Suggestions
             this.box = box;
             this.source = source;
             words.SetResourceReference(FrameworkElement.StyleProperty, "SuggestionList");
+            words.ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Row)) };
             var edge = new Bevel { Child = words };
             edge.SetResourceReference(Bevel.TopLeftProperty, "hi");
             edge.SetResourceReference(Bevel.BottomRightProperty, "lo");
             edge.SetResourceReference(Bevel.BackgroundProperty, "panel");
             popup.Child = edge;
             popup.PlacementTarget = box;
-            words.PreviewMouseLeftButtonUp += WordClicked;
+            // on the press, not the release: the press gives the line the focus, and the list closes as the box loses it
+            words.PreviewMouseLeftButtonDown += WordClicked;
 
             box.TextChanged += (_, _) => Typed();
             box.PreviewKeyDown += KeyPressed;
@@ -94,7 +97,7 @@ public static class Suggestions
             Show(evenEmpty: true);
             if (!popup.IsOpen) return null;
             popup.IsOpen = false;
-            List<string> texts = [.. words.Items.OfType<FrameworkElement>().Select(row => ((Suggestion)row.Tag).Text)];
+            List<string> texts = [.. words.Items.OfType<Line>().Select(line => line.Word.Text)];
             return ((FrameworkElement)popup.Child, new Point(popup.HorizontalOffset, popup.VerticalOffset), texts);
         }
 
@@ -116,30 +119,102 @@ public static class Suggestions
             List<Suggestion> fitting = [.. Narrowed(at.Choices, typed)];
             if (fitting.Count == 0 || fitting.Count == 1 && fitting[0].Inserted == typed) { Close(); return; }
             wordStart = at.WordStart;
-            words.ItemsSource = fitting.Select(Row).ToList();
+            // Tuned for speed: only the lines in sight are made, as thousands of names can fit, and a program that follows
+            // what the screen shows (a screen reader, PowerToys) was told of each one, some 3 seconds of waiting. The list
+            // is still as wide as its widest line. Keep it that way when tidying.
+            words.Tag = WidthOf(fitting);
+            words.ItemsSource = fitting.Select(word => new Line(word)).ToList();
             words.SelectedIndex = 0;
-            words.ScrollIntoView(words.SelectedItem);
+            Scroller?.ScrollToTop();
             Rect place = box.GetRectFromCharacterIndex(wordStart);
             popup.HorizontalOffset = place.IsEmpty ? 0 : place.Left - 4;
             popup.VerticalOffset = place.IsEmpty ? box.ActualHeight : place.Bottom + 3;
             popup.IsOpen = true;
         }
 
-        /// <summary>A word's line in the list: the word in the code font and its colour, and its note dim at the right.</summary>
-        private static FrameworkElement Row(Suggestion word)
+        /// <summary>The list's scrolling part, once it has been shown.</summary>
+        private ScrollViewer? Scroller => VisualTreeHelper.GetChildrenCount(words) > 0 ? VisualTreeHelper.GetChild(words, 0) as ScrollViewer : null;
+
+        /// <summary>
+        /// How wide the lines are: the widest one's width. For each note, only the lines of the few words whose letters add
+        /// up to the most are measured; the code font chosen can be one whose letters are not all as wide.
+        /// </summary>
+        private double WidthOf(List<Suggestion> fitting)
         {
-            var line = new DockPanel { Tag = word, Background = Brushes.Transparent };
-            // the whole line shows the tooltip, the space between the word and its note too
-            if (word.Tip != "") line.ToolTip = word.Tip;
-            var note = new TextBlock { Text = word.Note, Margin = new Thickness(16, 0, 0, 0), FontSize = 12 };
-            note.SetResourceReference(TextBlock.ForegroundProperty, "muted");
-            DockPanel.SetDock(note, Dock.Right);
-            var text = new TextBlock { Text = word.Text, FontSize = 12 };
-            text.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
-            text.SetResourceReference(TextBlock.ForegroundProperty, word.Colour);
-            line.Children.Add(note);
-            line.Children.Add(text);
-            return line;
+            double widest = 0;
+            double[]? letters = LetterWidths();
+            foreach (Suggestion word in fitting.GroupBy(word => word.Note, StringComparer.Ordinal)
+                .SelectMany(sameNote => sameNote.OrderByDescending(word => LettersOf(word.Text, letters)).Take(4)))
+            {
+                var row = new Row { DataContext = new Line(word) };
+                // the list writes in the box's font, as it opens for it
+                TextElement.SetFontFamily(row, box.FontFamily);
+                TextElement.SetFontWeight(row, box.FontWeight);
+                TextElement.SetFontStyle(row, box.FontStyle);
+                TextElement.SetFontStretch(row, box.FontStretch);
+                TextOptions.SetTextFormattingMode(row, TextOptions.GetTextFormattingMode(box));
+                row.UseLayoutRounding = box.UseLayoutRounding;
+                row.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                widest = Math.Max(widest, row.DesiredSize.Width);
+            }
+            // the space at both ends of a line (the style's margin)
+            return widest + 16;
+        }
+
+        /// <summary>How wide the code font's letters are, by character, for the plain ones; null when the font can't be read.</summary>
+        private double[]? LetterWidths()
+        {
+            if (box.TryFindResource("mono") is not FontFamily family) return null;
+            if (!new Typeface(family, box.FontStyle, box.FontWeight, box.FontStretch).TryGetGlyphTypeface(out GlyphTypeface glyphs)) return null;
+            var widths = new double[128];
+            for (int letter = 0; letter < widths.Length; letter++)
+                widths[letter] = glyphs.CharacterToGlyphMap.TryGetValue(letter, out ushort glyph) ? glyphs.AdvanceWidths[glyph] : 1;
+            return widths;
+        }
+
+        /// <summary>What a word's letters add up to; its length when the font can't be read.</summary>
+        private static double LettersOf(string word, double[]? widths)
+        {
+            if (widths is null) return word.Length;
+            double sum = 0;
+            foreach (char letter in word) sum += letter < widths.Length ? widths[letter] : 1;
+            return sum;
+        }
+
+        /// <summary>A word in the list: its own object, so two words alike are still two lines.</summary>
+        private sealed class Line(Suggestion word)
+        {
+            public Suggestion Word { get; } = word;
+
+            /// <summary>What a screen reader says of the line.</summary>
+            public override string ToString() => Word.Text;
+        }
+
+        /// <summary>A word's line in the list: the word in the code font and its colour, and its note dim at the right.</summary>
+        private sealed class Row : DockPanel
+        {
+            public Row()
+            {
+                Background = Brushes.Transparent;
+                DataContextChanged += (_, _) => Build();
+            }
+
+            private void Build()
+            {
+                Children.Clear();
+                ToolTip = null;
+                if (DataContext is not Line { Word: Suggestion word }) return;
+                // the whole line shows the tooltip, the space between the word and its note too
+                if (word.Tip != "") ToolTip = word.Tip;
+                var note = new TextBlock { Text = word.Note, Margin = new Thickness(16, 0, 0, 0), FontSize = 12 };
+                note.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+                SetDock(note, Dock.Right);
+                var text = new TextBlock { Text = word.Text, FontSize = 12 };
+                text.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
+                text.SetResourceReference(TextBlock.ForegroundProperty, word.Colour);
+                Children.Add(note);
+                Children.Add(text);
+            }
         }
 
         /// <summary>The words that start with what was typed, then those that only hold it, ignoring capitals.</summary>
@@ -191,7 +266,7 @@ public static class Suggestions
         /// <summary>Puts the chosen word in place of the word being typed, with the caret after it.</summary>
         private void Pick()
         {
-            if (words.SelectedItem is not FrameworkElement { Tag: Suggestion chosen }) { Close(); return; }
+            if (words.SelectedItem is not Line { Word: Suggestion chosen }) { Close(); return; }
             int caret = box.CaretIndex;
             Close();
             string text = box.Text;

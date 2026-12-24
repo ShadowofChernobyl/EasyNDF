@@ -31,7 +31,7 @@ public sealed class ModStore
         // it that way when tidying.
         string[] paths = [.. ModFilesOnDisk().Order(StringComparer.OrdinalIgnoreCase)];
         var read = new (Mod? Mod, string? Problem)[paths.Length];
-        Parallel.For(0, paths.Length, new ParallelOptions { MaxDegreeOfParallelism = MostReadAtOnce }, at => read[at] = ReadMod(paths[at]));
+        OwnThreads.For(paths.Length, at => read[at] = ReadMod(paths[at]), MostReadAtOnce);
         for (int at = 0; at < paths.Length; at++) Take(paths[at], read[at]);
         Mods.Sort(ByName);
     }
@@ -72,8 +72,8 @@ public sealed class ModStore
     /// <summary>The path a mod file would have loose in the Mods folder: how names are kept apart ("WTO", "WTO (2)").</summary>
     private string FlatPathOf(string path) => Path.Combine(folder!, Path.GetFileName(path));
 
-    /// <summary>A mod was saved: the name of its file without ".mod.json", and the text written. Raised on the saving thread.</summary>
-    public event Action<string, string>? Saved;
+    /// <summary>A mod was saved: the name of its file without ".mod.json", and the text written, in UTF-8. Raised on the saving thread.</summary>
+    public event Action<string, byte[]>? Saved;
 
     /// <summary>A mod's file was renamed: the old and the new name, without ".mod.json".</summary>
     public event Action<string, string>? FileRenamed;
@@ -152,7 +152,7 @@ public sealed class ModStore
         pathOf.TryGetValue(mod, out string? oldPath);
         string path = PathFor(StemOf(FileNames.FreePath(folder, mod.Name, Extension, PathsTakenBesides(mod))));
 
-        string text = JsonFiles.AsMadeAgain(ModFiles.StoredText(mod));
+        byte[] text = JsonFiles.AsMadeAgain(ModFiles.StoredUtf8(mod));
         if (oldPath is null)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -247,7 +247,7 @@ public sealed class ModStore
             // the app, and the next change saves it again
             try
             {
-                if (old is null || ModFiles.StoredText(old) != ModFiles.StoredText(mod)) Save(mod);
+                if (old is null || !ModFiles.StoredTheSame(old, mod)) Save(mod);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }

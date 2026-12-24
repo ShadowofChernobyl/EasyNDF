@@ -9,7 +9,7 @@ namespace EasyNdf.App.Units;
 /// game's font (see <see cref="UnitCountFont"/>), in the game's orange, with a solid black outline and no box. A cost
 /// the open mod changed has a "*" after it in the changed values' colour (<see cref="ModMarks"/>).
 /// </summary>
-public sealed class UnitCostMark : FrameworkElement
+public sealed class UnitCostMark : FrameworkElement, ICountFontMark
 {
     /// <summary>The size the game gives the cost (16), made larger for the tile as the units in each card are.</summary>
     private const double NumberSize = 18;
@@ -23,11 +23,11 @@ public sealed class UnitCostMark : FrameworkElement
     public static readonly DependencyProperty NumberProperty = DependencyProperty.Register(
         nameof(Number), typeof(string), typeof(UnitCostMark), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>The font, from <see cref="UnitCountFont.FamilyKey"/>.</summary>
+    /// <summary>The font, from <see cref="UnitCountFont"/>.</summary>
     public static readonly DependencyProperty FontFamilyProperty = DependencyProperty.Register(
         nameof(FontFamily), typeof(FontFamily), typeof(UnitCostMark), new FrameworkPropertyMetadata(SystemFonts.MessageFontFamily, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>The font's weight, from <see cref="UnitCountFont.WeightKey"/>.</summary>
+    /// <summary>The font's weight, from <see cref="UnitCountFont"/>.</summary>
     public static readonly DependencyProperty FontWeightProperty = DependencyProperty.Register(
         nameof(FontWeight), typeof(FontWeight), typeof(UnitCostMark), new FrameworkPropertyMetadata(FontWeights.Bold, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -53,6 +53,7 @@ public sealed class UnitCostMark : FrameworkElement
         get => isChanged;
         set
         {
+            if (value == isChanged) return;
             isChanged = value;
             InvalidateMeasure();
             InvalidateVisual();
@@ -64,8 +65,7 @@ public sealed class UnitCostMark : FrameworkElement
     /// <summary>Follows the game's font and the theme's changed values' colour.</summary>
     public UnitCostMark()
     {
-        SetResourceReference(FontFamilyProperty, UnitCountFont.FamilyKey);
-        SetResourceReference(FontWeightProperty, UnitCountFont.WeightKey);
+        UnitCountFont.Follow(this);
         SetResourceReference(ChangedBrushProperty, ModMarks.ChangedColour);
     }
 

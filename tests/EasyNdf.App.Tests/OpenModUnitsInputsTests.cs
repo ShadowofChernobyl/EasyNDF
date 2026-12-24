@@ -91,7 +91,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         FileEntry ammunition = Entry("Ammunition.ndf"), divisions = Entry("Divisions.ndf"), rules = Entry("DivisionRules.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([ammunition, divisions, rules], mod, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([ammunition, divisions, rules], mod, GameTitle.Warno, settings);
 
         JsonObject ruleSetRule = (JsonObject)mod.Presets[0].Rules[0]!;
         Assert.Equal(Start(mod, settings) + Line(ammunition, mod, ruleSetRule) + Line(divisions, mod, heading, byHand), inputs);
@@ -104,7 +104,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         FileEntry ammunition = Entry("Ammunition.ndf"), divisions = Entry("Divisions.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([ammunition, divisions], mod, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([ammunition, divisions], mod, GameTitle.Warno, settings);
 
         Assert.Equal(Start(mod, settings) + Line(ammunition, mod, (JsonObject)mod.Presets[0].Rules[0]!), inputs);
     }
@@ -117,7 +117,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         FileEntry divisions = Entry("Divisions.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([divisions], mod, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([divisions], mod, GameTitle.Warno, settings);
 
         var divisionsHeading = new JsonObject
         {
@@ -138,7 +138,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         FileEntry divisions = Entry("Divisions.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([divisions], mod, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([divisions], mod, GameTitle.Warno, settings);
 
         var afterArmory = (JsonObject)mod.Presets[0].Rules[0]!.DeepClone();
         afterArmory["OutOfGroup"] = true;
@@ -156,7 +156,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         FileEntry divisions = Entry("Divisions.ndf");
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([divisions], mod, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([divisions], mod, GameTitle.Warno, settings);
 
         Assert.Contains(Line(divisions, mod, (JsonObject)mod.Presets[0].Rules[0]!, heading, byHand), inputs);
     }
@@ -171,7 +171,7 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         Mod edited = MakeMod("Inputs test, edited"), other = MakeMod("Inputs test, other", added);
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        string inputs = OpenModUnits.InputsOf([], edited, GameTitle.Warno, settings);
+        string inputs = OpenModUnits.InputsText([], edited, GameTitle.Warno, settings);
 
         // the other mod's Armory rules, locked ones too, as the Armory makes only the edited mod's changes itself
         Assert.Contains("(the source's own file)||" + other.Name + "|", inputs);
@@ -186,6 +186,6 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         ammunition.On = false;
         var settings = RunSettings.From(AppData.Current.Settings);
 
-        Assert.Equal(Start(mod, settings), OpenModUnits.InputsOf([ammunition], mod, GameTitle.Warno, settings));
+        Assert.Equal(Start(mod, settings), OpenModUnits.InputsText([ammunition], mod, GameTitle.Warno, settings));
     }
 }

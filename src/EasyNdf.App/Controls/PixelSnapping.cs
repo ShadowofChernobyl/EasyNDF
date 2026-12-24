@@ -19,37 +19,75 @@ public sealed class PixelSnapping
     public PixelSnapping(FrameworkElement element)
     {
         this.element = element;
+        self = new WeakReference<PixelSnapping>(this);
         // Moving an element does not redraw it, so its rounding would go stale; this redraws it when its position changes.
-        // WPF raises LayoutUpdated on every element listening after any layout anywhere (each frame of a scroll, each
-        // key typed), so this is kept cheap: only an element in a window listens (see CheckPosition), and one moved by
-        // whole pixels rounds the same as before.
-        layoutDone = (_, _) =>
-        {
-            // while a bar or grip is dragged, the panes are laid out again on every move of the mouse: checking a few
-            // thousand edges each time halved the frame rate, so they are checked once, when the drag ends
-            if (pausedForDrag > 0) return;
-            CheckPosition();
-        };
+        // WPF raises LayoutUpdated after any layout anywhere (each frame of a scroll, each key typed), so this is kept
+        // cheap: only an element in a window is checked (see CheckPosition), and one moved by whole pixels rounds the
+        // same as before.
         element.Loaded += (_, _) => Listen(true);
         element.Unloaded += (_, _) => Listen(false);
         if (DrawsWithoutWindow || element.IsLoaded) Listen(true);
         element.IsVisibleChanged += ShownAgain;
-        Remember(this);
+        Remember(self);
     }
 
-    /// <summary>What the element does after each layout.</summary>
-    private readonly EventHandler layoutDone;
+    /// <summary>This, as the lists here hold it: so an element thrown away is not kept by them.</summary>
+    private readonly WeakReference<PixelSnapping> self;
 
-    /// <summary>Whether the element listens to layouts now.</summary>
-    private bool isListening;
+    /// <summary>The place among the elements checked after each layout; -1 when it is not one of them.</summary>
+    private int place = -1;
 
-    /// <summary>Starts or stops listening to layouts: an element taken out of its window (a list's old row) stops.</summary>
+    /// <summary>Starts or stops being checked after each layout: an element taken out of its window (a list's old row) stops.</summary>
     private void Listen(bool listen)
     {
-        if (listen == isListening || (!listen && DrawsWithoutWindow)) return;
-        isListening = listen;
-        if (listen) element.LayoutUpdated += layoutDone;
-        else element.LayoutUpdated -= layoutDone;
+        if (listen == place >= 0 || (!listen && DrawsWithoutWindow)) return;
+        if (listen) (layouts ??= new LayoutListener()).Add(this);
+        else layouts?.Remove(place);
+    }
+
+    /// <summary>What hears the layouts of this thread's windows.</summary>
+    [ThreadStatic]
+    private static LayoutListener? layouts;
+
+    /// <summary>
+    /// Hears each layout once and checks every element that asked for it. Tuned for speed: with each edge listening for
+    /// itself, WPF copied the list of some thousand listeners and called every one after each layout, though while a list
+    /// scrolls none has anything to do. Keep it that way when tidying.
+    /// </summary>
+    private sealed class LayoutListener
+    {
+        /// <summary>WPF tells an element of layouts whether it is in a window or not.</summary>
+        private readonly UIElement ear = new();
+
+        private readonly List<WeakReference<PixelSnapping>> all = [];
+
+        public LayoutListener() => ear.LayoutUpdated += (_, _) =>
+        {
+            // while a bar or grip is dragged, the panes are laid out again on every move of the mouse: checking a few
+            // thousand edges each time halved the frame rate, so they are checked once, when the drag ends
+            if (pausedForDrag > 0) return;
+            for (int at = all.Count - 1; at >= 0; at--)
+            {
+                if (all[at].TryGetTarget(out PixelSnapping? snapping)) snapping.CheckPosition();
+                else Remove(at);
+            }
+        };
+
+        public void Add(PixelSnapping snapping)
+        {
+            snapping.place = all.Count;
+            all.Add(snapping.self);
+        }
+
+        /// <summary>Takes one out; the last takes its place, as their order says nothing.</summary>
+        public void Remove(int at)
+        {
+            if (all[at].TryGetTarget(out PixelSnapping? gone)) gone.place = -1;
+            int last = all.Count - 1;
+            all[at] = all[last];
+            all.RemoveAt(last);
+            if (at < last && all[at].TryGetTarget(out PixelSnapping? moved)) moved.place = at;
+        }
     }
 
     /// <summary>
@@ -79,11 +117,11 @@ public sealed class PixelSnapping
     /// <summary>Every element snapped, to check them all when a drag ends; dropped as they are thrown away.</summary>
     private static readonly List<WeakReference<PixelSnapping>> everyOne = [];
 
-    private static void Remember(PixelSnapping snapping)
+    private static void Remember(WeakReference<PixelSnapping> snapping)
     {
         // the list is tidied now and then, so thrown-away elements do not pile up in it
         if (everyOne.Count % 1000 == 999) everyOne.RemoveAll(reference => !reference.TryGetTarget(out _));
-        everyOne.Add(new WeakReference<PixelSnapping>(snapping));
+        everyOne.Add(snapping);
     }
 
     /// <summary>A drag starts (a pane's bar, a list's grip): edges are not checked until it ends.</summary>
@@ -163,18 +201,29 @@ public sealed class PixelSnapping
     /// itself, in the same order and with the same sums as WPF's TransformToAncestor, which gives exactly the same
     /// position. TransformToAncestor made a new frozen transform on each call (and walked up twice), which with a few
     /// thousand cards' edges took most of each layout. An element under an effect (a drop shadow) or in 3D is left to
-    /// TransformToAncestor, which allows for those.
+    /// TransformToAncestor, which allows for those. In a card kept as a picture (<see cref="KeptPictures"/>), the place
+    /// is from the picture's corner, as the picture is always put on whole pixels itself.
     /// </remarks>
     private Point OffsetOnWindow()
     {
         Matrix toWindow = Matrix.Identity;
         Visual current = element;
+        bool isInPicture = false;
         for (DependencyObject? parent = VisualTreeHelper.GetParent(current); parent is not null; parent = VisualTreeHelper.GetParent(current))
         {
             if (parent is not Visual visualParent || VisualTreeHelper.GetEffect(current) is not null) return OffsetByTransformToAncestor();
-            if (VisualTreeHelper.GetTransform(current) is Transform transform) toWindow *= transform.Value;
-            Vector offsetInParent = VisualTreeHelper.GetOffset(current);
-            toWindow.Translate(offsetInParent.X, offsetInParent.Y);
+            isInPicture |= VisualTreeHelper.GetCacheMode(current) is BitmapCache { SnapsToDevicePixels: true };
+            if (VisualTreeHelper.GetTransform(current) is Transform transform)
+            {
+                Matrix placed = transform.Value;
+                if (isInPicture) placed.OffsetX = placed.OffsetY = 0;
+                toWindow *= placed;
+            }
+            if (!isInPicture)
+            {
+                Vector offsetInParent = VisualTreeHelper.GetOffset(current);
+                toWindow.Translate(offsetInParent.X, offsetInParent.Y);
+            }
             current = visualParent;
         }
         return toWindow.Transform(new Point());

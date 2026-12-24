@@ -73,9 +73,6 @@ public sealed class TraitIcon : FrameworkElement
     protected override void OnRender(DrawingContext drawing)
     {
         if (picture is null || GetValue(ArtProperty) is not Brush art) return;
-        var bounds = new Rect(0, 0, ActualWidth, ActualHeight);
-        drawing.PushOpacityMask(new ImageBrush(picture) { Stretch = Stretch.Uniform });
-        drawing.DrawRectangle(art, null, bounds);
-        drawing.Pop();
+        WeaponArt.DrawFilled(drawing, picture, art, new Rect(0, 0, ActualWidth, ActualHeight));
     }
 }

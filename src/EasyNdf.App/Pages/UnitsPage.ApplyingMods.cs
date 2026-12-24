@@ -100,7 +100,9 @@ public partial class UnitsPage
             applyingWaits = 0;
             applyingDelay?.Stop();
         }
-        if (EndsApplyingCard(applyingRead, read)) StopReading();
+        if (!EndsApplyingCard(applyingRead, read)) return;
+        Memory.GiveBackUnderCard();
+        StopReading();
     }
 
     /// <summary>

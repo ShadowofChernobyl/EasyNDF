@@ -36,6 +36,9 @@ public partial class MainView : UserControl
         RulesTab.FileGames = () => FilesTab.Model.Entries.Select(entry => entry.Game).ToHashSet();
         FilesTab.Model.FilesChanged += RulesTab.FilesChanged;
         History = new UndoHistory(AppData.Current, FilesTab.Model);
+        // each mod's folder beside its file, laid out from its rules (in the background)
+        ModFolders.LayOutAll(AppData.Current, History.FiledCopies);
+        Units.ArmoryAhead.Prepare();
         FilesTab.Model.PropertyChanged += (_, _) => History.MarkSoon();
         AppData.Current.ModsChanged += History.ModsChanged;
         AppData.Current.ModFoldersChanged += History.MarkSoon;
@@ -206,9 +209,10 @@ public partial class MainView : UserControl
         if (RowWindow.IsOpen || RuleWindow.IsOpen) return;
         HashSet<Data.ModPreset> inUse = [.. RulesTab.Model.SelectedPresets];
         if (RulesTab.Model.OpenPreset is Data.ModPreset open) inUse.Add(open);
-        foreach (Data.Mod mod in AppData.Current.Mods)
-            foreach (Data.ModPreset preset in mod.Presets)
-                if (!inUse.Contains(preset)) preset.PackRules();
+        // Tuned for speed: on several cores, as the window waits for it. Keep it that way when tidying.
+        Data.ModPreset[] unused = [.. AppData.Current.Mods.SelectMany(mod => mod.Presets).Where(preset => !preset.IsPacked && !inUse.Contains(preset))];
+        Data.ModPreset.ForEach(unused, i => unused[i].PackRules());
+        Units.ArmoryAhead.Prepare();
     }
 
     /// <summary>
