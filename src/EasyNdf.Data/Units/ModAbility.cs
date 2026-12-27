@@ -93,6 +93,9 @@ public sealed class ModAbility
     /// <summary>What it does to the unit itself while it has a target.</summary>
     public List<AbilityEffect> SelfEffects { get; set; } = [];
 
+    /// <summary>Whether its rules were made editable, as <see cref="ModSpecialty.KeptByHand"/>: the units it is given to keep it.</summary>
+    public bool KeptByHand { get; set; }
+
     /// <summary>
     /// The code name made from an ability's name: "Minefield Fear" is "minefield_fear". A name with no letters a to z or
     /// digits (Russian, Chinese, Japanese) gets the first free "ability_1"; empty for an empty name.
@@ -142,6 +145,7 @@ public sealed class ModAbility
         if (ButtonText != "") json["ButtonText"] = ButtonText;
         if (ButtonTip != "") json["ButtonTip"] = ButtonTip;
         if (ButtonSpot != 0) json["ButtonSpot"] = ButtonSpot;
+        if (KeptByHand) json["KeptByHand"] = true;
         return json;
     }
 
@@ -171,6 +175,7 @@ public sealed class ModAbility
         made.ButtonText = Text("ButtonText", "");
         made.ButtonTip = Text("ButtonTip", "");
         made.ButtonSpot = Number("ButtonSpot") is >= 1 and <= OnOrder.Spots and double spot ? (int)spot : 0;
+        made.KeptByHand = Flag("KeptByHand", false);
         made.Delay = Number("Delay") ?? 0;
         made.Lasts = Number("Lasts");
         made.Stacking = Text("Stacking", made.Stacking);

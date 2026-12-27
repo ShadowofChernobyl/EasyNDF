@@ -20,9 +20,17 @@ public partial class UnitsPage
     /// <summary>The places of the cards the settings being tried add, outlined in the accent colour; empty otherwise.</summary>
     private HashSet<int> cardsTried = [];
 
-    /// <summary>"⚙ Generation Settings…": the window for the chosen generated division's battlegroup.</summary>
-    private void GenerationSettingsClicked(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// "⚙ Generation Settings…": the window for the chosen generated division's battlegroup. A disabled one is enabled
+    /// first, once the user says so: it shows no cards, so no setting would be seen at work, and Make Fixed would keep none.
+    /// </summary>
+    private async void GenerationSettingsClicked(object sender, RoutedEventArgs e)
     {
+        if (chosenDivision is Division disabled && EntryShown(disabled.Descriptor) is { IsGenerated: true, BattlegroupOff: true })
+        {
+            if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Divisions.Battlegroup.EnableAsk"), Texts.Get("Divisions.Menu.Battlegroup.Enable"), DialogIcon.Warning)
+                || !ChangeDivisions(mod => DivisionChanges.SetBattlegroupOff(mod, disabled.Descriptor, false), division: disabled.Descriptor)) return;
+        }
         if (chosenDivision is not Division division || EntryShown(division.Descriptor) is not { IsGenerated: true } entry) return;
         string descriptor = division.Descriptor;
         divisionBeforeTrial = division;

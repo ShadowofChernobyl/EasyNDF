@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Shapes;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Text;
@@ -17,8 +18,8 @@ namespace EasyNdf.App.Divisions;
 /// its cards in rows, one a type, in the order the game shows them. Each card is a unit's tile with the units in it, its
 /// veterancy and its transport. What would stop GenerateMod (see <see cref="BattlegroupCheck"/>) is listed above the
 /// rows, and the cards it is about are outlined. The cards are changed in place: dragged within their row to change
-/// the order, taken out with the × on their corner (or their menu), and added with the + at the row's end. Undo takes
-/// any of these back, so none asks first.
+/// the order, taken out with the × on their corner, their menu or the Delete key, and added with the + at the row's end.
+/// Undo takes any of these back, so none asks first.
 /// </summary>
 public static class BattlegroupView
 {
@@ -216,7 +217,8 @@ public static class BattlegroupView
             if (DivisionNames.UnitsAtEachVeterancy(rule) is { Count: > 0 } counts)
                 tile.ShowVeterancyChoice(counts, card.Veterancy, level => editing.ChangeCard(place, card with { Veterancy = level }));
             if (rule.Transports.Count > 0)
-                tile.ShowTransports(card.Transport is not null, TransportTip(transport), button => TransportMenu(button, card, place, rule, units, editing));
+                tile.ShowTransports(card.Transport is not null, TransportTip(transport), button => CardTransportPopup.Open(button, unit, division.Name, rule, card.Transport, units,
+                    each => each.Side == firstSide, chosen => editing.ChangeCard(place, card with { Transport = chosen })));
         }
         tile.ShowTakeOut(Texts.Get("Divisions.Battlegroup.TakeOut.Tip"), () => editing.TakeOutCard(place));
         var holder = new Grid { Children = { tile, DropMark() } };
@@ -242,28 +244,18 @@ public static class BattlegroupView
     /// <summary>The unit's tile in a card's place; null for the + at a row's end, or a unit the source does not have.</summary>
     public static UnitTile? TileIn(UIElement place) => place is Border { Tag: CardPlace, Child: Grid { Children: [UnitTile tile, ..] } } ? tile : null;
 
+    /// <summary>The place in the battlegroup of the card a part of its tile belongs to; null outside a card.</summary>
+    public static int? PlaceOf(DependencyObject part)
+    {
+        for (DependencyObject? at = part; at is not null; at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+            if (at is Border { Tag: CardPlace card }) return card.Place;
+        return null;
+    }
+
     /// <summary>The transport button's tooltip: the card's transport, or that it has none.</summary>
     private static string TransportTip(string? transport) => transport is null
         ? Texts.Get("Divisions.Battlegroup.Transport.None.Tip")
         : Texts.Get("Divisions.Battlegroup.Transport.Tip", ("transport", transport));
-
-    /// <summary>
-    /// The card's transports, under its transport button: "No transport" when the division lets the unit go without
-    /// one, then each transport the division gives it; the card's own ticked. A choice gives the card that transport.
-    /// </summary>
-    private static void TransportMenu(FrameworkElement button, BattlegroupCard card, int place, DivisionUnit rule, IReadOnlyDictionary<string, Unit> units,
-        IBattlegroupEditing editing)
-    {
-        var choices = new List<MenuChoice?>();
-        MenuChoice Choice(string label, string? transport) => new(label, () =>
-        {
-            if (transport != card.Transport) editing.ChangeCard(place, card with { Transport = transport });
-        }, Symbol: transport == card.Transport ? "✓" : "");
-        if (rule.AvailableWithoutTransport) choices.Add(Choice(Texts.Get("Divisions.Battlegroup.AddCard.NoTransport"), null));
-        foreach (string transport in rule.Transports)
-            choices.Add(Choice(units.TryGetValue(transport, out Unit? ride) ? ride.Name : transport, transport));
-        Menus.ShowBelow(button, choices);
-    }
 
     /// <summary>Where a card is in the battlegroup, and its row's type: what a drag carries, and what a drop is onto.</summary>
     private sealed record CardPlace(int Place, string Type);
@@ -336,7 +328,7 @@ public static class BattlegroupView
         plus.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         var dashes = new Rectangle { StrokeThickness = 1, StrokeDashArray = [4, 3] };
         dashes.SetResourceReference(Shape.StrokeProperty, "hi");
-        var holder = new Grid { Children = { dashes, plus, DropMark() }, MinHeight = 70, Background = System.Windows.Media.Brushes.Transparent };
+        var holder = new Grid { Children = { dashes, plus, DropMark() }, MinHeight = 70, Background = Brushes.Transparent };
         if (sizedLike is not null)
             holder.Children.Insert(0, new UnitTile(sizedLike, firstSide: true, new UnitSelection()) { Visibility = Visibility.Hidden, IsHitTestVisible = false, Focusable = false });
         var tile = new Border { Child = holder, Margin = new Thickness(CardRowView.Gap / 2), Cursor = Cursors.Hand, ToolTip = Texts.Get("Divisions.Battlegroup.AddCard.Tip") };

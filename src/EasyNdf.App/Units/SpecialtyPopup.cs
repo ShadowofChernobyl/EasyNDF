@@ -38,7 +38,12 @@ public sealed class SpecialtyPopup
     /// <param name="Own">The mod's abilities, as they are now.</param>
     /// <param name="Open">New Ability (null) or Edit Ability.</param>
     /// <param name="Delete">Delete Ability.</param>
-    public sealed record AbilityHost(string ModName, Func<IReadOnlyList<ModAbility>> Own, Action<ModAbility?> Open, Action<ModAbility> Delete);
+    /// <param name="Kept">The mod's abilities whose rules were made editable: offered with its others, but not changed here.</param>
+    public sealed record AbilityHost(string ModName, Func<IReadOnlyList<ModAbility>> Own, Action<ModAbility?> Open, Action<ModAbility> Delete, IReadOnlyList<ModAbility> Kept)
+    {
+        /// <summary>All the mod's abilities, those kept by hand after the others.</summary>
+        public IEnumerable<ModAbility> All => Own().Concat(Kept);
+    }
 
     private readonly ModSpecialty? editing;
 
@@ -457,7 +462,9 @@ public sealed class SpecialtyPopup
         if (host is null) return;
         // Edit and Delete only for an ability the mod being edited made; a game ability says why not
         bool own = SelectedOwn() is not null;
-        string why = abilityAt < 0 || abilityAt >= abilities.Count ? Texts.Get("Units.Ability.SelectFirst") : Texts.Get("Units.Ability.NotOwn.Tip", ("mod", host.ModName));
+        // one kept by hand is the mod's too, changed on the Mods tab: the reason for a game one would be wrong
+        string? why = abilityAt < 0 || abilityAt >= abilities.Count ? Texts.Get("Units.Ability.SelectFirst")
+            : host.Kept.Any(kept => kept.AbilityName == abilities[abilityAt]) ? null : Texts.Get("Units.Ability.NotOwn.Tip", ("mod", host.ModName));
         editAbility.IsEnabled = deleteAbility.IsEnabled = own;
         editAbility.ToolTip = own ? Texts.Get("Units.Ability.Edit.Tip") : why;
         deleteAbility.ToolTip = own ? Texts.Get("Units.Ability.Delete.Tip") : why;
@@ -476,7 +483,7 @@ public sealed class SpecialtyPopup
         abilityChoice.Items.Clear();
         foreach (SpecialtyAbilities.GameAbility ability in SpecialtyAbilities.All)
             abilityChoice.Items.Add(new ComboBoxItem { Content = AbilityLabel(ability.Name), Tag = ability.Name });
-        IReadOnlyList<ModAbility> own = host?.Own() ?? [];
+        IReadOnlyList<ModAbility> own = [.. host?.All ?? []];
         if (own.Count > 0)
         {
             var heading = new ComboBoxItem { Content = host!.ModName, IsEnabled = false, FontWeight = FontWeights.Bold };
@@ -493,7 +500,7 @@ public sealed class SpecialtyPopup
     /// <param name="added">The ability just made, to give; null for none.</param>
     public void AbilitiesChanged(string? added)
     {
-        HashSet<string> known = [.. SpecialtyAbilities.All.Select(ability => ability.Name), .. (host?.Own() ?? []).Select(ability => ability.AbilityName)];
+        HashSet<string> known = [.. SpecialtyAbilities.All.Select(ability => ability.Name), .. (host?.All ?? []).Select(ability => ability.AbilityName)];
         abilities.RemoveAll(name => !known.Contains(name));
         if (added is not null && !abilities.Contains(added))
         {
@@ -507,7 +514,7 @@ public sealed class SpecialtyPopup
 
     /// <summary>An ability's name: a game one's in the app's language, the mod's own by its name.</summary>
     private string AbilityLabel(string ability) =>
-        host?.Own().FirstOrDefault(own => own.AbilityName == ability)?.Title ?? GameAbilityLabel(ability);
+        host?.All.FirstOrDefault(own => own.AbilityName == ability)?.Title ?? GameAbilityLabel(ability);
 
     /// <summary>A game ability's name in the app's language.</summary>
     private static string GameAbilityLabel(string ability) => ability switch

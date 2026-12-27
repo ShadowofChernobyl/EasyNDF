@@ -506,88 +506,31 @@ public partial class AddCardWindow : UserControl
     /// <summary>The text typed in the transports' search box, for the unit picked.</summary>
     private string transportSearch = "";
 
-    /// <summary>The nation and the order the transports were last shown in, while the app runs.</summary>
-    private static (string Nation, string Order) transportFilters = ("", "");
-
     /// <summary>
-    /// Under the unit picked, for a unit that rides in one: "Transport", a search box, the nation and order filters,
-    /// then every transport the division gives the unit, by kind, as the Transports pop-up shows them; a click chooses
-    /// the card's one. "No Transport" under the list, when the division lets the unit go without one.
+    /// Under the unit picked, for a unit that rides in one: "Transport", then the choice of the card's one among those
+    /// the division gives the unit (<see cref="TransportChoice"/>).
     /// </summary>
     private void ShowTransports(DivisionUnit rule)
     {
         if (rule.Transports.Count == 0) return;
-        List<Unit> offered = [.. rule.Transports.Select(units.GetValueOrDefault).OfType<Unit>()];
-        var nationChoice = new ComboBox();
-        var sortChoice = new ComboBox();
-        var list = new StackPanel();
-        TextBox search = null!;
-        RadioButton? none = null;
-        void ShowList()
-        {
-            list.Children.Clear();
-            List<Unit> shown = TransportListParts.Shown(offered, search, nationChoice, sortChoice);
-            foreach (IGrouping<TransportKinds.Kind, Unit> kind in shown.GroupBy(TransportKinds.KindOf).OrderBy(group => group.Key))
-            {
-                TransportKinds.Kind key = kind.Key;
-                list.Children.Add(TransportListParts.KindHeading(key, foldedKinds.Contains(key), () =>
-                {
-                    if (!foldedKinds.Remove(key)) foldedKinds.Add(key);
-                    ShowList();
-                }, Texts.Number(offered.Count(transport => TransportKinds.KindOf(transport) == key)), null, null));
-                if (foldedKinds.Contains(key)) continue;
-                foreach (Unit transport in kind)
-                {
-                    bool chosen = pickedTransport == transport.Descriptor;
-                    var name = new TextBlock { Text = transport.Name, ToolTip = transport.Name };
-                    list.Children.Add(TransportListParts.Row(transport, TransportListParts.ChoiceMark(chosen), name, chosen, isFirstSide, () =>
-                    {
-                        pickedTransport = transport.Descriptor;
-                        if (none is not null) none.IsChecked = false;
-                        ShowList();
-                    }));
-                }
-            }
-            if (shown.Count == 0) list.Children.Add(TransportListParts.Note(Texts.Get("Divisions.Transports.Popup.NoneFound")));
-        }
         // the text typed is kept while the pane is drawn again, as when a veterancy level is chosen
-        search = TransportListParts.Search(() =>
-        {
-            transportSearch = search.Text;
-            ShowList();
-        });
-        search.Text = transportSearch;
-        Grid filters = TransportListParts.Filters(nationChoice, sortChoice, offered, transportFilters.Nation, transportFilters.Order, () =>
-        {
-            transportFilters = (TransportListParts.NationOf(nationChoice), UnitOrder.Chosen(sortChoice));
-            ShowList();
-        });
-        ShowList();
-
+        var choice = new TransportChoice(rule, pickedTransport, units, isFirstSide, foldedKinds, transportSearch);
+        choice.SearchBox.TextChanged += (_, _) => transportSearch = choice.SearchBox.Text;
+        choice.Changed += () => pickedTransport = choice.Chosen;
         Bevel heading = ListHeading(Texts.Get("Divisions.Battlegroup.AddCard.Transport"));
         heading.ToolTip = Texts.Get("Divisions.Battlegroup.AddCard.Transport.Tip");
-        foreach (FrameworkElement top in new FrameworkElement[] { heading, search, filters })
+        foreach (FrameworkElement top in new FrameworkElement[] { heading, choice.SearchBox, choice.Filters })
         {
             DockPanel.SetDock(top, Dock.Top);
             TransportPanel.Children.Add(top);
         }
-        if (rule.AvailableWithoutTransport)
+        if (choice.NoTransport is not null)
         {
-            none = new RadioButton
-            {
-                Content = Texts.Get("Divisions.Battlegroup.AddCard.NoTransport"), IsChecked = pickedTransport is null,
-                Style = (Style)FindResource("PopupRadio"), Padding = new Thickness(0, 2, 0, 2), Margin = new Thickness(0, 6, 0, 0),
-                ToolTip = Texts.Get("Divisions.Transports.NoneNeeded.Tip"),
-            };
-            none.Checked += (_, _) =>
-            {
-                pickedTransport = null;
-                ShowList();
-            };
-            DockPanel.SetDock(none, Dock.Bottom);
-            TransportPanel.Children.Add(none);
+            DockPanel.SetDock(choice.NoTransport, Dock.Bottom);
+            TransportPanel.Children.Add(choice.NoTransport);
         }
-        TransportPanel.Children.Add(TransportListParts.Well(list, new ScrollViewer { MinHeight = 120 }));
+        choice.List.MinHeight = 120;
+        TransportPanel.Children.Add(choice.List);
     }
 
     /// <summary>

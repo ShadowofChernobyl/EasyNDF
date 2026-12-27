@@ -9,12 +9,16 @@ namespace EasyNdf.App.Dialogs;
 
 /// <summary>A line of a <see cref="ListPopup"/>.</summary>
 /// <param name="Name">What it is about: a unit's or a file's name; the whole line for one with no <paramref name="What"/>.</param>
-/// <param name="Kind">Its kind, dim: "Weapon".</param>
+/// <param name="Kind">Its kind, dim: "Weapon"; without one, <paramref name="What"/> takes its place too.</param>
 /// <param name="What">What there is to know of it.</param>
 /// <param name="IsBad">Whether that is drawn in red.</param>
 /// <param name="End">What follows it, drawn whole when there is no room for all of it: "place 1 → 2".</param>
 /// <param name="Open">What a click on the line opens, once the popup has closed; null for a line that only tells.</param>
-public sealed record PopupLine(string Name, string Kind = "", string What = "", bool IsBad = false, Action? Open = null, string End = "");
+public sealed record PopupLine(string Name, string Kind = "", string What = "", bool IsBad = false, Action? Open = null, string End = "")
+{
+    /// <summary>The line's tooltip; null where each of its texts has its own.</summary>
+    public string? Tip { get; init; }
+}
 
 /// <summary>
 /// The app's popup for a list of things to know: an icon, a short heading, one line of words, the list, and Close. A click
@@ -49,7 +53,7 @@ internal static class ListPopup
         if (line.What == "" && line.Kind == "") cells.Children.Add(Cell(line.Name, line.IsBad ? "warn" : "ink", wraps: true));
         else
         {
-            foreach (GridLength width in new[] { new GridLength(190), new GridLength(110), new GridLength(1, GridUnitType.Star) }) cells.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            foreach (GridLength width in new[] { new GridLength(190), new GridLength(line.Kind == "" ? 0 : 110), new GridLength(1, GridUnitType.Star) }) cells.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
             string color = line.IsBad ? "warn" : "ink";
             FrameworkElement[] made = [Cell(line.Name, "ink"), Cell(line.Kind, "muted"), line.End == "" ? Cell(line.What, color) : WithEnd(Cell(line.What, color), Cell(line.End, color))];
             for (int at = 0; at < made.Length; at++)
@@ -60,6 +64,11 @@ internal static class ListPopup
         }
         var row = new Border { Child = cells, MinHeight = 26, Padding = new Thickness(8, 4, 8, 4), BorderThickness = new Thickness(0, 0, 0, isLast ? 0 : 1), Background = Brushes.Transparent };
         row.SetResourceReference(Border.BorderBrushProperty, "line");
+        if (line.Tip is string tip)
+        {
+            row.ToolTip = tip;
+            foreach (TextBlock cell in cells.Children.OfType<TextBlock>()) cell.ToolTip = null;
+        }
         if (line.Open is null) return row;
         row.Cursor = Cursors.Hand;
         row.Focusable = true;

@@ -104,11 +104,21 @@ public sealed class ColouredTextBox : FrameworkElement
         var typeface = new Typeface(box.FontFamily, box.FontStyle, box.FontWeight, box.FontStretch);
         double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         bool placedAny = false;
+        // Tuned for speed: only the pieces between the first and the last character in sight. The box takes a while to say
+        // where a character is, and a value of 100,000 characters, most of them out of sight, held the window up for minutes.
+        // (Its GetFirstVisibleLineIndex goes by the font's own line height, not the one its lines have.) Keep it that way when tidying.
+        Point corner = textHost.TranslatePoint(new Point(0, 0), box);
+        int first = box.GetCharacterIndexFromPoint(new Point(corner.X + 1, corner.Y + 1), snapToText: true);
+        int last = box.GetCharacterIndexFromPoint(new Point(corner.X + Math.Max(1, textHost.ViewportWidth - 1), corner.Y + Math.Max(1, textHost.ViewportHeight - 1)), snapToText: true);
         foreach (ColouredPiece piece in RuleTextColours.Pieces(text, kind))
         {
+            if (first < 0 || piece.Start > last) break;
+            if (piece.Start + piece.Length <= first) continue;
             Rect place = box.GetRectFromCharacterIndex(piece.Start);
             if (place.IsEmpty) continue;
             placedAny = true;
+            // out of sight at the right
+            if (place.X > textHost.ViewportWidth + box.FontSize) continue;
             var shown = new FormattedText(text.Substring(piece.Start, piece.Length), CultureInfo.CurrentUICulture, box.FlowDirection, typeface,
                 box.FontSize, Brush(piece.Colour), pixelsPerDip);
             // at the top of the box's own glyphs for that character: the box puts its letters there whatever its line height

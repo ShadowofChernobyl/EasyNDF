@@ -10,8 +10,8 @@ using EasyNdf.Data.Units;
 namespace EasyNdf.App.Divisions;
 
 /// <summary>
-/// The parts of a list of transports, shared by the Transports pop-up (each ticked or not) and the Add a Card window
-/// (one chosen): the search box, the nation and order filters, the sunken well the list scrolls in, a kind's heading
+/// The parts of a list of transports, shared by the Transports pop-up (each ticked or not) and a battlegroup card's
+/// choice of one (<see cref="TransportChoice"/>): the search box, the nation and order filters, the sunken well the list scrolls in, a kind's heading
 /// and a transport's row. Each caller decides what a click does and what mark leads a row.
 /// </summary>
 public static class TransportListParts
@@ -72,20 +72,6 @@ public static class TransportListParts
         return UnitOrder.Sort(offered.Where(transport =>
             (wanted == "" || transport.Name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase)) && (nation == "" || transport.Nation == nation)),
             UnitOrder.Chosen(sortChoice));
-    }
-
-    /// <summary>The sunken well the list scrolls in, zoomed with Ctrl+wheel as every transport list is.</summary>
-    public static Bevel Well(StackPanel list, ScrollViewer scroller)
-    {
-        scroller.Content = list;
-        scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        scroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
-        ListZoom.Attach(scroller, "transportsZoom", scale => list.LayoutTransform = ListZoom.Scale(scale));
-        var well = new Bevel { Child = scroller };
-        well.SetResourceReference(Bevel.TopLeftProperty, "lo");
-        well.SetResourceReference(Bevel.BottomRightProperty, "hi");
-        well.SetResourceReference(Bevel.BackgroundProperty, "well");
-        return well;
     }
 
     /// <summary>

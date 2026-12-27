@@ -40,8 +40,26 @@ public static class ThemeManager
         // the "Tread scrollbars" setting, on until the user turns it off, chooses for every theme (Styles/Controls.xaml)
         bool tread = treadSetting ?? true;
         resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = resources[tread ? "TreadScrollBar" : "PlainScrollBar"];
+        MakeValuesUnder(resources);
         appliedColours = colours;
         Applied?.Invoke();
+    }
+
+    /// <summary>
+    /// Makes the values the styles' files hold under the keys set above, which stand in their place.
+    /// </summary>
+    /// <remarks>
+    /// Tuned for speed: .NET 10's WPF looks past a value set in the app's own dictionary into the merged ones, and while
+    /// the value of the same key there is not made yet, it never gives a reference the value at once: each goes on a
+    /// list for the key, searched and copied whole for every element made, until the next memory clean-up empties it.
+    /// So every redraw took longer than the one before (0.2 to 1.8 seconds for a battlegroup's card). Keep it that way
+    /// when tidying.
+    /// </remarks>
+    private static void MakeValuesUnder(ResourceDictionary resources)
+    {
+        foreach (ResourceDictionary merged in resources.MergedDictionaries)
+            foreach (object key in resources.Keys)
+                if (merged.Contains(key)) _ = merged[key];
     }
 
     /// <summary>

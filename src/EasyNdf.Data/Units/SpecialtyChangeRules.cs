@@ -57,7 +57,7 @@ public static class SpecialtyChangeRules
     public static bool IsSpecialtyRule(JsonNode? rule) =>
         ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey])?.StartsWith(ChangePrefix, StringComparison.Ordinal) == true;
 
-    /// <summary>The rules for the specialties a mod adds; none for another game than WARNO, or a mod that adds none.</summary>
+    /// <summary>The rules for the specialties a mod adds; none for another game than WARNO, a mod that adds none, or one whose rules were made editable.</summary>
     /// <param name="mod">The mod.</param>
     /// <param name="groupName">The heading the rules go under ("Specialties").</param>
     /// <param name="ruleName">A rule's name, from what it does and the specialty's name: ("Specialty", "Mine Layer"), ("Icon", "Mine Layer").</param>
@@ -65,7 +65,7 @@ public static class SpecialtyChangeRules
     {
         var rules = new JsonArray();
         if (mod.Game != GameTitle.Warno) return rules;
-        foreach (ModSpecialty specialty in mod.Specialties.Where(specialty => ModSpecialty.IsName(specialty.Name)))
+        foreach (ModSpecialty specialty in mod.Specialties.Where(specialty => ModSpecialty.IsName(specialty.Name) && !specialty.KeptByHand))
         {
             string change = ChangePrefix + specialty.Name;
             bool ownIcon = specialty.PictureFile is not null;

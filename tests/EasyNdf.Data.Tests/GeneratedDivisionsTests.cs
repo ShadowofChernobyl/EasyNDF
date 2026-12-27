@@ -216,4 +216,20 @@ public class GeneratedDivisionsTests
         Assert.Equal(GeneratedUnitLists.ListText([]), (string?)kept["Actions"]![0]!["Value"]);
         Assert.Equal("typed by hand", (string?)editable["Actions"]![0]!["Value"]);
     }
+
+    [Fact]
+    public void A_generated_list_rule_made_editable_is_still_filled_in_while_it_is_empty()
+    {
+        List<Division> game = GameDivisions();
+        var mod = new Mod { Name = "Test" };
+        var generation = new DivisionGeneration { Units = GeneratedUnits.Side, Side = "NATO", Numbers = GeneratedNumbers.Same };
+        DivisionChanges.AddGenerated(mod, game, "NATO Static", game[0], generation, ("US", "NATO"), GameTitle.Warno);
+        JsonArray rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit);
+        JsonNode list = rules.Single(GeneratedUnitLists.IsGeneratedListRule)!;
+        list[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.LockedKey] = false;
+
+        GeneratedUnitLists.Fill(rules, GeneratedUnitLists.UnitsOf(rules, new DivisionRosters(Units(), game)));
+
+        Assert.Contains("TDeckUniteRule", string.Join("\n", list["Actions"]!.AsArray().Select(action => (string?)action!["Value"])));
+    }
 }

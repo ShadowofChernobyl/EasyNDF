@@ -44,7 +44,7 @@ public static class AbilityChangeRules
         if (mod.Game != GameTitle.Warno) return rules;
         IReadOnlyDictionary<string, int> spots = OnOrder.SpotsOf(mod, gameUnits ?? []);
         string? onOrder = null;
-        foreach (ModAbility ability in mod.Abilities.Where(ability => ModSpecialty.IsName(ability.Name)))
+        foreach (ModAbility ability in mod.Abilities.Where(ability => ModSpecialty.IsName(ability.Name) && !ability.KeptByHand))
         {
             string change = ChangePrefix + ability.Name;
             string title = ability.Title.Trim() == "" ? ability.Name : ability.Title.Trim();
@@ -78,8 +78,19 @@ public static class AbilityChangeRules
             }
             rules.Add(rule);
         }
+        // the copies of the units' lists of orders go with the units' rules, for an ability kept by hand too; those made
+        // editable are there already
+        if (OnOrder.ListsWithoutOrder(mod, gameUnits ?? []) is { Count: > 0 } without)
+        {
+            HashSet<string> byHand = [.. ArmoryPresets.RulesOf(mod).Where(rule => !ArmoryPresets.IsLocked(rule) && (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == OnOrder.OrdersFile)
+                .Select(rule => (string?)rule!["Params"]?["NewName"]).OfType<string>()];
+            string end = OnOrder.OwnListEnd(mod);
+            List<string> lists = [.. without.Values.Distinct(StringComparer.Ordinal).Where(list => !byHand.Contains(list + end))];
+            if (lists.Count > 0)
+                foreach (JsonObject orders in OnOrder.OrderListRules(ruleName("Orders", ""), ChangePrefix + mod.Abilities.First(OnOrder.Is).Name, lists, end)) rules.Add(orders);
+        }
         if (onOrder is not null)
-            foreach (JsonObject shared in OnOrder.SharedRules(what => ruleName(what, ""), onOrder, [.. OnOrder.ListsWithoutOrder(mod, gameUnits ?? []).Values.Distinct(StringComparer.Ordinal)], OnOrder.OwnListEnd(mod))) rules.Add(shared);
+            foreach (JsonObject shared in OnOrder.SharedRules(what => ruleName(what, ""), onOrder)) rules.Add(shared);
         if (rules.Count == 0) return rules;
         rules.Insert(0, new JsonObject
         {

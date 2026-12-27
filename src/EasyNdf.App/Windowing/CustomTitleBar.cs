@@ -106,6 +106,8 @@ public sealed class CustomTitleBar
         GetWindowRect(handle, out Rect32 bounds);
         if (!IsZoomed(handle) && screenY < bounds.Top + FrameThickness(handle)) return HtTop;
 
+        // Windows still asks while the window closes, when it no longer shows anything
+        if (PresentationSource.FromVisual(window) is null) return HtClient;
         Point inWindow = window.PointFromScreen(new Point(screenX, screenY));
         return isTitleBarAt(inWindow) ? HtCaption : HtClient;
     }

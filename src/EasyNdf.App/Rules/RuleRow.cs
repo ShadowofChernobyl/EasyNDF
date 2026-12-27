@@ -87,6 +87,13 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     /// </summary>
     public bool IsLocked { get; init; }
 
+    /// <summary>The file a rule of an Armory preset writes: "UNITS.csv"; "Scorcher.fbx +14" for the first of several; empty for none.</summary>
+    public static string FileLabelOf(JsonNode? rule)
+    {
+        IReadOnlyList<string> files = ArmoryFileAndTextRules.PathsWrittenBy(rule);
+        return files.Count == 0 ? "" : files[0][(files[0].LastIndexOf('/') + 1)..] + (files.Count > 1 ? " +" + (files.Count - 1) : "");
+    }
+
     /// <summary>What a rule made from the Armory changes: "Name" or "Picture" for those, else its kind; "" for any other rule.</summary>
     public string Shows => (string?)Rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ShowsKey] ?? "";
 

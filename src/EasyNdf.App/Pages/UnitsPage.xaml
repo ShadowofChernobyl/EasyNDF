@@ -330,7 +330,7 @@
                                             <!-- the Battlegroups sub-tab: the division's Official Battlegroup, a row of cards a type, as the game shows it -->
                                             <ScrollViewer x:Name="BattlegroupScroller" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                                                           MouseLeftButtonUp="UnitListClicked">
-                                                <ContentControl x:Name="BattlegroupContent" Focusable="False" />
+                                                <ContentControl x:Name="BattlegroupContent" Focusable="False" PreviewMouseDown="BattlegroupPressed" />
                                             </ScrollViewer>
 
                                             <!-- the Table view: its headings above the rows, moving sideways with them -->

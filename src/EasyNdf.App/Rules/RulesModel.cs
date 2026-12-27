@@ -1099,7 +1099,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>Done: the rule window's changes are saved, and the Rules tab shows them.</summary>
     public void FinishEditingRule()
     {
-        if (!IsEditingRule) return;
+        if (!IsEditingRule || ForgetMade()) return;
         if (IsConfiguringSeveral)
         {
             JsonObject merged = ruleBeforeEditing!;
@@ -1120,7 +1120,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// </summary>
     public bool CancelEditingRule()
     {
-        if (ruleBeforeEditing is not JsonObject before) return false;
+        if (ruleBeforeEditing is not JsonObject before || ForgetMade()) return false;
         ruleBeforeEditing = null;
         AddedRule? justAdded = addedBeforeEditing;
         addedBeforeEditing = null;

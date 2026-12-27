@@ -34,6 +34,19 @@ public static class ValueMessages
         ValueProblemKind.BrokenWhileFlag => Texts.Get(problem.Key == "True" ? "Editor.Value.AboveZeroWhileTrue" : "Editor.Value.ZeroWhileFalse",
             ("name", problem.Name), ("flag", problem.OtherValue), ("value", problem.Value)),
         ValueProblemKind.KeyGivenTwice => Texts.Get("Editor.Value.KeyGivenTwice", ("name", problem.Name), ("value", problem.Value)),
+        ValueProblemKind.NoSuchAmmoBox => Texts.Get("Editor.Value.NoSuchAmmoBox", ("box", problem.Index + 1), ("boxes", problem.OtherValue)),
+        ValueProblemKind.FixedTurretOnAnother => Texts.Get("Editor.Value.FixedTurretOnAnother", ("turret", problem.Index)),
+        ValueProblemKind.NoSuchMasterTurret => Texts.Get("Editor.Value.NoSuchMasterTurret", ("turret", problem.Index), ("master", problem.Value)),
+        ValueProblemKind.MasterTurretOnAnother => Texts.Get("Editor.Value.MasterTurretOnAnother", ("turret", problem.Index), ("master", problem.Value)),
+        ValueProblemKind.TurretWithoutTag => Texts.Get("Editor.Value.TurretWithoutTag", ("turret", problem.Index)),
+        ValueProblemKind.MixedAmmunition => Texts.Get("Editor.Value.MixedAmmunition", ("turret", problem.Index)),
+        ValueProblemKind.DryTurretOnAnother => Texts.Get("Editor.Value.DryTurretOnAnother", ("turret", problem.Index)),
+        ValueProblemKind.NoAmmunition => Texts.Get("Editor.Value.NoAmmunition"),
+        ValueProblemKind.ItemGivenTwice => Texts.Get("Editor.Value.ItemGivenTwice", ("name", problem.Name), ("value", problem.Value)),
+        ValueProblemKind.EmptyItem => Texts.Get("Editor.Value.EmptyItem", ("name", problem.Name)),
+        ValueProblemKind.BadTextKey => Texts.Get("Editor.Value.BadTextKey", ("name", problem.Name), ("most", ValueChecker.LongestTextKey)),
+        ValueProblemKind.NotAMultiple => Texts.Get("Editor.Value.NotAMultiple", ("name", problem.Name), ("step", problem.OtherValue)),
+        ValueProblemKind.TooSmall => Texts.Get("Editor.Value.TooSmall", ("name", problem.Name), ("least", problem.OtherValue)),
         ValueProblemKind.NumberGivenTwice => Texts.Get("Editor.Value.NumberGivenTwice", ("name", problem.Name), ("value", problem.Value), ("first", problem.OtherValue), ("second", problem.Key)),
         _ => Texts.Get("Editor.Value.Negative", ("name", problem.Name)),
     };
@@ -54,6 +67,24 @@ public static class ValueMessages
         if (problem.Kind == ValueProblemKind.MissingValue || !message.StartsWith(problem.Name, StringComparison.Ordinal)) return message;
         string rest = message[problem.Name.Length..].TrimStart(' ', ':', '\u00A0', '\u202F');
         return rest == "" ? message : rest;
+    }
+
+    /// <summary>
+    /// What is wrong, on a line that starts with the name of what it is in ("M1A1 ABRAMS"): the message without its full
+    /// stop, and what is given twice by the Armory's name for it.
+    /// </summary>
+    /// <param name="count">How many things it is said of at once.</param>
+    public static string LineOf(ValueProblem problem, int firstLine, int count = 1)
+    {
+        string text = problem.Kind switch
+        {
+            ValueProblemKind.NoSuchChoice => ShortOf(problem, firstLine),
+            ValueProblemKind.KeyGivenTwice => Texts.Get("Files.Run.Stop.KeyTwice", ("name", problem.Name), ("key", LastPart(problem.Value.Trim('\'', '"')))),
+            ValueProblemKind.ItemGivenTwice when problem.Name == "DefaultSkillList" => Texts.Count("Files.Run.Stop.AbilityTwice", count, ("ability", Files.StopNames.Ability(problem.Value))),
+            ValueProblemKind.ItemGivenTwice => Texts.Count("Files.Run.Stop.UnitTwice", count, ("unit", Files.StopNames.Of(problem.Value))),
+            _ => MessageOf(problem, firstLine),
+        };
+        return text.TrimEnd('.', '。');
     }
 
     /// <summary>

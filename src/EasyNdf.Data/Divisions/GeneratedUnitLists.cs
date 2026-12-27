@@ -32,10 +32,11 @@ public static class GeneratedUnitLists
     /// <param name="units">The units of each generated division, by its descriptor (<see cref="UnitsOf"/>).</param>
     public static void Fill(IEnumerable<JsonNode?> rules, IReadOnlyDictionary<string, IReadOnlyList<DivisionUnit>> units)
     {
-        // a rule made editable (unlocked) is the user's own from then on: its list is not made again over their edits
+        // a rule made editable (unlocked) is the user's own once they have written in it: its list is not made again over
+        // their edits; while it still is as empty as it was made, it is filled as before, or the division had no units
         // the packs' numbers for deck codes, so no two of this export's share one
         var packNumbers = new HashSet<int>();
-        foreach (JsonNode? rule in rules.Where(rule => IsGeneratedListRule(rule) && ArmoryPresets.IsLocked(rule)))
+        foreach (JsonNode? rule in rules.Where(rule => IsGeneratedListRule(rule) && (ArmoryPresets.IsLocked(rule) || IsNotYetMade(rule))))
         {
             JsonObject armory = (JsonObject)rule![DivisionChangeRules.ArmoryKey]!;
             string division = JsonValues.AsText(armory[DivisionChangeRules.GeneratedDivisionKey]!["Descriptor"]);
@@ -50,6 +51,24 @@ public static class GeneratedUnitLists
             foreach (JsonObject action in (rule["Actions"] as JsonArray ?? []).OfType<JsonObject>())
                 if (JsonValues.AsText(action["Target"]) == "UnitRuleList") action["Value"] = ListText(list);
         }
+    }
+
+    /// <summary>Whether a generated division's rule is still as empty as it was made, waiting for the export's list.</summary>
+    private static bool IsNotYetMade(JsonNode? rule)
+    {
+        JsonNode? armory = rule?[DivisionChangeRules.ArmoryKey];
+        var actions = rule?["Actions"] as JsonArray ?? [];
+        static string Squeezed(string text) => text.Replace(" ", "", StringComparison.Ordinal);
+        bool Has(string empty) => actions.All(action => Squeezed(JsonValues.AsText(action?["Value"])) == Squeezed(empty));
+        return JsonValues.AsText(armory?[DivisionChangeRules.GeneratedPartKey]) switch
+        {
+            DivisionChangeRules.GeneratedParts.Entry =>
+                Has("LastIndex: " + DivisionChangeRules.SteelDivisionEntryText(JsonValues.AsText(armory?[DivisionChangeRules.GeneratedDivisionKey]?["Descriptor"]), [], _ => 0)),
+            DivisionChangeRules.GeneratedParts.PackList => Has("MAP []"),
+            DivisionChangeRules.GeneratedParts.Packs => JsonValues.AsText(rule?["Params"]?["Text"]).Trim() == "",
+            DivisionChangeRules.GeneratedParts.PackIds => actions.Count == 0,
+            _ => Has(NotYetMade),
+        };
     }
 
     /// <summary>

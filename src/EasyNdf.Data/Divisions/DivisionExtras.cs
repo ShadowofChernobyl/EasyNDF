@@ -116,7 +116,7 @@ public static class DivisionExtras
         var missing = new List<string>();
         var warnoEmblems = new List<string>();
         int pictures = CopyPicturesInto(gameData, rules, pictureFolders, missing, warnoEmblems, out int emblems, out int modelFiles);
-        if (modelFiles > 0) DeclareMeshPack(gameData);
+        if (modelFiles > 0) DeclareMeshPack(gameData, rules);
         return new Outcome(pictures, string.Join(" ", missing.Select(path => pictureMissing.Replace("{path}", path, StringComparison.Ordinal))), emblems, modelFiles)
         {
             WarnoEmblems = warnoEmblems,
@@ -127,37 +127,65 @@ public static class DivisionExtras
     /// Makes sure a mod with models of its own loads them: the game's mod tools build a mod's models into its own mesh
     /// pack (Gen/MeshPack/&lt;mod&gt;/Mesh_All.spk), which the game loads only when the mod declares it in
     /// GameData/ResourcePacks/&lt;mod&gt;/ResourcePacks.ndf, as the tools' CreateAssetDefinitionFiles writes it. Written
-    /// when the mod has none; one the mod has is left as it is.
+    /// when the mod has none; one the mod has is left as it is, unless the rule for it (<see cref="PackFileKey"/>) was made
+    /// editable: the text is the user's then.
     /// </summary>
-    public static void DeclareMeshPack(string gameData)
+    /// <param name="rules">The Armory presets' rules, whose rule for it gives its text; none for a mod saved before it had one.</param>
+    public static void DeclareMeshPack(string gameData, IEnumerable<JsonNode?>? rules = null)
     {
         string? modName = Path.GetFileName(Path.GetDirectoryName(gameData));
         if (string.IsNullOrEmpty(modName)) return;
         string folder = Path.Combine(gameData, "ResourcePacks", modName);
-        string file = Path.Combine(folder, "ResourcePacks.ndf");
-        if (File.Exists(file)) return;
+        string file = Path.Combine(folder, PackFile);
+        if (!WritesMeshPack(file, [.. rules ?? []], out JsonNode? rule)) return;
         Directory.CreateDirectory(folder);
-        File.WriteAllText(file, $$"""
-
-            unnamed TResourcePackLoader
-            (
-                Packs =
-                [
-                    TResourceDescriptorMeshPack
-                    (
-                        PackName = "Base"
-                        PackRelativePath = "MeshPack/{{modName}}/Mesh_All.spk"
-                    ),
-                    TResourceDescriptorProxyPack
-                    (
-                        PackName = "Base"
-                        PackRelativePath = "TextureProxy/{{modName}}/Mesh_All.ndfbin"
-                    ),
-                ]
-            )
-
-            """);
+        string text = rule is null ? MeshPackText : JsonValues.AsText(rule["Params"]?["Text"]);
+        File.WriteAllText(file, "\n" + text.Trim().Replace(ModFolderBlank, modName, StringComparison.Ordinal) + "\n");
     }
+
+    /// <summary>Whether the export writes a mod's mesh pack declaration to a file, and the rule that gives its text; null for a mod saved before it had one.</summary>
+    private static bool WritesMeshPack(string file, IReadOnlyList<JsonNode?> rules, out JsonNode? rule)
+    {
+        rule = RulesThatAreOn(rules).LastOrDefault(DeclaresMeshPack);
+        // switched off, it is left out
+        if (rule is null && rules.Any(DeclaresMeshPack)) return false;
+        return !File.Exists(file) || (rule is not null && !ArmoryPresets.IsLocked(rule));
+    }
+
+    /// <summary>The file a mod with 3D models of its own declares its mesh pack in.</summary>
+    public const string PackFile = "ResourcePacks.ndf";
+
+    /// <summary>
+    /// The key, under the Armory's, of the rule for that file: where the export makes it. The game's files have none for the
+    /// mod, so the rule runs on no file of the Files tab and has no <see cref="DivisionChangeRules.FileKey"/>.
+    /// </summary>
+    public const string PackFileKey = "MakesFile";
+
+    /// <summary>What stands for the mod's folder in the rule's text: it is known at export.</summary>
+    public const string ModFolderBlank = "{mod}";
+
+    /// <summary>The declaration of a mod's mesh pack, as the game's mod tools write it.</summary>
+    public const string MeshPackText = """
+        unnamed TResourcePackLoader
+        (
+            Packs =
+            [
+                TResourceDescriptorMeshPack
+                (
+                    PackName = "Base"
+                    PackRelativePath = "MeshPack/{mod}/Mesh_All.spk"
+                ),
+                TResourceDescriptorProxyPack
+                (
+                    PackName = "Base"
+                    PackRelativePath = "TextureProxy/{mod}/Mesh_All.ndfbin"
+                ),
+            ]
+        )
+        """;
+
+    /// <summary>Whether a rule is the one for a mod's mesh pack.</summary>
+    public static bool DeclaresMeshPack(JsonNode? rule) => rule?[DivisionChangeRules.ArmoryKey]?[PackFileKey] is not null;
 
     /// <summary>
     /// Whether a rule of the Armory presets gives texts that go into the game's dictionary (<see cref="NamesFileOf"/>):
@@ -492,7 +520,8 @@ public static class DivisionExtras
     {
         var planned = new List<(string, string?)>();
         bool models = false;
-        foreach (JsonNode? rule in RulesThatAreOn(rules))
+        List<JsonNode?> all = [.. rules];
+        foreach (JsonNode? rule in RulesThatAreOn(all))
         {
             if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || JsonValues.IsFalse(rule["Enabled"]) || ArmoryFileAndTextRules.FilesInRule(rule)) continue;
             foreach ((string file, string place) in CarriedFiles(rule))
@@ -507,7 +536,7 @@ public static class DivisionExtras
         }
         // the mesh pack's declaration, written when the mod has none (DeclareMeshPack)
         if (models && Path.GetFileName(Path.GetDirectoryName(gameData)) is { Length: > 0 } modName
-            && Path.Combine(gameData, "ResourcePacks", modName, "ResourcePacks.ndf") is var declared && !File.Exists(declared))
+            && Path.Combine(gameData, "ResourcePacks", modName, PackFile) is var declared && WritesMeshPack(declared, all, out _))
             planned.Add((declared, null));
         return planned;
     }

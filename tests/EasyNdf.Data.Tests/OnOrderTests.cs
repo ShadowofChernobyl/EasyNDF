@@ -170,6 +170,21 @@ public class OnOrderTests
     }
 
     [Fact]
+    public void ATextMadeEditableStaysAsTheUserHasItAndIsMadeWhileItIsEmpty()
+    {
+        JsonArray rules = Rules(ModWith(Ability("EZ_hold")), UnitWith("A", SpecialOrders.None, "_EZ_hold"));
+        List<JsonNode> made = [.. rules.OfType<JsonNode>().Where(OnOrder.IsMadeAtExport)];
+        Assert.Equal(3, made.Count);
+        foreach (JsonNode rule in made) rule[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.LockedKey] = false;
+        made[0]["Params"]!["Text"] = "typed by hand";
+
+        Assert.Null(OnOrder.Fill([rules], OnOrder.ExportedNames([]), Resources, Menus, Messages));
+
+        Assert.Equal("typed by hand", (string?)made[0]["Params"]!["Text"]);
+        Assert.All(made.Skip(1), rule => Assert.NotEqual("", (string?)rule["Params"]!["Text"]));
+    }
+
+    [Fact]
     public void AFileWithoutThePanelIsNamed()
     {
         Assert.Equal(OnOrder.MenusFile, OnOrder.Fill([DivisionChangeRules.ForFile(Rules(ModWith(Ability("a"))), AbilityChangeRules.AbilitiesFile)], OnOrder.ExportedNames([]), Resources, "", Messages));

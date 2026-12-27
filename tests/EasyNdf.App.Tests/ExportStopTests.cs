@@ -28,7 +28,8 @@ public sealed class ExportStopTests : IDisposable
         Directory.Delete(folder, recursive: true);
     }
 
-    private async Task<(FileRunner Runner, FileListModel Model, string Out)> Export(string weapon, bool holdBack)
+    /// <param name="id">Given, the DescriptorId the mod gives every descriptor.</param>
+    private async Task<(FileRunner Runner, FileListModel Model, string Out)> Export(string weapon, bool holdBack, string? id = null)
     {
         string gfx = "GameData/Generated/Gameplay/Gfx", output = Path.Combine(folder, "out");
         (string Name, string Text)[] files =
@@ -43,7 +44,18 @@ public sealed class ExportStopTests : IDisposable
             ["Conditions"] = new JsonArray(new JsonObject { ["Operand"] = "Descriptor Title", ["Operator"] = "Is Equal To", ["Value"] = "WeaponDescriptor_A" }),
             ["Actions"] = new JsonArray(new JsonObject { ["Target"] = "Ammunition", ["Operator"] = "Set To [int, float, string, boolean]", ["Value"] = "$/GFX/Weapon/" + weapon }),
         };
-        mod = new Mod { Name = "Export stop test", Presets = [new ModPreset { Name = "Swap", AppliesTo = [.. files.Select(file => file.Name)], Rules = [rule] }] };
+        var rules = new JsonArray(rule);
+        if (id is not null)
+        {
+            files = [.. files.Select(file => file with { Text = file.Text.Replace("    X = 1\n", "    X = 1\n    DescriptorId = GUID:{" + Guid.NewGuid() + "}\n", StringComparison.Ordinal) })];
+            rules.Add((JsonNode)new JsonObject
+            {
+                ["Name"] = "One id", ["Kind"] = "Edit", ["Enabled"] = true, ["LogicGate"] = "All", ["Params"] = new JsonObject(),
+                ["Conditions"] = new JsonArray(new JsonObject { ["Operand"] = "Descriptor Title", ["Operator"] = "Is Not Equal To", ["Value"] = "Ammo_Two" }),
+                ["Actions"] = new JsonArray(new JsonObject { ["Target"] = "DescriptorId", ["Operator"] = "Set To [int, float, string, boolean]", ["Value"] = id }),
+            });
+        }
+        mod = new Mod { Name = "Export stop test", Presets = [new ModPreset { Name = "Swap", AppliesTo = [.. files.Select(file => file.Name)], Rules = rules }] };
         AppData.Current.ModStore.Add(mod);
         ModStack.SetOn(mod, true);
         var model = new FileListModel();
@@ -72,6 +84,18 @@ public sealed class ExportStopTests : IDisposable
         Assert.False(runner.Stopped);
         Assert.Single(runner.StopsGeneration);
         Assert.Contains("Ammo_Gone", File.ReadAllText(Directory.EnumerateFiles(output, "WeaponDescriptor.ndf", SearchOption.AllDirectories).Single()));
+    }
+
+    [Fact]
+    public async Task What_the_game_asks_of_its_files_together_stops_the_export_too()
+    {
+        // both files given one id, as when a descriptor's text is copied with it
+        (FileRunner runner, FileListModel model, string output) = await Export("Ammo_Two", holdBack: true, id: "GUID:{00000000-0000-0000-0000-000000000001}");
+        Assert.True(runner.Stopped);
+        FileRunner.Stop stop = Assert.Single(runner.StopsGeneration);
+        Assert.Equal(("Ammo_One", "Same DescriptorId as A", "Ammunition.ndf"), (stop.About, stop.Problem, stop.Row?.Name));
+        Assert.Equal("Ammo_One: Same DescriptorId as A", model.Entries.Single(entry => entry.Name == "Ammunition.ndf").Message);
+        Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).Any());
     }
 
     [Fact]

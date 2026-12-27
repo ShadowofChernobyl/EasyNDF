@@ -214,6 +214,14 @@ public sealed class ExportLog
         waiting.Add(text => text.AppendLine(OneLine(line)).AppendLine());
     }
 
+    /// <summary>Says something with a list of its own, a line each.</summary>
+    public void Note(string heading, IReadOnlyList<string> lines) => waiting.Add(text =>
+    {
+        text.AppendLine(OneLine(heading));
+        foreach (string line in lines) text.Append("  ").AppendLine(OneLine(line));
+        text.AppendLine();
+    });
+
     /// <summary>The export was stopped by a Check rule before any file was written: the summary says so, not "cancelled".</summary>
     public void Stopped() => stopped = true;
 

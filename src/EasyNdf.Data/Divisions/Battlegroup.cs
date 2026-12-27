@@ -24,6 +24,20 @@ public sealed record Battlegroup
     /// (<see cref="BattlegroupGenerator"/>); null for any other.
     /// </summary>
     public IReadOnlyList<GeneratedCard>? Generated { get; init; }
+
+    /// <summary>
+    /// The places of the cards the Delete key takes out, for the units selected: with one unit, the card of it clicked
+    /// last, or its last card when none of its cards was; with several, every card of theirs.
+    /// </summary>
+    /// <param name="cards">The battlegroup's cards.</param>
+    /// <param name="selected">The descriptors of the units selected.</param>
+    /// <param name="clicked">The place of the card clicked last; null for none.</param>
+    public static IReadOnlyList<int> PlacesSelected(IReadOnlyList<BattlegroupCard> cards, IReadOnlySet<string> selected, int? clicked)
+    {
+        List<int> places = [.. Enumerable.Range(0, cards.Count).Where(place => selected.Contains(cards[place].Unit))];
+        if (selected.Count != 1 || places.Count <= 1) return places;
+        return [clicked is int place && places.Contains(place) ? place : places[^1]];
+    }
 }
 
 /// <summary>

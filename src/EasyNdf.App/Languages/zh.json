@@ -1625,8 +1625,263 @@
       "machine": false
     },
     "Files.Run.ExportStopped.Problems": {
-      "english": "{game} would refuse the mod: {count} problem. Nothing was exported.|{game} would refuse the mod: {count} problems. Nothing was exported.",
-      "text": "{game} 会拒绝此模组：{count} 个问题。未导出任何文件。",
+      "english": "{game} won't run the mod like this. Nothing was exported.",
+      "text": "{game} 无法运行这样的模组。未导出任何文件。",
+      "machine": false
+    },
+    "Files.Run.Stop.SquadWeapons": {
+      "english": "Carries a squad's weapons, but isn't a squad|Carry a squad's weapons, but aren't squads",
+      "text": "携带小队的武器，但不是小队",
+      "machine": false
+    },
+    "Files.Run.Stop.PlaneWeapons": {
+      "english": "Carries a plane's bombs, but isn't a plane|Carry a plane's bombs, but aren't planes",
+      "text": "携带飞机的炸弹，但不是飞机",
+      "machine": false
+    },
+    "Files.Run.Stop.NeedsModule": {
+      "english": "Needs {module}|Need {module}",
+      "text": "需要 {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.OrderNeedsModule": {
+      "english": "Order {order} needs {module}",
+      "text": "命令 {order} 需要 {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.AbilityNeedsModule": {
+      "english": "Ability {ability} needs {module}",
+      "text": "能力 {ability} 需要 {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.AbilityTwice": {
+      "english": "Has the ability {ability} twice|Have the ability {ability} twice",
+      "text": "能力 {ability} 出现了两次",
+      "machine": false
+    },
+    "Files.Run.Stop.MainSalvos": {
+      "english": "Salves has {boxes} ammo boxes, SalvoIsMainSalvo {salvos}",
+      "text": "Salves 有 {boxes} 个弹药箱，SalvoIsMainSalvo 有 {salvos} 个",
+      "machine": false
+    },
+    "Files.Run.Stop.PlaneDeploys": {
+      "english": "A plane can't deploy its weapons",
+      "text": "飞机无法展开武器",
+      "machine": false
+    },
+    "Files.Run.Stop.DeploysNothing": {
+      "english": "Deploys, but has no weapons|Deploy, but have no weapons",
+      "text": "会展开，但没有武器",
+      "machine": false
+    },
+    "Files.Run.Stop.CirclesAndDives": {
+      "english": "Can't both circle and dive",
+      "text": "不能既盘旋又俯冲",
+      "machine": false
+    },
+    "Files.Run.Stop.UpgradesItself": {
+      "english": "Upgrades from itself|Upgrade from themselves",
+      "text": "由自身升级而来",
+      "machine": false
+    },
+    "Files.Run.Stop.UpgradesInCircle": {
+      "english": "Its upgrades go in a circle: {units}",
+      "text": "升级形成循环：{units}",
+      "machine": false
+    },
+    "Files.Run.Stop.NoLook": {
+      "english": "No 3D model is registered as {name}",
+      "text": "没有注册为 {name} 的 3D 模型",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyWeaponsShown": {
+      "english": "{weapons} weapons shown: the game has room for {most}",
+      "text": "显示 {weapons} 件武器：游戏只有 {most} 个位置",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownSpecialty": {
+      "english": "Specialty {name} isn't in UnitSpecialties.ndf",
+      "text": "UnitSpecialties.ndf 中没有专长 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownTrait": {
+      "english": "Trait {name} isn't in WeaponTraits.ndf",
+      "text": "WeaponTraits.ndf 中没有特性 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.DamageLevel": {
+      "english": "{family} level {level}: it goes from 1 to {most}",
+      "text": "{family} 等级 {level}：范围是 1 到 {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.ArmorLevel": {
+      "english": "Armor level {level}: {family} goes from 1 to {most}",
+      "text": "装甲等级 {level}：{family} 的范围是 1 到 {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownDamage": {
+      "english": "Damage family {name} isn't there",
+      "text": "没有伤害类别 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownArmor": {
+      "english": "Armor family {name} isn't there",
+      "text": "没有装甲类别 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnitTwice": {
+      "english": "Has {unit} twice|Have {unit} twice",
+      "text": "{unit} 出现了两次",
+      "machine": false
+    },
+    "Files.Run.Stop.TransportCannotCarry": {
+      "english": "{transport} can't carry {unit}",
+      "text": "{transport} 无法运载 {unit}",
+      "machine": false
+    },
+    "Files.Run.Stop.LostSignatureUnit": {
+      "english": "Signature unit {unit} isn't in it",
+      "text": "标志性单位 {unit} 不在其中",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownDivisionType": {
+      "english": "Type {name} isn't in DivisionTypes.ndf",
+      "text": "DivisionTypes.ndf 中没有类型 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.NoDivisionType": {
+      "english": "Has no type (TypeToken)|Have no type (TypeToken)",
+      "text": "没有类型 (TypeToken)",
+      "machine": false
+    },
+    "Files.Run.Stop.NoDeckNumber": {
+      "english": "Has no deck-code number|Have no deck-code number",
+      "text": "没有卡组代码编号",
+      "machine": false
+    },
+    "Files.Run.Stop.UnitNoDeckNumber": {
+      "english": "{unit} has no deck-code number",
+      "text": "{unit} 没有卡组代码编号",
+      "machine": false
+    },
+    "Files.Run.Stop.NoTabRow": {
+      "english": "No {tab} row in DivisionCostMatrix.ndf",
+      "text": "DivisionCostMatrix.ndf 中没有 {tab} 行",
+      "machine": false
+    },
+    "Files.Run.Stop.TooFewSlots": {
+      "english": "Battlegroup: {cards} {tab} cards, {slots} slots",
+      "text": "战斗群：{tab} 有 {cards} 张卡，{slots} 个槽位",
+      "machine": false
+    },
+    "Files.Run.Stop.CardNotInDivision": {
+      "english": "Battlegroup: {unit} isn't in the division",
+      "text": "战斗群：{unit} 不在该师中",
+      "machine": false
+    },
+    "Files.Run.Stop.CardTransport": {
+      "english": "Battlegroup: {unit} can't ride in {transport}",
+      "text": "战斗群：{unit} 不能乘坐 {transport}",
+      "machine": false
+    },
+    "Files.Run.Stop.CardNeedsTransport": {
+      "english": "Battlegroup: {unit} needs a transport",
+      "text": "战斗群：{unit} 需要运输工具",
+      "machine": false
+    },
+    "Files.Run.Stop.CardVeterancy": {
+      "english": "Battlegroup: {unit} isn't offered at veterancy {level}",
+      "text": "战斗群：该师不提供资深度 {level} 的 {unit}",
+      "machine": false
+    },
+    "Files.Run.Stop.CardUnits": {
+      "english": "Battlegroup: a card of {unit} gives {right}, not {units}",
+      "text": "战斗群：{unit} 的一张卡提供 {right} 个，而不是 {units} 个",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyCards": {
+      "english": "Battlegroup: {cards} cards of {unit}, {most} allowed",
+      "text": "战斗群：{unit} 有 {cards} 张卡，最多 {most} 张",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyPoints": {
+      "english": "Battlegroup: costs {points} points, the division has {most}",
+      "text": "战斗群：花费 {points} 点，该师有 {most} 点",
+      "machine": false
+    },
+    "Files.Run.Stop.SameId": {
+      "english": "Same DescriptorId as {other}",
+      "text": "DescriptorId 与 {other} 相同",
+      "machine": false
+    },
+    "Files.Run.Stop.AlsoMadeIn": {
+      "english": "Also made in {file}",
+      "text": "在 {file} 中也有定义",
+      "machine": false
+    },
+    "Files.Run.Stop.MadeTwice": {
+      "english": "Made twice in {file}",
+      "text": "在 {file} 中定义了两次",
+      "machine": false
+    },
+    "Files.Run.Stop.KeyTwice": {
+      "english": "{name} has the key {key} twice",
+      "text": "{name} 中有两个键 {key}",
+      "machine": false
+    },
+    "Files.Run.Stop.LookTwice": {
+      "english": "3D model key {name} is there twice",
+      "text": "3D 模型键 {name} 出现了两次",
+      "machine": false
+    },
+    "Files.Run.Stop.PictureTwice": {
+      "english": "Picture {name} is there twice",
+      "text": "图片 {name} 出现了两次",
+      "machine": false
+    },
+    "Files.Run.Stop.NoPicture": {
+      "english": "Picture {name} isn't there",
+      "text": "没有图片 {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.Loadouts": {
+      "english": "{count} loadout|{count} loadouts",
+      "text": "{count} 个武器配置",
+      "machine": false
+    },
+    "Files.Run.Stop.Orders": {
+      "english": "Orders",
+      "text": "命令",
+      "machine": false
+    },
+    "Files.Run.Stop.Where": {
+      "english": "{name}, in {file}",
+      "text": "{name}，位于 {file}",
+      "machine": false
+    },
+    "Files.Run.Stop.WontRun": {
+      "english": "{game} won't run the mod like this.",
+      "text": "{game} 无法运行这样的模组。",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Selected": {
+      "english": "WARNO closes when the unit is selected.",
+      "text": "选中该单位时 WARNO 会退出。",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Armory": {
+      "english": "WARNO closes when you open its Armory.",
+      "text": "打开 WARNO 的军械库时游戏会退出。",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Divisions": {
+      "english": "WARNO closes on the division screen.",
+      "text": "进入师界面时 WARNO 会退出。",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Picture": {
+      "english": "WARNO closes when the picture is shown.",
+      "text": "显示该图片时 WARNO 会退出。",
       "machine": false
     },
     "Files.Run.NotExported": {
@@ -3283,9 +3538,19 @@
       "text": "生成原因：{why}",
       "machine": true
     },
-    "Divisions.Battlegroup.Generation.CardsLocked": {
-      "english": "This battlegroup's cards are chosen at each export. To change them by hand, open ⚙ Generation Settings… and click Make Fixed.",
-      "text": "该战斗群的卡片在每次导出时都会被重新选择。若要手动更改，请打开 ⚙ 生成设置… 并点击“设为固定”。",
+    "Divisions.Battlegroup.Generation.MakeFixedAsk": {
+      "english": "This battlegroup's cards are chosen at each export. Make it fixed to change them by hand?",
+      "text": "该战斗群的卡片在每次导出时都会被重新选择。是否将其设为固定，以便手动更改？",
+      "machine": true
+    },
+    "Divisions.Battlegroup.Generation.MakeFixedAsk.Off": {
+      "english": "This battlegroup is disabled, and its cards are chosen at each export. Enable it and make it fixed to choose them by hand?",
+      "text": "该战斗群已停用，其卡片在每次导出时都会被重新选择。是否启用并设为固定，以便手动选择？",
+      "machine": true
+    },
+    "Divisions.Battlegroup.EnableAsk": {
+      "english": "This battlegroup is disabled. Enable it to change its cards?",
+      "text": "该战斗群已停用。是否启用，以便更改其卡片？",
       "machine": true
     },
     "Divisions.Rule.GeneratedBattlegroup": {
@@ -5847,7 +6112,7 @@
     },
     "Files.Details.ValueErrors": {
       "english": "{errors} would stop mod generation.",
-      "text": "{errors}会导致模生成停止。",
+      "text": "{errors}会导致模组生成失败。",
       "machine": true
     },
     "Files.Details.ValueErrors.Crash": {
@@ -7488,11 +7753,6 @@
     "Files.Export.Maps.Off": {
       "english": "Tick Launch first.",
       "text": "请先勾选“启动”。",
-      "machine": true
-    },
-    "Files.Export.Maps.NotDev": {
-      "english": "Not with Dev mode: the game starts only one mod in it.",
-      "text": "开发模式下不可用：该模式下游戏只启动一个模组。",
       "machine": true
     },
     "Files.Export.Maps.With": {
@@ -11101,6 +11361,11 @@
       "text": "由军械库生成。",
       "machine": true
     },
+    "Rules.Locked.Writes": {
+      "english": "Writes {file}.",
+      "text": "写入 {file}。",
+      "machine": true
+    },
     "Rules.Locked.Text": {
       "english": "It follows what you change there, so it is read-only here.",
       "text": "它会跟随您在那里的更改，因此此处为只读状态。",
@@ -11177,8 +11442,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "在“军械库”中创建的单位，以规则形式存在。导出时，它们将在“文件”选项卡中通过 TacticalUnits.ndf、DeckSerializer.ndf 以及（若使用自定义卡牌图片）ButtonTexturesUnites.ndf 运行。",
+      "english": "The changes made on the Armory's Units sub-tab",
+      "text": "在“军械库”的“单位”子选项卡中进行的更改",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -17745,7 +18010,7 @@
     },
     "Weapons.Pane.Tick.Tip": {
       "english": "Ticks this unit",
-      "text": "此单位每帧",
+      "text": "勾选此单位",
       "machine": true
     },
     "Weapons.Pane.Tick.Shared.Tip": {
@@ -17819,8 +18084,8 @@
       "machine": true
     },
     "Weapons.Pane.SuppressesOnMiss": {
-      "english": "Suppresses on a miss",
-      "text": "未命中时仍可压制",
+      "english": "Stuns on a miss",
+      "text": "未命中也会眩晕",
       "machine": true
     },
     "Weapons.Pane.Piercing": {
@@ -17870,7 +18135,7 @@
     },
     "Weapons.Pane.ArmorFromImpact": {
       "english": "Armor from impact",
-      "text": "受冲击产生的装甲",
+      "text": "按弹着点判定装甲",
       "machine": true
     },
     "Weapons.Pane.IgnoresFlammability": {
@@ -17935,7 +18200,7 @@
     },
     "Weapons.Pane.AtOnce": {
       "english": "At once",
-      "text": "立即",
+      "text": "同时发射",
       "machine": true
     },
     "Weapons.Pane.BetweenShots": {
@@ -18040,7 +18305,7 @@
     },
     "Weapons.Pane.FireAndForget": {
       "english": "Fire and forget",
-      "text": "发射即忘",
+      "text": "射后不理",
       "machine": true
     },
     "Weapons.Pane.Guidance": {
@@ -18070,12 +18335,12 @@
     },
     "Weapons.Pane.Noise": {
       "english": "Firing noise",
-      "text": "射击声",
+      "text": "射击噪音",
       "machine": true
     },
     "Weapons.Pane.ShotsToNoise": {
       "english": "Shots to full noise",
-      "text": "全声响射击",
+      "text": "达到最大噪音的射击数",
       "machine": true
     },
     "Weapons.Pane.Display": {
@@ -18090,7 +18355,7 @@
     },
     "Weapons.Pane.ComparedWith": {
       "english": "Compared with",
-      "text": "相比之下",
+      "text": "比较组",
       "machine": true
     },
     "Weapons.Pane.ShowsDamage": {
@@ -18105,12 +18370,12 @@
     },
     "Weapons.Pane.EffectSize": {
       "english": "Effect size",
-      "text": "效果范围",
+      "text": "特效大小",
       "machine": true
     },
     "Weapons.Pane.ImpactEffect": {
       "english": "Impact effect",
-      "text": "爆炸效果",
+      "text": "着弹特效",
       "machine": true
     },
     "Weapons.Pane.Cursor": {
@@ -18254,7 +18519,7 @@
     },
     "Weapons.Value.ArtilleryShell": {
       "english": "Artillery shell",
-      "text": "炮弹",
+      "text": "火炮炮弹",
       "machine": true
     },
     "Weapons.Value.GuidedMissile": {
@@ -18314,7 +18579,7 @@
     },
     "Weapons.About.Level": {
       "english": "The damage's level within its kind. For AP kinds, a higher level beats thicker armor. Only the levels the kind has are taken.",
-      "text": "该类型武器的伤害等级。对于穿甲型武器，更高的等级能突破更厚的装甲。仅考虑该类型拥有的等级。",
+      "text": "伤害在其类型中的等级。对于 AP 类型，等级越高，越能击穿更厚的装甲。只接受该类型拥有的等级。",
       "machine": true
     },
     "Weapons.About.Damage": {
@@ -18334,37 +18599,37 @@
     },
     "Weapons.About.SuppressionRadius": {
       "english": "Radius around the impact that also takes suppression.",
-      "text": "以命中点为中心、同时考虑压制效果的半径范围。",
+      "text": "以命中点为中心、同样会受到压制的半径范围。",
       "machine": true
     },
     "Weapons.About.SuppressesOnMiss": {
-      "english": "A near miss still suppresses the target.",
-      "text": "近失弹仍可压制目标。",
+      "english": "If True: a near miss also counts toward stunning the unit. If False: only a hit does. A near miss within Supp. splash suppresses either way.",
+      "text": "为 True 时：近失弹也会累积单位的眩晕。为 False 时：只有命中才会累积。无论哪种情况，“压制性溅射”范围内的近失弹都会造成压制。",
       "machine": true
     },
     "Weapons.About.Piercing": {
-      "english": "Deals armor-piercing damage.",
-      "text": "造成穿甲伤害。",
+      "english": "If True: a hit only does damage if it pierces the armor it strikes. If False: a hit always does its damage.",
+      "text": "为 True 时：命中只有击穿所击中的装甲才会造成伤害。为 False 时：命中总会造成伤害。",
       "machine": true
     },
     "Weapons.About.WeakerWithRange": {
       "english": "Kinetic AP and AA guns only: the table that lowers their damage level with distance. None for missiles, HEAT and HE.",
-      "text": "仅限动能穿甲弹和防空火炮：随距离增加而降低伤害值的表格。导弹、高爆反坦克弹和高爆弹不适用此规则。",
+      "text": "仅限动能穿甲炮和防空炮：使其伤害等级随距离降低的表格。导弹、HEAT 和 HE 没有此表。",
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
-      "text": "串联弹头，游戏中PzF 3、RPG-29、Vikhr和Ataka等17种武器均配备此弹头。仅对配备反应装甲的单位有效：此时游戏会根据伤害类型调整该弹头的伤害值。对其他单位无效。",
+      "english": "A tandem warhead, as the PzF 3, RPG-29, Vikhr and Ataka have (18 weapons). Against units with explosive reactive armor, its Level is 2 higher. Against other units it does nothing.",
+      "text": "串联弹头，PzF 3、RPG-29、Vikhr 和 Ataka 等 18 种武器配备。对配备反应装甲的单位，其“等级”高 2 级。对其他单位没有作用。",
       "machine": true
     },
     "Weapons.About.HarmlessToAllies": {
-      "english": "Doesn't damage your own or allied units. True for 343 weapons, mostly guns, machine guns and rifles.",
-      "text": "不会对己方或盟军单位造成伤害。343 种武器为 True，主要是火炮、机枪和步枪。",
+      "english": "Doesn't damage your own or allied units. True for 381 weapons in WARNO, mostly guns, machine guns and rifles.",
+      "text": "不会对己方或盟军单位造成伤害。WARNO 中 381 种武器为 True，主要是火炮、机枪和步枪。",
       "machine": false
     },
     "Weapons.About.FireChance": {
-      "english": "Chance, from 0 to 1, that a shot landing starts the weapon's Fire, multiplied by how flammable the ground there is. Only weapons with a Fire use it: 0.05 to 1 in the game. With Ignores flammability on, every shot landing starts the Fire.",
-      "text": "命中后引发“火灾”的概率（范围为0到1），乘以该地面区域的可燃性。仅具备“火灾”效果的武器会使用此参数：游戏中数值范围为0.05到1。开启“忽略可燃性”选项时，每次命中都会引发“火灾”。",
+      "english": "Chance, from 0 to 1, that a shot landing starts the weapon's Fire, multiplied by how flammable the ground there is. Only weapons with a Fire use it: 0.025 to 1 in WARNO. With Ignores flammability on, every shot landing starts the Fire.",
+      "text": "射击落地时引发武器“火灾”的概率（0 到 1），再乘以该处地面的易燃性。只有带“火灾”的武器才使用：WARNO 中为 0.025 到 1。开启“忽略易燃性”后，每次射击落地都会引发“火灾”。",
       "machine": true
     },
     "Weapons.About.Fire": {
@@ -18378,13 +18643,13 @@
       "machine": true
     },
     "Weapons.About.TopArmor": {
-      "english": "Always strikes the target's top armor. True for 41 weapons: bombs and cluster munitions.",
-      "text": "始终打击目标的顶部装甲。41 种武器为 True：炸弹和集束弹药。",
+      "english": "Always strikes the target's top armor. True for 45 weapons: bombs and cluster munitions.",
+      "text": "始终打击目标的顶部装甲。45 种武器为 True：炸弹和集束弹药。",
       "machine": false
     },
     "Weapons.About.TopArmorOnHit": {
-      "english": "A hit strikes the top armor. True for artillery, mortars and bombs (282 weapons).",
-      "text": "命中时击中顶部装甲。火炮、迫击炮和炸弹为 True（282 种武器）。",
+      "english": "A hit strikes the top armor. True for artillery, mortars and bombs (311 weapons).",
+      "text": "命中时击中顶部装甲。火炮、迫击炮和炸弹为 True（311 种武器）。",
       "machine": false
     },
     "Weapons.About.ArmorFromImpact": {
@@ -18393,8 +18658,8 @@
       "machine": false
     },
     "Weapons.About.IgnoresFlammability": {
-      "english": "If True: every shot landing starts the weapon's Fire, whatever the ground, without rolling Fire chance (which must still be above 0). If False: Fire chance is multiplied by how flammable the ground is: dense forest 0.8, light forest 0.6, buildings 0.2, rocks 0.1, open ground and water 0. True for the 21 true incendiaries (napalm, flamethrowers).",
-      "text": "为 True 时：每次命中都会触发该武器的“起火”，无论地面类型，且不掷“起火概率”（该概率仍需大于 0）。为 False 时：起火概率乘以地面的可燃性：密林 0.8，疏林 0.6，建筑物 0.2，岩石 0.1，开阔地和水面 0。21 种真正的燃烧武器（凝固汽油弹、火焰喷射器）为 True。",
+      "english": "If True: every shot landing starts the weapon's Fire, whatever the ground, without rolling Fire chance (which must still be above 0). If False: Fire chance is multiplied by how flammable the ground is: dense forest 0.8, light forest 0.6, buildings 0.2, rocks 0.1, open ground and water 0. True for WARNO's 28 true incendiaries (napalm, flamethrowers, thermobaric rockets).",
+      "text": "为 True 时：每次射击落地都会引发武器的“火灾”，无论地面类型，且不掷“起火概率”（该概率仍需大于 0）。为 False 时：“起火概率”乘以地面的易燃性：密林 0.8，疏林 0.6，建筑物 0.2，岩石 0.1，开阔地和水面 0。WARNO 中 28 种真正的燃烧武器（凝固汽油弹、火焰喷射器、温压火箭弹）为 True。",
       "machine": false
     },
     "Weapons.About.Ground": {
@@ -18453,8 +18718,8 @@
       "machine": true
     },
     "Weapons.About.Critical": {
-      "english": "Raises the chance that a hit causes a critical effect. 25 on most weapons, 0 on the others.",
-      "text": "提高命中时触发致命效果的概率。大多数武器为25，其余为0。",
+      "english": "Chance, in percent, that a hit causes a critical effect. In WARNO 25 on most weapons, 0 on the others.",
+      "text": "命中触发致命效果的概率（百分比）。WARNO 中大多数武器为 25，其余为 0。",
       "machine": true
     },
     "Weapons.About.DispersionFar": {
@@ -18469,22 +18734,22 @@
     },
     "Weapons.About.SpreadAngle": {
       "english": "Half-angle of a cone that makes the spread grow with distance: at distance d, d × tan(this angle) is added to the dispersion radius from Disp. near and Disp. far. 0 for guns; above 0 for missiles, bombs and flamethrowers. In WARNO it is in radians and must be from 0 to 0.785 (45°).",
-      "text": "使散布随距离增大而增大的锥角的一半：在距离 d 处，将 d × tan(此角度) 加到“近距离散布半径”和“远距离散布半径”上。火炮为 0；导弹、炸弹和火焰喷射器为大于 0 的数值。 在WARNO中，该参数以弧度为单位，必须在0到0.785（45°）之间。",
+      "text": "圆锥的半角，使散布随距离增大：在距离 d 处，由“近距离散布”和“远距离散布”得出的散布半径会加上 d × tan(此角度)。火炮为 0；导弹、炸弹和火焰喷射器大于 0。在 WARNO 中以弧度为单位，必须在 0 到 0.785（45°）之间。",
       "machine": true
     },
     "Weapons.About.CorrectedSpread": {
-      "english": "Only for weapons firing artillery shells; leave it at 0 on others. Spread multiplier once fire is corrected on a spot: 0.7 in the game, 0.25 for guided shells.",
-      "text": "仅适用于发射炮弹的武器；其他武器请保留为0。瞄准点校正后的散布系数：游戏中为0.7，制导炮弹为0.25。",
+      "english": "Artillery shells only; leave it at 0 on others. Multiplies the spread of corrected fire. In WARNO, fire is corrected when the firing unit and another unit of its side both have the tag Radio, and that unit is within 2,120 GRU of the aim point. It is 0.7 there, 0.25 for guided shells.",
+      "text": "仅适用于火炮炮弹；其他武器请保留为 0。用于乘以校正射击的散布。在 WARNO 中，射击单位和己方另一单位都带有 Radio 标签，且后者距瞄准点不超过 2,120 GRU 时，射击会得到校正。WARNO 中其值为 0.7，制导炮弹为 0.25。",
       "machine": true
     },
     "Weapons.About.SuccessiveHits": {
-      "english": "1, 3 or 5 in the game. The most successive hits on the same target that count: each raises the hit chance by 3 % of itself. Changing target, or the target moving more than 7,067 GRU between two shots, starts the count again.",
-      "text": "游戏中为1、3或5。对同一目标有效连续命中次数上限：每次命中都会使命中概率提升自身值的3%。若更换目标，或目标在两次射击间移动距离超过7,067 GRU，则计数将重新开始。",
+      "english": "The most salvos in a row on the same target that count: each finished salvo, hit or miss, raises the hit chance by 3% of itself. A new target, losing sight of the target, or a target that has moved more than 7,067 GRU starts the count again. The numbers are WARNO's, where it is 1, 3 or 5.",
+      "text": "对同一目标连续齐射计数的上限：每完成一次齐射，无论是否命中，命中概率都会提升自身值的 3%。更换目标、失去目标视野，或目标移动超过 7,067 GRU，都会重新开始计数。这些数字属于 WARNO，其值为 1、3 或 5。",
       "machine": true
     },
     "Weapons.About.AccuracyBase": {
       "english": "Always 0 in the game. Added to the hit chance in every case, stopped or moving.",
-      "text": "在游戏中始终为0。无论目标是静止还是移动，该数值都会加到命中概率中。",
+      "text": "在游戏中始终为 0。无论静止还是移动，都会加到命中概率中。",
       "machine": true
     },
     "Weapons.About.AccuracyTargeted": {
@@ -18504,7 +18769,7 @@
     },
     "Weapons.About.AtOnce": {
       "english": "Shots fired at the same moment within a salvo.",
-      "text": "同一轮齐射中同时发射的炮弹。",
+      "text": "一次齐射中同时发射的弹数。",
       "machine": true
     },
     "Weapons.About.BetweenShots": {
@@ -18518,18 +18783,18 @@
       "machine": true
     },
     "Weapons.About.ReloadAtLeast": {
-      "english": "Shortest reload when it varies: the reload is then a random time between this and Reload, at most, to 0.01 s, instead of Reload. -1 (off): the reload doesn't vary. Set on 46 aircraft rockets.",
-      "text": "当装填时间存在变动时，此处为最短装填时间：此时装填时间为该值与“装填时间”之间的随机值，上限为0.01秒，而非固定“装填时间”。-1（关闭）：装填时间不变动。此设置适用于46种飞机火箭弹。",
+      "english": "Shortest reload when it varies: the reload is then a random time between this and Reload, at most, to 0.01 s, instead of Reload. -1 (off): the reload doesn't vary. Set on 50 aircraft rockets in WARNO.",
+      "text": "装填时间变动时的最短装填时间：此时以该值与“重新装填，最多”之间的随机时间（精确到 0.01 秒）代替“重新装弹”。-1（关闭）：装填时间不变动。WARNO 中 50 种航空火箭弹设置了此值。",
       "machine": true
     },
     "Weapons.About.ReloadAtMost": {
       "english": "Longest reload when it varies: the reload is then a random time between Reload, at least, and this. -1 (off) when it doesn't vary.",
-      "text": "当装填时间存在变动时，此值为最长装填时间：此时装填时间将在“装填时间（下限）”与该值之间随机生成。若装填时间固定不变，则此值为-1（关闭）。",
+      "text": "装填时间变动时的最长装填时间：此时装填时间为“重新装填，至少”与该值之间的随机时间。-1（关闭）表示不变动。",
       "machine": true
     },
     "Weapons.About.Supply": {
       "english": "Supply used to refill one salvo: the game works out the supply per shot as Supply ÷ Per salvo. In WARNO that must be from 0.001 to 1,000.",
-      "text": "用于补充一次齐射的补给：游戏通过“补给 ÷ 每齐射消耗”来计算单发射击的补给消耗。在WARNO中，该数值必须在0.001到1,000之间。",
+      "text": "补充一次齐射所用的补给：游戏按“补给”÷“每轮射击”计算每发的补给。在 WARNO 中，每发的补给必须在 0.001 到 1,000 之间。",
       "machine": true
     },
     "Weapons.About.ShownPerSalvo": {
@@ -18559,7 +18824,7 @@
     },
     "Weapons.About.SalvosAtPosition": {
       "english": "Salvos fired by one Fire Position order: the weapon stops firing on the position once it has fired this many. Set exactly on the weapons that offer it.",
-      "text": "单个“火力阵地”命令发射的齐射次数：该武器在该阵地发射完此数量后即停止射击。仅对提供此功能的武器进行精确设置。",
+      "text": "一次“射击位置”命令发射的齐射次数：达到该次数后，武器停止向该位置射击。只在提供此命令的武器上设置。",
       "machine": true
     },
     "Weapons.About.Indirect": {
@@ -18573,53 +18838,53 @@
       "machine": false
     },
     "Weapons.About.NoReflexOnPriority": {
-      "english": "No reflex shots while the unit has a priority target. True for guided missiles (187).",
-      "text": "单位有优先目标时不进行反射射击。制导导弹为 True（187）。",
+      "english": "No reflex shots while the unit has a priority target. True for guided missiles (200).",
+      "text": "单位有优先目标时不进行反射射击。制导导弹为 True（200）。",
       "machine": false
     },
     "Weapons.About.OnePerDistrict": {
-      "english": "True for most direct-fire weapons (677). In a town district, only one of the units the shot could hit is hit, picked at random, enemies first.",
-      "text": "大多数直射武器为 True（677）。在城镇区域内，只命中该射击可能命中的单位之一，随机选取，优先敌方。",
+      "english": "True for most direct-fire weapons (762). In a town district, only one of the units the shot could hit is hit, picked at random, enemies first.",
+      "text": "大多数直射武器为 True（762）。在城镇区域内，只命中该射击可能命中的单位之一，随机选取，优先敌方。",
       "machine": false
     },
     "Weapons.About.ProjectileKind": {
-      "english": "How the shot travels and lands: shell, artillery shell (whether it hits depends on its spread, and with Submunitions its bomblets are followed in flight), bomb, grenade, or guided missile (launched as a separate missile that flies to the target). Fake has no real projectile.",
-      "text": "弹药的飞行与落点方式：炮弹、火炮弹（是否命中取决于其散布范围，若为子弹药，则追踪其子弹药的飞行轨迹）、炸弹、手榴弹或制导导弹（作为单独的导弹发射并飞向目标）。“假弹”没有实际弹体。",
+      "english": "How the shot travels and lands: shell (hits or misses by its hit chance), artillery shell (no hit chance: it lands anywhere in its spread), bomb, grenade (fired in an arc), or guided missile (a separate missile that flies to the target). Fake has no real projectile.",
+      "text": "弹药的飞行与落点方式：炮弹（按命中概率决定是否命中）、火炮炮弹（没有命中概率：落在散布范围内的任意位置）、炸弹、手榴弹（沿弧线飞行）或制导导弹（飞向目标的独立导弹）。“假”没有实际弹体。",
       "machine": true
     },
     "Weapons.About.Speed": {
-      "english": "Shells and guided missiles fly straight to the target at this speed, so the flight time is the distance divided by it. Guided missiles build up to it at their Acceleration. 0 for bombs.",
-      "text": "实弹和制导导弹将以该速度直线飞向目标，因此飞行时间为距离除以该速度。制导导弹会以自身的加速度逐渐达到该速度。炸弹的飞行时间为0。",
+      "english": "In GRU per second. Shells and grenades: the flight time is the distance divided by it, whatever the arc. Guided missiles build up to it at their Acceleration. 0 for bombs.",
+      "text": "单位为 GRU/秒。炮弹和手榴弹：飞行时间等于距离除以该速度，与弹道高低无关。制导导弹以其“加速度”达到该速度。炸弹为 0。",
       "machine": true
     },
     "Weapons.About.Acceleration": {
       "english": "Guided missiles only: how fast the missile gains speed until it reaches Speed. Its flight time is worked out from both.",
-      "text": "仅限制导导弹：导弹加速至“速度”值所需的时间。其飞行时间由这两项参数共同计算得出。",
+      "text": "仅限制导导弹：导弹加速到“速度”的快慢。其飞行时间由这两个值共同计算。",
       "machine": true
     },
     "Weapons.About.Arc": {
-      "english": "The angle the shot is fired at: with Speed it sets the arc the shot flies. Set on artillery shells and grenades (15° to 60° in the game).",
-      "text": "射击角度：结合“速度”参数，该参数决定弹道的弧度。适用于炮弹和手榴弹（游戏中范围为15°至60°）。",
+      "english": "The angle the shot is fired at: it sets how high the arc goes, not how long the flight takes. Set on artillery shells and grenades (15° to 60° in the game).",
+      "text": "射击角度：决定弹道的高度，而不是飞行时间。适用于火炮炮弹和手榴弹（游戏中范围为 15° 至 60°）。",
       "machine": true
     },
     "Weapons.About.Corrections": {
-      "english": "Missiles only: seconds between two corrections of the missile's course.",
-      "text": "仅限导弹：两次导弹航向修正之间的间隔（以秒为单位）。",
+      "english": "Missiles that aren't Fire and forget: seconds between two correction steps while one flies. At each step, the unit that fired counts as having just fired. It neither steers the missile nor delays the next salvo.",
+      "text": "非“射后不理”的导弹：飞行期间两次修正步骤之间的秒数。每一步，发射单位都视为刚刚开火。它既不引导导弹，也不延迟下一次齐射。",
       "machine": true
     },
     "Weapons.About.FireAndForget": {
-      "english": "If True: once fired, the missile flies on without the unit that fired it. If False: while it flies, the missile checks that the unit that fired it still exists and, for direct fire, still sees the target; when either fails, its flight changes. True for 57 missiles.",
-      "text": "为 True 时：发射后，导弹脱离发射单位继续飞行。为 False 时：飞行中，导弹会检查发射单位是否仍存在，直射时还会检查其是否仍能看到目标；任一条件不满足，其飞行就会改变。57 种导弹为 True。",
+      "english": "If True: once fired, the missile needs nothing more from the unit that fired it. If False: while it flies, that unit must keep the target in sight (not with Indirect fire), stand still (not with Fires on the move), and not be stunned, routed or destroyed. True for 61 missiles.",
+      "text": "为 True 时：发射后，导弹不再需要发射单位。为 False 时：导弹飞行期间，发射单位必须保持目标在视野内（“间接射击”除外）、保持静止（“行进间射击”除外），且不能被眩晕、溃逃或被摧毁。61 种导弹为 True。",
       "machine": false
     },
     "Weapons.About.Guidance": {
-      "english": "Who the missile can fire at. Radar: not at drones (units tagged Non_Radar_Targetable). Anti-radar: only at units carrying a radar-guided weapon. None for the others (32 missiles have one).",
-      "text": "导弹可攻击的目标类型。雷达型：无法攻击无人机（标记为 Non_Radar_Targetable 的单位）。反雷达型：仅能攻击携带雷达制导武器的单位。其余类型无此属性（32 枚导弹具备此属性）。",
+      "english": "Who the missile can fire at. Radar: not at drones (units tagged Non_Radar_Targetable). Anti-radar: only at units carrying a radar-guided weapon. None for the others (34 missiles have one).",
+      "text": "导弹可攻击的目标。雷达：不能攻击无人机（带有 Non_Radar_Targetable 标签的单位）。反雷达：只能攻击携带雷达制导武器的单位。其他导弹没有此值（34 种导弹有）。",
       "machine": true
     },
     "Weapons.About.Submunitions": {
-      "english": "Releases bomblets, as cluster bombs and shells do (38 weapons).",
-      "text": "会释放子弹药，如同集束炸弹和炮弹那样（38种武器）。",
+      "english": "If True: the shot's impact effect is that of a cluster munition. True for 42 weapons in WARNO.",
+      "text": "为 True 时：该弹药的着弹特效为集束弹药的特效。WARNO 中 42 种武器为 True。",
       "machine": true
     },
     "Weapons.About.Missile": {
@@ -18628,18 +18893,18 @@
       "machine": true
     },
     "Weapons.About.ShotsInOrder": {
-      "english": "False for guns, artillery and rockets (570). If True: before a salvo, the game sorts where its shots will land across the line of fire (along it, for some shots), so they land in a sweep. If False: they land in the order they were picked.",
-      "text": "火炮、炮兵和火箭弹为 False（570）。为 True 时：齐射前，游戏会沿射击线横向（部分射击为纵向）排列弹着点，使其呈扫射状落下。为 False 时：按选定顺序落下。",
+      "english": "False for guns, artillery and rockets (628). If True: before a salvo, the game sorts where its shots will land across the line of fire (along it, for some shots), so they land in a sweep. If False: they land in the order they were picked.",
+      "text": "火炮、炮兵和火箭弹为 False（628）。为 True 时：齐射前，游戏会沿射击线横向（部分射击为纵向）排列弹着点，使其呈扫射状落下。为 False 时：按选定顺序落下。",
       "machine": false
     },
     "Weapons.About.AffectedByNumber": {
-      "english": "True for 252 weapons: machine guns, rifles and autocannons. Each shot's damage is multiplied by how many of the weapon are still in use: its Count (×) times the share of the unit's health left, rounded up, at least 1. A squad that has lost men hits less hard. If False: the Count doesn't multiply the damage.",
-      "text": "252 种武器为 True：机枪、步枪和自动炮。每次射击的伤害乘以该武器仍在使用的数量：其“数量”（×）乘以单位剩余生命值的比例，向上取整，至少为 1。减员的小队伤害更低。为 False 时：数量不乘以伤害。",
+      "english": "True for 369 weapons in Steel Division 2, mostly infantry rifles, submachine guns and machine guns. Each shot's damage is multiplied by how many of the weapon are still in use: its Count (×) times the share of the unit's health left, rounded up, at least 1. A squad that has lost men hits less hard. If False: the Count doesn't multiply the damage.",
+      "text": "Steel Division 2 中 369 种武器为 True，主要是步兵的步枪、冲锋枪和机枪。每次射击的伤害乘以该武器仍在使用的数量：其“数量”（×）乘以单位剩余生命值的比例，向上取整，至少为 1。减员的小队伤害更低。为 False 时：数量不乘以伤害。",
       "machine": false
     },
     "Weapons.About.Noise": {
-      "english": "How much firing gives the unit away: 1 to 5 in the game. The unit's firing noise starts at 1, and each shot adds (this − 1) ÷ Shots to full noise, so it reaches this value after that many shots. 1: firing doesn't give the unit away.",
-      "text": "开火会暴露单位的位置：游戏中数值范围为1至5。单位的射击噪音初始值为1，每次射击会向最大噪音值增加(该值 − 1) ÷ 射击次数，因此射击达到该次数后噪音值即达到此数值。1：开火不会暴露单位的位置。",
+      "english": "How much firing gives the unit away: 1 to 5 in WARNO. The unit's firing noise starts at 1, and each shot adds (this − 1) ÷ Shots to full noise, so it reaches this value after that many shots. 1: firing doesn't give the unit away.",
+      "text": "开火在多大程度上暴露单位：WARNO 中为 1 至 5。单位的射击噪音从 1 开始，每次射击增加（该值 − 1）÷“达到最大噪音的射击数”，因此射击这么多次后达到该值。1：开火不会暴露单位。",
       "machine": true
     },
     "Weapons.About.ShotsToNoise": {
@@ -18649,7 +18914,7 @@
     },
     "Weapons.About.Picture": {
       "english": "The weapon's picture in the game's interface. The ✎ on the picture above, or a click on this value, picks another weapon's.",
-      "text": "游戏界面中的武器图片。点击上图中的✎，或点击此数值，即可选择另一种武器。",
+      "text": "武器在游戏界面中的图片。点击上方图片上的 ✎ 或点击此值，可改用另一种武器的图片。",
       "machine": true
     },
     "Weapons.About.Traits": {
@@ -18674,12 +18939,12 @@
     },
     "Weapons.About.EffectSize": {
       "english": "The power given to the impact effect when the shot lands: medium (2) or ultra heavy (5).",
-      "text": "射击命中时赋予冲击效果的威力：中等（2）或超重（5）。",
+      "text": "弹药落地时赋予着弹特效的强度：中型（2）或超重型（5）。",
       "machine": true
     },
     "Weapons.About.ImpactEffect": {
       "english": "The effect played where the shot lands. It is given the ground type, the shot's direction, the damage and suppression radii, and Effect size.",
-      "text": "效果在弹着点触发。该效果包含地面类型、射击方向、伤害半径、压制半径以及效果大小。",
+      "text": "在弹着点播放的特效。会传给它地面类型、射击方向、伤害和压制半径，以及“特效大小”。",
       "machine": true
     },
     "Weapons.About.Cursor": {
@@ -20996,8 +21261,8 @@
       "machine": true
     },
     "Help.Page.ndf.Html": {
-      "english": "<p class=\"wklead\"><b>An .ndf file is a text file of game data</b> in WARNO and Steel Division 2: units, weapons, ammunition, divisions, the interface and general settings.</p><p>NDF describes objects, their properties and how they link. The game reads the files at start-up, so changing a number in a file changes the game.</p><p>They're plain text: any text editor opens them, and the <a href=\"#\" data-p=\"tab-editor\">Editor tab</a> colors them.</p><h3>Where They Are</h3><p>Each mod has a <span class=\"mono\">GameData</span> folder of .ndf files, in subfolders by subject. <span class=\"mono\">WARNO\\Mods\\ModData</span> (or <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) holds the game's current data, kept up to date by Steam. Don't edit it: copy from it, so you always have clean files.</p><p>Key files:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: every unit (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> before WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: each unit's turrets and weapons.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: what each weapon fires: range, damage and so on.</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO Modding</a> covers making your own mod.</p><h3>What's Inside</h3><p>Mostly a long list of <b>descriptors</b> (the manuals say objects), each one thing: a unit, a weapon, an ammunition type. A short example:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    Caliber         = \"105mm\"\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    IsGuided        = False\n    Traits          = ['HE', 'AP']\n    Weapon          = $/GFX/Weapon/Weapon_Example_Cannon\n)</pre><h3>Reading a Descriptor</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> is its <b>name</b>; other descriptors refer to it by name.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> is its <b>type</b>. Types nearly always start with T and are defined inside the game, so their full property lists can't be looked up. Descriptors of one type share the same kinds of properties.</li><li>Everything between <span class=\"mono\">(</span> and <span class=\"mono\">)</span> belongs to it.</li><li>Each line, like <span class=\"mono\">MaximumRangeGRU = 2450</span>, is a <b>property</b>: name, equals sign, value. Mods change values. A property left out takes its default, usually 0, false or empty.</li><li><span class=\"mono\">//</span> starts a <b>comment</b> to the end of the line. <span class=\"mono\">/* */</span> and <span class=\"mono\">{ }</span> span several lines; Steel Division 2 uses <span class=\"mono\">{ }</span> to switch off old lines.</li><li>Many start with <span class=\"mono\">export</span>. Leave it.</li></ul><h3>Value Types</h3><ul><li><b>Number:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span>, or hexadecimal like <span class=\"mono\">0xFF00A8</span>.</li><li><b>Text:</b> in single or double quotes: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Boolean:</b> <span class=\"mono\">True</span> or <span class=\"mono\">False</span> (lower case works too).</li><li><b>List:</b> comma-separated values in square brackets, like <span class=\"mono\">['HE', 'AP']</span>; items can be any kind, objects included.</li><li><b>Pair:</b> two values in brackets: <span class=\"mono\">(22, 7)</span>.</li><li><b>Map:</b> a list of key-value pairs: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Object:</b> a type and its own properties in brackets, like a small descriptor inside a property. A unit's details sit in objects called modules.</li><li><b>Reference:</b> another descriptor's name, often in another file: the bare name, a full path like <span class=\"mono\">$/GFX/Weapon/Weapon_Example_Cannon</span>, or <span class=\"mono\">~/Weapon_Example_Cannon</span> (relative to where the game loads the file). <span class=\"mono\">nil</span> means none.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span>, the descriptor's ID. Descriptors EasyNDF adds or clones get a new one.</li></ul><p>Values can be calculated: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (NDF divides with <span class=\"mono\">div</span> or <span class=\"mono\">DIV</span>).</p><p>Effect, interface and template files also use conditions (<span class=\"mono\">HasSound ? Sound : nil</span>), comparisons (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) and parts of other objects (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF keeps these exactly as written; rules change the plain values around them.</p><p>A line like <span class=\"mono\">Gravity is -9.81</span> names a single value: a <b>constant</b> other places can use.</p><h3>How Files Link</h3><p>Descriptors refer to each other, often across files: a unit to its weapons, a weapon to its ammunition. Change one, and everything referring to it gets the change. The Editor tab's <a href=\"#\" data-p=\"editor-desc\">descriptor list</a> follows these links.</p><h3>Where EasyNDF Fits</h3><p>A <a href=\"#\" data-p=\"rules\">rule</a> picks descriptors by name, type or property and changes their properties. Everything else, spacing and comments included, stays as it was (see <a href=\"#\" data-p=\"export-look\">Exported Files</a>).</p><div class=\"wkcall\"><b>Tip</b><span>To see a real descriptor, open a file on the Editor tab and double-click a name in the list under the text.</span></div>",
-      "text": "<p class=\"wklead\"><b>.ndf 文件是</b>《WARNO》和《Steel Division 2》<b>中的游戏数据文本文件</b>，<b>包含</b>单位、武器、弹药、师级单位、界面以及通用设置等信息。</p><p>NDF 描述了对象、其属性以及它们之间的关联方式。游戏在启动时会读取这些文件，因此修改文件中的数值就会改变游戏内容。</p><p>这些文件是纯文本：任何文本编辑器均可打开，且<a href=\"#\" data-p=\"tab-editor\">编辑器选项卡</a>会对其进行语法高亮显示。</p><h3>文件位置</h3><p>每个模组都有一个包含 .ndf 文件的 <span class=\"mono\">GameData</span> 文件夹，文件按主题分类存放在子文件夹中。<span class=\"mono\">WARNO\\Mods\\ModData</span>（或 <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>）存放着游戏的当前数据，由 Steam 保持更新。请勿直接编辑该文件：应从该文件复制内容，以确保始终拥有干净的文件。</p><p>关键文件：</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>：所有单位（WARNO v210942 之前为 <span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span>）。</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>：各单位的炮塔和武器。</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>：每种武器的射击参数：射程、伤害等。</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO 模组制作指南</a>介绍了如何制作自己的模组。</p><h3>内容简介</h3><p>主要是一长串<b>描述符</b>（手册中称为“对象”），每个描述符对应一个实体：一个单位、一种武器或一种弹药类型。一个简短示例：</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    Caliber         = \"105mm\"\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    IsGuided        = False\n    Traits          = ['HE', 'AP']\n    Weapon          = $/GFX/Weapon/Weapon_Example_Cannon\n)</pre><h3>读取描述符</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span>是其<b>名称</b>；其他描述符通过名称引用它。</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> 表示其<b>类型</b>。类型几乎总是以 T 开头，并在游戏内部定义，因此无法查询其完整的属性列表。同一类型的描述符具有相同的属性类型。</li><li><span class=\"mono\">(</span>与<span class=\"mono\">)</span>之间的所有内容都属于它。</li><li>每一行，例如 <span class=\"mono\">MaximumRangeGRU = 2450</span>，都代表一个<b>属性</b>：名称、等号、值。模组会修改这些值。未指定的属性将采用默认值，通常为 0、false 或空值。</li><li><span class=\"mono\">//</span>标志着从该处开始至本行末尾的<b>注释</b>。<span class=\"mono\">/* */</span>和<span class=\"mono\">{ }</span>跨多行；《钢铁师团2》使用<span class=\"mono\">{ }</span>来关闭旧行。</li><li>许多代码以 <span class=\"mono\">export</span> 开头。请保留它。</li></ul><h3>值类型</h3><ul><li><b>数字：</b><span class=\"mono\">2450</span>、<span class=\"mono\">-1</span>、<span class=\"mono\">2.5</span>，或十六进制形式如 <span class=\"mono\">0xFF00A8</span>。</li><li><b>文本：</b>用单引号或双引号括起来：<span class=\"mono\">\"105mm\"</span>。</li><li><b>布尔值：</b><span class=\"mono\">True</span> 或 <span class=\"mono\">False</span>（小写也可）。</li><li><b>列表：</b>方括号中的逗号分隔值，例如 <span class=\"mono\">['HE', 'AP']</span>；项目可以是任何类型，包括对象。</li><li><b>配对：</b>方括号中的两个值：<span class=\"mono\">(22, 7)</span>。</li><li><b>映射：</b>一组键值对：<span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>。</li><li><b>对象：</b>方括号内的类型及其自身属性，类似于属性内的微型描述符。单位的详细信息存储在称为“模块”的对象中。</li><li><b>引用：</b>另一个描述符的名称，通常位于另一个文件中：可以是单纯的名称、完整的路径（如 <span class=\"mono\">$/GFX/Weapon/Weapon_Example_Cannon</span>），或 <span class=\"mono\">~/Weapon_Example_Cannon</span>（相对于游戏加载文件的位置）。<span class=\"mono\">nil</span> 表示无引用。</li><li><b>GUID：</b><span class=\"mono\">GUID:{...}</span>，即描述符的ID。EasyNDF添加或克隆的描述符会获得一个新的GUID。</li></ul><p>值可以计算得出：<span class=\"mono\">3 + 0.5</span>、<span class=\"mono\">35 div 8</span>（NDF 会用 <span class=\"mono\">div</span> 或 <span class=\"mono\">DIV</span> 进行除法运算）。</p><p>效果、接口和模板文件也使用条件（<span class=\"mono\">HasSound ? Sound : nil</span>）、比较（<span class=\"mono\">!=</span>、<span class=\"mono\">&lt;</span>）以及其他对象的部分（<span class=\"mono\">Panel.Width[0]</span>）。EasyNDF 会完全保留这些内容；规则会改变其周围的原始值。</p><p>像 <span class=\"mono\">Gravity is -9.81</span> 这样的行指定了一个单一值：其他地方可以使用的<b>常量</b>。</p><h3>文件间的关联</h3><p>描述符之间相互引用，通常跨越多个文件：单位与其武器，武器与其弹药。修改其中一个，所有引用它的内容都会随之更新。“编辑器”选项卡中的<a href=\"#\" data-p=\"editor-desc\">描述符列表</a>遵循这些关联。</p><h3>EasyNDF 的应用场景</h3><p><a href=\"#\" data-p=\"rules\">规则</a>会根据名称、类型或属性选择描述符，并修改其属性。其余内容（包括空格和注释）均保持原样（参见<a href=\"#\" data-p=\"export-look\">导出文件</a>）。</p><div class=\"wkcall\"><b>提示</b><span>要查看真实的描述符，请在编辑器选项卡中打开一个文件，然后双击文本下方列表中的名称。</span></div>",
+      "english": "<p class=\"wklead\"><b>An .ndf file is a text file of game data</b> in WARNO and Steel Division 2: units, weapons, ammunition, divisions, the interface and general settings.</p><p>NDF describes objects, their properties and how they link. The game reads the files at start-up, so changing a number in a file changes the game.</p><p>They're plain text: any text editor opens them, and the <a href=\"#\" data-p=\"tab-editor\">Editor tab</a> colors them.</p><h3>Where They Are</h3><p>Each mod has a <span class=\"mono\">GameData</span> folder of .ndf files, in subfolders by subject. <span class=\"mono\">WARNO\\Mods\\ModData</span> (or <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) holds the game's current data, kept up to date by Steam. Don't edit it: copy from it, so you always have clean files.</p><p>Key files:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: every unit (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> before WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: each unit's turrets and weapons.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: what each weapon fires: range, damage and so on.</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO Modding</a> covers making your own mod.</p><h3>What's Inside</h3><p>Mostly a long list of <b>descriptors</b> (the manuals say objects), each one thing: a unit, a weapon, an ammunition type. A short example:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    ProjectileType  = EProjectileType/Obus\n    ImpactHappening = 'CanonGrosAPFDSM1Abrams'\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    TirReflexe      = True\n    SmokeDescriptor = nil\n)</pre><h3>Reading a Descriptor</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> is its <b>name</b>; other descriptors refer to it by name.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> is its <b>type</b>. Types nearly always start with T. Descriptors of one type share the same kinds of properties: <a href=\"#\" data-p=\"ref\">Types and Variables</a> lists them, with what each one does.</li><li>Everything between <span class=\"mono\">(</span> and <span class=\"mono\">)</span> belongs to it.</li><li>Each line, like <span class=\"mono\">MaximumRangeGRU = 2450</span>, is a <b>property</b>: name, equals sign, value. Mods change values. A property left out takes its default, usually 0, False or nil; some must be set. A name the type doesn't have stops mod generation.</li><li><span class=\"mono\">//</span> starts a <b>comment</b> to the end of the line. <span class=\"mono\">/* */</span> and <span class=\"mono\">{ }</span> span several lines; Steel Division 2 uses <span class=\"mono\">{ }</span> to switch off old lines.</li><li>Many start with <span class=\"mono\">export</span>. Leave it.</li></ul><h3>Value Types</h3><ul><li><b>Number:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span>, or hexadecimal like <span class=\"mono\">0xFF00A8</span>.</li><li><b>Text:</b> in single or double quotes: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Boolean:</b> <span class=\"mono\">True</span> or <span class=\"mono\">False</span> (lower case works too).</li><li><b>Array:</b> comma-separated values in square brackets, like <span class=\"mono\">['HE', 'AP']</span>; items can be any kind, objects included. The rule popup calls it a list.</li><li><b>Pair:</b> two values in brackets: <span class=\"mono\">(22, 7)</span>.</li><li><b>Map:</b> an array of pairs, each a key and its value: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Object:</b> a type and its own properties in brackets, like a small descriptor inside a property. A unit's details sit in objects called modules.</li><li><b>Reference:</b> another descriptor's name, often in another file: the bare name, a full path like <span class=\"mono\">$/GFX/Weapon/Ammo_Example_Cannon</span>, or <span class=\"mono\">~/Ammo_Example_Cannon</span> (relative to where the game loads the file). <span class=\"mono\">nil</span> means none.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span>, the descriptor's ID. Descriptors EasyNDF adds or clones get a new one.</li></ul><p>Values can be calculated: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (NDF divides with <span class=\"mono\">div</span> or <span class=\"mono\">DIV</span>).</p><p>Effect, interface and template files also use conditions (<span class=\"mono\">HasSound ? Sound : nil</span>), comparisons (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) and parts of other objects (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF keeps these exactly as written; rules change the plain values around them.</p><p>A line like <span class=\"mono\">Gravity is -9.81</span> names a single value: a <b>constant</b> other places can use.</p><h3>How Files Link</h3><p>Descriptors refer to each other, often across files: a unit to its weapons, a weapon to its ammunition. Change one, and everything referring to it gets the change. The Editor tab's <a href=\"#\" data-p=\"editor-desc\">descriptor list</a> follows these links.</p><h3>Where EasyNDF Fits</h3><p>A <a href=\"#\" data-p=\"rules\">rule</a> picks descriptors by name, type or property and changes their properties. Everything else, spacing and comments included, stays as it was (see <a href=\"#\" data-p=\"export-look\">Exported Files</a>).</p><div class=\"wkcall\"><b>Tip</b><span>To see a real descriptor, open a file on the Editor tab and double-click a name in the list under the text.</span></div>",
+      "text": "<p class=\"wklead\"><b>.ndf 文件是存放游戏数据的文本文件</b>，用于《WARNO》和《Steel Division 2》：单位、武器、弹药、师、界面以及通用设置。</p><p>NDF 描述了对象、其属性以及它们之间的关联方式。游戏在启动时会读取这些文件，因此修改文件中的数值就会改变游戏内容。</p><p>这些文件是纯文本：任何文本编辑器均可打开，且<a href=\"#\" data-p=\"tab-editor\">编辑器选项卡</a>会对其进行语法高亮显示。</p><h3>文件位置</h3><p>每个模组都有一个包含 .ndf 文件的 <span class=\"mono\">GameData</span> 文件夹，文件按主题分类存放在子文件夹中。<span class=\"mono\">WARNO\\Mods\\ModData</span>（或 <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>）存放着游戏的当前数据，由 Steam 保持更新。请勿直接编辑该文件：应从该文件复制内容，以确保始终拥有干净的文件。</p><p>关键文件：</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>：所有单位（WARNO v210942 之前为 <span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span>）。</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>：各单位的炮塔和武器。</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>：每种武器的射击参数：射程、伤害等。</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO 模组制作指南</a>介绍了如何制作自己的模组。</p><h3>内容简介</h3><p>主要是一长串<b>描述符</b>（手册中称为“对象”），每个描述符对应一个实体：一个单位、一种武器或一种弹药类型。一个简短示例：</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    ProjectileType  = EProjectileType/Obus\n    ImpactHappening = 'CanonGrosAPFDSM1Abrams'\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    TirReflexe      = True\n    SmokeDescriptor = nil\n)</pre><h3>读取描述符</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span>是其<b>名称</b>；其他描述符通过名称引用它。</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> 是它的<b>类型</b>。类型几乎总是以 T 开头。同一类型的描述符具有相同种类的属性：<a href=\"#\" data-p=\"ref\">类型与变量</a>列出了这些属性以及各自的作用。</li><li><span class=\"mono\">(</span>与<span class=\"mono\">)</span>之间的所有内容都属于它。</li><li>每一行，例如 <span class=\"mono\">MaximumRangeGRU = 2450</span>，都是一个<b>属性</b>：名称、等号、值。模组修改的是值。省略的属性采用默认值，通常为 0、False 或 nil；有些属性则必须设置。写入该类型没有的名称会导致模组生成失败。</li><li><span class=\"mono\">//</span>标志着从该处开始至本行末尾的<b>注释</b>。<span class=\"mono\">/* */</span>和<span class=\"mono\">{ }</span>跨多行；《钢铁师团2》使用<span class=\"mono\">{ }</span>来关闭旧行。</li><li>许多代码以 <span class=\"mono\">export</span> 开头。请保留它。</li></ul><h3>值类型</h3><ul><li><b>数字：</b><span class=\"mono\">2450</span>、<span class=\"mono\">-1</span>、<span class=\"mono\">2.5</span>，或十六进制形式如 <span class=\"mono\">0xFF00A8</span>。</li><li><b>文本：</b>用单引号或双引号括起来：<span class=\"mono\">\"105mm\"</span>。</li><li><b>布尔值：</b><span class=\"mono\">True</span> 或 <span class=\"mono\">False</span>（小写也可）。</li><li><b>数组：</b>方括号中以逗号分隔的值，例如 <span class=\"mono\">['HE', 'AP']</span>；元素可以是任何类型，包括对象。规则弹窗中称之为列表。</li><li><b>配对：</b>圆括号中的两个值：<span class=\"mono\">(22, 7)</span>。</li><li><b>映射（MAP）：</b>由成对数据组成的数组，每一对是一个键及其值：<span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>。</li><li><b>对象：</b>一个类型及圆括号中它自己的属性，类似于属性内的微型描述符。单位的详细信息存储在称为“模块”的对象中。</li><li><b>引用：</b>另一个描述符的名称，通常位于另一个文件中：可以是单纯的名称、完整的路径（如 <span class=\"mono\">$/GFX/Weapon/Ammo_Example_Cannon</span>），或 <span class=\"mono\">~/Ammo_Example_Cannon</span>（相对于游戏加载文件的位置）。<span class=\"mono\">nil</span> 表示无引用。</li><li><b>GUID：</b><span class=\"mono\">GUID:{...}</span>，即描述符的ID。EasyNDF添加或克隆的描述符会获得一个新的GUID。</li></ul><p>值可以计算得出：<span class=\"mono\">3 + 0.5</span>、<span class=\"mono\">35 div 8</span>（NDF 会用 <span class=\"mono\">div</span> 或 <span class=\"mono\">DIV</span> 进行除法运算）。</p><p>效果、界面和模板文件也使用条件（<span class=\"mono\">HasSound ? Sound : nil</span>）、比较（<span class=\"mono\">!=</span>、<span class=\"mono\">&lt;</span>）以及其他对象的部分（<span class=\"mono\">Panel.Width[0]</span>）。EasyNDF 会完全保留这些内容；规则会改变其周围的原始值。</p><p>像 <span class=\"mono\">Gravity is -9.81</span> 这样的行指定了一个单一值：其他地方可以使用的<b>常量</b>。</p><h3>文件间的关联</h3><p>描述符之间相互引用，通常跨越多个文件：单位与其武器，武器与其弹药。修改其中一个，所有引用它的内容都会随之更新。“编辑器”选项卡中的<a href=\"#\" data-p=\"editor-desc\">描述符列表</a>遵循这些关联。</p><h3>EasyNDF 的应用场景</h3><p><a href=\"#\" data-p=\"rules\">规则</a>会根据名称、类型或属性选择描述符，并修改其属性。其余内容（包括空格和注释）均保持原样（参见<a href=\"#\" data-p=\"export-look\">导出文件</a>）。</p><div class=\"wkcall\"><b>提示</b><span>要查看真实的描述符，请在编辑器选项卡中打开一个文件，然后双击文本下方列表中的名称。</span></div>",
       "machine": true
     },
     "Help.Page.important.Title": {
@@ -21031,8 +21296,8 @@
       "machine": true
     },
     "Help.Page.mod-find.Html": {
-      "english": "<p class=\"wklead\">The game's own mod tools, start to finish. Full details: the game's <span class=\"mono\">Mods\\ReadMe.txt</span> and modding manual.</p><h3>1. Find the Mods Folder</h3><p>Steam: right-click <b>WARNO</b> &gt; <b>Manage</b> &gt; <b>Browse local files</b>, then open <span class=\"mono\">Mods</span>.</p><p>Steel Division 2 works the same way: same <span class=\"mono\">.bat</span> files and a <span class=\"mono\">ModData\\base.zip</span>. Read <i>WARNO</i> as <i>Steel Division 2</i> here.</p><h3>2. Create Your Mod</h3><p>Once per mod.</p><ol class=\"wksteps\"><li>In the <span class=\"mono\">Mods</span> folder, click the address bar, type <span class=\"mono\">cmd</span> and press Enter. A black window opens.</li><li>Type <span class=\"mono\">CreateNewMod.bat MyMod</span> (your own name) and press Enter. Quote names with spaces: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>You now have <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Its <span class=\"mono\">GameData</span> holds the game's files; leave the other files as they are.</p><h3>3. Get Clean Files</h3><p>The game keeps its untouched files zipped in <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, kept current by Steam.</p><p>Files tab: pick <b>WARNO</b> under <b>Source</b>. EasyNDF reads <span class=\"mono\">base.zip</span> as it is and lists its files; nothing needs unzipping.</p><div class=\"wkcall wkwarn\"><b>Careful</b><span>Always use <b>these</b> files on the Files tab, never your mod's own GameData: your mod gets the edited files, and running your rules on them again applies them twice.</span></div><h3>4. Export Into Your Mod</h3><ol class=\"wksteps\"><li>Files tab: <b>Export</b>.</li><li>In the Export popup, set <b>Export to:</b> to <span class=\"mono\">WARNO\\Mods\\MyMod</span> itself, not its GameData.</li></ol><p>Exports now write straight into your mod, replacing what they wrote before. <b>Back up overwritten files</b> in Settings keeps the old ones as .bak.</p><p>Or press <b>Save as zip...</b> after an export and unzip it into <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Build and Play</h3><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">GenerateMod.bat</span> in <span class=\"mono\">WARNO\\Mods\\MyMod</span> and wait for it to finish. Do this after every export.</li><li>Start WARNO, open the <b>Mod Center</b>, and turn your mod on.</li></ol><h3>6. Share</h3><ul><li><span class=\"mono\">UploadMod.bat</span>, in your mod's folder, publishes it to the Steam Workshop and the Eugen Mod Server. Use it rather than SteamCMD: see <a href=\"#\" data-p=\"mod-steamcmd\">Uploading with SteamCMD</a>.</li><li>Changed gameplay? Raise <b>Version</b> in your mod's <span class=\"mono\">Config.ini</span> before uploading, or players on different versions can't play together. It's in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Want your name in the files? See <a href=\"#\" data-p=\"watermark\">Watermark</a>.</li></ul><h3>7. After a Game Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> won't build your mod until the mod is updated too.</p><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">UpdateMod.bat</span> in your mod's folder to bring it to the new version. If it lists files to fix by hand, skip the ones EasyNDF exports: press Enter, and your next export replaces them.</li><li>Unzip the new <span class=\"mono\">base.zip</span> for fresh clean files.</li><li>Add them in EasyNDF, export into your mod, and run <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Your rules work on the new files as they are.</p><p>If a rule now changes nothing, the game probably renamed what it looked for; <a href=\"#\" data-p=\"details\">Details</a> shows which rule.</p>",
-      "text": "<p class=\"wklead\">游戏自带的模组制作工具，从头到尾。详细信息：游戏的<span class=\"mono\">Mods\\ReadMe.txt</span>和模组制作指南。</p><h3>1. 查找模组文件夹</h3><p>Steam：右键点击<b>《WARNO》</b> &gt; <b>管理</b> &gt; <b>浏览本地文件</b>，然后打开<span class=\"mono\">Mods</span>。</p><p>《钢铁师团2》的操作方式相同：包含相同的<span class=\"mono\">.bat</span>文件以及一个<span class=\"mono\">ModData\\base.zip</span>文件。此处请将<i>WARNO</i>理解为<i>钢铁师团2</i>。</p><h3>2. 创建您的模组</h3><p>每个模组仅需创建一次。</p><ol class=\"wksteps\"><li>在<span class=\"mono\">Mods</span>文件夹中，点击地址栏，输入<span class=\"mono\">cmd</span>并按回车键。此时会弹出一个黑色窗口。</li><li>输入<span class=\"mono\">CreateNewMod.bat MyMod</span>（自定义名称）并按回车键。若名称中含空格，请用引号括起：<span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>。</li></ol><p>现在你拥有了<span class=\"mono\">WARNO\\Mods\\MyMod</span>。其中的<span class=\"mono\">GameData</span>存放着游戏文件；其余文件保持原样即可。</p><h3>3. 获取干净文件</h3><p>游戏将未修改的文件压缩保存在<span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>中，并由Steam保持最新。</p><p>“文件”选项卡：在<b>来源</b>下选择 <b>WARNO</b>。EasyNDF 会直接读取 <span class=\"mono\">base.zip</span> 并列出其中的文件，无需解压。</p><div class=\"wkcall wkwarn\"><b>注意</b><span>请务必在文件选项卡中使用<b>这些</b>文件，切勿使用模组自身的 GameData 文件夹：模组会获取已编辑的文件，若再次对其应用规则，将导致规则被重复应用。</span></div><h3>4. 导出到您的模组</h3><ol class=\"wksteps\"><li>“文件”选项卡：<b>导出</b>。</li><li>在“导出”弹窗中，将<b>导出到</b>设为 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 本身，而非其 GameData 文件夹。</li></ol><p>导出的文件会直接写入您的模组，覆盖之前写入的内容。在“设置”中<b>启用备份被覆盖的文件功能，</b>可将旧文件保留为 .bak 格式。</p><p>或者在导出后点击<b>另存为 zip...</b>，并将压缩包解压到 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 中。</p><h3>5. 构建并运行</h3><ol class=\"wksteps\"><li>在 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 中双击 <span class=\"mono\">GenerateMod.bat</span>，并等待其完成。每次导出后都需执行此操作。</li><li>启动 WARNO，打开<b>模组中心</b>，并启用您的模组。</li></ol><h3>6. 分享</h3><ul><li>在模组文件夹中的 <span class=\"mono\">UploadMod.bat</span> 会将模组发布到 Steam 创意工坊和 Eugen 模组服务器。请使用此方法而非 SteamCMD：参见<a href=\"#\" data-p=\"mod-steamcmd\">《使用 SteamCMD 上传》</a>。</li><li>游戏玩法有变化吗？上传前请在模组的<span class=\"mono\">Config.ini</span>中提高<b>版本号</b>，否则不同版本的玩家将无法共同游玩。该设置位于<span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>中。</li><li>想在文件中添加您的名字吗？请参阅<a href=\"#\" data-p=\"watermark\">水印</a>。</li></ul><h3>7. 游戏更新后</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> 只有在模组也更新后才会构建您的模组。</p><ol class=\"wksteps\"><li>双击模组文件夹中的<span class=\"mono\">UpdateMod.bat</span>以将其更新至新版本。如果列表中显示需要手动修复的文件，请跳过 EasyNDF 导出的那些：按 Enter 键，下次导出时系统会自动替换它们。</li><li>解压新的 <span class=\"mono\">base.zip</span> 以获取全新的干净文件。</li><li>在 EasyNDF 中添加这些文件，导出到您的模组中，然后运行 <span class=\"mono\">GenerateMod.bat</span>。</li></ol><p>您的规则将直接对新文件生效。</p><p>如果某条规则现在没有产生任何效果，可能是游戏重命名了它所查找的文件；<a href=\"#\" data-p=\"details\">详细信息</a>会显示是哪条规则。</p>",
+      "english": "<p class=\"wklead\">The game's own mod tools, start to finish. Full details: the game's <span class=\"mono\">Mods\\ReadMe.txt</span> and modding manual.</p><h3>1. Find the Mods Folder</h3><p>Steam: right-click <b>WARNO</b> &gt; <b>Manage</b> &gt; <b>Browse local files</b>, then open <span class=\"mono\">Mods</span>.</p><p>Steel Division 2 works the same way: same <span class=\"mono\">.bat</span> files and a <span class=\"mono\">ModData\\base.zip</span>. Read <i>WARNO</i> as <i>Steel Division 2</i> here.</p><h3>2. Create Your Mod</h3><p>Once per mod.</p><ol class=\"wksteps\"><li>In the <span class=\"mono\">Mods</span> folder, click the address bar, type <span class=\"mono\">cmd</span> and press Enter. A black window opens.</li><li>Type <span class=\"mono\">CreateNewMod.bat MyMod</span> (your own name) and press Enter. Quote names with spaces: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>You now have <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Its <span class=\"mono\">GameData</span> holds the game's files; leave the other files as they are.</p><h3>3. Get Clean Files</h3><p>The game keeps its untouched files zipped in <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, kept current by Steam.</p><p>Files tab: pick <b>WARNO</b> under <b>Source</b>. EasyNDF reads <span class=\"mono\">base.zip</span> as it is and lists its files; nothing needs unzipping.</p><div class=\"wkcall wkwarn\"><b>Careful</b><span>Always use <b>these</b> files on the Files tab, never your mod's own GameData: your mod gets the edited files, and running your rules on them again applies them twice.</span></div><h3>4. Export Into Your Mod</h3><ol class=\"wksteps\"><li>Files tab: <b>Export</b>.</li><li>In the Export popup, set <b>Export to:</b> to <span class=\"mono\">WARNO\\Mods\\MyMod</span> itself, not its GameData.</li></ol><p>Exports now write straight into your mod, replacing what they wrote before. <b>Back up overwritten files</b> in Settings keeps the old ones as .bak.</p><p>Or press <b>Save as zip...</b> after an export and unzip it into <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Build and Play</h3><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">GenerateMod.bat</span> in <span class=\"mono\">WARNO\\Mods\\MyMod</span> and wait for it to finish. Do this after every export.</li><li>Start WARNO, open the <b>Mod Center</b>, and turn your mod on.</li></ol><h3>6. Share</h3><ul><li><span class=\"mono\">UploadMod.bat</span>, in your mod's folder, publishes it to the Steam Workshop and the Eugen Mod Server. Use it rather than SteamCMD: see <a href=\"#\" data-p=\"mod-steamcmd\">Uploading with SteamCMD</a>.</li><li>Changed gameplay? Raise <b>Version</b> in your mod's <span class=\"mono\">Config.ini</span> before uploading, or players on different versions can't play together. It's in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Want your name in the files? See <a href=\"#\" data-p=\"watermark\">Watermark</a>.</li></ul><h3>7. After a Game Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> won't build your mod until the mod is updated too.</p><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">UpdateMod.bat</span> in your mod's folder to bring it to the new version. If it lists files to fix by hand, skip the ones EasyNDF exports: press Enter, and your next export replaces them.</li><li>If EasyNDF was open during the update, press the refresh button beside <b>Source</b> on the Files tab. It reads the new <span class=\"mono\">base.zip</span>.</li><li>Export into your mod, and run <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Your rules work on the new files as they are.</p><p>If a rule now changes nothing, the game probably renamed what it looked for; <a href=\"#\" data-p=\"details\">Details</a> shows which rule.</p>",
+      "text": "<p class=\"wklead\">游戏自带的模组制作工具，从头到尾。详细信息：游戏的<span class=\"mono\">Mods\\ReadMe.txt</span>和模组制作指南。</p><h3>1. 查找模组文件夹</h3><p>Steam：右键点击<b>《WARNO》</b> &gt; <b>管理</b> &gt; <b>浏览本地文件</b>，然后打开<span class=\"mono\">Mods</span>。</p><p>《钢铁师团2》的操作方式相同：包含相同的<span class=\"mono\">.bat</span>文件以及一个<span class=\"mono\">ModData\\base.zip</span>文件。此处请将<i>WARNO</i>理解为<i>钢铁师团2</i>。</p><h3>2. 创建您的模组</h3><p>每个模组仅需创建一次。</p><ol class=\"wksteps\"><li>在<span class=\"mono\">Mods</span>文件夹中，点击地址栏，输入<span class=\"mono\">cmd</span>并按回车键。此时会弹出一个黑色窗口。</li><li>输入<span class=\"mono\">CreateNewMod.bat MyMod</span>（自定义名称）并按回车键。若名称中含空格，请用引号括起：<span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>。</li></ol><p>现在你拥有了<span class=\"mono\">WARNO\\Mods\\MyMod</span>。其中的<span class=\"mono\">GameData</span>存放着游戏文件；其余文件保持原样即可。</p><h3>3. 获取干净文件</h3><p>游戏将未修改的文件压缩保存在<span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>中，并由Steam保持最新。</p><p>“文件”选项卡：在<b>来源</b>下选择 <b>WARNO</b>。EasyNDF 会直接读取 <span class=\"mono\">base.zip</span> 并列出其中的文件，无需解压。</p><div class=\"wkcall wkwarn\"><b>注意</b><span>请务必在文件选项卡中使用<b>这些</b>文件，切勿使用模组自身的 GameData 文件夹：模组会获取已编辑的文件，若再次对其应用规则，将导致规则被重复应用。</span></div><h3>4. 导出到您的模组</h3><ol class=\"wksteps\"><li>“文件”选项卡：<b>导出</b>。</li><li>在“导出”弹窗中，将<b>导出到</b>设为 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 本身，而非其 GameData 文件夹。</li></ol><p>导出的文件会直接写入您的模组，覆盖之前写入的内容。在“设置”中<b>启用备份被覆盖的文件功能，</b>可将旧文件保留为 .bak 格式。</p><p>或者在导出后点击<b>另存为 zip...</b>，并将压缩包解压到 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 中。</p><h3>5. 构建并运行</h3><ol class=\"wksteps\"><li>在 <span class=\"mono\">WARNO\\Mods\\MyMod</span> 中双击 <span class=\"mono\">GenerateMod.bat</span>，并等待其完成。每次导出后都需执行此操作。</li><li>启动 WARNO，打开<b>模组中心</b>，并启用您的模组。</li></ol><h3>6. 分享</h3><ul><li>在模组文件夹中的 <span class=\"mono\">UploadMod.bat</span> 会将模组发布到 Steam 创意工坊和 Eugen 模组服务器。请使用此方法而非 SteamCMD：参见<a href=\"#\" data-p=\"mod-steamcmd\">《使用 SteamCMD 上传》</a>。</li><li>游戏玩法有变化吗？上传前请在模组的<span class=\"mono\">Config.ini</span>中提高<b>版本号</b>，否则不同版本的玩家将无法共同游玩。该设置位于<span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>中。</li><li>想在文件中添加您的名字吗？请参阅<a href=\"#\" data-p=\"watermark\">水印</a>。</li></ul><h3>7. 游戏更新后</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> 只有在模组也更新后才会构建您的模组。</p><ol class=\"wksteps\"><li>双击模组文件夹中的<span class=\"mono\">UpdateMod.bat</span>以将其更新至新版本。如果列表中显示需要手动修复的文件，请跳过 EasyNDF 导出的那些：按 Enter 键，下次导出时系统会自动替换它们。</li><li>如果更新期间 EasyNDF 处于打开状态，请点击“文件”选项卡中<b>来源</b>旁边的刷新按钮，以读取新的 <span class=\"mono\">base.zip</span>。</li><li>导出到您的模组中，然后运行 <span class=\"mono\">GenerateMod.bat</span>。</li></ol><p>您的规则将直接对新文件生效。</p><p>如果某条规则现在没有产生任何效果，可能是游戏重命名了它所查找的内容；<a href=\"#\" data-p=\"details\">详细信息</a>会显示是哪条规则。</p>",
       "machine": true
     },
     "Help.Page.mod-steamcmd.Title": {
@@ -21096,8 +21361,8 @@
       "machine": true
     },
     "Help.Page.export.Html": {
-      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. Any key, a click or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li><b>Maps...</b>, beside the launch options, picks map mods to start with the mod; it offers only those that are up to date and change nothing the mod changes. Not with <b>Dev mode</b>: the game starts only one mod in it.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>When Export Stops</h3><ul><li>A problem that would stop the game from generating the mod stops Export before any file is written. The <b>Export Stopped</b> popup lists each one; fix them and export again.</li><li>This includes units, weapons and other names the game doesn't have, such as after an update.</li><li><b>Preview</b> finds missing names too; <b>Show</b> lists them.</li></ul>",
-      "text": "<h3>预览</h3><p>运行您的规则并显示可能发生的变化。不会保存任何内容。</p><h3>导出</h3><ul><li>运行您的规则并写入编辑后的文件。<b>选择导出</b>会先打开“导出”弹窗。</li><li><b>导出到：</b>输入文件夹路径、点击<b>“浏览</b>...”或选择最近使用的文件夹。</li><li><b>将写入的内容</b>列出了所有文件（包括“文件规则”中的文件），并标注为<b>新建</b>或<b>替换</b>。可按名称筛选，或仅显示新建或替换的文件。搜索框旁的筛选按钮与文件编辑器中的相同。</li><li>当文件将覆盖其来源文件时，会显示红色警告。勾选复选框以允许此操作。</li><li><b>另存为 zip...</b>将上次导出的文件打包为一个 .zip 文件，并保留文件夹结构。</li></ul><h3>导出选项</h3><p>可在“导出”弹窗中进行设置；其中大多数也在“设置”选项卡中。该弹窗会保留您的设置。</p><ul><li><b>仅已更改的</b>、<b>所有文件或已选中的</b>：指定要导出的文件。</li><li><b>保留文件夹结构：</b>关闭时，每个文件将直接放入文件夹中。</li><li><b>打包为一个 .zip 文件：</b>将一个带日期的 .zip 文件写入文件夹，而不是散乱的文件。</li><li><b>暂不导出未通过安全检查的文件：</b>关闭时，这些文件仍会被导出，其行仍显示为红色。</li><li><b>先更新水印：</b>会询问每个带有水印的模组的水印设置，而不仅仅是那些设置为“询问”的模组。</li><li><b>对每个文件都使用此文件夹：</b>关闭，具有独立导出文件夹的文件将保留原文件夹。</li><li><b>为这些文件记住此文件夹：</b>关闭，文件保留原有的文件夹。</li><li><b>每次都询问导出文件夹</b>（设置）：每次导出都会询问写入位置，从上次使用的文件夹开始。</li><li>此外：保留源代码注释、行尾符、备份被覆盖的文件、“使用 EasyNDF 编辑”注释，以及导出后打开文件夹。</li></ul><h3>生成和启动</h3><ul><li><b>导出后生成模组：</b>文件写入游戏 Mods 文件夹中的模组后，会运行其 GenerateMod.bat，并在单独的窗口中显示输出。结束后按任意键、点击或点“<b>关闭</b>”即可关闭。</li><li>生成会运行游戏，因此会先询问是否关闭已打开的游戏。</li><li><b>生成后启动游戏：</b>启动游戏并启用该模组。可按需勾选“<b>开发者模式</b>”或“<b>跳过片头</b>”。它会显示已启用模组所属的游戏；当两款游戏的模组同时启用时不可用。</li><li>启动选项旁的 <b>地图...</b> 选择随模组一起启动的地图模组；只提供已是最新、且不改动该模组所改内容的地图模组。<b>开发者模式</b> 下不可用：该模式下游戏只启动一个模组。</li><li>勾选“<b>打包为一个.zip文件</b>”或文件写入多个模组时不可用。</li><li>“设置”选项卡中也有相同的设置。</li></ul><h3>导出文件夹</h3><p>选择文件并点击<b>导出文件夹...</b>，或右键单击一行 &gt; <b>选择导出文件夹...</b>。只有勾选警告框时，EasyNDF 才会覆盖其读取的文件。</p><h3>安全检查</h3><p>每个编辑后的文件在保存前都会经过检查。如果某项更改会导致文件损坏，该行将变为红色，且文件会被暂缓保存——除非<b>暂不导出未通过安全检查的文件</b>处于关闭状态。<b>点击仍要保存</b>可查看该文件。</p><p>若 <span class=\"mono\">DeckSerializer.ndf</span> 中同一个卡组编号被分配给两个师或单位，也会报告：每个都需要自己的编号。</p><h3>运行过程中</h3><ul><li>每行都会显示其处理阶段：等待、处理中，随后显示结果，例如<i>“已导出至‘MyMod’：12处修改”</i>。</li><li>按钮下方的进度条显示当前文件及进度。<b>点击取消</b>将停止处理该文件后的操作；已写入的文件将保留。</li><li>文件要么完整写入，要么完全不写入，因此即使发生崩溃或关闭应用程序，也不会留下不完整的文件。在导出过程中关闭应用程序时，系统会先进行确认。</li></ul><h3>文件存储位置</h3><ul><li>文件会保留其父文件夹添加时所处的子文件夹结构，因此导出到模组文件夹时，所有内容都会被正确放置。</li><li>当<b>要导出的文件</b>设置为“所有文件”时，未更改的文件和没有规则的文件将按原样复制。</li></ul><h3>警告</h3><ul><li>若遇到无法读取的数字、规则检查失败或未产生任何变化的规则，状态将变为黄色；“详细信息”中会给出说明。导出操作仍会继续进行，除非未通过的检查规则勾选了<b>停止导出</b>：此时不会写入任何文件。</li><li>无实际效果的更改（例如 0 × 2 或将值设置为其原有值）不会被计数或标注。</li></ul><div class=\"wkcall\"><b>注意</b><span>规则会作用于您添加的任何内容。在早期导出中，规则会应用两次：×2 会变为 ×4。</span></div><h3>选项卡警告</h3><p>预览或导出之后，警告会列出这样的师：它在军械库的某个选项卡中提供单位，但其费用矩阵没有该选项卡的行；还会列出这样的预设卡组：其中某个选项卡的卡包数量多于该师的槽位。游戏在生成这样的模组时会停止。请为该选项卡添加一行或增加槽位：在军械库中右键该选项卡 &gt; <b>编辑标签页…</b> &gt; <b>师内槽位</b>，或编辑 <span class=\"mono\">DivisionCostMatrix.ndf</span>。</p><h3>导出停止时</h3><ul><li>会使游戏无法生成模组的问题，会在写入任何文件之前停止导出。<b>导出已停止</b>弹窗会逐一列出；修正后再次导出即可。</li><li>其中包括游戏中没有的单位、武器和其他名称，例如在更新之后。</li><li><b>预览</b>也会找出缺少的名称；<b>显示</b>会列出它们。</li></ul>",
+      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. <kbd>Esc</kbd> or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li><b>Maps...</b>, beside the launch options, picks map mods to start with the mod; it offers only those that are up to date and change nothing the mod changes. They start with <b>Dev mode</b> too; the game's hot reload is off then.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>When Export Stops</h3><ul><li>A problem that would stop the game from generating the mod, or close the game later, stops Export before any file is written.</li><li>The <b>Export Stopped</b> popup lists each one. Point at a line for what it does; click it to open the rule behind it. Fix them and export again.</li><li><b>Preview</b> finds them too; <b>Show</b> lists them. The File Editor marks those inside one object as you type.</li></ul>",
+      "text": "<h3>预览</h3><p>运行您的规则并显示可能发生的变化。不会保存任何内容。</p><h3>导出</h3><ul><li>运行您的规则并写入编辑后的文件。<b>选择导出</b>会先打开“导出”弹窗。</li><li><b>导出到：</b>输入文件夹路径、点击<b>“浏览</b>...”或选择最近使用的文件夹。</li><li><b>将写入的内容</b>列出了所有文件（包括“文件规则”中的文件），并标注为<b>新建</b>或<b>替换</b>。可按名称筛选，或仅显示新建或替换的文件。搜索框旁的筛选按钮与文件编辑器中的相同。</li><li>当文件将覆盖其来源文件时，会显示红色警告。勾选复选框以允许此操作。</li><li><b>另存为 zip...</b>将上次导出的文件打包为一个 .zip 文件，并保留文件夹结构。</li></ul><h3>导出选项</h3><p>可在“导出”弹窗中进行设置；其中大多数也在“设置”选项卡中。该弹窗会保留您的设置。</p><ul><li><b>仅已更改的</b>、<b>所有文件或已选中的</b>：指定要导出的文件。</li><li><b>保留文件夹结构：</b>关闭时，每个文件将直接放入文件夹中。</li><li><b>打包为一个 .zip 文件：</b>将一个带日期的 .zip 文件写入文件夹，而不是散乱的文件。</li><li><b>暂不导出未通过安全检查的文件：</b>关闭时，这些文件仍会被导出，其行仍显示为红色。</li><li><b>先更新水印：</b>会询问每个带有水印的模组的水印设置，而不仅仅是那些设置为“询问”的模组。</li><li><b>对每个文件都使用此文件夹：</b>关闭，具有独立导出文件夹的文件将保留原文件夹。</li><li><b>为这些文件记住此文件夹：</b>关闭，文件保留原有的文件夹。</li><li><b>每次都询问导出文件夹</b>（设置）：每次导出都会询问写入位置，从上次使用的文件夹开始。</li><li>此外：保留源代码注释、行尾符、备份被覆盖的文件、“使用 EasyNDF 编辑”注释，以及导出后打开文件夹。</li></ul><h3>生成和启动</h3><ul><li><b>导出后生成模组：</b>文件写入游戏 Mods 文件夹中的模组后，会运行其 GenerateMod.bat，并在单独的窗口中显示输出。结束后按 <kbd>Esc</kbd> 或点“<b>关闭</b>”即可关闭。</li><li>生成会运行游戏，因此会先询问是否关闭已打开的游戏。</li><li><b>生成后启动游戏：</b>启动游戏并启用该模组。可按需勾选“<b>开发者模式</b>”或“<b>跳过片头</b>”。它会显示已启用模组所属的游戏；当两款游戏的模组同时启用时不可用。</li><li>启动选项旁的 <b>地图...</b> 选择随模组一起启动的地图模组；只提供已是最新、且不改动该模组所改内容的地图模组。<b>开发者模式</b> 下也会一起启动，但此时游戏的热重载会关闭。</li><li>勾选“<b>打包为一个.zip文件</b>”或文件写入多个模组时不可用。</li><li>“设置”选项卡中也有相同的设置。</li></ul><h3>导出文件夹</h3><p>选择文件并点击<b>导出文件夹...</b>，或右键单击一行 &gt; <b>选择导出文件夹...</b>。只有勾选警告框时，EasyNDF 才会覆盖其读取的文件。</p><h3>安全检查</h3><p>每个编辑后的文件在保存前都会经过检查。如果某项更改会导致文件损坏，该行将变为红色，且文件会被暂缓保存——除非<b>暂不导出未通过安全检查的文件</b>处于关闭状态。<b>点击仍要保存</b>可查看该文件。</p><p>若 <span class=\"mono\">DeckSerializer.ndf</span> 中同一个卡组编号被分配给两个师或单位，也会报告：每个都需要自己的编号。</p><h3>运行过程中</h3><ul><li>每行都会显示其处理阶段：等待、处理中，随后显示结果，例如<i>“已导出至‘MyMod’：12处修改”</i>。</li><li>按钮下方的进度条显示当前文件及进度。<b>点击取消</b>将停止处理该文件后的操作；已写入的文件将保留。</li><li>文件要么完整写入，要么完全不写入，因此即使发生崩溃或关闭应用程序，也不会留下不完整的文件。在导出过程中关闭应用程序时，系统会先进行确认。</li></ul><h3>文件存储位置</h3><ul><li>文件会保留其父文件夹添加时所处的子文件夹结构，因此导出到模组文件夹时，所有内容都会被正确放置。</li><li>当<b>要导出的文件</b>设置为“所有文件”时，未更改的文件和没有规则的文件将按原样复制。</li></ul><h3>警告</h3><ul><li>若遇到无法读取的数字、规则检查失败或未产生任何变化的规则，状态将变为黄色；“详细信息”中会给出说明。导出操作仍会继续进行，除非未通过的检查规则勾选了<b>停止导出</b>：此时不会写入任何文件。</li><li>无实际效果的更改（例如 0 × 2 或将值设置为其原有值）不会被计数或标注。</li></ul><div class=\"wkcall\"><b>注意</b><span>规则会作用于您添加的任何内容。在早期导出中，规则会应用两次：×2 会变为 ×4。</span></div><h3>选项卡警告</h3><p>预览或导出之后，警告会列出这样的师：它在军械库的某个选项卡中提供单位，但其费用矩阵没有该选项卡的行；还会列出这样的预设卡组：其中某个选项卡的卡包数量多于该师的槽位。游戏在生成这样的模组时会停止。请为该选项卡添加一行或增加槽位：在军械库中右键该选项卡 &gt; <b>编辑标签页…</b> &gt; <b>师内槽位</b>，或编辑 <span class=\"mono\">DivisionCostMatrix.ndf</span>。</p><h3>导出停止时</h3><ul><li>会使游戏无法生成模组，或之后让游戏关闭的问题，会在写入任何文件之前停止导出。</li><li><b>导出已停止</b>弹窗会逐一列出。将鼠标指向某一行可查看其后果；单击会打开造成该问题的规则。修正后再次导出即可。</li><li><b>预览</b>也会找出这些问题；<b>显示</b>会列出它们。文件编辑器会在您输入时标出单个对象内的问题。</li></ul>",
       "machine": true
     },
     "Help.Page.export-look.Title": {
@@ -21341,8 +21606,8 @@
       "machine": true
     },
     "Help.Page.units-divisions.Html": {
-      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Show Cost Slots</b>, at the right of the type tabs, shows or hides them.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li><li>The title line shows the division's cards and points, and how many cards cost 1, 2, 3, and 4 or more. A <b>DLC</b> tag marks divisions that come with a DLC: the game stops on a card a mod adds to them, so units can't be added there.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defense; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, grayed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Sorting the List</h3><ul><li><b>⮃</b> in the list's heading sorts the divisions: drag one up or down, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd> or <kbd>Ctrl</kbd>+<kbd>↓</kbd> on the one chosen. The game lists them in this order.</li><li><kbd>Esc</kbd> while dragging puts the division back.</li></ul>",
-      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>一个类别的卡槽排成一行；行太长时可横向滚动。类型标签右侧的 <b>显示费用卡槽</b> 用于显示或隐藏它们。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li><li>标题行显示该师的卡片和点数，以及费用为 1、2、3 和 4 及以上的卡片各有多少。<b>DLC</b> 标签标记随 DLC 提供的师：模组向其添加卡片时游戏会停止，因此无法在那里添加单位。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师将获得您按类别选择的卡位，每类1点。</li><li>生成的师会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师的容纳空间）和最大激活点数（空格表示使用师自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。这些卡牌无法手动编辑：<b>设为固定</b>可将其保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>当前打开的模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师信息，因为游戏会从这些位置读取师名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之前运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul><h3>列表排序</h3><ul><li>列表标题中的 <b>⮃</b> 可对师排序：上下拖动一个师，或在选中的师上按 <kbd>Ctrl</kbd>+<kbd>↑</kbd> 或 <kbd>Ctrl</kbd>+<kbd>↓</kbd>。游戏按此顺序列出它们。</li><li>拖动时按 <kbd>Esc</kbd> 可将师放回原处。</li></ul>",
+      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Show Cost Slots</b>, at the right of the type tabs, shows or hides them.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li><li>The title line shows the division's cards and points, and how many cards cost 1, 2, 3, and 4 or more. A <b>DLC</b> tag marks divisions that come with a DLC: the game stops on a card a mod adds to them, so units can't be added there.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defense; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Changing a card by hand asks first: <b>Make Fixed</b> keeps the cards as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, grayed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Sorting the List</h3><ul><li><b>⮃</b> in the list's heading sorts the divisions: drag one up or down, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd> or <kbd>Ctrl</kbd>+<kbd>↓</kbd> on the one chosen. The game lists them in this order.</li><li><kbd>Esc</kbd> while dragging puts the division back.</li></ul>",
+      "text": "<p class=\"wklead\">在左侧选择一个师，即可按类型查看其所属单位。可在<b>师</b>窗格及其卡片中进行编辑。</p><ul><li>名称、国家、类型、激活点、列表顺序、徽章、标志性单位和卡槽成本：这些是<b>师</b>窗格和卡片标题中的内容。</li><li>一个类别的卡槽排成一行；行太长时可横向滚动。类型标签右侧的 <b>显示费用卡槽</b> 用于显示或隐藏它们。</li><li>点击卡牌上的老兵等级标记可更改其卡牌、每张卡牌的单位数量、老兵等级及运输方式。</li><li>师列表标题中的<b>+</b>可创建新师：50点激活点数，采用游戏常规卡槽成本，无徽章，位于列表末尾。</li><li>右键单击师 &gt; <b>重置为默认值…</b> 可恢复游戏的值。如果其他模组也更改它，会列出这些模组：<b>使用游戏的值</b> 会覆盖先运行的模组；<b>撤销此模组的更改</b> 只撤销当前模组的更改。</li><li>标题行显示该师的卡片和点数，以及费用为 1、2、3 和 4 及以上的卡片各有多少。<b>DLC</b> 标签标记随 DLC 提供的师：模组向其添加卡片时游戏会停止，因此无法在那里添加单位。</li></ul><h3>生成的师</h3><ul><li>列表标题中的 <b>⚙</b> 可打开<b>师生成器</b>：根据第 1 步选择的每个国家及阵营，乘以第 2 步选择的每种类型，生成一个师。</li><li><b>无限制</b>：每张卡牌999个。 <b>有限</b>：按老兵等级设定数量（默认 10 · 6 · 3 · 1）。<b>与游戏中的师相同</b>：每个单位的数量取自其最优渥的游戏师；未归属任何师的单位则采用最相似单位的数量（先按类别，再按类型，最后按最接近的成本）。</li><li>在<b>忽略……</b>下命名的师种或规则（如单人挑战）不会被学习。</li><li><b>卡牌</b>预览<b>功能会</b>显示每种单位在各老兵等级下的卡牌。步骤3会提取名称（类型 <b>{</b> 用于 <b>{mod}</b>、<b>{nation}</b>、<b>{kind}</b>）以及卡牌槽位或激活点。<b>生成预览</b>列出了每个师，并设有可勾选排除的师选项，同时在模组已有的名称旁标注⚠。</li><li>单位按 A 到 Z 顺序列出。仅模组添加的国家（游戏中没有这些单位）会被列出，标注为<b>模组</b>，并可加入任何师，无论哪一方。</li><li>每个单位将获得该师所属单位中游戏允许的所有运输载具（优先选择飞行单位，其次是成本最高的单位）。该师将获得您按类别选择的卡位，每类1点。</li><li>生成的师会保留其创建<i>方式</i>，但不会保留其单位：单位会在每次导出时根据游戏更新，从“文件”选项卡中的文件重新构建。 这需要“文件”选项卡中的单位文件，<span class=\"mono\">TacticalUnits.ndf</span>（在《钢铁师团2》及v210942版本之前的WARNO中为<span class=\"mono\">UniteDescriptor.ndf</span>）。如果自上次导出以来没有任何变化，则会复用上次的单位。</li><li>列表中会显示 ⚙ 图标，其单位上方有一行文字说明其生成方式，并附有<b>更改…</b>和<b>设为固定</b>选项。“设为固定”将保留其当前单位，使其成为普通师。</li><li>生成的数值会显示为灰色。您修改的数值会通过重建保持在最上方，并标有 <b>*</b> 符号。</li><li>每个单位都会增加导出文件<span class=\"mono\">DivisionRules.ndf</span>的大小：大型国家约为1.5 MB，双方每增加一个单位约为9 MB。弹窗会首先显示文件大小。</li></ul><h3>生成的战斗群</h3><ul><li>生成的师的“官方战斗群”也会一并生成，其卡片在每次导出时均从该师的单位中选取。这需要在“文件”选项卡中包含<span class=\"mono\">Decks.ndf</span>、<span class=\"mono\">DeckPacks.ndf</span>、<span class=\"mono\">WeaponDescriptor.ndf</span>、<span class=\"mono\">Ammunition.ndf</span>和<span class=\"mono\">AmmunitionMissiles.ndf</span>。</li><li>在“作战群”标题下的<b>⚙ 生成设置…</b>可打开其设置界面。<b>起始模式可选</b>：平衡、最强、最便宜、反坦克或防空；移动滑块则可切换为“自定义”。</li><li><b>最关键因素</b>对八项指标进行0至100的权重评分：对抗装甲、步兵和飞机的能力；生存能力；机动性；侦察与光学性能；点数性价比；多样性。每个单位在每项指标上均与其所属类别中的最佳单位进行比较；其得分即为加权平均值。</li><li><b>每个角色选项</b>会选取<b>该角色中的</b>最佳单位、高性价比单位（单位成本获得的分数最高）以及低成本单位（价格最低且得分至少达到最佳单位的一半）。“多样性”则将卡牌分布到各个角色中。</li><li><b>规模</b>：每种类型的卡牌上限（绝不超过师的容纳空间）和最大激活点数（空格表示使用师自身的点数）。</li><li>每次更改都会在弹窗后重新生成战斗群，新卡牌会以轮廓显示；<b>更改内容</b>列出了新增和移除的卡牌。<b>完成</b>将保存设置；<b>取消</b>则不做任何更改。</li><li>生成的卡牌工具提示会说明其被选中的原因。手动更改卡牌时会先询问：<b>设为固定</b>可将这些卡牌保留为普通战斗群。</li></ul><h3>规则</h3><ul><li>每次更改都构成当前打开的模组中<b>师</b>规则集（战斗群更改：<b>战斗群</b>）下<b>军械库更改</b>选项卡中的一条规则，并按师分组。</li><li>这些规则处于锁定状态（🔒）：请在军械库中进行编辑，或打开其中一条并选择<b>设为可编辑</b>，此后即可手动编辑。</li><li>当前打开的模组修改的数值会以<b>*</b>标记，并显示在标题颜色中；其工具提示会标明规则名称及游戏中的数值。</li></ul><h3>文件</h3><ul><li><span class=\"mono\">Divisions.ndf</span>、<span class=\"mono\">DivisionRules.ndf</span>、<span class=\"mono\">DivisionCostMatrix.ndf</span>、<span class=\"mono\">DeckSerializer.ndf</span>、<span class=\"mono\">DivisionTextures.ndf</span>（用于您的专属徽章），以及模组的<span class=\"mono\">UNITS.csv</span>（位于其<span class=\"mono\">GameData/Localisation</span>文件夹内）中，用于存储名称和新师信息，因为游戏会从这些位置读取师名称。</li><li>请先将它们添加到“文件”选项卡中：如果修改涉及缺失的文件，系统会拒绝该修改并指出该文件名称。</li><li>导出时，“师”规则集会在这些文件的规则集之前运行。系统会随名称一起导出一个新的<span class=\"mono\">UNITS.csv</span>，并将您的图片复制到导出文件夹的GameData目录中，位于导出的<span class=\"mono\">Divisions.ndf</span>旁边。</li></ul><h3>选项卡</h3><ul><li>右键某个类别选项卡：<b>编辑标签页…</b>、<b>左移</b>、<b>右移</b>、<b>新建标签页…</b> 和 <b>移除标签页</b>。</li><li><b>编辑选项卡…</b> 设置标签和提示。留空的框以灰色显示游戏原文；<b>↺</b> 可将其恢复。卡牌栏位及其费用按师设置，使用“师”视图中该选项卡标题下的费用按钮；备用选项卡对每个提供它的师从 <span class=\"mono\">1, 1, 2, 3</span> 开始。</li><li>WARNO 有四个备用选项卡。<b>新建标签页…</b> 占用其中一个；模组不能添加更多，但每个都可以使用任意标签。当备用选项卡中不再有单位时，<b>移除标签页</b> 会将其释放。</li><li>右键某个单位 &gt; <b>移到标签页</b> 可把它放到另一个选项卡。</li><li>这些更改是“师”规则集中<b>军械库标签页</b>下的规则。选项卡的文字写入 <span class=\"mono\">INTERFACE_OUTGAME.csv</span> 和 <span class=\"mono\">INTERFACE_INGAME.csv</span>。</li></ul><h3>列表排序</h3><ul><li>列表标题中的 <b>⮃</b> 可对师排序：上下拖动一个师，或在选中的师上按 <kbd>Ctrl</kbd>+<kbd>↑</kbd> 或 <kbd>Ctrl</kbd>+<kbd>↓</kbd>。游戏按此顺序列出它们。</li><li>拖动时按 <kbd>Esc</kbd> 可将师放回原处。</li></ul>",
       "machine": true
     },
     "Help.Page.units-new.Title": {
@@ -21381,8 +21646,8 @@
       "machine": true
     },
     "Help.Page.units-weapons.Html": {
-      "english": "<p class=\"wklead\">The Armory's <b>Weapons</b> sub-tab shows every weapon of the source, as cards or a table, with the clicked one in the <b>Weapon</b> pane.</p><ul><li>A weapon here is one of the game's ammunition descriptors (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> for missiles): range, damage, accuracy, reload and picture.</li><li>Weapons are <b>shared</b>: every unit carrying one uses the same descriptor. Cards show how many units carry it; the pane's <b>Used By</b> section lists them (click one to see it on the Units sub-tab).</li><li>A unit's loadout (which weapons, on which turret, how many) is the unit's own, in <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Finding Weapons</h3><ul><li><b>Find</b> searches names and descriptors. The tabs pick a category: guns, autocannons, machine guns, small arms, anti-tank missiles, rockets, anti-air, artillery, aircraft weapons, smoke. The table groups weapons under a heading for each.</li><li>Side and nations are those of the units carrying a weapon: tick nations to see only their units' weapons.</li><li>In the table, click a heading to sort, again to reverse.</li><li>Cards and Table each keep their own zoom: Ctrl+mouse wheel, Ctrl+plus, Ctrl+minus (Ctrl+0 for 100%), or the list at the bottom right.</li></ul><h3>Comparing</h3><ul><li>Right-click a weapon &gt; <b>Compare</b>, or <b>Compare</b> in the <b>…</b> menu beside its name in the Weapon pane. <b>Compare</b> at the top shows them side by side.</li><li>The first weapon is pinned: others show each value's difference from it, better or worse, with a bar marking the pinned value. The best value is in the \"good\" color.</li><li>Right-click a card, or ▾, to pin another or remove one.</li></ul><p>Values shown are as the mods that are on make them. A value a mod changes has a <b>*</b>; its tooltip names the mod, the rule and the game's value. <b>Only modded</b> shows weapons the game lacks: your mod's copies, and those of a game mod chosen as Source.</p><h3>Editing a Weapon</h3><ul><li>The Weapon pane shows every value of the ammunition, in sections: Damage, Range, Accuracy, Rate of Fire, Use, Projectile, Detection, Display. Hover a value's name for what it does in game, its name in the file, and how sure that is.</li><li><b>&#x2248;</b> marks a name known from its name and in-game behavior, not documentation. <b>?</b> marks one shown only: its effect is unknown, so it can't be edited until tested in game.</li><li>Click a number to edit it; the box says what it accepts, like the levels of the weapon's damage kind. Switches toggle values; choice lists offer the values the game's weapons use. A damage kind is offered only if it has the weapon's level.</li><li><b>&#x2013;</b> marks a value the ammunition lacks and a rule can't add, so it can't be edited. References to other descriptors (missile, fire, smoke) are shown only.</li><li>A change reaches <b>every unit carrying the weapon</b>; the pane says how many first.</li><li>Turning on <b>Must deploy</b> warns first, naming units carrying the weapon with no other must-deploy weapon, which the game may reject. <b>I Know What I'm Doing</b> goes ahead; nothing is refused.</li><li>To change a weapon for one unit only: right-click it in that unit's weapons &gt; <b>Copy for This Unit</b>. That unit (and any sharing its loadout) gets its own copy; others keep the original.</li><li>Settings &gt; Armory &gt; <b>Show names in the files</b> shows each value's file property under its name in the Unit and Weapon panes.</li><li><b>&#x270E;</b> on the picture gives the weapon another of the game's weapon pictures.</li><li>Shots per salvo isn't edited here: weapons sharing an ammo box must match, which only a unit's loadout can check.</li><li>Changes are written by the Armory's <b>Weapons</b> rule set on the Mods tab, as locked rules, and need the weapon's file (<span class=\"mono\">Ammunition.ndf</span> or <span class=\"mono\">AmmunitionMissiles.ndf</span>) on the Files tab.</li></ul><h3>New Weapons</h3><ul><li><b>+ New Weapon...</b> makes your own weapon from one you pick to copy. Ammunition has some 60 values, many of them references, so new weapons are never blank. It's carried by no unit until you add units under <b>Used By</b>, or mount it with <b>Swap</b> in a loadout.</li></ul><h3>Copies for Some Units</h3><ul><li>To change a weapon for some units only: tick them under <b>Used By</b> (or choose <b>Copy…</b> in the <b>…</b> menu), name the copy, then <b>Copy for N units</b>. The copy is a new weapon in your mod, identical (picture, flash, sound, values) until you change it; other units keep the original.</li><li>The copy also needs <span class=\"mono\">WeaponDescriptor.ndf</span> on the Files tab, where the ticked units' loadouts are pointed at it.</li><li>Units sharing a loadout carry the same weapons, so they're ticked together; units you add in the Armory share their base unit's loadout.</li><li>A copy's pane can give units the original back; a weapon's pane can give units a copy made earlier.</li><li>In game, a copy shows under its original's name.</li></ul><p>To undo a change: type the game's value back, use Undo, or delete its rules from the Weapons rule set.</p>",
-      "text": "<p class=\"wklead\">“军械库”中的<b>武器</b>子选项卡以卡片或表格形式显示源文件中的所有武器，点击某项后，该武器将在<b>武器</b>窗格中显示。</p><ul><li>此处的“武器”即游戏中的弹药描述符（<span class=\"mono\">Ammunition.ndf</span>；<span class=\"mono\">AmmunitionMissiles.ndf</span> 表示导弹）：射程、伤害、精度、装填时间及图片。</li><li>武器是<b>共享的</b>：每个携带该武器的单位都使用相同的描述符。卡片显示有多少个单位携带该武器；窗格中的<b>被使用单位</b>部分列出了这些单位（点击其中一个可在“单位”子选项卡中查看）。</li><li>单位的装备配置（包括哪些武器、安装在哪个炮塔上、数量多少）属于该单位自身，显示在<span class=\"mono\">WeaponDescriptor.ndf</span>中。</li></ul><h3>查找武器</h3><ul><li><b>查找</b>功能可搜索名称和描述符。各标签页分别对应不同类别：火炮、自动炮、机枪、轻武器、反坦克导弹、火箭弹、防空武器、火炮、航空武器、烟雾弹。表格将武器按类别分组显示。</li><li>阵营和国家指携带该武器的单位所属的阵营和国家：勾选国家可仅查看该国单位的武器。</li><li>在表格中，点击标题可按该列排序，再次点击可反向排序。</li><li>卡片和表格各自拥有独立的缩放功能：Ctrl+鼠标滚轮、Ctrl+加号、Ctrl+减号（Ctrl+0 表示 100%），或使用右下角的列表。</li></ul><h3>比较</h3><ul><li>右键单击武器 &gt; <b>比较</b>，或在武器面板中名称旁的 <b>…</b> 菜单里选择<b>比较</b>。顶部的<b>比较</b>功能会将武器并排显示。</li><li>第一种武器被固定显示：其他武器会显示各数值与该武器的差异（优于或劣于），并以一条标尺标记固定值。最佳数值以“良好”颜色显示。</li><li>右键单击卡片，或按 ▾，可固定另一张卡片或取消固定。</li></ul><p>显示的数值由当前启用的模组决定。模组修改过的数值会标有 <b>*</b>；其工具提示会显示模组、规则及游戏中的原始数值。<b>仅模组武器</b>会显示游戏中不存在的武器：包括您模组中的副本，以及作为“来源”选定的游戏模组中的武器。</p><h3>编辑武器</h3><ul><li>“武器”面板按以下分类显示弹药的所有数值：伤害、射程、精度、射速、用途、弹头、探测、显示。将鼠标悬停在数值名称上，可查看其在游戏中的作用、文件中的名称以及该信息的确定程度。</li><li><b>≈</b> 标记的名称是根据其名称和游戏内行为推断出的，而非来自文档。<b>?</b> 标记的仅显示名称：其效果未知，因此在游戏中测试前无法编辑。</li><li>点击数字可进行编辑；输入框会显示可接受的值，例如武器伤害类型的等级。开关用于切换数值；下拉列表提供游戏中武器使用的数值选项。只有当某种伤害类型与武器等级匹配时，才会显示该选项。</li><li><b>–</b> 表示该弹药不具备该数值，且规则无法添加，因此无法编辑。对其他描述符（如导弹、火焰、烟雾）的引用仅供参考。</li><li>更改将影响<b>所有装备该武器的单位</b>；面板会首先显示受影响的单位数量。</li><li>启用<b>必须部署</b>选项会先发出警告，列出仅装备该武器且没有其他“必须部署”武器的单位，游戏可能会拒绝这些单位。<b>选择我知道自己在做什么</b>则直接执行；不会拒绝任何单位。</li><li>若仅需为单个单位更改武器：在该单位的武器列表中右键单击该武器 &gt; <b>复制给此单位</b>。该单位（及其共享该装备配置的单位）将获得独立副本；其余单位保留原始配置。</li><li>“设置” &gt; “军械库” &gt; <b>在文件中显示名称</b>可使“单位”和“武器”面板中每个值名称下方显示其文件属性。</li><li>图片上的<b>✎图标</b>可为该武器更换游戏中的另一张武器图片。</li><li>此处无法编辑“每轮射击发数”：共享同一弹药箱的武器必须保持一致，而这仅能通过单位装备配置进行验证。</li><li>更改将由军械库“模组”选项卡中的<b>武器</b>规则集以锁定规则的形式写入，并需要在“文件”选项卡中指定该武器的文件（<span class=\"mono\">Ammunition.ndf</span> 或 <span class=\"mono\">AmmunitionMissiles.ndf</span>）。</li></ul><h3>新武器</h3><ul><li><b>+ 新建武器...</b>可让你从选定的武器中复制并创建自己的武器。弹药有约60个数值，其中许多是引用项，因此新武器的弹药信息绝不会为空。在<b>使用单位</b>下添加单位，或通过<b>装备</b>功能将其装入装备配置之前，该武器不会被任何单位携带。</li></ul><h3>部分单位的复制</h3><ul><li>若仅需为部分单位更改武器：<b>在使用单位</b>下勾选相应单位（或在 <b>…</b> 菜单中选择<b>复制…</b>），为副本命名，然后<b>选择为 N 个单位复制</b>。该副本是您模组中的新武器，在您进行修改前，其图片、闪光效果、音效及数值均与原武器完全一致；其他单位则保留原武器。</li><li>该副本还需在“文件”选项卡中添加<span class=\"mono\">WeaponDescriptor.ndf</span>，被勾选单位的装备配置将指向该文件。</li><li>共享同一装备配置的单位将携带相同的武器，因此它们会被同时勾选；你在“军械库”中添加的单位将继承其基础单位的装备配置。</li><li>副本的面板可将原始装备还给单位；武器的面板则可将先前创建的副本分配给单位。</li><li>在游戏中，副本会显示在原版的名称下方。</li></ul><p>要撤销更改：将游戏中的数值改回原样、使用“撤销”功能，或从“武器”规则集中删除其规则。</p>",
+      "english": "<p class=\"wklead\">The Armory's <b>Weapons</b> sub-tab shows every weapon of the source, as cards or a table, with the clicked one in the <b>Weapon</b> pane.</p><ul><li>A weapon here is one of the game's ammunition descriptors (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> for missiles): range, damage, accuracy, reload and picture.</li><li>Weapons are <b>shared</b>: every unit carrying one uses the same descriptor. Cards show how many units carry it; the pane's <b>Used By</b> section lists them (click one to see it on the Units sub-tab).</li><li>A unit's loadout (which weapons, on which turret, how many) is the unit's own, in <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Finding Weapons</h3><ul><li><b>Find</b> searches names and descriptors. The tabs pick a category: guns, autocannons, machine guns, small arms, anti-tank missiles, rockets, anti-air, artillery, aircraft weapons, smoke. The table groups weapons under a heading for each.</li><li>Side and nations are those of the units carrying a weapon: tick nations to see only their units' weapons.</li><li>In the table, click a heading to sort, again to reverse.</li><li>Cards and Table each keep their own zoom: Ctrl+mouse wheel, Ctrl+plus, Ctrl+minus (Ctrl+0 for 100%), or the list at the bottom right.</li></ul><h3>Comparing</h3><ul><li>Right-click a weapon &gt; <b>Compare</b>, or <b>Compare</b> in the <b>…</b> menu beside its name in the Weapon pane. <b>Compare</b> at the top shows them side by side.</li><li>The first weapon is pinned: others show each value's difference from it, better or worse, with a bar marking the pinned value. The best value is in the \"good\" color.</li><li>Right-click a card, or ▾, to pin another or remove one.</li></ul><p>Values shown are as the mods that are on make them. A value a mod changes has a <b>*</b>; its tooltip names the mod, the rule and the game's value. <b>Only modded</b> shows weapons the game lacks: your mod's copies, and those of a game mod chosen as Source.</p><h3>Editing a Weapon</h3><ul><li>The Weapon pane shows every value of the ammunition, in sections: Damage, Range, Accuracy, Rate of Fire, Use, Projectile, Detection, Display. Hover a value's name for what it does in game and its name in the file.</li><li>Click a number to edit it; the box says what it accepts, like the levels of the weapon's damage kind. Switches toggle values; choice lists offer the values the game's weapons use. A damage kind is offered only if it has the weapon's level.</li><li><b>&#x2013;</b> marks a value the ammunition lacks and a rule can't add, so it can't be edited. References to other descriptors (missile, fire, smoke) are shown only.</li><li>A change reaches <b>every unit carrying the weapon</b>; the pane says how many first.</li><li>Turning on <b>Must deploy</b> warns first, naming units carrying the weapon with no other must-deploy weapon, which the game may reject. <b>I Know What I'm Doing</b> goes ahead; nothing is refused.</li><li>To change a weapon for one unit only: right-click it in that unit's weapons &gt; <b>Copy for This Unit</b>. That unit (and any sharing its loadout) gets its own copy; others keep the original.</li><li>Settings &gt; Armory &gt; <b>Show names in the files</b> shows each value's file property under its name in the Unit and Weapon panes.</li><li><b>&#x270E;</b> on the picture gives the weapon another of the game's weapon pictures.</li><li>Shots per salvo isn't edited here: weapons sharing an ammo box must match, which only a unit's loadout can check.</li><li>Changes are written by the Armory's <b>Weapons</b> rule set on the Mods tab, as locked rules, and need the weapon's file (<span class=\"mono\">Ammunition.ndf</span> or <span class=\"mono\">AmmunitionMissiles.ndf</span>) on the Files tab.</li></ul><h3>New Weapons</h3><ul><li><b>+ New Weapon...</b> makes your own weapon from one you pick to copy. Ammunition has some 60 values, many of them references, so new weapons are never blank. It's carried by no unit until you add units under <b>Used By</b>, or mount it with <b>Swap</b> in a loadout.</li></ul><h3>Copies for Some Units</h3><ul><li>To change a weapon for some units only: tick them under <b>Used By</b> (or choose <b>Copy…</b> in the <b>…</b> menu), name the copy, then <b>Copy for N units</b>. The copy is a new weapon in your mod, identical (picture, flash, sound, values) until you change it; other units keep the original.</li><li>The copy also needs <span class=\"mono\">WeaponDescriptor.ndf</span> on the Files tab, where the ticked units' loadouts are pointed at it.</li><li>Units sharing a loadout carry the same weapons, so they're ticked together; units you add in the Armory share their base unit's loadout.</li><li>A copy's pane can give units the original back; a weapon's pane can give units a copy made earlier.</li><li>In game, a copy shows under its original's name.</li></ul><p>To undo a change: type the game's value back, use Undo, or delete its rules from the Weapons rule set.</p>",
+      "text": "<p class=\"wklead\">“军械库”中的<b>武器</b>子选项卡以卡片或表格形式显示源文件中的所有武器，点击某项后，该武器将在<b>武器</b>窗格中显示。</p><ul><li>此处的“武器”即游戏中的弹药描述符（<span class=\"mono\">Ammunition.ndf</span>；<span class=\"mono\">AmmunitionMissiles.ndf</span> 表示导弹）：射程、伤害、精度、装填时间及图片。</li><li>武器是<b>共享的</b>：每个携带该武器的单位都使用相同的描述符。卡片显示有多少个单位携带该武器；窗格中的<b>被使用单位</b>部分列出了这些单位（点击其中一个可在“单位”子选项卡中查看）。</li><li>单位的装备配置（包括哪些武器、安装在哪个炮塔上、数量多少）属于该单位自身，显示在<span class=\"mono\">WeaponDescriptor.ndf</span>中。</li></ul><h3>查找武器</h3><ul><li><b>查找</b>功能可搜索名称和描述符。各标签页分别对应不同类别：火炮、自动炮、机枪、轻武器、反坦克导弹、火箭弹、防空武器、火炮、航空武器、烟雾弹。表格将武器按类别分组显示。</li><li>阵营和国家指携带该武器的单位所属的阵营和国家：勾选国家可仅查看该国单位的武器。</li><li>在表格中，点击标题可按该列排序，再次点击可反向排序。</li><li>卡片和表格各自拥有独立的缩放功能：Ctrl+鼠标滚轮、Ctrl+加号、Ctrl+减号（Ctrl+0 表示 100%），或使用右下角的列表。</li></ul><h3>比较</h3><ul><li>右键单击武器 &gt; <b>比较</b>，或在武器面板中名称旁的 <b>…</b> 菜单里选择<b>比较</b>。顶部的<b>比较</b>功能会将武器并排显示。</li><li>第一种武器被固定显示：其他武器会显示各数值与该武器的差异（优于或劣于），并以一条标尺标记固定值。最佳数值以“良好”颜色显示。</li><li>右键单击卡片，或按 ▾，可固定另一张卡片或取消固定。</li></ul><p>显示的数值由当前启用的模组决定。模组修改过的数值会标有 <b>*</b>；其工具提示会显示模组、规则及游戏中的原始数值。<b>仅模组武器</b>会显示游戏中不存在的武器：包括您模组中的副本，以及作为“来源”选定的游戏模组中的武器。</p><h3>编辑武器</h3><ul><li>“武器”面板按以下分类显示弹药的所有数值：伤害、射程、精度、射速、用途、弹头、探测、显示。将鼠标悬停在数值名称上，可查看其在游戏中的作用以及在文件中的名称。</li><li>点击数字可进行编辑；输入框会显示可接受的值，例如武器伤害类型的等级。开关用于切换数值；下拉列表提供游戏中武器使用的数值选项。只有当某种伤害类型与武器等级匹配时，才会显示该选项。</li><li><b>–</b> 表示该弹药不具备该数值，且规则无法添加，因此无法编辑。对其他描述符（如导弹、火焰、烟雾）的引用仅供参考。</li><li>更改将影响<b>所有装备该武器的单位</b>；面板会首先显示受影响的单位数量。</li><li>启用<b>必须部署</b>选项会先发出警告，列出仅装备该武器且没有其他“必须部署”武器的单位，游戏可能会拒绝这些单位。<b>选择我知道自己在做什么</b>则直接执行；不会拒绝任何单位。</li><li>若仅需为单个单位更改武器：在该单位的武器列表中右键单击该武器 &gt; <b>复制给此单位</b>。该单位（及其共享该装备配置的单位）将获得独立副本；其余单位保留原始配置。</li><li>“设置” &gt; “军械库” &gt; <b>在文件中显示名称</b>可使“单位”和“武器”面板中每个值名称下方显示其文件属性。</li><li>图片上的<b>✎图标</b>可为该武器更换游戏中的另一张武器图片。</li><li>此处无法编辑“每轮射击发数”：共享同一弹药箱的武器必须保持一致，而这仅能通过单位装备配置进行验证。</li><li>更改将由军械库“模组”选项卡中的<b>武器</b>规则集以锁定规则的形式写入，并需要在“文件”选项卡中指定该武器的文件（<span class=\"mono\">Ammunition.ndf</span> 或 <span class=\"mono\">AmmunitionMissiles.ndf</span>）。</li></ul><h3>新武器</h3><ul><li><b>+ 新建武器...</b>可让你从选定的武器中复制并创建自己的武器。弹药有约60个数值，其中许多是引用项，因此新武器的弹药信息绝不会为空。在<b>使用单位</b>下添加单位，或通过<b>装备</b>功能将其装入装备配置之前，该武器不会被任何单位携带。</li></ul><h3>部分单位的复制</h3><ul><li>若仅需为部分单位更改武器：<b>在使用单位</b>下勾选相应单位（或在 <b>…</b> 菜单中选择<b>复制…</b>），为副本命名，然后<b>选择为 N 个单位复制</b>。该副本是您模组中的新武器，在您进行修改前，其图片、闪光效果、音效及数值均与原武器完全一致；其他单位则保留原武器。</li><li>该副本还需在“文件”选项卡中添加<span class=\"mono\">WeaponDescriptor.ndf</span>，被勾选单位的装备配置将指向该文件。</li><li>共享同一装备配置的单位将携带相同的武器，因此它们会被同时勾选；你在“军械库”中添加的单位将继承其基础单位的装备配置。</li><li>副本的面板可将原始装备还给单位；武器的面板则可将先前创建的副本分配给单位。</li><li>在游戏中，副本会显示在原版的名称下方。</li></ul><p>要撤销更改：将游戏中的数值改回原样、使用“撤销”功能，或从“武器”规则集中删除其规则。</p>",
       "machine": true
     },
     "Help.Page.units-model.Title": {
@@ -21679,6 +21944,71 @@
       "english": "{name}: {value} is given to both {first} and {second}. Each needs a number of its own; a game update or another mod may have taken it.",
       "text": "{name}：{value} 同时分配给了 {first} 和 {second}。每一项都需要自己的编号；游戏更新或其他模组可能已占用该编号。",
       "machine": true
+    },
+    "Editor.Value.NoSuchAmmoBox": {
+      "english": "Ammo box {box} isn't there: Salves has {boxes}.",
+      "text": "没有弹药箱 {box}：Salves 有 {boxes} 个。",
+      "machine": false
+    },
+    "Editor.Value.FixedTurretOnAnother": {
+      "english": "Fixed turret {turret} can't turn with another.",
+      "text": "固定炮塔 {turret} 不能随其他炮塔转动。",
+      "machine": false
+    },
+    "Editor.Value.NoSuchMasterTurret": {
+      "english": "Turret {turret} turns with turret {master}, which isn't there.",
+      "text": "炮塔 {turret} 随炮塔 {master} 转动，但后者不存在。",
+      "machine": false
+    },
+    "Editor.Value.MasterTurretOnAnother": {
+      "english": "Turret {turret} turns with turret {master}, which turns with another.",
+      "text": "炮塔 {turret} 随炮塔 {master} 转动，而后者又随其他炮塔转动。",
+      "machine": false
+    },
+    "Editor.Value.TurretWithoutTag": {
+      "english": "Turret {turret} needs a Tag.",
+      "text": "炮塔 {turret} 需要 Tag。",
+      "machine": false
+    },
+    "Editor.Value.MixedAmmunition": {
+      "english": "Turret {turret} mixes weapons with and without ammunition.",
+      "text": "炮塔 {turret} 混用了有弹药和无弹药的武器。",
+      "machine": false
+    },
+    "Editor.Value.DryTurretOnAnother": {
+      "english": "Turret {turret} has no ammunition, so it can't turn with another.",
+      "text": "炮塔 {turret} 没有弹药，因此不能随其他炮塔转动。",
+      "machine": false
+    },
+    "Editor.Value.NoAmmunition": {
+      "english": "No weapon has ammunition.",
+      "text": "没有任何武器有弹药。",
+      "machine": false
+    },
+    "Editor.Value.ItemGivenTwice": {
+      "english": "{name} has {value} twice.",
+      "text": "{name} 中有两个 {value}。",
+      "machine": false
+    },
+    "Editor.Value.EmptyItem": {
+      "english": "{name} has an empty place (nil).",
+      "text": "{name} 中有一个空位 (nil)。",
+      "machine": false
+    },
+    "Editor.Value.BadTextKey": {
+      "english": "{name} takes {most} letters, digits or _ at most.",
+      "text": "{name} 最多 {most} 个字母、数字或 _。",
+      "machine": false
+    },
+    "Editor.Value.NotAMultiple": {
+      "english": "{name} must be a multiple of {step}.",
+      "text": "{name} 必须是 {step} 的倍数。",
+      "machine": false
+    },
+    "Editor.Value.TooSmall": {
+      "english": "{name} must be 0, or at least {least}.",
+      "text": "{name} 必须为 0，或至少为 {least}。",
+      "machine": false
     },
     "Divisions.CostSlots": {
       "english": "Show Cost Slots",
@@ -23086,123 +23416,123 @@
       "machine": false
     },
     "Files.Run.WeaponChecks.MixedShots": {
-      "english": "{loadout}: weapons on ammo box {box} fire different shots a salvo: {shots}.",
-      "text": "{loadout}：弹药箱 {box} 上的武器每轮齐射的发射数不同：{shots}。",
+      "english": "Weapons on ammo box {box} fire different shots a salvo: {shots}",
+      "text": "弹药箱 {box} 上的武器每轮齐射的发射数不同：{shots}",
       "machine": false
     },
     "Files.Run.WeaponLimits.Below": {
-      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
-      "text": "{weapon}：{name} ({value}) 必须小于 {limit}。",
+      "english": "{name} ({value}) must be less than {limit}",
+      "text": "{name} ({value}) 必须小于 {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.AtMost": {
-      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
-      "text": "{weapon}：{name} ({value}) 不能大于 {limit}。",
+      "english": "{name} ({value}) must be no more than {limit}",
+      "text": "{name} ({value}) 不能大于 {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.Between": {
-      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
-      "text": "{weapon}：{name} ({value}) 必须在 0 到 {limit} 之间。",
+      "english": "{name} ({value}) must be from 0 to {limit}",
+      "text": "{name} ({value}) 必须在 0 到 {limit} 之间",
       "machine": false
     },
     "Files.Run.WeaponLimits.Step": {
-      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
-      "text": "{weapon}：{name} ({value}) 必须是 {limit} 的倍数。",
+      "english": "{name} ({value}) must be a multiple of {limit}",
+      "text": "{name} ({value}) 必须是 {limit} 的倍数",
       "machine": false
     },
     "Files.Run.WeaponLimits.AboveZeroWith": {
-      "english": "{weapon}: {name} must be above 0 with {other}.",
-      "text": "{weapon}：{other} 时，{name} 必须大于 0。",
+      "english": "{name} must be above 0 with {other}",
+      "text": "{other} 时，{name} 必须大于 0",
       "machine": false
     },
     "Files.Run.WeaponLimits.ZeroWith": {
-      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
-      "text": "{weapon}：{other} 时，{name} ({value}) 必须为 0。",
+      "english": "{name} ({value}) must be 0 with {other}",
+      "text": "{other} 时，{name} ({value}) 必须为 0",
       "machine": false
     },
     "Files.Run.WeaponLimits.OnWith": {
-      "english": "{weapon}: {name} must be on with {other}.",
-      "text": "{weapon}：{other} 时，{name} 必须开启。",
+      "english": "{name} must be on with {other}",
+      "text": "{other} 时，{name} 必须开启",
       "machine": false
     },
     "Files.Run.WeaponLimits.ChosenWith": {
-      "english": "{weapon}: {name} must be chosen with {other}.",
-      "text": "{weapon}：{other} 时，必须选择{name}。",
+      "english": "{name} must be chosen with {other}",
+      "text": "{other} 时，必须选择{name}",
       "machine": false
     },
     "Files.Run.WeaponLimits.OffWith": {
-      "english": "{weapon}: {name} must be off with {other}.",
-      "text": "{weapon}：{other} 时，{name} 必须关闭。",
+      "english": "{name} must be off with {other}",
+      "text": "{other} 时，{name} 必须关闭",
       "machine": false
     },
     "Files.Run.WeaponLimits.NothingToDeploy": {
-      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
-      "text": "{unit} 需要展开才能开火，但没有任何武器必须展开。",
+      "english": "Deploys to fire, but none of its weapons must|Deploy to fire, but none of their weapons must",
+      "text": "需要展开才能开火，但没有必须展开的武器",
       "machine": false
     },
     "Files.Run.WeaponLimits.BombTurret": {
-      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
-      "text": "{loadout}：投弹炮塔只能装一枚炸弹，不能装 {weapons}。",
+      "english": "A bomb turret holds one bomb, not {weapon}",
+      "text": "投弹炮塔只能装一枚炸弹，不能装 {weapon}",
       "machine": false
     },
     "Files.Run.WeaponLimits.NoBombTrajectory": {
-      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
-      "text": "{loadout}：{weapon} 是炸弹，只有携带炸弹的飞机的武器配置才能使用。",
+      "english": "{weapon} is a bomb, and only loadouts of planes that carry bombs take one",
+      "text": "{weapon} 是炸弹，只有携带炸弹的飞机的武器配置才能使用",
       "machine": false
     },
     "Files.Run.WeaponLimits.RangeInsideCircle": {
-      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
-      "text": "{unit} 会绕目标盘旋，因此 {weapon} 的射程必须大于其转弯半径 (AgilityRadiusGRU)。",
+      "english": "Circles at {radius}, beyond the range of {weapon} ({range})|Circle at {radius}, beyond the range of {weapon} ({range})",
+      "text": "以 {radius} 的半径盘旋，超出 {weapon} 的射程 ({range})",
       "machine": false
     },
     "Files.Run.WeaponLimits.CannotAttack": {
-      "english": "{unit}: none of its weapons fits {way}.",
-      "text": "{unit}：没有武器适合 {way}。",
+      "english": "None of its weapons fits {way}|None of their weapons fits {way}",
+      "text": "没有武器适合 {way}",
       "machine": false
     },
     "Files.Run.WeaponLimits.ArcOnAircraft": {
-      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
-      "text": "{unit}：{weapon} 为曲射武器，飞机和直升机无法使用。",
+      "english": "{weapon} fires in an arc, which aircraft can't",
+      "text": "{weapon} 为曲射武器，飞机和直升机无法使用",
       "machine": false
     },
     "Files.Run.WeaponLimits.NoArtillery": {
-      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
-      "text": "{unit} 拥有命令 {order}，但没有发射炮弹的武器。",
+      "english": "Order {order} needs a weapon that fires artillery shells",
+      "text": "命令 {order} 需要能发射炮弹的武器",
       "machine": false
     },
     "Files.Run.WeaponLimits.TurretAim": {
-      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
-      "text": "{loadout}：炮塔 {turret} 的射界或俯仰范围太小。",
+      "english": "The arc or aim of turret {turret} is too narrow",
+      "text": "炮塔 {turret} 的射界或俯仰范围太小",
       "machine": false
     },
     "Files.Run.WeaponLimits.LostMaster": {
-      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
-      "text": "{loadout}：炮塔 {turret} 随炮塔 {master} 转动，但后者不存在。",
+      "english": "Turret {turret} turns with turret {master}, which isn't there",
+      "text": "炮塔 {turret} 随炮塔 {master} 转动，但后者不存在",
       "machine": false
     },
     "Files.Run.WeaponLimits.CannotDeploy": {
-      "english": "{unit}: {weapon} must deploy, but the unit can't.",
-      "text": "{unit}：{weapon} 必须展开，但该单位无法展开。",
+      "english": "{weapon} must deploy, but the unit can't",
+      "text": "{weapon} 必须展开，但该单位无法展开",
       "machine": false
     },
     "Files.Run.WeaponLimits.AtLeast": {
-      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
-      "text": "{weapon}：{name} ({value}) 至少为 {limit}。",
+      "english": "{name} ({value}) must be at least {limit}",
+      "text": "{name} ({value}) 至少为 {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.AboveZero": {
-      "english": "{weapon}: {name} must be above 0.",
-      "text": "{weapon}：{name} 必须大于 0。",
+      "english": "{name} must be above 0",
+      "text": "{name} 必须大于 0",
       "machine": false
     },
     "Files.Run.WeaponChecks.TooManyWeapons": {
-      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
-      "text": "{unit}：{loadout} 中有 {weapons} 件武器，但 {soldiers} 名士兵每人最多携带 {most} 件。",
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry {most} each at most",
+      "text": "{weapons} 件武器对应 {soldiers} 名士兵，每人最多 {most} 件",
       "machine": false
     },
     "Files.Run.WeaponChecks.TooFewWeapons": {
-      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
-      "text": "{unit}：{loadout} 中有 {weapons} 件武器，但有 {soldiers} 名士兵。",
+      "english": "{weapons} weapons for {soldiers} soldiers",
+      "text": "{weapons} 件武器对应 {soldiers} 名士兵",
       "machine": false
     },
     "Files.Run.WeaponChecks.Exported": {
@@ -23226,24 +23556,24 @@
       "machine": false
     },
     "Files.Run.DamageTable.SameNumber": {
-      "english": "{first} and {second} are both number {number}.",
-      "text": "{first} 和 {second} 的编号都是 {number}。",
-      "machine": true
+      "english": "{first} and {second} are both number {number}",
+      "text": "{first} 和 {second} 的编号都是 {number}",
+      "machine": false
     },
     "Files.Run.DamageTable.NotItsPlace": {
-      "english": "{name} is number {number}, but its place in the list makes it {place}.",
-      "text": "{name} 的编号是 {number}，但按其在列表中的位置应为 {place}。",
-      "machine": true
+      "english": "{name} is number {number}, but its place in the list makes it {place}",
+      "text": "{name} 的编号是 {number}，但按其在列表中的位置应为 {place}",
+      "machine": false
     },
     "Files.Run.DamageTable.RowLength": {
-      "english": "{row} has {has} values; the resistance families need {need}.",
-      "text": "{row} 有 {has} 个值；抗性类别需要 {need} 个。",
-      "machine": true
+      "english": "{row} has {has} values; the resistance families need {need}",
+      "text": "{row} 有 {has} 个值；抗性类别需要 {need} 个",
+      "machine": false
     },
     "Files.Run.DamageTable.RowCount": {
-      "english": "The damage table has {has} rows; the damage families need {need}.",
-      "text": "伤害表有 {has} 行；伤害类别需要 {need} 行。",
-      "machine": true
+      "english": "The damage table has {has} rows; the damage families need {need}",
+      "text": "伤害表有 {has} 行；伤害类别需要 {need} 行",
+      "machine": false
     },
     "Files.Run.DamageTable.Exported": {
       "english": "Mod generation will stop on {count} damage table problem: {first}|Mod generation will stop on {count} damage table problems. The first: {first}",
@@ -23268,6 +23598,11 @@
     "Weapons.Checks.TooManyWeapons": {
       "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
       "text": "{weapons} 件武器对应 {soldiers} 名士兵，每人最多携带 {most} 件：游戏将无法生成模组。",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyShown": {
+      "english": "{weapons} weapons shown, and the game has room for {most}: it closes when the unit is selected.",
+      "text": "显示 {weapons} 件武器，而游戏只有 {most} 个位置：选中该单位时游戏会退出。",
       "machine": false
     },
     "Weapons.Checks.TooFewWeapons": {
@@ -23304,6 +23639,11 @@
       "english": "Divisions given new numbers for deck codes, as other divisions had theirs (mod generation stops on two divisions with one number): {divisions}. Saved decks of these divisions no longer open.",
       "text": "为卡组代码中的师分配了新编号，因为其他师已有对应编号（模组生成会在两个师拥有相同编号时停止）：{divisions}。这些师的已保存卡组将无法再打开。",
       "machine": false
+    },
+    "Help.ChangeLogByArea.1.3.2.Html": {
+      "english": "<h2>1.3.2</h2>\n<h3 data-area=\"general\">General</h3>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>EasyNDF got slower with every change until its next memory clean-up.</li>\n  <li>Closing a window with the mouse over it could show an error.</li>\n</ul>\n<h3 data-area=\"armory\">Armory</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Battlegroups: a card's transport is chosen in a popup, as in Add a Card.</li>\n  <li>Battlegroups: changing the cards of a generated battlegroup asks to make it fixed, and those of a disabled one to enable it.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Battlegroups: Delete took a card's unit out of the division instead of the card out of the battlegroup.</li>\n  <li>Weapon pane: 12 tooltips were wrong, 10 had old numbers, and names cut short had lost theirs.</li>\n</ul>\n<h3 data-area=\"editor\">Editor</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>Problems inside one object that stop WARNO are marked.</li>\n</ul>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Tips and suggestions: shorter, clearer texts for every type and variable, and first ones for 145 template parameters.</li>\n</ul>\n<h3 data-area=\"export\">Export</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>Export stops on about 50 more things WARNO refuses or closes on.</li>\n</ul>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Export Stopped: each problem is a name and a few words. Click one to open its rule.</li>\n  <li>Maps... works with Dev mode too.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Map mods that WARNO 217301 and later can't start with were offered.</li>\n</ul>\n<h3 data-area=\"files\">Files</h3>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>The refresh button beside Source didn't read the game's files again after a game update.</li>\n</ul>\n<h3 data-area=\"help\">Help</h3>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Types and Variables: shorter, clearer texts for all of them.</li>\n</ul>\n<h3 data-area=\"mods\">Mods</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>The popup of a rule from the Armory says which file it writes.</li>\n  <li>A rule for ResourcePacks.ndf, which loads a mod's own 3D models.</li>\n</ul>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Conditions and actions of the Armory's rules open to be read in full.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>The Armory's rules for ability buttons, generated battlegroups and generated divisions opened empty.</li>\n  <li>Make Editable did nothing for specialties, abilities, nations and tabs, and left a generated division without units.</li>\n  <li>Deleting a nation's rules brought them back.</li>\n  <li>A value of 100,000 characters froze the app when it was opened.</li>\n</ul>\n",
+      "text": "<h2>1.3.2</h2>\n<h3 data-area=\"general\">常规</h3>\n<h4 data-kind=\"fixed\">修复</h4>\n<ul>\n  <li>EasyNDF 每次更改后都会变慢，直到下一次内存清理。</li>\n  <li>关闭鼠标所在的窗口时可能会显示错误。</li>\n</ul>\n<h3 data-area=\"armory\">军械库</h3>\n<h4 data-kind=\"changed\">更改</h4>\n<ul>\n  <li>作战群：卡片的运输载具现在在弹窗中选择，与添加卡片时相同。</li>\n  <li>作战群：更改自动生成的作战群的卡片时，会询问是否将其固定；对已禁用的作战群，会询问是否启用。</li>\n</ul>\n<h4 data-kind=\"fixed\">修复</h4>\n<ul>\n  <li>作战群：按 Delete 会把卡片的单位从师中移除，而不是把卡片从作战群中移除。</li>\n  <li>武器窗格：12 条提示有误，10 条使用了旧数值，被截断的名称则没有提示。</li>\n</ul>\n<h3 data-area=\"editor\">编辑器</h3>\n<h4 data-kind=\"added\">新增</h4>\n<ul>\n  <li>单个对象内会导致 WARNO 停止的问题会被标出。</li>\n</ul>\n<h4 data-kind=\"updated\">更新</h4>\n<ul>\n  <li>提示与建议：所有类型和变量的说明更简短清晰，并首次为 145 个模板参数添加了说明。</li>\n</ul>\n<h3 data-area=\"export\">导出</h3>\n<h4 data-kind=\"added\">新增</h4>\n<ul>\n  <li>导出会在另外约 50 种 WARNO 拒绝或导致其关闭的问题上停止。</li>\n</ul>\n<h4 data-kind=\"changed\">更改</h4>\n<ul>\n  <li>导出已停止：每个问题显示为名称加几个字的说明。单击即可打开对应规则。</li>\n  <li>“地图...”现在也可用于开发者模式。</li>\n</ul>\n<h4 data-kind=\"fixed\">修复</h4>\n<ul>\n  <li>会列出 WARNO 217301 及更高版本无法启动的地图模组。</li>\n</ul>\n<h3 data-area=\"files\">文件</h3>\n<h4 data-kind=\"fixed\">修复</h4>\n<ul>\n  <li>游戏更新后，来源旁的刷新按钮不会重新读取游戏文件。</li>\n</ul>\n<h3 data-area=\"help\">帮助</h3>\n<h4 data-kind=\"updated\">更新</h4>\n<ul>\n  <li>类型与变量：所有说明都更简短清晰。</li>\n</ul>\n<h3 data-area=\"mods\">模组</h3>\n<h4 data-kind=\"added\">新增</h4>\n<ul>\n  <li>来自军械库的规则，其弹窗会显示所写入的文件。</li>\n  <li>为加载模组自有 3D 模型的 ResourcePacks.ndf 增加了规则。</li>\n</ul>\n<h4 data-kind=\"changed\">更改</h4>\n<ul>\n  <li>军械库规则的条件和操作可以打开并完整查看。</li>\n</ul>\n<h4 data-kind=\"fixed\">修复</h4>\n<ul>\n  <li>军械库中能力按钮、自动生成的作战群和师的规则打开后是空的。</li>\n  <li>“设为可编辑”对专长、能力、国家和选项卡无效，并会使自动生成的师失去所有单位。</li>\n  <li>删除国家的规则后，它们会重新出现。</li>\n  <li>打开长达 100,000 个字符的值时，应用会卡死。</li>\n</ul>\n",
+      "machine": true
     },
     "Help.ChangeLogByArea.1.3.1.Html": {
       "english": "<h2>1.3.1</h2>\n<h3 data-area=\"general\">General</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>EasyNDF starts and reads the file list in about half the time.</li>\n  <li>Lists, cards and tables scroll smoothly, and follow the mouse wheel and the scrollbar sooner.</li>\n  <li>EasyNDF uses about half as much memory.</li>\n</ul>\n<h3 data-area=\"armory\">Armory</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>The first opening, changes to values and Undo are several times faster.</li>\n  <li>New Unit: the 3D Model step opens at once.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Battlegroups: Ctrl+A, Shift+Click and the arrow keys did nothing.</li>\n  <li>Battlegroups: the outline around a card's chosen veterancy was blurred.</li>\n  <li>Weapons: End in the table chose the last weapon without scrolling to it.</li>\n</ul>\n<h3 data-area=\"editor\">Editor</h3>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Tips: clearer ones for 44 values, and first ones for 30 more.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Tips: those for a radar's RevolutionsPerMinute and for Name in six types were wrong.</li>\n</ul>\n<h3 data-area=\"export\">Export</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Export and Preview take about half the time.</li>\n  <li>The Export Stopped popup opens at once, also with a large mod.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Export stopped wrongly on a plane that circles its target when its weapon reached just as far as the circle, only fired at aircraft, or was a bomb.</li>\n  <li>With the Export log on, a very large mod could fail with \"Insufficient memory\".</li>\n  <li>After an export, files that weren't written kept saying \"Waiting…\" instead of why.</li>\n</ul>\n<h3 data-area=\"mods\">Mods</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Rule changes, Undo and saving are faster in large mods.</li>\n  <li>Suggestions while typing appear at once.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>A click on a suggestion only closed the list.</li>\n</ul>\n",
@@ -23611,9 +23951,9 @@
       "machine": true
     },
     "Files.Run.OwnModel.NoPoint": {
-      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
-      "text": "{unit}：其 3D 模型没有效果点 {name}，因此游戏不会加载它。",
-      "machine": true
+      "english": "3D model has no effect point {name}",
+      "text": "3D 模型没有效果点 {name}",
+      "machine": false
     }
   }
 }

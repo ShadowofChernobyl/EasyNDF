@@ -26,6 +26,10 @@ public partial class UnitsPage
         get
         {
             IReadOnlyList<UnitSpecialty> described = loaded?.Catalog.Specialties ?? [];
+            // those whose rules were made editable are listed as the rules make them, their own picture from the mod's files
+            if (KeptSpecialties is { Count: > 0 } kept)
+                described = [.. described.Select(specialty => specialty.PictureSource is null && kept.FirstOrDefault(each => each.Name == specialty.Name) is ModSpecialty byHand
+                    ? specialty with { PictureSource = AsListed(byHand).PictureSource } : specialty)];
             if (OwnSpecialtiesShown.Count == 0 || described.Count == 0) return described;
             // the open mod's as it has them now, in place of what its rules gave when the mods were last applied: a game
             // one it changes in its place, one it deletes left out, its own at the end
@@ -43,8 +47,15 @@ public partial class UnitsPage
         }
     }
 
-    /// <summary>The open mod's specialties, when it is for the source's game and that game takes them (WARNO).</summary>
-    private IReadOnlyList<ModSpecialty> OwnSpecialtiesShown => Game == GameTitle.Warno && OpenMod.Game == Game ? OpenMod.Specialties : [];
+    /// <summary>
+    /// The open mod's specialties the Armory makes the rules of, when the mod is for the source's game and that game takes
+    /// them (WARNO). Those made editable (<see cref="ModSpecialty.KeptByHand"/>) are its rules' own, no longer changed here.
+    /// </summary>
+    private IReadOnlyList<ModSpecialty> OwnSpecialtiesShown => Game != GameTitle.Warno || OpenMod.Game != Game ? []
+        : KeptSpecialties.Count == 0 ? OpenMod.Specialties : [.. OpenMod.Specialties.Where(specialty => !specialty.KeptByHand)];
+
+    /// <summary>The open mod's specialties whose rules were made editable.</summary>
+    private IReadOnlyList<ModSpecialty> KeptSpecialties => OpenMod.Specialties.Any(specialty => specialty.KeptByHand) ? [.. OpenMod.Specialties.Where(specialty => specialty.KeptByHand)] : [];
 
     /// <summary>The game's specialties' icons, once each, for New Specialty's Game's….</summary>
     private List<SpecialtyPopup.GameIcon> GameSpecialtyIcons() =>
@@ -95,8 +106,9 @@ public partial class UnitsPage
     {
         if (units.Count == 0 || RefusedBeforeOpening()) return;
         SpecialtiesPopup.Making? making = Game == GameTitle.Warno && OpenMod.Game == Game && WhyChangesCannotBeMade() is null
-            ? new SpecialtiesPopup.Making(OpenMod.Name, OpenMod.Specialties, GameSpecialtyIcons(), chosen => KeepPicture(chosen, WriteSpecialtyIcon), OpenMod.Abilities,
-                gameUnits?.Catalog.Specialties, StillHaveSpecialty, UnitsGivenBack, [.. AllUnits])
+            ? new SpecialtiesPopup.Making(OpenMod.Name, OwnSpecialtiesShown, GameSpecialtyIcons(), chosen => KeepPicture(chosen, WriteSpecialtyIcon),
+                [.. OpenMod.Abilities.Where(ability => !ability.KeptByHand)], gameUnits?.Catalog.Specialties, StillHaveSpecialty, UnitsGivenBack, [.. AllUnits],
+                KeptSpecialties, [.. OpenMod.Abilities.Where(ability => ability.KeptByHand)])
             : null;
         SpecialtiesPopup.Open(at, units, what + " · " + OpenMod.Name, Specialties, SpecialtySource, making, changes => ChangeSpecialties(units, changes));
     }
@@ -197,7 +209,7 @@ public partial class UnitsPage
         List<string> Now(IEnumerable<string> names) =>
             [.. names.Where(name => !popup.Deleted.Contains(name)).Select(name => popup.Renamed.GetValueOrDefault(name, name)).Distinct()];
         Dictionary<string, IReadOnlySet<string>> restored = popup.Own is null ? []
-            : OpenMod.Specialties.Where(was => was.Removed && !popup.Own.Any(now => now.Name == was.Name && now.Removed)).ToDictionary(was => was.Name, was => UnitsGivenBack(was.Name));
+            : OwnSpecialtiesShown.Where(was => was.Removed && !popup.Own.Any(now => now.Name == was.Name && now.Removed)).ToDictionary(was => was.Name, was => UnitsGivenBack(was.Name));
         var changes = new List<(Unit Unit, List<string> Specialties, IReadOnlyList<string>? Before)>();
         HashSet<string> chosen = [.. units.Select(unit => unit.Descriptor)];
         foreach (Unit unit in units.Concat(AllUnits.Where(unit => !chosen.Contains(unit.Descriptor) && restored.Values.Any(back => back.Contains(unit.Descriptor)) && CanChangeSpecialties(unit))))
@@ -228,10 +240,11 @@ public partial class UnitsPage
         {
             if (popup.Own is not null)
             {
-                mod.Specialties = [.. popup.Own.Select(specialty => specialty.Copy())];
+                // those kept by hand stay as they are, unless the popup made a change to the same game one
+                mod.Specialties = [.. popup.Own.Select(specialty => specialty.Copy()), .. mod.Specialties.Where(kept => kept.KeptByHand && !popup.Own.Any(own => own.Name == kept.Name))];
                 foreach (ModSpecialty gone in mod.Specialties)
                     if (takenFrom.TryGetValue(gone.Name, out List<string>? from)) gone.TakenFrom = from;
-                if (popup.Abilities is not null) mod.Abilities = [.. popup.Abilities.Select(ability => ability.Copy())];
+                if (popup.Abilities is not null) mod.Abilities = [.. popup.Abilities.Select(ability => ability.Copy()), .. mod.Abilities.Where(ability => ability.KeptByHand)];
                 if (popup.Renamed.Count > 0 || popup.Deleted.Count > 0)
                 {
                     foreach (UnitEdit edit in mod.UnitEdits.Where(edit => edit.Specialties is not null)) edit.Specialties = Now(edit.Specialties!);

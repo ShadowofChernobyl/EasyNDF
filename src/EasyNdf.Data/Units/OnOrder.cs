@@ -61,6 +61,9 @@ public static partial class OnOrder
     /// <summary>Whether an ability has a button.</summary>
     public static bool Is(ModAbility ability) => ability.Starts == ModAbility.Order;
 
+    /// <summary>Whether a rule is one of the buttons' whose text the export makes (<see cref="Fill"/>).</summary>
+    public static bool IsMadeAtExport(JsonNode? rule) => PartOf(rule) is MenuPart or NamesPart or MessagePart;
+
     // ---- where each button goes ----
 
     /// <summary>
@@ -197,38 +200,40 @@ public static partial class OnOrder
         return button;
     }
 
+    /// <summary>A rule of the abilities with a button; <paramref name="part"/> null for one each mod keeps for itself.</summary>
+    private static JsonObject Made(string name, string change, string kind, string file, string? part, JsonObject parameters, JsonArray? conditions = null, JsonArray? actions = null)
+    {
+        var armory = new JsonObject { [DivisionChangeRules.FileKey] = file, [DivisionChangeRules.ShowsKey] = kind, [DivisionChangeRules.ChangeKey] = change, [DivisionChangeRules.LockedKey] = true };
+        if (part is not null) armory[PartKey] = part;
+        return new()
+        {
+            ["Name"] = name, ["Kind"] = kind, ["Conditions"] = conditions ?? [], ["Actions"] = actions ?? [], ["Enabled"] = true, ["LogicGate"] = "All", ["Params"] = parameters,
+            [DivisionChangeRules.ArmoryKey] = armory,
+        };
+    }
+
+    /// <summary>The rules that copy lists of orders and put the order an ability's button gives in the copies (<see cref="ListsWithoutOrder"/>): each mod's own, for its units.</summary>
+    /// <param name="name">The rules' name.</param>
+    /// <param name="change">The Armory change they belong to.</param>
+    /// <param name="orderLists">The lists to copy.</param>
+    /// <param name="ownListEnd">What each copy's name ends with (<see cref="OwnListEnd"/>).</param>
+    internal static IEnumerable<JsonObject> OrderListRules(string name, string change, IReadOnlyList<string> orderLists, string ownListEnd) =>
+        // one each: "Each descriptor that passes" finds no lists on their own, as they are constants
+        orderLists.Select(list => Made(name, change, "Clone", OrdersFile, null, new JsonObject { ["Source"] = list, ["NewName"] = list + ownListEnd }))
+            .Append(Made(name, change, "Edit", OrdersFile, null, new JsonObject { ["Scope"] = "constants" }, null,
+                [.. orderLists.Select(list => DivisionChangeRules.Action(list + ownListEnd, "Insert [array]", "LastIndex: EOrderType/" + AbilityOrder))]));
+
     /// <summary>
     /// The rules every mod with a button needs once: the menu and the resources, after the abilities; the resources out of
     /// their own file, with names for what they use in their place; and the message the game looks up when the order is
     /// given, without which it closes.
     /// </summary>
-    /// <param name="name">A rule's name, from what it does.</param>
+    /// <param name="nameOf">A rule's name, from what it does.</param>
     /// <param name="change">The Armory change they belong to.</param>
-    /// <param name="orderLists">The lists of orders to copy with the order in the copy (<see cref="ListsWithoutOrder"/>).</param>
-    /// <param name="ownListEnd">What each copy's name ends with (<see cref="OwnListEnd"/>).</param>
-    internal static IEnumerable<JsonObject> SharedRules(Func<string, string> name, string change, IReadOnlyList<string> orderLists, string ownListEnd)
+    internal static IEnumerable<JsonObject> SharedRules(Func<string, string> nameOf, string change)
     {
-        JsonObject Made(string what, string kind, string file, string part, JsonObject parameters, JsonArray? conditions = null, JsonArray? actions = null) => new()
-        {
-            ["Name"] = name(what), ["Kind"] = kind, ["Conditions"] = conditions ?? [], ["Actions"] = actions ?? [], ["Enabled"] = true, ["LogicGate"] = "All", ["Params"] = parameters,
-            [DivisionChangeRules.ArmoryKey] = new JsonObject
-            {
-                [DivisionChangeRules.FileKey] = file, [DivisionChangeRules.ShowsKey] = kind, [DivisionChangeRules.ChangeKey] = change, [DivisionChangeRules.LockedKey] = true, [PartKey] = part,
-            },
-        };
-        if (orderLists.Count > 0)
-        {
-            // one each: "Each descriptor that passes" finds no lists on their own, as they are constants
-            IEnumerable<JsonObject> copies = orderLists.Select(list => Made("Orders", "Clone", OrdersFile, "", new JsonObject { ["Source"] = list, ["NewName"] = list + ownListEnd }));
-            JsonObject orders = Made("Orders", "Edit", OrdersFile, "", new JsonObject { ["Scope"] = "constants" }, null,
-                [.. orderLists.Select(list => DivisionChangeRules.Action(list + ownListEnd, "Insert [array]", "LastIndex: EOrderType/" + AbilityOrder))]);
-            // each mod's own, for its units
-            foreach (JsonObject own in copies.Append(orders))
-            {
-                ((JsonObject)own[DivisionChangeRules.ArmoryKey]!).Remove(PartKey);
-                yield return own;
-            }
-        }
+        JsonObject Made(string what, string kind, string file, string part, JsonObject parameters, JsonArray? conditions = null, JsonArray? actions = null) =>
+            OnOrder.Made(nameOf(what), change, kind, file, part, parameters, conditions, actions);
         JsonObject Text(string text) => new() { ["Text"] = text, ["Name"] = "" };
         yield return Made("Menu", "Add", AbilityChangeRules.AbilitiesFile, MenuPart, Text(""));
         yield return Made("Resources", "Remove", ResourcesFile, ResourcesPart, [], [DivisionChangeRules.Condition(Conditions.DescriptorTitle, Resources)]);
@@ -267,6 +272,8 @@ public static partial class OnOrder
         {
             JsonNode kept = part.Key == MenuPart ? part.Last() : part.First();
             foreach (JsonNode rule in part.Where(rule => !ReferenceEquals(rule, kept))) rule["Enabled"] = false;
+            // the only one, made editable: it stays as the user has it. With another beside it, one is made for the buttons of both
+            if (part.Count() == 1 && !ArmoryPresets.IsLocked(kept) && JsonValues.AsText(kept["Params"]?["Text"]).Trim() != "") continue;
             switch (part.Key)
             {
                 case NamesPart:
