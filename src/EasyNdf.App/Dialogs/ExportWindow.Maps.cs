@@ -40,7 +40,7 @@ public partial class ExportWindow
     }
 
     /// <summary>
-    /// The launch line's Maps... button: on with Launch ticked and Dev mode not (WARNO only), and the line under it says how many map mods
+    /// The launch line's Maps... button: on with Launch ticked (WARNO only), and the line under it says how many map mods
     /// start with the mod. The ticked ones are read again when the files go into another mod.
     /// </summary>
     private void ShowMaps()
@@ -51,11 +51,10 @@ public partial class ExportWindow
             mapsFolder = folder;
             chosenMaps = folder is not null && KeptMaps()[folder] is JsonArray names ? [.. names.Select(name => (string?)name).OfType<string>()] : [];
         }
-        // dev mode's hot reload takes one mod only: the game stops when more are activated
-        bool dev = DevTick.IsEnabled && DevTick.IsChecked == true, on = DevTick.IsEnabled && !dev;
+        bool on = DevTick.IsEnabled;
         MapsButton.IsEnabled = on;
         Controls.OffReason.SetText(MapsButton, generateMod?.IsSteelDivision2 == true ? Texts.Get("Files.Export.Launch.WarnoOnly")
-            : dev ? Texts.Get("Files.Export.Maps.NotDev") : on ? null : Texts.Get("Files.Export.Maps.Off"));
+            : on ? null : Texts.Get("Files.Export.Maps.Off"));
         if (!on && MapsOpen) CloseMaps();
         if (on && chosenMaps.Count > 0 && generateMod is not null)
             PipelineHint.Text += " · " + Texts.Count("Files.Export.Maps.With", chosenMaps.Count);
@@ -67,7 +66,6 @@ public partial class ExportWindow
     /// <summary>Keeps the ticked map mods for the mod folder, with the other settings, on Export.</summary>
     private void SaveMaps()
     {
-        // kept while Dev mode greys the button, for the next launch without it
         if (mapsFolder is null || !DevTick.IsEnabled) return;
         if (chosenMaps.Count == 0) KeptMaps().Remove(mapsFolder);
         else KeptMaps()[mapsFolder] = new JsonArray([.. chosenMaps.Select(name => (JsonNode?)JsonValue.Create(name))]);

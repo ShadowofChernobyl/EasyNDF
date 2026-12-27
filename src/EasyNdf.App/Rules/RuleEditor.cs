@@ -453,6 +453,8 @@ public sealed class RuleEditor
         string chosen = JsonValues.AsText(parameters[FileAndTextRules.ChosenNameKey]);
         long size = parameters[FileAndTextRules.SizeKey] is JsonValue value && value.TryGetValue(out long bytes) ? bytes : 0;
         string text = Mixed.Is(parameters[FileAndTextRules.StoredKey]) ? Mixed.Mark
+            // one the Armory made names the files its change carries, which are kept with the change and not here
+            : stored == "" && DivisionChangeRules.IsFromArmory(rule) && chosen != "" ? chosen
             : stored == "" ? Texts.Get("Rules.Editor.File.NoneChosen")
             : AppData.Current.ModFileStore.PathOf(stored) is null ? Texts.Get("Rules.Editor.File.Missing", ("file", chosen))
             : Texts.Get("Rules.Editor.File.Chosen", ("file", chosen), ("size", SizeText(size)));

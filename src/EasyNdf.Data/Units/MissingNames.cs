@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace EasyNdf.Data.Units;
 
 /// <summary>What a <see cref="MissingName"/> is.</summary>
-public enum MissingKind { Unit, Weapon, Loadout, Ability, Division }
+public enum MissingKind { Unit, Weapon, Loadout, Ability, Division, Orders }
 
-/// <summary>A unit, weapon, loadout or ability a file names that no file makes: mod generation stops on it ("object not found").</summary>
+/// <summary>A unit, weapon, loadout, ability or list of orders a file names that no file makes: mod generation stops on it ("object not found").</summary>
 /// <param name="File">The file that names it.</param>
 /// <param name="In">What names it there, by descriptor.</param>
 /// <param name="Kind">What it is.</param>
@@ -13,8 +13,8 @@ public enum MissingKind { Unit, Weapon, Loadout, Ability, Division }
 public sealed record MissingName(string File, string In, MissingKind Kind, string Name);
 
 /// <summary>
-/// The units, weapons, loadouts and abilities WARNO's files name that no file makes, as after a game update that took one
-/// out: a division with a unit, a loadout with a weapon, a unit with a loadout or an ability.
+/// The units, weapons, loadouts, abilities and lists of orders WARNO's files name that no file makes, as after a game update
+/// that took one out: a division with a unit, a loadout with a weapon, a unit with a loadout, an ability or its orders.
 /// </summary>
 public static partial class MissingNames
 {
@@ -22,14 +22,16 @@ public static partial class MissingNames
 
     /// <summary>The files read, by name.</summary>
     public static IReadOnlyList<string> Files { get; } =
-        ["DivisionRules.ndf", "Divisions.ndf", "WeaponDescriptor.ndf", .. UnitFiles, "Ammunition.ndf", "AmmunitionMissiles.ndf", "CapaciteList.ndf"];
+        ["DivisionRules.ndf", "Divisions.ndf", "WeaponDescriptor.ndf", .. UnitFiles, "Ammunition.ndf", "AmmunitionMissiles.ndf", "CapaciteList.ndf", OrdersFile];
+
+    private const string OrdersFile = "OrderAvailability_Tactic.ndf";
 
     /// <summary>Finds them.</summary>
     /// <param name="textOf">A file's text as the mods leave it; null for one there is none of.</param>
     /// <param name="known">Whether a file's text can be known: one on the list but not run may make what is missing, so nothing looked up in it is reported.</param>
     public static List<MissingName> Find(Func<string, string?> textOf, Func<string, bool> known)
     {
-        // Tuned for speed: the four looks run side by side, each file is read once for all of them, and names are compared
+        // Tuned for speed: the looks run side by side, each file is read once for all of them, and names are compared
         // where they stand in the text rather than as a string each. Keep it that way when tidying.
         var texts = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         string? Text(string file)
@@ -58,6 +60,7 @@ public static partial class MissingNames
             () => Look(["WeaponDescriptor.ndf"], WeaponReference(), MissingKind.Weapon, "Ammunition.ndf", "AmmunitionMissiles.ndf"),
             () => Look(["TacticalUnits.ndf", "UniteDescriptor.ndf"], LoadoutReference(), MissingKind.Loadout, "WeaponDescriptor.ndf"),
             () => Look(["TacticalUnits.ndf", "UniteDescriptor.ndf"], AbilityReference(), MissingKind.Ability, "CapaciteList.ndf"),
+            () => Look(["TacticalUnits.ndf"], OrdersReference(), MissingKind.Orders, OrdersFile),
         ];
         return [.. Task.WhenAll(looks.Select(look => Task.Run(look))).GetAwaiter().GetResult().SelectMany(found => found)];
     }
@@ -142,6 +145,9 @@ public static partial class MissingNames
 
     [GeneratedRegex(@"\$/GFX/Weapon/(WeaponDescriptor_\w+)")]
     private static partial Regex LoadoutReference();
+
+    [GeneratedRegex(@"[~/](Descriptor_OrderAvailability_\w+)")]
+    private static partial Regex OrdersReference();
 
     [GeneratedRegex(@"\$/GFX/EffectCapacity/(Capacite_\w+)")]
     private static partial Regex AbilityReference();

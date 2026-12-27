@@ -72,6 +72,21 @@ public partial class RuleWindow : UserControl
     /// <summary>Reads a file on the Files tab, which scans it (set by the main view).</summary>
     public Func<FileEntry, Task> ReadFile { get; set; } = _ => Task.CompletedTask;
 
+    /// <summary>
+    /// A copy of one of the Armory's rules that stay empty until the export makes what they write, with what it would write
+    /// now, or why it cannot (set by the main view; <see cref="FileRunner.MadeNow"/>).
+    /// </summary>
+    public Func<Mod, JsonObject, Task<(JsonObject? Made, string? Cannot)>> MakeNow { get; set; } = (_, _) => Task.FromResult<(JsonObject?, string?)>((null, null));
+
+    /// <summary>The rule being made so to be shown, once each time the window opens; null for none.</summary>
+    private JsonObject? beingMade;
+
+    /// <summary>What the foot says of it, in place of the scan's note: the file being read, or why it cannot be made.</summary>
+    private string? madeNote;
+
+    /// <summary>Whether a file was picked in the Property scan since the window opened: an Armory rule's own file fills it until then.</summary>
+    private bool scanPicked;
+
     private RulesModel? model;
     private UndoHistory? history;
     private RuleEditor? editor;
@@ -142,6 +157,8 @@ public partial class RuleWindow : UserControl
         history = undo;
         Rows?.Close();
         model.ActiveRowList = null;
+        beingMade = null;
+        scanPicked = false;
         Build();
         // the changes are kept until Done, and nothing is filed for Undo meanwhile: Cancel is the window's undo
         if (!several) model.StartEditingRule();
@@ -175,6 +192,8 @@ public partial class RuleWindow : UserControl
     public async Task Cancel()
     {
         if (!IsOpen || model is null) return;
+        // a rule only shown has no changes to throw away
+        if (model.IsOpenRuleLocked) { Close(); return; }
         if (model.HasUnsavedRuleChanges && !await MainView.Of(this).Messages.Confirm(Texts.Get("Rules.DiscardChanges"), Texts.Get("Rules.Discard"), DialogIcon.Warning))
             return;
         bool tookAwayNewRule = model.CancelEditingRule();
@@ -204,9 +223,10 @@ public partial class RuleWindow : UserControl
         FitHeight();
         // a Lookup rule's 20 more pixels go evenly to both sides of its framed sections, so they sit in the middle
         Editor.Margin = kind == "Lookup" ? new Thickness(22, 10, 22, 10) : new Thickness(12, 10, 12, 10);
+        bool locked = model.IsOpenRuleLocked;
+        if (locked && !model.IsOpenRuleMade && FileRunner.IsMadeAtExport(rule)) ShowWhatExportWrites(rule);
         ShowScan();
         CloseTextPopup(keep: false);
-        bool locked = model.IsOpenRuleLocked;
         editor = new RuleEditor(model, ScanListsFor(rule), Changed, () => Dispatcher.BeginInvoke(Build))
             { PopOut = OpenTextPopup, ListsFitRows = FitsContent(rule), ReadOnly = locked };
         Editor.Children.Clear();
@@ -228,6 +248,32 @@ public partial class RuleWindow : UserControl
     }
 
     /// <summary>
+    /// An empty rule the export fills in: what it would write now is made in the background, then the window shows the
+    /// rule with it. The foot says so meanwhile, and why when it cannot be made, as the export would.
+    /// </summary>
+    private async void ShowWhatExportWrites(JsonObject rule)
+    {
+        if (model is null || ReferenceEquals(beingMade, rule)) return;
+        beingMade = rule;
+        madeNote = Texts.Get("Editor.Viewer.ReadingFile", ("file", JsonValues.AsText(rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey])));
+        JsonObject? made = null;
+        string? cannot;
+        try
+        {
+            (made, cannot) = await MakeNow(model.OpenMod, rule);
+        }
+        catch (Exception error)
+        {
+            cannot = Texts.Get("Editor.Export.Failed", ("problem", error.Message));
+        }
+        // closed, or on another rule, by now
+        if (!IsOpen || !ReferenceEquals(beingMade, rule) || !ReferenceEquals(model.OpenRule, rule)) return;
+        madeNote = cannot;
+        if (cannot is null && made is not null) model.ShowMade(rule, made);
+        else ShowScan();
+    }
+
+    /// <summary>
     /// The band at the top of a rule the Armory made: what it is, with Show in Armory, and Make Editable for keeping
     /// it by hand from now on.
     /// </summary>
@@ -236,6 +282,17 @@ public partial class RuleWindow : UserControl
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
         var bold = new System.Windows.Documents.Run("\U0001F512 " + Texts.Get("Rules.Locked.Title") + " ") { FontWeight = FontWeights.Bold };
         text.Inlines.Add(bold);
+        // the file it writes, in the code font as in the rule list's heading; the text around it is a translator's to order
+        if (RuleRow.FileLabelOf(rule) is { Length: > 0 } file)
+        {
+            string[] around = Texts.Get("Rules.Locked.Writes", ("file", "\n")).Split('\n');
+            var name = new System.Windows.Documents.Run(file) { FontWeight = FontWeights.Bold };
+            name.SetResourceReference(System.Windows.Documents.TextElement.FontFamilyProperty, "mono");
+            name.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "ink");
+            text.Inlines.Add(new System.Windows.Documents.Run(around[0]));
+            text.Inlines.Add(name);
+            text.Inlines.Add(new System.Windows.Documents.Run((around.Length > 1 ? around[1] : "") + " "));
+        }
         text.Inlines.Add(new System.Windows.Documents.Run(Texts.Get("Rules.Locked.Text")));
         text.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         bold.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "ink");
@@ -279,8 +336,8 @@ public partial class RuleWindow : UserControl
         }
         JsonNode? armory = rule[DivisionChangeRules.ArmoryKey]?.DeepClone();
         Close();
-        view.UnitsTab.MakeEditable(rule, model.OpenMod);
-        if (model is null || history is null) return;
+        await view.UnitsTab.MakeEditable(rule, model.OpenMod);
+        if (model is null || history is null || IsOpen) return;
         // the rule is now among those kept by hand, at the end of the preset
         int index = model.Rules.ToList().FindIndex(each =>
             (string?)each?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] == (string?)armory?[DivisionChangeRules.DivisionKey]
@@ -358,12 +415,27 @@ public partial class RuleWindow : UserControl
     /// <summary>The scans or the files changed, or the window is built again: they are worked out again when next wanted.</summary>
     private void ForgetScans() => scansNow = null;
 
+    /// <summary>
+    /// The file on the Files tab a rule from the Armory is for; null for any other rule, for a change's Text and File rules,
+    /// which run on none, and when it is not there. Of two of one name, the one the Armory writes to.
+    /// </summary>
+    private FileEntry? OwnFileOf(JsonObject? rule) =>
+        model is null || FileAndTextRules.IsTextOrFileRule(rule) || (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] is not string file ? null
+            : ListedFiles().Where(entry => entry.Source is not null && entry.Game == model.OpenMod.Game && EasyNdf.Data.Units.UnitReader.SameFile(file, entry.Name))
+                .OrderByDescending(DivisionChangeRules.WritesTo).ThenByDescending(entry => entry.On).FirstOrDefault();
+
     /// <summary>The scanned file whose names fill the open preset's dropdowns, or "".</summary>
     private string CurrentScanFile(PropertyScans scans) => ReferenceEquals(scans, scansNow?.Scans) ? scansNow.Value.CurrentFile : WorkOutScanFile(scans);
 
     private string WorkOutScanFile(PropertyScans scans)
     {
         if (model?.OpenPreset is not ModPreset preset) return "";
+        // a rule from the Armory names its own file, whichever the rest of its preset's are for
+        if (!scanPicked && OwnFileOf(model.OpenRule) is FileEntry own)
+        {
+            if (scans.IsScanned(FileListModel.ScanKey(own))) return FileListModel.ScanKey(own);
+            ReadForLookup(FileListModel.ScanKey(own));
+        }
         Mod mod = model.OpenMod;
         IEnumerable<string> withPreset = ListedFiles().Where(f => f.Source is not null && FileRunner.AppliesTo(preset, f)).Select(FileListModel.ScanKey);
         return scans.ForPreset(preset, mod.Presets, AppData.Current.ScanPickOf(mod, preset), withPreset);
@@ -457,7 +529,7 @@ public partial class RuleWindow : UserControl
         ScanChoice.SelectedItem = options.FirstOrDefault(o => o.Value == current) ?? options[0];
         showingScan = false;
         scanFunnel?.ShowButton();
-        ScanNote.Text = current != ""
+        ScanNote.Text = madeNote is not null && beingMade is not null && ReferenceEquals(beingMade, model?.OpenRule) ? madeNote : current != ""
             ? Texts.Get("Rules.Scan.Properties", ("count", scans.Of(current).Names.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)), ("file", scans.Label(current)))
             : Texts.Get("Rules.Scan.Hint");
     }
@@ -485,6 +557,7 @@ public partial class RuleWindow : UserControl
             }
         }
         AppData.Current.RememberScanPick(mod, preset, file);
+        scanPicked = true;
         Build();
     }
 
@@ -500,6 +573,7 @@ public partial class RuleWindow : UserControl
             string path = dialog.FileName;
             EasyNdf.Engine.LoadSummary summary = await Task.Run(() => new EasyNdf.Engine.NdfEngine().Load(System.IO.File.ReadAllText(path)));
             if (model.OpenPreset is ModPreset preset) AppData.Current.RememberScanPick(model.OpenMod, preset, name);
+            scanPicked = true;
             AppData.Current.SetScan(name, summary);
         }
         catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or EasyNdf.Engine.Ndf.NdfParseException)
@@ -541,6 +615,7 @@ public partial class RuleWindow : UserControl
     {
         if (model?.OpenPreset is not ModPreset preset) return true;
         if (AppData.Current.ScanPickOf(model.OpenMod, preset) == file) return true;
+        if (OwnFileOf(model.OpenRule) is FileEntry own && FileListModel.ScanKey(own) == file) return true;
         if (preset.Name.Replace('\\', '/').Contains(PropertyScans.BaseName(file), StringComparison.Ordinal)) return true;
         if (ListedFiles().Any(entry => FileRunner.AppliesTo(preset, entry) && FileListModel.ScanKey(entry) == file)) return true;
         string sourceFile = JsonValues.AsText(shownRule?["Params"]?["SourceFile"]).ToLowerInvariant();
@@ -599,10 +674,11 @@ public partial class RuleWindow : UserControl
     /// Opens a rule's big text in its own popup: NDF in the File Editor's own text box, with its checks and tips; other
     /// text (a table, lines of text) in a plain text box of the code font. The rule window is dimmed until Done or Cancel.
     /// </summary>
-    /// <summary>A part of a locked rule: a big text read only, its label line with its popup button on, the rest off.</summary>
+    /// <summary>A part of a locked rule: a big text read only, its label line with its popup button on, its lists to open and read, the rest off.</summary>
     private static void ShowReadOnly(UIElement part)
     {
         if (RuleEditor.IsTextHead(part)) return;
+        if (part is RowListView list) { list.ShowOnly(); return; }
         if (part is TextBox { IsEnabled: true } plain) plain.IsReadOnly = true;
         else if (part is EasyNdf.App.Editor.NdfTextBox code) code.InnerEditor.IsReadOnly = true;
         else part.IsEnabled = false;
@@ -791,7 +867,9 @@ public partial class RuleWindow : UserControl
     /// <summary>Ctrl+X: copies the selected rows, then deletes them.</summary>
     private void CutRows(string list)
     {
-        if (model?.RowsAsClipboardText(list) is not string text) return;
+        if (model is null) return;
+        if (model.IsOpenRuleLocked) { model.Say(Texts.Get("Rules.Locked.Refused"), NoticeKind.Caution); return; }
+        if (model.RowsAsClipboardText(list) is not string text) return;
         int count = model.SelectedRowsOf(list).Count;
         // nothing is deleted when the copy failed, as when another program has the clipboard open
         if (!CopyToClipboard(text)) return;
@@ -810,9 +888,20 @@ public partial class RuleWindow : UserControl
             new Controls.MenuChoice(create, () => OpenRow(list, model.AddRow(list), isNew: true)),
             new Controls.MenuChoice(Texts.Get("Common.Menu.Paste"), () => MainView.Of(this).PasteFromClipboard(), Key: "Ctrl+V"),
         ];
-        if (index < 0) { Controls.Menus.Show(view, tail); return; }
         int count = model.SelectedRowsOf(list).Count;
         string several = RulesModel.CountRows(list, count);
+        // a rule the Armory made is only shown: its rows are opened to read, and copied
+        if (model.IsOpenRuleLocked)
+        {
+            if (index >= 0)
+                Controls.Menus.Show(view,
+                [
+                    new Controls.MenuChoice(Texts.Get("Common.Menu.Configure"), () => OpenRow(list, index), IsEnabled: count == 1, Key: "Enter"),
+                    new Controls.MenuChoice(count > 1 ? Texts.Get("Common.Menu.CopySeveral", ("what", several)) : Texts.Get("Common.Menu.Copy"), () => CopyRows(list), Key: "Ctrl+C"),
+                ]);
+            return;
+        }
+        if (index < 0) { Controls.Menus.Show(view, tail); return; }
         Controls.Menus.Show(view,
         [
             count > 1

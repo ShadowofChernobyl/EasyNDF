@@ -107,6 +107,54 @@ public class BattlegroupGeneratorTests
     }
 
     [Fact]
+    public void A_generated_battlegroup_changed_by_hand_keeps_its_cards_and_a_disabled_one_starts_with_those_added_by_hand()
+    {
+        Division frame = Division() with { IsForMultiplayer = true };
+        List<Division> game = [frame];
+        var rosters = new DivisionRosters([.. Tanks().Values], game);
+        var generation = new DivisionGeneration { Units = GeneratedUnits.Nation, Nation = "US", Side = "NATO", Slots = 4 };
+        Battlegroup? Shown(Mod mod, string division) => DivisionChanges.Apply(game, mod, rosters).First(each => each.Descriptor == division).Battlegroup;
+
+        var mod = new Mod { Name = "Test" };
+        string added = DivisionChanges.AddGenerated(mod, game, "US Tanks", frame, generation, ("US", "NATO"), GameTitle.Warno);
+        IReadOnlyList<BattlegroupCard> generated = Shown(mod, added)!.Cards;
+        DivisionChanges.MakeBattlegroupByHand(mod, game, added, rosters);
+        Assert.Null(Shown(mod, added)!.Generated);
+        Assert.Equal(generated, Shown(mod, added)!.Cards);
+
+        var disabled = new Mod { Name = "Test" };
+        DivisionChanges.AddGenerated(disabled, game, "US Tanks", frame, generation, ("US", "NATO"), GameTitle.Warno);
+        DivisionChanges.SetBattlegroupOff(disabled, added, true);
+        var card = new BattlegroupCard("Descriptor_Unit_Light", 0, null);
+        disabled.Divisions[0].BattlegroupCards = [card];
+        DivisionChanges.MakeBattlegroupByHand(disabled, game, added, rosters);
+        Assert.Equal([card], Shown(disabled, added)!.Cards);
+        Assert.Null(Shown(disabled, added)!.Generated);
+    }
+
+    [Fact]
+    public void A_generated_battlegroups_rule_made_editable_is_filled_in_only_while_it_is_empty()
+    {
+        static JsonObject Rule(string text, bool on = true) => new()
+        {
+            ["Kind"] = "Add", ["Enabled"] = on, ["Params"] = new JsonObject { ["Text"] = text },
+            [DivisionChangeRules.ArmoryKey] = new JsonObject
+            {
+                [DivisionChangeRules.LockedKey] = false,
+                [DivisionChangeRules.GeneratedBattlegroupKey] = new JsonObject { ["Entry"] = new JsonObject { ["Descriptor"] = "Descriptor_Deck_Test" }, ["Part"] = "Deck", ["Token"] = "ABCDEFGHIJ" },
+            },
+        };
+        JsonObject empty = Rule(""), typed = Rule("typed by hand"), off = Rule("", on: false);
+        var cards = new Dictionary<string, IReadOnlyList<BattlegroupCard>> { ["Descriptor_Deck_Test"] = [new BattlegroupCard("Descriptor_Unit_Light", 0, null)] };
+
+        GeneratedBattlegroups.Fill([empty, typed, off], cards, new HashSet<string>());
+
+        Assert.NotEqual("", (string?)empty["Params"]!["Text"]);
+        Assert.Equal("typed by hand", (string?)typed["Params"]!["Text"]);
+        Assert.False((bool)off["Enabled"]!);
+    }
+
+    [Fact]
     public void A_generated_battlegroup_made_editable_or_deleted_is_let_go_of_and_not_made_again()
     {
         foreach (bool delete in new[] { false, true })

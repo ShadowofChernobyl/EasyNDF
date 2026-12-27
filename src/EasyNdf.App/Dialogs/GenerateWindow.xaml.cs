@@ -550,7 +550,7 @@ public partial class GenerateWindow : Window
     /// </summary>
     private async Task<List<string>> MapsThatCanStart()
     {
-        if (maps.Count == 0 || mod.IsSteelDivision2 || devMode) return [];
+        if (maps.Count == 0 || mod.IsSteelDivision2) return [];
         HashSet<string> offered = new(await Task.Run(() => MapMods.For(mod).Select(map => map.Name)), StringComparer.OrdinalIgnoreCase);
         foreach (string map in maps.Where(map => !offered.Contains(map))) Say(Texts.Get("Generate.MapLeftOut", ("map", map), ("mod", mod.Name)), "caution");
         return [.. maps.Where(offered.Contains)];

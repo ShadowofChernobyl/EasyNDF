@@ -163,10 +163,10 @@ public static partial class WeaponPane
             FileNumber("Weapons.Pane.Speed", "Weapons.About.Speed", "ProjectileSpeedGRU", Certainty.Known, value => WeaponNames.Number(value, 0)),
             FileNumber("Weapons.Pane.Acceleration", "Weapons.About.Acceleration", "MaxAccelerationGRU", Certainty.Known, value => WeaponNames.Number(value, 0)),
             FileNumber("Weapons.Pane.Arc", "Weapons.About.Arc", WeaponFileValues.Arc, Certainty.Known, Degrees),
-            FileNumber("Weapons.Pane.Corrections", "Weapons.About.Corrections", "MissileTimeBetweenCorrections", Certainty.Likely, WeaponNames.Seconds),
+            FileNumber("Weapons.Pane.Corrections", "Weapons.About.Corrections", "MissileTimeBetweenCorrections", Certainty.Known, WeaponNames.Seconds),
             Switch("Weapons.Pane.FireAndForget", "Weapons.About.FireAndForget", "IsFireAndForget", Certainty.Known),
             Choice("Weapons.Pane.Guidance", "Weapons.About.Guidance", "Guidance", Certainty.Known),
-            Switch("Weapons.Pane.Submunitions", "Weapons.About.Submunitions", "IsSubAmmunition", Certainty.Likely),
+            Switch("Weapons.Pane.Submunitions", "Weapons.About.Submunitions", "IsSubAmmunition", Certainty.Known),
             Reference("Weapons.Pane.Missile", "Weapons.About.Missile", "MissileDescriptor", Certainty.Known),
             Switch("Weapons.Pane.ShotsInOrder", "Weapons.About.ShotsInOrder", "SalvoShotsSorted", Certainty.Known),
             Switch("Weapons.Pane.AffectedByNumber", "Weapons.About.AffectedByNumber", "AffecteParNombre", Certainty.Known),
@@ -403,7 +403,12 @@ public static partial class WeaponPane
         }
         UnitPane.AddFileName(name, property);
         cell.Background ??= Brushes.Transparent;
-        cell.ToolTip = AboutTip(value, property);
+        StackPanel tip = AboutTip(value, property);
+        cell.ToolTip = tip;
+        // a name cut short stands whole on the tooltip's first line, not in a tooltip of its own that covers this one
+        TrimmedTip.LeaveToSurroundings(name);
+        var about = (TextBlock)tip.Children[0];
+        cell.ToolTipOpening += (_, _) => about.Text = (TrimmedTip.IsCut(name) ? Texts.Get(value.NameKey) + "\n" : "") + Texts.Get(value.AboutKey);
         ToolTipService.SetInitialShowDelay(cell, 300);
         return cell;
     }

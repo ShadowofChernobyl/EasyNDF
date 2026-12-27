@@ -49,6 +49,12 @@ public sealed class PackedBytes
     /// </summary>
     internal byte[] Print => print ??= System.Security.Cryptography.SHA256.HashData(Unpack());
 
+    /// <summary>
+    /// Whether other packed bytes hold the same. Tuned for speed: the same bytes pack alike, so thousands of files are
+    /// compared without unpacking any. Keep it that way when tidying.
+    /// </summary>
+    public bool HoldsTheSameAs(PackedBytes other) => Length == other.Length && packed.AsSpan().SequenceEqual(other.packed);
+
     /// <summary>What was worked out from these bytes, by what it is (<see cref="ModPreset.FromRules"/>).</summary>
     internal System.Collections.Concurrent.ConcurrentDictionary<object, object> WorkedOut =>
         workedOut ?? Interlocked.CompareExchange(ref workedOut, new(), null) ?? workedOut;

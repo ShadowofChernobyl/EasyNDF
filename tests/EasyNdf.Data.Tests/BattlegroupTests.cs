@@ -167,6 +167,23 @@ public class BattlegroupTests
             new ProblemComparer());
     }
 
+    [Fact]
+    public void Delete_takes_the_card_clicked_and_with_several_units_every_card_of_theirs()
+    {
+        var tank = new BattlegroupCard("Descriptor_Unit_Tank_US", 0, null);
+        var rifles = new BattlegroupCard("Descriptor_Unit_Rifles_US", 0, "Descriptor_Unit_Humvee_US");
+        IReadOnlyList<BattlegroupCard> cards = [tank, rifles, tank, tank, rifles];
+        HashSet<string> tanks = [tank.Unit], both = [tank.Unit, rifles.Unit];
+
+        Assert.Equal([2], Battlegroup.PlacesSelected(cards, tanks, clicked: 2));
+        // the card clicked last is another unit's, or was none: its unit's last card
+        Assert.Equal([3], Battlegroup.PlacesSelected(cards, tanks, clicked: 1));
+        Assert.Equal([3], Battlegroup.PlacesSelected(cards, tanks, clicked: null));
+        Assert.Equal([0, 1, 2, 3, 4], Battlegroup.PlacesSelected(cards, both, clicked: 2));
+        // a unit selected in the Unit pane that has no card here
+        Assert.Empty(Battlegroup.PlacesSelected(cards, new HashSet<string> { "Descriptor_Unit_Humvee_US" }, clicked: 2));
+    }
+
     /// <summary>Compares problems by value, their lists of cards included.</summary>
     private sealed class ProblemComparer : IEqualityComparer<BattlegroupProblem>
     {

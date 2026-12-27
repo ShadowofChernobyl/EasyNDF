@@ -17,6 +17,7 @@ public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCo
 /// shows map icons for those too);</item>
 /// <item>up to date: every hash in its [Config] equals the game's own in ModRevisionList.ini; a mod with no hashes (most
 /// map mods) is greyed out by the Mod Center when built with an older ModGen (see <see cref="OldestModGen"/>);</item>
+/// <item>able to start on game build 217301 (see <see cref="StopsTheGame"/>);</item>
 /// <item>compatible with the exported mod: no [Config] part in common with it (the game stops with "Mods ... are
 /// incompatible" otherwise).</item>
 /// </list>
@@ -28,6 +29,9 @@ public static class MapMods
     /// 178863 and older are greyed out.
     /// </summary>
     public const int OldestModGen = 193438;
+
+    /// <summary>The game build that generates maps anew: a map's *_Definition.dat is merged into its *_asset.dat, and older mods with .ndf files no longer start.</summary>
+    public const int FirstBuildWithMergedMaps = 217301;
 
     /// <summary>WARNO's Steam app id, the name of its Workshop downloads folder.</summary>
     public const string WarnoAppId = "1611600";
@@ -111,7 +115,7 @@ public static class MapMods
             {
                 if (ModConfig.Read(Path.Combine(folder, "Config.ini")) is not ModConfig config || config.Name is not { Length: > 0 } name) continue;
                 int maps = MapCount(folder);
-                if (!IsMapMod(config, maps) || !IsUpToDate(config, gameHashes) || Clashes(config, modConfig) || !names.Add(name)) continue;
+                if (!IsMapMod(config, maps) || !IsUpToDate(config, gameHashes) || Clashes(config, modConfig) || StopsTheGame(folder, config) || !names.Add(name)) continue;
                 found.Add(new MapMod(name, folder, workshop, maps, IsBuiltBefore217301(folder)));
             }
         }
@@ -127,6 +131,20 @@ public static class MapMods
     public static bool IsUpToDate(ModConfig config, IReadOnlyDictionary<string, string> gameHashes) =>
         config.Hashes.Count == 0 ? config.ModGenVersion >= OldestModGen
             : config.Hashes.All(hash => gameHashes.TryGetValue(hash.Key, out string? game) && string.Equals(game, hash.Value, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Whether the game stops at start with a map mod, alone or beside others: one generated before build 217301 that holds
+    /// .ndf files, as Poland and Durango do ("No writable component found: ...DicoDef.txn"). Older ones without any .ndf
+    /// file start (Urban Shores, Helbe_Alpha).
+    /// </summary>
+    public static bool StopsTheGame(string folder, ModConfig config) =>
+        config.ModGenVersion < FirstBuildWithMergedMaps && (HoldsNdfFiles(Path.Combine(folder, "GameData")) || HoldsNdfFiles(Path.Combine(folder, "CommonData")));
+
+    private static bool HoldsNdfFiles(string folder)
+    {
+        try { return Directory.Exists(folder) && Directory.EnumerateFiles(folder, "*.ndf", SearchOption.AllDirectories).Any(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     /// <summary>Whether two mods change a part in common, which the game refuses.</summary>
     public static bool Clashes(ModConfig config, ModConfig? other) =>

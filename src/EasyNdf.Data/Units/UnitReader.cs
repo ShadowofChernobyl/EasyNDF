@@ -619,6 +619,7 @@ public static class UnitReader
                     ShootNumber = ShootNumberOf(Own(mount, "WeaponShootDataPropertyName")),
                     // WARNO v210942 on: the picture is the mount's own, so two units firing one ammunition can show different weapons
                     PictureSource = Text(Own(mount, "InterfaceWeaponTexture")) is string texture ? pictures.GetValueOrDefault(texture) : null,
+                    IsHidden = Own(mount, "HideInInterface") is ScalarValue { Text: "True" or "true" },
                 });
             }
             turrets.Add(new LoadoutTurret(turretIndex, Text(Own(turret, "Tag")) ?? "", turret.TypeName ?? "", mounts)

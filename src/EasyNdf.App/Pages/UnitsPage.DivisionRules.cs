@@ -489,14 +489,36 @@ public partial class UnitsPage
 
     /// <summary>
     /// Make Editable, from the Rules tab: the change's rules are kept by hand from now on, and the Armory lets go of
-    /// the change.
+    /// the change. Those the export fills in get what it would write now first, so there is something to edit.
     /// </summary>
     /// <param name="mod">The mod the rule is in: the one open on the Mods tab, which need not be the one the Armory edits.</param>
-    public void MakeEditable(JsonNode rule, Mod mod)
+    public async Task MakeEditable(JsonNode rule, Mod mod)
     {
         if (!CanMakeEditableIn(mod)) return;
+        IReadOnlyDictionary<JsonNode, string> texts = new Dictionary<JsonNode, string>();
+        try
+        {
+            texts = await MainView.Of(this).FilesTab.Runner.TextsMadeWith(mod, rule);
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or EasyNdf.Engine.Ndf.NdfParseException)
+        {
+            // a file they are made from cannot be read now: they stay empty, and the export fills them in as before
+        }
+        // the Armory may have been changed, or put on another game, meanwhile
+        if (!CanMakeEditableIn(mod)) return;
         ArmoryPresets.MakeEditable(mod, GameDivisions, rule);
+        foreach ((JsonNode made, string text) in texts)
+            if (!ArmoryPresets.IsLocked(made) && made["Params"] is JsonObject parameters) parameters["Text"] = text;
         SaveDivisionChanges(mod);
+    }
+
+    /// <summary>
+    /// Rules kept by hand deleted on the Rules tab: when a specialty or an ability has none left, the Armory lets go of it
+    /// and makes its units' rules again without it (<see cref="ArmoryPresets.KeptWithoutRules"/>).
+    /// </summary>
+    public void HandRulesDeleted(Mod mod)
+    {
+        if (CanMakeEditableIn(mod) && ArmoryPresets.KeptWithoutRules(mod).Any()) SaveDivisionChanges(mod);
     }
 
     /// <summary>

@@ -66,8 +66,8 @@ public static partial class GeneratedBattlegroups
     {
         List<JsonNode?> all = [.. rules];
         HashSet<string> packsAdded = [.. packsInFile, .. PacksAddedByOtherRules(all)];
-        // a rule made editable (unlocked) is the user's own from then on: its text is not made again over their edits
-        foreach (JsonNode? rule in all.Where(rule => IsGeneratedBattlegroupRule(rule) && ArmoryPresets.IsLocked(rule)))
+        // a rule made editable (unlocked) is the user's own once it has a text: that is not made again over their edits
+        foreach (JsonNode? rule in all.Where(rule => IsGeneratedBattlegroupRule(rule) && (ArmoryPresets.IsLocked(rule) || JsonValues.AsText(rule?["Params"]?["Text"]).Trim() == "")))
         {
             JsonObject part = (JsonObject)rule![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.GeneratedBattlegroupKey]!;
             string division = JsonValues.AsText(part["Entry"]?["Descriptor"]);
@@ -76,7 +76,7 @@ public static partial class GeneratedBattlegroups
                 ? DivisionChangeRules.DeckText(ModDivision.DeckDescriptorOf(division), division, JsonValues.AsText(part["Token"]), cards)
                 : string.Join("\n", cards.Where(card => packsAdded.Add(card.PackName)).Select(DivisionChangeRules.CardText));
             rule["Params"]!["Text"] = text;
-            rule["Enabled"] = cards.Count > 0 && text != "";
+            rule["Enabled"] = !JsonValues.IsFalse(rule["Enabled"]) && cards.Count > 0 && text != "";
         }
     }
 

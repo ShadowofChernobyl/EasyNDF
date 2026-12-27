@@ -72,6 +72,30 @@ public class MapModsTests
     }
 
     [Fact]
+    public void Map_mods_from_before_217301_that_hold_ndf_files_are_left_out_as_they_stop_the_game()
+    {
+        using var temp = new TemporaryFolder();
+        void Hold(string folder, string file)
+        {
+            string path = Path.Combine(temp.Path, folder, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "");
+        }
+        Mod(temp.Path, "Poland", "Poland", "Scenarios,Maps", 212400, maps: 1);
+        Hold("Poland", "GameData/Localisation/Poland/LocalisationDicos.ndf");
+        Mod(temp.Path, "Common", "Common", "Scenarios,Maps", 212400, maps: 1);
+        Hold("Common", "CommonData/System/ClusterVersionOption.ndf");
+        Mod(temp.Path, "Shores", "Urban Shores", "Scenarios,Maps", 201602, maps: 1);        // older still, but no .ndf file
+        Hold("Shores", "GameData/Localisation/UNITS.csv");
+        Mod(temp.Path, "Fulda", "WestFulda", "Scenarios,Maps", 217301, maps: 1);
+        Hold("Fulda", "GameData/Localisation/WestFulda/LocalisationDicos.ndf");
+
+        List<MapMod> found = MapMods.Find(Game, [(temp.Path, false)], "MyMod", null);
+
+        Assert.Equal(["WestFulda", "Urban Shores"], found.Select(map => map.Name));
+    }
+
+    [Fact]
     public void The_workshop_folder_is_beside_the_games_common_folder()
     {
         string? folder = MapMods.WorkshopFolder(Path.Combine("E:", "Steam", "steamapps", "common", "WARNO", "WARNO.exe"));

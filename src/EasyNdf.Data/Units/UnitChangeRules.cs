@@ -21,6 +21,9 @@ public sealed class UnitChangeRules
     /// <summary>The key, under <see cref="DivisionChangeRules.ArmoryKey"/>, of the unit a rule is for, by its descriptor.</summary>
     public const string UnitKey = "Unit";
 
+    /// <summary>The key, under <see cref="DivisionChangeRules.ArmoryKey"/>, of the mod's specialties whose changes to the unit a rule writes, by their code names.</summary>
+    private const string SpecialtiesKey = "Specialties";
+
     /// <summary>
     /// The files a unit the mod adds is written into, by what they hold. The units file is TacticalUnits.ndf from WARNO
     /// v210942 on (<see cref="UnitsFileOf"/>).
@@ -90,6 +93,9 @@ public sealed class UnitChangeRules
         return mod.UnitEdits.All(edit => edit.FieldsChanged().All(field => Writes(mod.Game, field)) && (edit.PictureFile is null || Writes(mod.Game, UnitField.Picture))
             && edit.LoadoutChanges.All(change => Weapons.LoadoutRules.Writes(mod.Game, change.Kind)));
     }
+
+    /// <summary>Whether the mod's mesh pack has its rule: the first unit with model files gives it.</summary>
+    private bool packDeclared;
 
     private readonly TextCatalog texts;
     private readonly IReadOnlyDictionary<string, Weapons.Loadout> loadouts;
@@ -180,20 +186,26 @@ public sealed class UnitChangeRules
         var editsWeapons = new HashSet<string>(StringComparer.Ordinal);
         // what the mod's own specialties do to the values of the units that have them, written as their values
         IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(mod);
-        writer.specialties = effects;
+        // a unit whose rule was made editable keeps in it what its specialties did to it then: that is not written a second time
+        ILookup<string, string> inRulesByHand = ArmoryPresets.RulesOf(mod).Where(rule => !ArmoryPresets.IsLocked(rule)).Select(rule => rule?[ArmoryKey]).OfType<JsonObject>()
+            .Where(armory => armory[SpecialtiesKey] is JsonArray && armory[UnitKey] is not null)
+            .SelectMany(armory => ((JsonArray)armory[SpecialtiesKey]!).Select(name => (Unit: (string)armory[UnitKey]!, Name: (string?)name ?? ""))).ToLookup(each => each.Unit, each => each.Name);
+        IReadOnlyDictionary<string, ModSpecialty> EffectsOn(string unit) =>
+            inRulesByHand.Contains(unit) ? effects.Where(each => !inRulesByHand[unit].Contains(each.Key)).ToDictionary(each => each.Key, each => each.Value, StringComparer.Ordinal) : effects;
         writer.orderLists = OnOrder.ListsWithoutOrder(mod, game);
         if (writer.orderLists.Count > 0) writer.ownListEnd = OnOrder.OwnListEnd(mod);
         foreach (UnitEdit given in mod.UnitEdits)
         {
+            writer.specialties = EffectsOn(given.Descriptor);
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
             UnitEdit edit = byDescriptor.TryGetValue(given.Descriptor, out Unit? startUnit)
-                ? SpecialtyEffects.Given(WithoutUnwritten(given, mod.Game), startUnit, effects, each => each.Copy(), armorLevels)
+                ? SpecialtyEffects.Given(WithoutUnwritten(given, mod.Game), startUnit, writer.specialties, each => each.Copy(), armorLevels)
                 : WithoutUnwritten(given, mod.Game);
             if (edit.ChangesNothing || !byDescriptor.TryGetValue(edit.Descriptor, out Unit? gameUnit)) continue;
             writer.Group(edit.Name ?? gameUnit.Name);
             // a change to the unit's weapons alone has no values to write in the unit
             if (edit.Name is not null || edit.PictureFile is not null || edit.OwnModel is { Kind: null } || writer.ValueActions(edit, gameUnit).Count > 0
-                || SpecialtyAbilities.ToAdd(edit, gameUnit, effects).Count > 0) writer.EditRule(edit, gameUnit);
+                || SpecialtyAbilities.ToAdd(edit, gameUnit, writer.specialties).Count > 0) writer.EditRule(edit, gameUnit);
             if (edit.OwnModel is OwnModel editModel) writer.OwnModelRules(edit.Descriptor, edit.Name ?? gameUnit.Name, editModel, EditChange, gameUnit, edit);
             if (edit.PictureFile is string pictureFile)
                 writer.PictureRule(edit.Descriptor, edit.Name ?? gameUnit.Name, pictureFile, EditChange, EditedPictureTexture(edit.Descriptor, edit.NamePrefix), EditedPicturePath(edit, gameUnit),
@@ -207,8 +219,9 @@ public sealed class UnitChangeRules
             HashSet<string> edited = [.. mod.UnitEdits.Select(edit => edit.Descriptor)];
             foreach (Unit unit in byDescriptor.Values.Where(unit => !edited.Contains(unit.Descriptor) && unit.Specialties.Any(gameEdits.Contains)))
             {
-                UnitEdit edit = SpecialtyEffects.Given(new UnitEdit { Descriptor = unit.Descriptor }, unit, effects, each => each.Copy(), armorLevels);
-                if (writer.ValueActions(edit, unit).Count == 0 && SpecialtyAbilities.ToAdd(edit, unit, effects).Count == 0) continue;
+                writer.specialties = EffectsOn(unit.Descriptor);
+                UnitEdit edit = SpecialtyEffects.Given(new UnitEdit { Descriptor = unit.Descriptor }, unit, writer.specialties, each => each.Copy(), armorLevels);
+                if (writer.ValueActions(edit, unit).Count == 0 && SpecialtyAbilities.ToAdd(edit, unit, writer.specialties).Count == 0) continue;
                 writer.Group(unit.Name);
                 writer.EditRule(edit, unit);
             }
@@ -225,8 +238,9 @@ public sealed class UnitChangeRules
             // the copy is made of the unit as the mod's change leaves it: its values, and the abilities its specialties gave it
             UnitEdit change = WithoutUnwritten(UnitEdit.Of(mod, madeFrom.Descriptor) ?? new UnitEdit { Descriptor = madeFrom.Descriptor }, mod.Game);
             Unit plain = change.Apply(madeFrom);
-            List<string> inherited = SpecialtyAbilities.ToAdd(change, madeFrom, effects);
-            writer.CloneRule(SpecialtyEffects.GivenToCopy(unit, plain, SpecialtyEffects.GivenToUnit(change, madeFrom, effects, armorLevels).Apply(madeFrom), effects, armorLevels),
+            writer.specialties = effects;
+            List<string> inherited = SpecialtyAbilities.ToAdd(change, madeFrom, EffectsOn(madeFrom.Descriptor));
+            writer.CloneRule(SpecialtyEffects.GivenToCopy(unit, plain, SpecialtyEffects.GivenToUnit(change, madeFrom, EffectsOn(madeFrom.Descriptor), armorLevels).Apply(madeFrom), effects, armorLevels),
                 madeFrom, plain, inherited);
             if (unit.OwnModel is OwnModel model) writer.OwnModelRules(unit.Descriptor, unit.Name, model, NewChange, madeFrom, unit);
             writer.DeckNumberRule(unit.Descriptor, unit.Name, unit.DeckNumber ?? 0, NewChange);
@@ -421,8 +435,12 @@ public sealed class UnitChangeRules
             ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, edit.Descriptor)),
             ["Actions"] = actions,
         }, gameUnit.File, edit.Descriptor, "Edit", EditChange);
+        var armory = (JsonObject)rule[ArmoryKey]!;
         // its new name, for the export's dictionary (WARNO's UNITS.csv, Steel Division 2's MODDING.csv)
-        if (edit.Name is string name) ((JsonObject)rule[ArmoryKey]!)[TextsKey] = new JsonObject { [NameToken(edit.Descriptor)] = name };
+        if (edit.Name is string name) armory[TextsKey] = new JsonObject { [NameToken(edit.Descriptor)] = name };
+        // the mod's specialties whose changes it writes, known when it is made editable (EffectsOn)
+        List<string> given = [.. (edit.Specialties ?? gameUnit.Specialties).Distinct().Where(specialties.ContainsKey)];
+        if (given.Count > 0) armory[SpecialtiesKey] = new JsonArray([.. given.Select(each => (JsonNode)JsonValue.Create(each))]);
     }
 
     /// <summary>The list of orders a unit takes, set in both places it names it.</summary>
@@ -1275,6 +1293,14 @@ public sealed class UnitChangeRules
             JsonObject resources = Rule(AddRule(title, own.ResourcesText()), ModelResourcesFile, descriptor, "Model", change);
             ((JsonObject)resources[ArmoryKey]!)[CarriedFilesKey] = new JsonArray([.. own.Files.Select(file =>
                 (JsonNode)new JsonObject { ["File"] = file.Kept, ["Path"] = own.Folder.Trim('/') + "/" + file.Name })]);
+            // the file that has the game load the mod's models, once for all of them: the export makes it, no file of the game's holds it
+            if (!packDeclared)
+            {
+                packDeclared = true;
+                var pack = (JsonObject)Rule(AddRule(unitName + ": " + DivisionExtras.PackFile, DivisionExtras.MeshPackText), "", descriptor, "Add", change)[ArmoryKey]!;
+                pack.Remove(FileKey);
+                pack[DivisionExtras.PackFileKey] = "GameData/ResourcePacks/" + DivisionExtras.ModFolderBlank + "/" + DivisionExtras.PackFile;
+            }
         }
         Rule(AddRule(title, own.AlternativesText()), AlternativesFile, descriptor, "Model", change);
         Rule(AddRule(title, own.DepictionText()), VehicleDepictionsFile, descriptor, "Model", change);

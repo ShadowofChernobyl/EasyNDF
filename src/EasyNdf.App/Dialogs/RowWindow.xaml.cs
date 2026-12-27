@@ -82,6 +82,9 @@ public partial class RowWindow : UserControl
 
     private bool IsSeveral => severalRows.Count > 0;
 
+    /// <summary>Whether the row is of a rule the Armory made: it is only shown, with its boxes to read and copy from.</summary>
+    private bool IsReadOnly => model?.IsOpenRuleLocked == true;
+
     /// <summary>Builds the window, closed.</summary>
     public RowWindow()
     {
@@ -273,7 +276,9 @@ public partial class RowWindow : UserControl
     private void OpenValuePopup()
     {
         if (row is null || valueBox is null || IsValuePopupOpen) return;
-        var text = new Editor.NdfTextBox(valueBox.Text, row);
+        // the Value box may have only the start of a very long value it shows (AddValueBox)
+        var text = new Editor.NdfTextBox(IsReadOnly ? JsonValues.AsText(row["Value"]) : valueBox.Text, row);
+        text.InnerEditor.IsReadOnly = IsReadOnly;
         // {Variable} names in the Value box's colour, over the NDF colours
         text.InnerEditor.TextArea.TextView.LineTransformers.Add(new Editor.VariableColourizer());
         ValueEditorHost.Content = text;
@@ -283,7 +288,7 @@ public partial class RowWindow : UserControl
         var checks = new Editor.SyntaxProblems(text.InnerEditor) { AsDeclaration = isNdf ? AsDeclaration : _ => null };
         valueChecks = checks;
         MainView.Of(this).EditorTab.GiveTips(text.InnerEditor, checks);
-        checks.Watch(text.InnerEditor.Document, Editor.EditorGuide.IfRead);
+        if (!IsReadOnly) checks.Watch(text.InnerEditor.Document, Editor.EditorGuide.IfRead);
         text.InnerEditor.PreviewKeyDown += ValuePopupKeyDown;
         ValueLayer.Visibility = Visibility.Visible;
         Place();
@@ -325,7 +330,7 @@ public partial class RowWindow : UserControl
     private void CloseValuePopup(bool keep)
     {
         if (!IsValuePopupOpen) return;
-        if (keep && ValueEditorHost.Content is Editor.NdfTextBox text && valueBox is not null) valueBox.Text = text.Text;
+        if (keep && !IsReadOnly && ValueEditorHost.Content is Editor.NdfTextBox text && valueBox is not null) valueBox.Text = text.Text;
         valueChecks?.Watch(null);
         valueChecks = null;
         ValueEditorHost.Content = null;
@@ -423,7 +428,7 @@ public partial class RowWindow : UserControl
         {
             TextBox customBox = AddText(custom, isAction ? Texts.Get("Rules.Row.CustomTarget") : Texts.Get("Rules.Row.CustomOperand"), mono: true);
             Controls.ColouredTextBox.SetKind(customBox, RuleTextKind.Path);
-            Controls.Suggestions.Attach(customBox, RuleSuggestions.Path(namesFor(list), Variables));
+            if (!IsReadOnly) Controls.Suggestions.Attach(customBox, RuleSuggestions.Path(namesFor(list), Variables));
         }
         else
         {
@@ -457,9 +462,18 @@ public partial class RowWindow : UserControl
             Form.Children.Add(perMatch);
         }
         if (isAction) AddComment();
+        if (IsReadOnly) TurnChangesOff();
         if (focused is { Length: > 0 } && Form.Children.OfType<FrameworkElement>().Concat(Form.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<FrameworkElement>()))
                 .FirstOrDefault(c => c.Name == focused) is FrameworkElement again)
             again.Focus();
+    }
+
+    /// <summary>A row that is only shown: its text can be selected and copied, its dropdowns and ticks are off.</summary>
+    private void TurnChangesOff()
+    {
+        foreach (FrameworkElement part in Form.Children.OfType<FrameworkElement>().SelectMany(part => part is DockPanel line ? line.Children.OfType<CheckBox>() : (IEnumerable<FrameworkElement>)[part]))
+            if (part is TextBox box) box.IsReadOnly = true;
+            else if (part is ComboBox or CheckBox or Controls.FlexRow) part.IsEnabled = false;
     }
 
     /// <summary>.lab: a label in the dim colour, 6 pixels further down than the rest (none for the first), with an extra control at its right.</summary>
@@ -488,12 +502,15 @@ public partial class RowWindow : UserControl
     /// <summary>The Value box: the code font, as many lines as the value has, up to 8; Shift+Enter adds one.</summary>
     private void AddValueBox()
     {
-        var box = new TextBox { Text = JsonValues.AsText(row!["Value"]), Name = "Value", Margin = new Thickness(0, 3, 0, 0), ToolTip = Texts.Get("Rules.Row.Value.Tip") };
+        string value = JsonValues.AsText(row!["Value"]);
+        // a generated division's list is 20 MB, which holds a text box up: the start of it here, all of it in the popup
+        if (IsReadOnly && value.Length > RulesModel.MostOfValueShown) value = value[..RulesModel.MostOfValueShown] + "…";
+        var box = new TextBox { Text = value, Name = "Value", Margin = new Thickness(0, 3, 0, 0), ToolTip = Texts.Get("Rules.Row.Value.Tip") };
         box.SetResourceReference(StyleProperty, "TextArea");
         box.TextWrapping = TextWrapping.NoWrap;
         Controls.ColouredTextBox.SetKind(box, RuleTextKind.Value);
         JsonObject shownRow = row!;
-        Controls.Suggestions.Attach(box, RuleSuggestions.Value(list == RulesModel.Actions,
+        if (!IsReadOnly) Controls.Suggestions.Attach(box, RuleSuggestions.Value(list == RulesModel.Actions,
             operand: () => JsonValues.AsText(shownRow[JsonValues.IsTruthy(shownRow["ManualOverride"]) ? "CustomOperand" : "Operand"]),
             operation: () => JsonValues.AsText(shownRow["Operator"]), scan, Variables));
         void FitLines()
@@ -570,7 +587,11 @@ public partial class RowWindow : UserControl
     /// <summary>An action's comment: on or off; when on, its text and what it includes.</summary>
     private void AddComment()
     {
-        if (row!["Comment"] is not JsonObject comment) row["Comment"] = comment = RuleLoading.NewComment();
+        if (row!["Comment"] is not JsonObject comment)
+        {
+            comment = RuleLoading.NewComment();
+            if (!IsReadOnly) row["Comment"] = comment;
+        }
         CheckBox on = CommentTick(comment, "Enabled", new Run(Texts.Get("Rules.Row.Comment")));
         on.Margin = new Thickness(0, 13, 0, 0);
         on.HorizontalAlignment = HorizontalAlignment.Left;

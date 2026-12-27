@@ -97,13 +97,26 @@ public sealed record GameModFolder(string Folder, string Name, string Script, st
     }
 
     /// <summary>
-    /// The game's command line to start it with the mod on, as the mod's launch scripts do; dev mode as
-    /// LaunchGameDevMode.bat; "Skip Intro" leaves out the intro films. Map mods ticked to start with it follow its name,
-    /// each after a "|", as the game's own mod list writes them ("WTOArma|Helbe"); not in dev mode, whose hot reload
-    /// the game allows with one mod only ("Can't activate more than one mod when hot reload feature is enabled").
+    /// The game's command line to start it with the mod on, as the mod's launch scripts do; "Skip Intro" leaves out the
+    /// intro films. Map mods ticked to start with it follow its name, each after a "|", as the game's own mod list writes
+    /// them ("WTOArma|Helbe").
     /// </summary>
-    public string LaunchArguments(bool devMode, bool skipIntro = false, IEnumerable<string>? with = null) => IsSteelDivision2 ? (skipIntro ? "-skipintro" : "") :
-        "-activatemods \"" + string.Join("|", [Name, .. devMode ? [] : with ?? []]) + "\"" + (devMode ? " -devmode -rootdata \"Mods/" + Name + "\"" : "") + (skipIntro ? " -skipintro" : "");
+    /// <param name="with">The map mods to start with it, by name.</param>
+    public string LaunchArguments(bool devMode, bool skipIntro = false, IEnumerable<string>? with = null)
+    {
+        if (IsSteelDivision2) return skipIntro ? "-skipintro" : "";
+        List<string> mods = [Name, .. with ?? []];
+        return "-activatemods \"" + string.Join("|", mods) + "\"" + (devMode ? DevModeArguments(alone: mods.Count == 1) : "") + (skipIntro ? " -skipintro" : "");
+    }
+
+    /// <summary>
+    /// Dev mode's part of the command line. The mod alone starts as its LaunchGameDevMode.bat does: -rootdata switches hot
+    /// reload on, which the game allows with one mod only ("Can't activate more than one mod when hot reload feature is
+    /// enabled"). Beside map mods it is therefore left out, and -uselocaldata (the option of the game's
+    /// LaunchGameWithLocalData.bat) takes its place: with -devmode alone a mod that adds an armor or damage family stops
+    /// the start ("No writable component found: ...DevTools.txn").
+    /// </summary>
+    private string DevModeArguments(bool alone) => " -devmode " + (alone ? "-rootdata \"Mods/" + Name + "\"" : "-uselocaldata");
 
     /// <summary>The line of Steel Division 2's mod list (Saved Games\EugenSystems\SteelDivision2\mod\Config.ini) that says which mods start with it.</summary>
     private const string ActivatedModsKey = "ActivatedMods";

@@ -78,6 +78,11 @@ public partial class MainView : UserControl
         RuleWindow.ListedFiles = () => FilesTab.Model.Entries;
         RuleWindow.FilesModel = () => FilesTab.Model;
         RuleWindow.ReadFile = FilesTab.ReadInBackground;
+        RuleWindow.MakeNow = async (mod, rule) =>
+        {
+            (IReadOnlyDictionary<System.Text.Json.Nodes.JsonNode, System.Text.Json.Nodes.JsonObject> made, string? cannot) = await FilesTab.Runner.MadeNow(mod, [rule]);
+            return (made.GetValueOrDefault(rule), cannot);
+        };
         FilesTab.Model.FilesChanged += RuleWindow.FilesChanged;
         // the Editor in a window of its own is shown beside the Files tab: files added or taken out reach its list at
         // once, as one refresh however many changes come together

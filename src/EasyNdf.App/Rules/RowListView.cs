@@ -21,6 +21,7 @@ public sealed class RowListView : Grid
     private readonly Bevel box = new();
     private readonly StackPanel lines = new();
     private readonly ScrollViewer scroller;
+    private readonly StackPanel heading;
     private readonly string emptyText;
 
     /// <summary>Which list of the rule it shows: <see cref="RulesModel.Conditions"/>, <see cref="RulesModel.SourceConditions"/> or <see cref="RulesModel.Actions"/>.</summary>
@@ -63,7 +64,7 @@ public sealed class RowListView : Grid
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
         // .hline: 4 pixels below what is above it; the heading, then (after an empty span, so 12 pixels on) the rest
-        var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 3) };
+        heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 3) };
         var titleText = new TextBlock
         {
             Text = Texts.WithColon(title),
@@ -99,6 +100,12 @@ public sealed class RowListView : Grid
         SetRow(box, 1);
         Children.Add(box);
         Refresh();
+    }
+
+    /// <summary>For a rule the Armory made: the rows can be opened, read and copied, and the heading's dropdown and buttons are off.</summary>
+    public void ShowOnly()
+    {
+        foreach (Control control in heading.Children.OfType<Control>()) control.IsEnabled = false;
     }
 
     /// <summary>Draws the rows again, with their selection, after any change.</summary>

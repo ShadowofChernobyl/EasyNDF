@@ -287,14 +287,19 @@ public class OwnModelTests
         Assert.Contains("BlackHoleKey", targets);
         Assert.Contains("ReferenceMesh", targets);
         Assert.Contains("ShowRoomBlackHoleIdentifier", targets);
-        string[] files = [.. rules.OfType<JsonObject>().Where(rule => (string?)rule["Kind"] == "Add").Select(rule => (string)rule[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey]!)];
+        // the file that has the game load the mod's models is no file of the game's: its rule says where the export makes it
+        JsonObject pack = rules.OfType<JsonObject>().Single(DivisionExtras.DeclaresMeshPack);
+        Assert.Equal("GameData/ResourcePacks/{mod}/ResourcePacks.ndf", (string?)pack[DivisionChangeRules.ArmoryKey]![DivisionExtras.PackFileKey]);
+        Assert.Equal(DivisionExtras.MeshPackText, (string?)pack["Params"]!["Text"]);
+        Assert.DoesNotContain(DivisionChangeRules.FilesOf(rules).SelectMany(file => DivisionChangeRules.ForFile(rules, file)), DivisionExtras.DeclaresMeshPack);
+        string[] files = [.. rules.OfType<JsonObject>().Where(rule => (string?)rule["Kind"] == "Add" && rule != pack).Select(rule => (string)rule[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey]!)];
         Assert.Equal([UnitChangeRules.ModelResourcesFile, UnitChangeRules.AlternativesFile, UnitChangeRules.VehicleDepictionsFile, UnitChangeRules.GhostsFile, UnitChangeRules.ShowroomFile], files);
         JsonObject resources = rules.OfType<JsonObject>().Single(rule => (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == UnitChangeRules.ModelResourcesFile);
         Assert.Equal([("C:/Kept/Hunter.fbx", "Assets/3D/Units/US/Char/EZ_Hunter_US/Hunter.fbx"), ("C:/Kept/Hunter.png", "Assets/3D/Units/US/Char/EZ_Hunter_US/Hunter.png")],
             DivisionExtras.CarriedFiles(resources));
 
         // each addition is valid NDF that adds to its file
-        foreach (JsonObject add in rules.OfType<JsonObject>().Where(rule => (string?)rule["Kind"] == "Add"))
+        foreach (JsonObject add in rules.OfType<JsonObject>().Where(rule => (string?)rule["Kind"] == "Add" && rule != pack))
         {
             var engine = new NdfEngine();
             engine.Load((string?)add[DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey] == UnitChangeRules.VehicleDepictionsFile ? Vehicles : "Existing is 1\n");
@@ -491,6 +496,31 @@ public class OwnModelTests
         File.WriteAllText(file, "kept");
         DivisionExtras.DeclareMeshPack(gameData);
         Assert.Equal("kept", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void The_mesh_packs_rule_gives_the_declaration_its_text()
+    {
+        using var temp = new TemporaryFolder();
+        string gameData = Path.Combine(temp.Path, "MyMod", "GameData");
+        string file = Path.Combine(gameData, "ResourcePacks", "MyMod", "ResourcePacks.ndf");
+        static JsonObject Rule(string text, bool locked = true, bool on = true) => new()
+        {
+            ["Name"] = "pack", ["Kind"] = "Add", ["Enabled"] = on, ["Params"] = new JsonObject { ["Text"] = text },
+            [DivisionChangeRules.ArmoryKey] = new JsonObject { [DivisionExtras.PackFileKey] = "GameData/ResourcePacks/{mod}/ResourcePacks.ndf", [DivisionChangeRules.LockedKey] = locked },
+        };
+
+        // switched off, it is left out
+        DivisionExtras.DeclareMeshPack(gameData, [Rule("first {mod}", on: false)]);
+        Assert.False(File.Exists(file));
+        // the mod's folder stands in its place; a file the mod has is left as it is
+        DivisionExtras.DeclareMeshPack(gameData, [Rule("first {mod}")]);
+        Assert.Equal("first MyMod", File.ReadAllText(file).Trim());
+        DivisionExtras.DeclareMeshPack(gameData, [Rule("second {mod}")]);
+        Assert.Equal("first MyMod", File.ReadAllText(file).Trim());
+        // made editable, the text is the user's: written each time
+        DivisionExtras.DeclareMeshPack(gameData, [Rule("third {mod}", locked: false)]);
+        Assert.Equal("third MyMod", File.ReadAllText(file).Trim());
     }
 
     private sealed class Vector3Comparer : IEqualityComparer<Vector3>

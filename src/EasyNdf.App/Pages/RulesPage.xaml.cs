@@ -481,7 +481,7 @@ public partial class RulesPage : UserControl
         AppliesText.Inlines.Clear();
         AppliesText.ToolTip = null;
         IReadOnlyList<string>? files = Model.OpenPreset is ModPreset ruleSet
-            ? ruleSet.IsArmoryPreset ? [.. DivisionChangeRules.FilesOf(ruleSet.Rules).Order(StringComparer.OrdinalIgnoreCase)] : RuleSetFiles.Named(ruleSet)
+            ? ruleSet.IsArmoryPreset ? [.. DivisionChangeRules.FilesOf(ruleSet.Rules).Concat(ruleSet.Rules.Any(DivisionExtras.DeclaresMeshPack) ? [DivisionExtras.PackFile] : []).Order(StringComparer.OrdinalIgnoreCase)] : RuleSetFiles.Named(ruleSet)
             : null;
         ChangeAppliesButton.Visibility = Model.OpenPreset is { IsArmoryPreset: false } ? Visibility.Visible : Visibility.Collapsed;
         if (files is null) return;
@@ -1178,6 +1178,7 @@ public partial class RulesPage : UserControl
         if (!await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) return false;
         if (armory.Count > 0) MainView.Of(this).UnitsTab.TakeBack([.. armory.SelectMany(preset => preset.Rules)], Model.OpenMod);
         Model.DeletePresets(picked);
+        MainView.Of(this).UnitsTab.HandRulesDeleted(Model.OpenMod);
         return true;
     }
 

@@ -458,12 +458,14 @@ public partial class FilesPage : UserControl
 
     /// <summary>
     /// ⟳ beside the Source: the source's files are listed again while "Add the source's files" is on (files it gained
-    /// are added), and those of its rows read from its folder are read again, as they are on disk now. Files taken from
-    /// the game's base.zip are kept as they were read when listed.
+    /// are added), and those of its rows read from its folder are read again, as they are on disk now; files taken from
+    /// the game's base.zip, as they are in it now (<see cref="ReadBaseZipAgain"/>).
     /// </summary>
     private async Task ReadSourceAgain()
     {
-        if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source || Model.IsBusy) return;
+        if (SourceBar.Selection?.Chosen is not Data.Units.UnitSource source || Model.IsBusy || followingSource) return;
+        await ReadBaseZipAgain(source);
+        if (source.Mod is null) return;
         if (source.Key == sourceListed)
         {
             // listed again on top of what is there: rows already listed are kept as they are (their rules, switches and
@@ -475,6 +477,45 @@ public partial class FilesPage : UserControl
         foreach (FileEntry entry in Model.Entries.ToList())
             if (entry.Scanned && entry.ArchivedContent is null && entry.Source is string path && path.StartsWith(start, StringComparison.OrdinalIgnoreCase))
                 await ReadInBackground(entry);
+    }
+
+    /// <summary>
+    /// The listed files taken from the game's base.zip are read out of it again, as after an update of the game: a file
+    /// that is another one now is replaced, one that is gone leaves the list, and with the game itself as the Source, files
+    /// it gained are added while "Add the source's files" is on.
+    /// </summary>
+    private async Task ReadBaseZipAgain(Data.Units.UnitSource source)
+    {
+        string zip = Data.Game.GameInstall.BaseZipOf(source.GameFolder);
+        string start = StartOfFilesIn(zip);
+        bool adds = source.Mod is null && source.Key == sourceListed && AddsSourceFiles;
+        var listed = new HashSet<string>(Model.Entries.Select(entry => entry.Source).OfType<string>().Where(place => place.StartsWith(start, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+        if (!adds && listed.Count == 0) return;
+        followingSource = true;
+        try
+        {
+            Model.Say(Texts.Get("Files.Opening", ("file", Path.GetFileName(zip))), NoticeKind.Working);
+            List<FileToAdd> files = await Task.Run(() =>
+            {
+                List<FileToAdd> all = ArchiveReader.NdfFilesListedIn(zip);
+                return ArchiveReader.WithContent(zip, adds ? all : [.. all.Where(file => listed.Contains(file.Source))]).Select(file => file with { Game = source.Game }).ToList();
+            });
+            Model.Say("");
+            // a run started meanwhile goes on with the files it began with
+            if (Model.IsBusy) return;
+            await ReadAll(Model.ReadArchiveAgain(start, files, adds, MainView.Of(this).EditorTab.HasEditsOf));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Model.Say("");
+            await Messages.Tell(Texts.Get("Files.Source.NotRead", ("name", source.Name), ("reason", error.Message)), DialogIcon.Error);
+        }
+        finally
+        {
+            followingSource = false;
+        }
+        // another source was chosen meanwhile
+        if (SourceBar.Selection?.Chosen is Data.Units.UnitSource chosen && chosen.Key != source.Key) await FollowSource();
     }
 
     /// <summary>A mod source's .ndf files: those of its GameData folder, each of the source's game.</summary>
@@ -560,7 +601,10 @@ public partial class FilesPage : UserControl
     /// </summary>
     private static string StartOf(Data.Units.UnitSource source) => source.Mod is not null
         ? Path.GetFullPath(source.Mod.Folder).TrimEnd('\\', '/') + Path.DirectorySeparatorChar
-        : Path.GetFullPath(Data.Game.GameInstall.BaseZipOf(source.GameFolder)) + " > ";
+        : StartOfFilesIn(Data.Game.GameInstall.BaseZipOf(source.GameFolder));
+
+    /// <summary>How the place of every file taken from an archive starts.</summary>
+    private static string StartOfFilesIn(string archive) => Path.GetFullPath(archive) + " > ";
 
     private async void AddFolderClicked(object sender, RoutedEventArgs e)
     {
@@ -1116,51 +1160,13 @@ public partial class FilesPage : UserControl
         if (stops.Count == 0) return;
         // the progress card goes: nothing is under way any more
         Model.IsPreparing = false;
-        await ShowStops(stops, Texts.Get("Files.Run.ExportStopped.Title"),
-            Texts.Count(stops.All(stop => stop.Name is not null) ? "Files.Run.ExportStopped.Names" : "Files.Run.ExportStopped.Problems", stops.Count, ("game", GameOfList().Name)));
+        await ShowStops(stops, Texts.Get("Files.Run.ExportStopped.Title"), stops.All(stop => stop.Name is not null)
+            ? Texts.Count("Files.Run.ExportStopped.Names", stops.Count, ("game", GameOfList().Name)) : Texts.Get("Files.Run.ExportStopped.Problems", ("game", GameOfList().Name)));
     }
 
-    /// <summary>
-    /// What stops mod generation, in a popup. A click on a line opens the rule that writes the missing name, or shows the
-    /// file the problem is in.
-    /// </summary>
-    private async Task ShowStops(IReadOnlyList<FileRunner.Stop> stops, string title, string text)
-    {
-        List<string> names = [.. stops.Select(stop => stop.Name?.Name).OfType<string>()];
-        List<(Mod Mod, Dictionary<string, System.Text.Json.Nodes.JsonNode> Rules)> running = [.. Mods.ModStack.Running.Select(mod => (mod, Data.RulesNaming.LastWith(mod, names)))];
-        Action? Opens(FileRunner.Stop stop)
-        {
-            if (stop.Name is { } missing)
-                foreach ((Mod mod, Dictionary<string, System.Text.Json.Nodes.JsonNode> rules) in running)
-                    if (rules.TryGetValue(missing.Name, out System.Text.Json.Nodes.JsonNode? rule))
-                        return () => MainView.Of(this).RulesTab.ShowRule(mod, rule);
-            return stop.Row is FileEntry row ? () => ShowFilesWithErrors(row) : null;
-        }
-        List<Dialogs.PopupLine> lines = [.. stops.Select(stop => stop.Name is { } missing
-            ? new Dialogs.PopupLine(NameOf(missing), KindOf(missing.Kind), missing.Name, IsBad: true, Opens(stop))
-            : new Dialogs.PopupLine(stop.Line, Open: Opens(stop)))];
-        await Dialogs.ListPopup.Show(Messages, DialogIcon.Error, title, text, lines);
-    }
-
-    /// <summary>What names a missing thing, as the Armory names it: a unit, by its own name or its loadout's, or a division.</summary>
-    private static string NameOf(Data.Units.MissingName missing)
-    {
-        string name = missing.In.EndsWith("_Rule", StringComparison.Ordinal) ? missing.In[..^"_Rule".Length] : missing.In;
-        if (name.StartsWith("Descriptor_Deck_Division_", StringComparison.Ordinal))
-            return UndoHistory.DivisionNames?.Invoke(name) ?? Data.Units.UnitReader.DivisionNameFromDescriptor(name);
-        string unit = name.StartsWith("WeaponDescriptor_", StringComparison.Ordinal) ? "Descriptor_Unit_" + name["WeaponDescriptor_".Length..].Replace("EZ_", "", StringComparison.Ordinal) : name;
-        if (!unit.StartsWith("Descriptor_Unit_", StringComparison.Ordinal)) return name;
-        return UndoHistory.UnitNames?.Invoke(unit) ?? Data.Units.UnitReader.NameFromDescriptor(unit, unit[(unit.LastIndexOf('_') + 1)..]);
-    }
-
-    private static string KindOf(Data.Units.MissingKind kind) => Texts.Get(kind switch
-    {
-        Data.Units.MissingKind.Unit => "Units.Table.Unit",
-        Data.Units.MissingKind.Weapon => "Units.Weapons.Weapon",
-        Data.Units.MissingKind.Ability => "Armory.Update.Ability",
-        Data.Units.MissingKind.Division => "Divisions.Pane.Division",
-        _ => "Armory.Update.Loadout",
-    });
+    /// <summary>What stops mod generation, in a popup (<see cref="StopLines"/>). A click on a line opens the rule behind it, or shows the file it is in.</summary>
+    private Task ShowStops(IReadOnlyList<FileRunner.Stop> stops, string title, string text) =>
+        Dialogs.ListPopup.Show(Messages, DialogIcon.Error, title, text, StopLines.Of(stops, MainView.Of(this).RulesTab, ShowFilesWithErrors));
 
     /// <summary>
     /// Before "Generate the mod after export": what the export found that stops the game's mod generation (too few

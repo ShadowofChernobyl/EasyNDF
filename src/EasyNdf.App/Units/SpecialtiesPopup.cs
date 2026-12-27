@@ -30,9 +30,11 @@ public sealed class SpecialtiesPopup
     /// <param name="StillHave">How many units keep a specialty once it is deleted: those whose specialties the mod does not set.</param>
     /// <param name="Units">Every unit, as the mod makes it, for where the buttons of abilities on order go.</param>
     /// <param name="GivenBack">The units a deleted game specialty is given back to when it is restored, by descriptor: those Delete took it off.</param>
+    /// <param name="KeptSpecialties">The mod's specialties whose rules were made editable: not changed here, but their names are taken and they give their abilities.</param>
+    /// <param name="KeptAbilities">Its abilities whose rules were made editable: given and taken as the others, not changed here.</param>
     public sealed record Making(string ModName, IReadOnlyList<ModSpecialty> Own, IReadOnlyList<SpecialtyPopup.GameIcon> GameIcons, Func<string, string?> KeepPicture,
         IReadOnlyList<ModAbility>? Abilities = null, IReadOnlyList<UnitSpecialty>? Game = null, Func<string, int>? StillHave = null, Func<string, IReadOnlySet<string>>? GivenBack = null,
-        IReadOnlyList<Unit>? Units = null);
+        IReadOnlyList<Unit>? Units = null, IReadOnlyList<ModSpecialty>? KeptSpecialties = null, IReadOnlyList<ModAbility>? KeptAbilities = null);
 
     /// <summary>
     /// What Done keeps: the specialties given to all the units, then those taken from all; the mod's own specialties
@@ -612,9 +614,9 @@ public sealed class SpecialtiesPopup
         CloseBeside();
         // a name the game, the mods that are on or the mod's other specialties have is taken
         // (whatever its capitals: their icons' files would be the same)
-        HashSet<string> taken = new(offered.Select(specialty => specialty.Name).Concat(own.Select(specialty => specialty.Name)).Where(name => name != editing?.Name), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> taken = new(offered.Select(specialty => specialty.Name).Concat(own.Concat(making.KeptSpecialties ?? []).Select(specialty => specialty.Name)).Where(name => name != editing?.Name), StringComparer.OrdinalIgnoreCase);
         SpecialtyPopup? popup = null;
-        var host = new SpecialtyPopup.AbilityHost(making.ModName, () => abilities!, ability => OpenAbility(popup!, editing, ability), ability => _ = AskDeleteAbility(popup!, ability, null));
+        var host = new SpecialtyPopup.AbilityHost(making.ModName, () => abilities!, ability => OpenAbility(popup!, editing, ability), ability => _ = AskDeleteAbility(popup!, ability, null), making.KeptAbilities ?? []);
         UnitSpecialty? game = editing is { EditsGame: true } ? GameOne(editing.Name) : null;
         popup = new SpecialtyPopup(editing, taken, making.GameIcons, (made, chosen) =>
         {
@@ -639,7 +641,7 @@ public sealed class SpecialtiesPopup
     /// </summary>
     private void OpenAbility(SpecialtyPopup specialty, ModSpecialty? editingSpecialty, ModAbility? ability)
     {
-        HashSet<string> taken = [.. abilities!.Select(each => each.Name)];
+        HashSet<string> taken = [.. abilities!.Concat(making!.KeptAbilities ?? []).Select(each => each.Name)];
         if (ability is not null) taken.Remove(ability.Name);
         AbilityPopup? popup = null;
         void Back(string? added)
@@ -668,10 +670,10 @@ public sealed class SpecialtiesPopup
     {
         IReadOnlyCollection<Unit> UnitsOf(ModAbility each)
         {
-            IReadOnlyCollection<Unit> with = OnOrder.UnitsWith(each, own!, making!.Units ?? []);
+            IReadOnlyCollection<Unit> with = OnOrder.UnitsWith(each, [.. own!, .. making!.KeptSpecialties ?? []], making.Units ?? []);
             return ReferenceEquals(each, ability) ? [.. units.Concat(with).DistinctBy(unit => unit.Descriptor)] : with;
         }
-        IReadOnlyList<ModAbility> all = [.. abilities!.Where(each => each.Name != ability.Name), ability];
+        IReadOnlyList<ModAbility> all = [.. abilities!.Where(each => each.Name != ability.Name), .. making!.KeptAbilities ?? [], ability];
         return new(OnOrder.SpotsOf(all, UnitsOf).GetValueOrDefault(ability.Name), UnitsOf(ability).Aggregate(SpecialOrders.None, (orders, unit) => orders | unit.SpecialOrders));
     }
 

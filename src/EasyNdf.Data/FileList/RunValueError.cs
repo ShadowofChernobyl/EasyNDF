@@ -56,6 +56,15 @@ public sealed record RunValueError(ExportValueError Error, int Rule, int Edit)
         return placed;
     }
 
+    /// <summary>The last rule with an edit of a descriptor, by its place among the rules of the run; -1 for none.</summary>
+    /// <param name="written">Given, the edit must have written this.</param>
+    public static int LastRuleOf(IReadOnlyList<List<EditLogEntry>> logs, string descriptor, string written = "")
+    {
+        for (int rule = logs.Count - 1; rule >= 0; rule--)
+            if (logs[rule].Exists(entry => DescriptorOf(entry.Descriptor) == descriptor && entry.New.Contains(written, StringComparison.Ordinal))) return rule;
+        return -1;
+    }
+
     private static (int Rule, int Edit) Pick(List<(int Rule, int Edit)> edits, IReadOnlyList<List<EditLogEntry>> logs, string value, HashSet<(int, int)> taken)
     {
         List<(int Rule, int Edit)> writing = [.. edits.Where(at => Writes(logs[at.Rule][at.Edit], value))];

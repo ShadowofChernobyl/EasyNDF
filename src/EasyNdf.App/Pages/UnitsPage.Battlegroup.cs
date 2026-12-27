@@ -29,7 +29,7 @@ public partial class UnitsPage : IBattlegroupEditing
         battlegroupColumns = CardRowView.ColumnsFor(RoomIn(BattlegroupScroller));
         bool hasPlace = chosenDivision.Battlegroup is not null || IsNewInMod(chosenDivision);
         BattlegroupContent.Content = BattlegroupView.Build(WithTabRows(chosenDivision), unitsByDescriptor, Game, selection, battlegroupColumns, this,
-            (button, type) => MainView.Of(button).AddCard.Open(type, () => chosenDivision, unitsByDescriptor, ((IUnitActions)this).IsFirstSide, Game, this),
+            (button, type) => _ = OpenAddCard(type),
             foldedBattlegroupCategories, BattlegroupFoldClicked, hasPlace, cardsTried, WhyChosen, TabsShown());
         KeepBattlegroupTilesSoon();
     }
@@ -118,6 +118,37 @@ public partial class UnitsPage : IBattlegroupEditing
 
     // ---- the battlegroup's changes ----
 
+    /// <summary>A row's +: Add a Card for its type, once the battlegroup is one whose cards are changed by hand.</summary>
+    private async Task OpenAddCard(string type)
+    {
+        if (chosenDivision is not Division division) return;
+        if (QuestionBeforeChange(division) is not null)
+        {
+            string descriptor = division.Descriptor;
+            if (!await MayMakeByHand(division)
+                || !ChangeDivisions(mod => DivisionChanges.MakeBattlegroupByHand(mod, GameDivisions, descriptor, Rosters), division: descriptor)) return;
+        }
+        MainView.Of(this).AddCard.Open(type, () => chosenDivision, unitsByDescriptor, ((IUnitActions)this).IsFirstSide, Game, this);
+    }
+
+    /// <summary>
+    /// What is asked before a battlegroup's cards are changed by hand, and the button that says yes: a generated one's
+    /// cards are chosen again at each export, so a change by hand would be lost; a disabled one shows no cards, so a
+    /// change would go unseen. Null for one whose cards are changed by hand already.
+    /// </summary>
+    private (string Question, string Yes)? QuestionBeforeChange(Division division)
+    {
+        ModDivision? entry = EntryShown(division.Descriptor);
+        bool off = entry is { BattlegroupOff: true };
+        if (entry is { BattlegroupGeneration: not null } || division.Battlegroup?.Generated is not null)
+            return (Texts.Get(off ? "Divisions.Battlegroup.Generation.MakeFixedAsk.Off" : "Divisions.Battlegroup.Generation.MakeFixedAsk"), Texts.Get("Divisions.Battlegroup.Generation.MakeFixed"));
+        return off ? (Texts.Get("Divisions.Battlegroup.EnableAsk"), Texts.Get("Divisions.Menu.Battlegroup.Enable")) : null;
+    }
+
+    /// <summary>Asks the question <see cref="QuestionBeforeChange"/> gives for a battlegroup.</summary>
+    private async Task<bool> MayMakeByHand(Division division) =>
+        QuestionBeforeChange(division) is not (string question, string yes) || await MainView.Of(this).Messages.Confirm(question, yes, DialogIcon.Warning);
+
     /// <inheritdoc/>
     public bool AddCard(BattlegroupCard card) => ChangeCards(cards =>
     {
@@ -139,6 +170,32 @@ public partial class UnitsPage : IBattlegroupEditing
         if (place >= 0 && place < cards.Count) cards.RemoveAt(place);
     });
 
+    /// <summary>The place of the card pressed last, by either mouse button: the one the Delete key takes out.</summary>
+    private int? cardPressed;
+
+    /// <summary>A press on the battlegroup's view: a card's place is kept for the Delete key.</summary>
+    private void BattlegroupPressed(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject pressed && BattlegroupView.PlaceOf(pressed) is int place) cardPressed = place;
+    }
+
+    /// <summary>
+    /// The Delete key on this sub-tab: takes the selected units' cards out of the battlegroup
+    /// (<see cref="Battlegroup.PlacesSelected"/>), as a card's × does, in one change. The division keeps the units.
+    /// </summary>
+    /// <returns>Whether the units selected have cards here.</returns>
+    private bool TakeOutSelectedCards()
+    {
+        HashSet<string> selected = [.. selection.All.Select(unit => unit.Descriptor)];
+        IReadOnlyList<int> places = Battlegroup.PlacesSelected(chosenDivision?.Battlegroup?.Cards ?? [], selected, cardPressed);
+        if (places.Count == 0) return false;
+        ChangeCards(cards =>
+        {
+            foreach (int place in places.OrderDescending()) cards.RemoveAt(place);
+        });
+        return true;
+    }
+
     /// <inheritdoc/>
     public bool MoveCard(int from, int to) => ChangeCards(cards =>
     {
@@ -150,21 +207,38 @@ public partial class UnitsPage : IBattlegroupEditing
 
     /// <summary>
     /// Changes the chosen division's battlegroup: its cards as they are now, changed by <paramref name="change"/>, kept
-    /// in the mod (a game division's own cards given back let the change go). Returns whether it was saved.
+    /// in the mod (a game division's own cards given back let the change go). Returns whether it was saved; a generated
+    /// battlegroup is asked about first (<see cref="ChangeCardsOnceByHand"/>), and is not saved yet.
     /// </summary>
     private bool ChangeCards(Action<List<BattlegroupCard>> change)
     {
         if (chosenDivision is not Division division) return false;
-        // its cards are chosen again at each export: a change by hand would be lost
-        if (division.Battlegroup?.Generated is not null)
+        if (QuestionBeforeChange(division) is not null)
         {
-            _ = MainView.Of(this).Messages.Tell(Texts.Get("Divisions.Battlegroup.Generation.CardsLocked"), DialogIcon.Error);
+            _ = ChangeCardsOnceByHand(division, change);
             return false;
         }
         List<BattlegroupCard> cards = [.. division.Battlegroup?.Cards ?? []];
         change(cards);
         string descriptor = division.Descriptor;
         return ChangeDivisions(mod => DivisionChanges.ChangeDetails(mod, GameDivisions, descriptor, entry => entry.BattlegroupCards = [.. cards]), division: descriptor);
+    }
+
+    /// <summary>A change to a generated battlegroup's cards: once the user says so, it is made fixed with the cards it has, and changed, as one change.</summary>
+    private async Task ChangeCardsOnceByHand(Division division, Action<List<BattlegroupCard>> change)
+    {
+        if (!await MayMakeByHand(division)) return;
+        string descriptor = division.Descriptor;
+        ChangeDivisions(mod =>
+        {
+            DivisionChanges.MakeBattlegroupByHand(mod, GameDivisions, descriptor, Rosters);
+            DivisionChanges.ChangeDetails(mod, GameDivisions, descriptor, entry =>
+            {
+                List<BattlegroupCard> cards = [.. entry.BattlegroupCards ?? []];
+                change(cards);
+                entry.BattlegroupCards = cards;
+            });
+        }, division: descriptor);
     }
 
     /// <summary>A unit's type (its factory, "Tanks"); null for a unit the source does not have.</summary>

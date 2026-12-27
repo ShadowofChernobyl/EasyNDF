@@ -93,4 +93,7 @@ public sealed record LoadoutMount(int Turret, int Index, string Ammunition, int 
     /// names none, and the picture is the ammunition's.
     /// </summary>
     public string? PictureSource { get; init; }
+
+    /// <summary>Whether the game leaves it out of the weapons it shows for the unit (HideInInterface).</summary>
+    public bool IsHidden { get; init; }
 }

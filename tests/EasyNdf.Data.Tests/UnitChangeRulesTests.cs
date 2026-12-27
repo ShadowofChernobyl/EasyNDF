@@ -278,6 +278,7 @@ public class UnitChangeRulesTests
         JsonNode text = rules.Single(rule => (string?)rule?["Kind"] == "Text")!;
         Assert.Equal(["UNITS.csv"], ArmoryFileAndTextRules.FilesWrittenBy(text));
         Assert.StartsWith("UNITS.csv: ", (string?)text["Name"]);
+        Assert.Equal(["UNITS.csv"], ArmoryFileAndTextRules.PathsWrittenBy(text));
         Assert.True(ArmoryPresets.IsLocked(text));
         List<DictionaryText> names = DivisionExtras.ArmoryTextsOf(rules, "UNITS.csv");
         DictionaryText name = Assert.Single(names);
@@ -329,6 +330,8 @@ public class UnitChangeRulesTests
         Assert.Equal(["Edit", "File"], rules.Select(each => (string?)each?["Kind"]));
         JsonNode file = rules[1]!;
         Assert.Equal("card.png, x.fbx → GameData/Assets, ResourcePacks.ndf", (string?)file["Name"]);
+        Assert.Equal(["GameData/Assets/2D/Interface/UnitsIcons/X.png", "GameData/Assets/3D/Units/X/x.fbx"], ArmoryFileAndTextRules.PathsWrittenBy(file));
+        Assert.Equal(["TacticalUnits.ndf"], ArmoryFileAndTextRules.PathsWrittenBy(rules[0]));
         Assert.Equal(ArmoryPart.Units, DivisionChangeRules.PartOf(file));
         Assert.True(ArmoryFileAndTextRules.FilesInRule(rules[0]));
         Assert.Single(DivisionExtras.CarriedFiles(file));

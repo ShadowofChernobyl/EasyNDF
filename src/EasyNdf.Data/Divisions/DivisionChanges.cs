@@ -79,6 +79,23 @@ public static class DivisionChanges
     }
 
     /// <summary>
+    /// Makes a battlegroup one whose cards are changed by hand: a generated one is made fixed with the cards it has now
+    /// (<see cref="MakeBattlegroupFixed"/>); a disabled one, which shows no cards, is enabled with those put in it by
+    /// hand, and no longer generated.
+    /// </summary>
+    public static void MakeBattlegroupByHand(Mod mod, IReadOnlyList<Division> game, string descriptor, DivisionRosters rosters)
+    {
+        if (EntryOf(mod, descriptor) is not ModDivision entry) return;
+        if (!entry.BattlegroupOff)
+        {
+            MakeBattlegroupFixed(mod, game, descriptor, rosters);
+            return;
+        }
+        entry.BattlegroupOff = false;
+        entry.BattlegroupGeneration = null;
+    }
+
+    /// <summary>
     /// The division an entry's changes apply to: its starting division, with, for a generated division, the units its
     /// generation gives it in place of the starting division's (<see cref="DivisionRosters.StartOf"/>).
     /// </summary>

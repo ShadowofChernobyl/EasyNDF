@@ -34,8 +34,8 @@ public sealed partial class RulesModel
     /// <summary>The rule whose rows are selected; another rule starts with none selected.</summary>
     private JsonNode? rowsBelongTo;
 
-    /// <summary>The rule shown in the rule window: the current rule, or null when the preset has none.</summary>
-    public JsonObject? OpenRule => mergedRule ?? (CurrentRule < Rules.Count ? Rules[CurrentRule] as JsonObject : null);
+    /// <summary>The rule shown in the rule window: the current rule (its copy, for one shown with what the export writes), or null when the preset has none.</summary>
+    public JsonObject? OpenRule => mergedRule ?? OpenMadeRule ?? (CurrentRule < Rules.Count ? Rules[CurrentRule] as JsonObject : null);
 
     /// <summary>The list of rows the keys act on in the rule window, the one clicked last; null for none.</summary>
     public string? ActiveRowList { get; set; }
@@ -270,6 +270,7 @@ public sealed partial class RulesModel
     {
         var done = new List<string>();
         if (OpenRule is not JsonObject rule) { Say(Texts.Get("Rules.Paste.SelectRule"), NoticeKind.Caution); return null; }
+        if (IsOpenRuleLocked) { Say(Texts.Get("Rules.Locked.Refused"), NoticeKind.Caution); return null; }
         string kind = (string?)rule["Kind"] ?? "Edit";
         if ((conditions.Count > 0 && !KindsWithConditions.Contains(kind)) || (actions.Count > 0 && !KindsWithActions.Contains(kind)))
         {
@@ -306,14 +307,17 @@ public sealed partial class RulesModel
 
     /// <summary>
     /// The summary a row shows in its list when it has no name (the HTML app's <c>rowInner</c>): its operand or target,
-    /// its operator, and its value.
+    /// its operator, and its value: the start of a very long one, as a line of a generated division's 20 MB list would
+    /// hold the window up.
     /// </summary>
     public static string RowSummary(string list, JsonObject row)
     {
         bool isAction = list == Actions;
         bool custom = JsonValues.IsTruthy(row["ManualOverride"]);
         string subject = JsonValues.AsText(row[custom ? (isAction ? "CustomTarget" : "CustomOperand") : (isAction ? "Target" : "Operand")]);
-        string value = JsonValues.AsText(row["Value"]).Replace("\r\n", " ↵ ").Replace("\n", " ↵ ");
+        string value = JsonValues.AsText(row["Value"]);
+        if (value.Length > MostOfValueShown) value = value[..MostOfValueShown] + "…";
+        value = value.Replace("\r\n", " ↵ ").Replace("\n", " ↵ ");
         string operatorName = JsonValues.AsText(row["Operator"]);
         if (isAction && ShortOperators.TryGetValue(operatorName, out string? shortName)) operatorName = shortName;
         operatorName = Dialogs.RowWindow.OperatorLabel(operatorName);
@@ -322,6 +326,9 @@ public sealed partial class RulesModel
         if (value != "") text += " " + (isAction ? value : "\"" + value + "\"");
         return text;
     }
+
+    /// <summary>The most of a value shown where it is only the start of it: in a row's line, and in the box of a row that is only read.</summary>
+    internal const int MostOfValueShown = 10_000;
 
     /// <summary>The actions' operators as a row's summary shows them (the HTML app's OP_SHORT).</summary>
     private static readonly Dictionary<string, string> ShortOperators = new()

@@ -1625,8 +1625,263 @@
       "machine": false
     },
     "Files.Run.ExportStopped.Problems": {
-      "english": "{game} would refuse the mod: {count} problem. Nothing was exported.|{game} would refuse the mod: {count} problems. Nothing was exported.",
-      "text": "{game} не примет мод: {count} проблема. Ничего не экспортировано.|{game} не примет мод: {count} проблемы. Ничего не экспортировано.|{game} не примет мод: {count} проблем. Ничего не экспортировано.",
+      "english": "{game} won't run the mod like this. Nothing was exported.",
+      "text": "{game} не запустит мод в таком виде. Ничего не экспортировано.",
+      "machine": false
+    },
+    "Files.Run.Stop.SquadWeapons": {
+      "english": "Carries a squad's weapons, but isn't a squad|Carry a squad's weapons, but aren't squads",
+      "text": "Несёт оружие отделения, но это не отделение|Несут оружие отделения, но это не отделения|Несут оружие отделения, но это не отделения",
+      "machine": false
+    },
+    "Files.Run.Stop.PlaneWeapons": {
+      "english": "Carries a plane's bombs, but isn't a plane|Carry a plane's bombs, but aren't planes",
+      "text": "Несёт бомбы самолёта, но это не самолёт|Несут бомбы самолёта, но это не самолёты|Несут бомбы самолёта, но это не самолёты",
+      "machine": false
+    },
+    "Files.Run.Stop.NeedsModule": {
+      "english": "Needs {module}|Need {module}",
+      "text": "Нужен {module}|Нужен {module}|Нужен {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.OrderNeedsModule": {
+      "english": "Order {order} needs {module}",
+      "text": "Приказу {order} нужен {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.AbilityNeedsModule": {
+      "english": "Ability {ability} needs {module}",
+      "text": "Способности {ability} нужен {module}",
+      "machine": false
+    },
+    "Files.Run.Stop.AbilityTwice": {
+      "english": "Has the ability {ability} twice|Have the ability {ability} twice",
+      "text": "Способность {ability} указана дважды|Способность {ability} указана дважды|Способность {ability} указана дважды",
+      "machine": false
+    },
+    "Files.Run.Stop.MainSalvos": {
+      "english": "Salves has {boxes} ammo boxes, SalvoIsMainSalvo {salvos}",
+      "text": "Ящиков боеприпасов в Salves: {boxes}, в SalvoIsMainSalvo: {salvos}",
+      "machine": false
+    },
+    "Files.Run.Stop.PlaneDeploys": {
+      "english": "A plane can't deploy its weapons",
+      "text": "Самолёт не может развёртывать оружие",
+      "machine": false
+    },
+    "Files.Run.Stop.DeploysNothing": {
+      "english": "Deploys, but has no weapons|Deploy, but have no weapons",
+      "text": "Развёртывается, но не имеет оружия|Развёртываются, но не имеют оружия|Развёртываются, но не имеют оружия",
+      "machine": false
+    },
+    "Files.Run.Stop.CirclesAndDives": {
+      "english": "Can't both circle and dive",
+      "text": "Нельзя и кружить, и пикировать",
+      "machine": false
+    },
+    "Files.Run.Stop.UpgradesItself": {
+      "english": "Upgrades from itself|Upgrade from themselves",
+      "text": "Улучшается из самого себя|Улучшаются из самих себя|Улучшаются из самих себя",
+      "machine": false
+    },
+    "Files.Run.Stop.UpgradesInCircle": {
+      "english": "Its upgrades go in a circle: {units}",
+      "text": "Улучшения замкнуты в круг: {units}",
+      "machine": false
+    },
+    "Files.Run.Stop.NoLook": {
+      "english": "No 3D model is registered as {name}",
+      "text": "Нет 3D-модели, зарегистрированной как {name}",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyWeaponsShown": {
+      "english": "{weapons} weapons shown: the game has room for {most}",
+      "text": "Показано оружия: {weapons}, а место в игре есть для {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownSpecialty": {
+      "english": "Specialty {name} isn't in UnitSpecialties.ndf",
+      "text": "Особенности {name} нет в UnitSpecialties.ndf",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownTrait": {
+      "english": "Trait {name} isn't in WeaponTraits.ndf",
+      "text": "Характеристики {name} нет в WeaponTraits.ndf",
+      "machine": false
+    },
+    "Files.Run.Stop.DamageLevel": {
+      "english": "{family} level {level}: it goes from 1 to {most}",
+      "text": "{family}, уровень {level}: бывает от 1 до {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.ArmorLevel": {
+      "english": "Armor level {level}: {family} goes from 1 to {most}",
+      "text": "Уровень брони {level}: {family} — от 1 до {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownDamage": {
+      "english": "Damage family {name} isn't there",
+      "text": "Семейства урона {name} нет",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownArmor": {
+      "english": "Armor family {name} isn't there",
+      "text": "Семейства брони {name} нет",
+      "machine": false
+    },
+    "Files.Run.Stop.UnitTwice": {
+      "english": "Has {unit} twice|Have {unit} twice",
+      "text": "{unit} указан дважды|{unit} указан дважды|{unit} указан дважды",
+      "machine": false
+    },
+    "Files.Run.Stop.TransportCannotCarry": {
+      "english": "{transport} can't carry {unit}",
+      "text": "{transport} не может перевозить {unit}",
+      "machine": false
+    },
+    "Files.Run.Stop.LostSignatureUnit": {
+      "english": "Signature unit {unit} isn't in it",
+      "text": "Фирменного юнита {unit} в ней нет",
+      "machine": false
+    },
+    "Files.Run.Stop.UnknownDivisionType": {
+      "english": "Type {name} isn't in DivisionTypes.ndf",
+      "text": "Типа {name} нет в DivisionTypes.ndf",
+      "machine": false
+    },
+    "Files.Run.Stop.NoDivisionType": {
+      "english": "Has no type (TypeToken)|Have no type (TypeToken)",
+      "text": "Не указан тип (TypeToken)|Не указан тип (TypeToken)|Не указан тип (TypeToken)",
+      "machine": false
+    },
+    "Files.Run.Stop.NoDeckNumber": {
+      "english": "Has no deck-code number|Have no deck-code number",
+      "text": "Нет номера для кодов колод|Нет номера для кодов колод|Нет номера для кодов колод",
+      "machine": false
+    },
+    "Files.Run.Stop.UnitNoDeckNumber": {
+      "english": "{unit} has no deck-code number",
+      "text": "У {unit} нет номера для кодов колод",
+      "machine": false
+    },
+    "Files.Run.Stop.NoTabRow": {
+      "english": "No {tab} row in DivisionCostMatrix.ndf",
+      "text": "Нет строки {tab} в DivisionCostMatrix.ndf",
+      "machine": false
+    },
+    "Files.Run.Stop.TooFewSlots": {
+      "english": "Battlegroup: {cards} {tab} cards, {slots} slots",
+      "text": "Боевая группа: карт {tab}: {cards}, слотов: {slots}",
+      "machine": false
+    },
+    "Files.Run.Stop.CardNotInDivision": {
+      "english": "Battlegroup: {unit} isn't in the division",
+      "text": "Боевая группа: {unit} не входит в дивизию",
+      "machine": false
+    },
+    "Files.Run.Stop.CardTransport": {
+      "english": "Battlegroup: {unit} can't ride in {transport}",
+      "text": "Боевая группа: {unit} не может ехать в {transport}",
+      "machine": false
+    },
+    "Files.Run.Stop.CardNeedsTransport": {
+      "english": "Battlegroup: {unit} needs a transport",
+      "text": "Боевая группа: {unit} нужен транспорт",
+      "machine": false
+    },
+    "Files.Run.Stop.CardVeterancy": {
+      "english": "Battlegroup: {unit} isn't offered at veterancy {level}",
+      "text": "Боевая группа: {unit} недоступен с уровнем ветеранства {level}",
+      "machine": false
+    },
+    "Files.Run.Stop.CardUnits": {
+      "english": "Battlegroup: a card of {unit} gives {right}, not {units}",
+      "text": "Боевая группа: карта {unit} даёт {right}, а не {units}",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyCards": {
+      "english": "Battlegroup: {cards} cards of {unit}, {most} allowed",
+      "text": "Боевая группа: карт {unit}: {cards}, можно {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.TooManyPoints": {
+      "english": "Battlegroup: costs {points} points, the division has {most}",
+      "text": "Боевая группа: стоит {points} очков, у дивизии {most}",
+      "machine": false
+    },
+    "Files.Run.Stop.SameId": {
+      "english": "Same DescriptorId as {other}",
+      "text": "Тот же DescriptorId, что у {other}",
+      "machine": false
+    },
+    "Files.Run.Stop.AlsoMadeIn": {
+      "english": "Also made in {file}",
+      "text": "Также создан в {file}",
+      "machine": false
+    },
+    "Files.Run.Stop.MadeTwice": {
+      "english": "Made twice in {file}",
+      "text": "Создан дважды в {file}",
+      "machine": false
+    },
+    "Files.Run.Stop.KeyTwice": {
+      "english": "{name} has the key {key} twice",
+      "text": "В {name} ключ {key} указан дважды",
+      "machine": false
+    },
+    "Files.Run.Stop.LookTwice": {
+      "english": "3D model key {name} is there twice",
+      "text": "Ключ 3D-модели {name} указан дважды",
+      "machine": false
+    },
+    "Files.Run.Stop.PictureTwice": {
+      "english": "Picture {name} is there twice",
+      "text": "Изображение {name} указано дважды",
+      "machine": false
+    },
+    "Files.Run.Stop.NoPicture": {
+      "english": "Picture {name} isn't there",
+      "text": "Изображения {name} нет",
+      "machine": false
+    },
+    "Files.Run.Stop.Loadouts": {
+      "english": "{count} loadout|{count} loadouts",
+      "text": "{count} вооружение|{count} вооружения|{count} вооружений",
+      "machine": false
+    },
+    "Files.Run.Stop.Orders": {
+      "english": "Orders",
+      "text": "Приказы",
+      "machine": false
+    },
+    "Files.Run.Stop.Where": {
+      "english": "{name}, in {file}",
+      "text": "{name}, в {file}",
+      "machine": false
+    },
+    "Files.Run.Stop.WontRun": {
+      "english": "{game} won't run the mod like this.",
+      "text": "{game} не запустит мод в таком виде.",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Selected": {
+      "english": "WARNO closes when the unit is selected.",
+      "text": "WARNO закрывается при выборе юнита.",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Armory": {
+      "english": "WARNO closes when you open its Armory.",
+      "text": "WARNO закрывается при открытии его арсенала.",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Divisions": {
+      "english": "WARNO closes on the division screen.",
+      "text": "WARNO закрывается на экране дивизий.",
+      "machine": false
+    },
+    "Files.Run.Stop.Closes.Picture": {
+      "english": "WARNO closes when the picture is shown.",
+      "text": "WARNO закрывается при показе изображения.",
       "machine": false
     },
     "Files.Run.NotExported": {
@@ -3283,9 +3538,19 @@
       "text": "Сгенерировано: {why}",
       "machine": true
     },
-    "Divisions.Battlegroup.Generation.CardsLocked": {
-      "english": "This battlegroup's cards are chosen at each export. To change them by hand, open ⚙ Generation Settings… and click Make Fixed.",
-      "text": "Карты этой боевой группы выбираются при каждом экспорте. Чтобы изменить их вручную, откройте ⚙ «Настройки генерации…» и нажмите «Сделать фиксированными».",
+    "Divisions.Battlegroup.Generation.MakeFixedAsk": {
+      "english": "This battlegroup's cards are chosen at each export. Make it fixed to change them by hand?",
+      "text": "Карты этой боевой группы выбираются при каждом экспорте. Сделать их фиксированными, чтобы менять вручную?",
+      "machine": true
+    },
+    "Divisions.Battlegroup.Generation.MakeFixedAsk.Off": {
+      "english": "This battlegroup is disabled, and its cards are chosen at each export. Enable it and make it fixed to choose them by hand?",
+      "text": "Эта боевая группа отключена, а её карты выбираются при каждом экспорте. Включить её и сделать карты фиксированными, чтобы выбирать их вручную?",
+      "machine": true
+    },
+    "Divisions.Battlegroup.EnableAsk": {
+      "english": "This battlegroup is disabled. Enable it to change its cards?",
+      "text": "Эта боевая группа отключена. Включить её, чтобы менять карты?",
       "machine": true
     },
     "Divisions.Rule.GeneratedBattlegroup": {
@@ -7490,11 +7755,6 @@
       "text": "Сначала отметьте «Запустить».",
       "machine": true
     },
-    "Files.Export.Maps.NotDev": {
-      "english": "Not with Dev mode: the game starts only one mod in it.",
-      "text": "Не в режиме разработчика: в нём игра запускает только один мод.",
-      "machine": true
-    },
     "Files.Export.Maps.With": {
       "english": "with {count} map mod|with {count} map mods",
       "text": "с {count} модом карт|с {count} модами карт|с {count} модами карт",
@@ -11101,9 +11361,14 @@
       "text": "Создано на основе «Арсенала».",
       "machine": true
     },
+    "Rules.Locked.Writes": {
+      "english": "Writes {file}.",
+      "text": "Записывает в {file}.",
+      "machine": true
+    },
     "Rules.Locked.Text": {
       "english": "It follows what you change there, so it is read-only here.",
-      "text": "Он повторяет изменения, внесённые там, поэтому здесь доступен только для чтения.",
+      "text": "Оно повторяет изменения, внесённые там, поэтому здесь доступно только для чтения.",
       "machine": true
     },
     "Rules.Locked.ShowInArmory": {
@@ -11177,8 +11442,8 @@
       "machine": true
     },
     "Rules.Armory.Units.Tip": {
-      "english": "The units made in the Armory, as rules. They run on TacticalUnits.ndf, DeckSerializer.ndf and, for a card picture of your own, ButtonTexturesUnites.ndf on the Files tab when you export.",
-      "text": "Юниты, созданные в «Арсенале», представлены в виде правил. При экспорте они запускаются на основе файлов TacticalUnits.ndf, DeckSerializer.ndf, а также, в случае использования собственного изображения карты, ButtonTexturesUnites.ndf на вкладке «Файлы».",
+      "english": "The changes made on the Armory's Units sub-tab",
+      "text": "Изменения, внесённые на вкладке «Юниты» в разделе «Арсенал»",
       "machine": true
     },
     "Rules.ModsOn": {
@@ -17675,7 +17940,7 @@
     },
     "Weapons.Pane.Stopped": {
       "english": "Stopped",
-      "text": "Неподвижные",
+      "text": "На месте",
       "machine": true
     },
     "Weapons.Pane.Moving": {
@@ -17819,8 +18084,8 @@
       "machine": true
     },
     "Weapons.Pane.SuppressesOnMiss": {
-      "english": "Suppresses on a miss",
-      "text": "Промах подавляет",
+      "english": "Stuns on a miss",
+      "text": "Промах оглушает",
       "machine": false
     },
     "Weapons.Pane.Piercing": {
@@ -17870,7 +18135,7 @@
     },
     "Weapons.Pane.ArmorFromImpact": {
       "english": "Armor from impact",
-      "text": "Броня от удара",
+      "text": "Броня по попаданию",
       "machine": true
     },
     "Weapons.Pane.IgnoresFlammability": {
@@ -17935,7 +18200,7 @@
     },
     "Weapons.Pane.AtOnce": {
       "english": "At once",
-      "text": "Сразу",
+      "text": "Одновременно",
       "machine": true
     },
     "Weapons.Pane.BetweenShots": {
@@ -17980,7 +18245,7 @@
     },
     "Weapons.Pane.FirePosition": {
       "english": "Fire Position",
-      "text": "Огневая позиция",
+      "text": "Огонь по позиции",
       "machine": true
     },
     "Weapons.Pane.SalvosAtPosition": {
@@ -18040,7 +18305,7 @@
     },
     "Weapons.Pane.FireAndForget": {
       "english": "Fire and forget",
-      "text": "Автономная",
+      "text": "Самонаведение",
       "machine": false
     },
     "Weapons.Pane.Guidance": {
@@ -18070,12 +18335,12 @@
     },
     "Weapons.Pane.Noise": {
       "english": "Firing noise",
-      "text": "Звук выстрела",
+      "text": "Шум стрельбы",
       "machine": true
     },
     "Weapons.Pane.ShotsToNoise": {
       "english": "Shots to full noise",
-      "text": "Выстрелов до шума",
+      "text": "Выстрелов до полного шума",
       "machine": false
     },
     "Weapons.Pane.Display": {
@@ -18090,7 +18355,7 @@
     },
     "Weapons.Pane.ComparedWith": {
       "english": "Compared with",
-      "text": "По сравнению с",
+      "text": "Группа сравнения",
       "machine": true
     },
     "Weapons.Pane.ShowsDamage": {
@@ -18309,12 +18574,12 @@
     },
     "Weapons.About.DamageType": {
       "english": "The kind of damage: AP (armor-piercing), HE, small arms, artillery… Each kind has its own levels and its own effect on each armor.",
-      "text": "Тип урона: БП (бронебойный), ФВ, стрелковое оружие, артиллерия… Каждый тип имеет свои уровни и оказывает свое влияние на каждый вид брони.",
+      "text": "Тип урона: AP (бронебойный), HE (фугасный), стрелковое оружие, артиллерия… У каждого типа свои уровни и своё действие на каждый вид брони.",
       "machine": true
     },
     "Weapons.About.Level": {
       "english": "The damage's level within its kind. For AP kinds, a higher level beats thicker armor. Only the levels the kind has are taken.",
-      "text": "Уровень урона в пределах данного типа. Для бронебойных боеприпасов более высокий уровень урона превосходит более толстую броню. Учитываются только те уровни, которые имеются у данного типа.",
+      "text": "Уровень урона в пределах его типа. У типов AP более высокий уровень пробивает более толстую броню. Принимаются только уровни, которые есть у типа.",
       "machine": true
     },
     "Weapons.About.Damage": {
@@ -18324,7 +18589,7 @@
     },
     "Weapons.About.Suppression": {
       "english": "Suppression (stress) on a direct hit.",
-      "text": "Подавление (нагрузка) при прямом попадании.",
+      "text": "Подавление (стресс) при прямом попадании.",
       "machine": true
     },
     "Weapons.About.DamageRadius": {
@@ -18338,38 +18603,38 @@
       "machine": true
     },
     "Weapons.About.SuppressesOnMiss": {
-      "english": "A near miss still suppresses the target.",
-      "text": "Даже близкий промах по-прежнему подавляет цель.",
+      "english": "If True: a near miss also counts toward stunning the unit. If False: only a hit does. A near miss within Supp. splash suppresses either way.",
+      "text": "Если True: близкий промах тоже приближает оглушение юнита. Если False: только попадание. Близкий промах в пределах «Зоны подавления» подавляет в любом случае.",
       "machine": true
     },
     "Weapons.About.Piercing": {
-      "english": "Deals armor-piercing damage.",
-      "text": "Наносит бронебойный урон.",
+      "english": "If True: a hit only does damage if it pierces the armor it strikes. If False: a hit always does its damage.",
+      "text": "Если True: попадание наносит урон, только если пробивает броню, в которую попало. Если False: попадание всегда наносит свой урон.",
       "machine": true
     },
     "Weapons.About.WeakerWithRange": {
       "english": "Kinetic AP and AA guns only: the table that lowers their damage level with distance. None for missiles, HEAT and HE.",
-      "text": "Только для кинетических бронебойных и зенитных орудий: таблица, по которой уровень наносимого ими урона снижается с увеличением расстояния. Для ракет, фугасных (HEAT) и бронебойных (HE) боеприпасов данная величина отсутствует.",
+      "text": "Только для кинетических бронебойных и зенитных орудий: таблица, по которой уровень их урона снижается с расстоянием. Для ракет, кумулятивных (HEAT) и фугасных (HE) боеприпасов её нет.",
       "machine": true
     },
     "Weapons.About.Tandem": {
-      "english": "A tandem warhead, as the game gives the PzF 3, RPG-29, Vikhr and Ataka (17 weapons). Only matters against units with explosive reactive armor: there the shot's damage is changed by the game according to its damage type. Against other units it does nothing.",
-      "text": "Тандемная боеголовка, которой в игре наделены PzF 3, РПГ-29, «Вихрь» и «Атака» (17 видов вооружения). Имеет значение только против юнитов с реактивной броней: в этом случае урон от выстрела корректируется игрой в соответствии с типом урона. Против других юнитов она не оказывает никакого воздействия.",
+      "english": "A tandem warhead, as the PzF 3, RPG-29, Vikhr and Ataka have (18 weapons). Against units with explosive reactive armor, its Level is 2 higher. Against other units it does nothing.",
+      "text": "Тандемная боеголовка, как у PzF 3, РПГ-29, «Вихря» и «Атаки» (18 видов вооружения). Против юнитов с реактивной броней её «Уровень» выше на 2. Против других юнитов она ничего не даёт.",
       "machine": true
     },
     "Weapons.About.HarmlessToAllies": {
-      "english": "Doesn't damage your own or allied units. True for 343 weapons, mostly guns, machine guns and rifles.",
-      "text": "Не наносит урона своим и союзным юнитам. True для 343 видов оружия, в основном пушек, пулемётов и винтовок.",
+      "english": "Doesn't damage your own or allied units. True for 381 weapons in WARNO, mostly guns, machine guns and rifles.",
+      "text": "Не наносит урона своим и союзным юнитам. True для 381 вида оружия в WARNO, в основном пушек, пулемётов и винтовок.",
       "machine": false
     },
     "Weapons.About.FireChance": {
-      "english": "Chance, from 0 to 1, that a shot landing starts the weapon's Fire, multiplied by how flammable the ground there is. Only weapons with a Fire use it: 0.05 to 1 in the game. With Ignores flammability on, every shot landing starts the Fire.",
-      "text": "Вероятность (от 0 до 1) того, что попадание вызовет возгорание, умноженная на коэффициент воспламеняемости поверхности. Используется только оружием, способным вызывать возгорание: в игре значение составляет от 0,05 до 1. При включенной опции «Игнорировать воспламеняемость» каждое попадание вызывает возгорание.",
+      "english": "Chance, from 0 to 1, that a shot landing starts the weapon's Fire, multiplied by how flammable the ground there is. Only weapons with a Fire use it: 0.025 to 1 in WARNO. With Ignores flammability on, every shot landing starts the Fire.",
+      "text": "Вероятность от 0 до 1, что упавший снаряд запустит «Огонь» оружия, умноженная на воспламеняемость поверхности в этом месте. Нужна только оружию с «Огнём»: в WARNO от 0,025 до 1. С «Без воспламеняемости» «Огонь» запускает каждый упавший снаряд.",
       "machine": true
     },
     "Weapons.About.Fire": {
       "english": "The fire an incendiary weapon starts (FireDescriptor.ndf); none for others.",
-      "text": "Описание зажигательного оружия (FireDescriptor.ndf); для остальных — отсутствует.",
+      "text": "Огонь, который разжигает зажигательное оружие (FireDescriptor.ndf); у остальных его нет.",
       "machine": true
     },
     "Weapons.About.Smoke": {
@@ -18378,13 +18643,13 @@
       "machine": true
     },
     "Weapons.About.TopArmor": {
-      "english": "Always strikes the target's top armor. True for 41 weapons: bombs and cluster munitions.",
-      "text": "Всегда поражает верхнюю броню цели. True для 41 вида вооружения: бомб и кассетных боеприпасов.",
+      "english": "Always strikes the target's top armor. True for 45 weapons: bombs and cluster munitions.",
+      "text": "Всегда поражает верхнюю броню цели. True для 45 видов вооружения: бомб и кассетных боеприпасов.",
       "machine": false
     },
     "Weapons.About.TopArmorOnHit": {
-      "english": "A hit strikes the top armor. True for artillery, mortars and bombs (282 weapons).",
-      "text": "Попадание наносится по верхней броне. True для артиллерии, минометов и бомб (282 вида вооружения).",
+      "english": "A hit strikes the top armor. True for artillery, mortars and bombs (311 weapons).",
+      "text": "Попадание наносится по верхней броне. True для артиллерии, минометов и бомб (311 видов вооружения).",
       "machine": false
     },
     "Weapons.About.ArmorFromImpact": {
@@ -18393,8 +18658,8 @@
       "machine": false
     },
     "Weapons.About.IgnoresFlammability": {
-      "english": "If True: every shot landing starts the weapon's Fire, whatever the ground, without rolling Fire chance (which must still be above 0). If False: Fire chance is multiplied by how flammable the ground is: dense forest 0.8, light forest 0.6, buildings 0.2, rocks 0.1, open ground and water 0. True for the 21 true incendiaries (napalm, flamethrowers).",
-      "text": "Если True: каждый попавший выстрел запускает «Огонь» оружия на любой поверхности, без броска на вероятность возгорания (которая всё же должна быть выше 0). Если False: вероятность возгорания умножается на воспламеняемость поверхности: густой лес — 0,8; редкий лес — 0,6; здания — 0,2; скалы — 0,1; открытая местность и вода — 0. True для 21 настоящего зажигательного оружия (напалм, огнемёты).",
+      "english": "If True: every shot landing starts the weapon's Fire, whatever the ground, without rolling Fire chance (which must still be above 0). If False: Fire chance is multiplied by how flammable the ground is: dense forest 0.8, light forest 0.6, buildings 0.2, rocks 0.1, open ground and water 0. True for WARNO's 28 true incendiaries (napalm, flamethrowers, thermobaric rockets).",
+      "text": "Если True: каждый упавший снаряд запускает «Огонь» оружия на любой поверхности, без проверки на «Шанс поджога» (он всё же должен быть выше 0). Если False: «Шанс поджога» умножается на воспламеняемость поверхности: густой лес — 0,8; редкий лес — 0,6; здания — 0,2; скалы — 0,1; открытая местность и вода — 0. True для 28 видов настоящего зажигательного оружия в WARNO (напалм, огнемёты, термобарические ракеты).",
       "machine": false
     },
     "Weapons.About.Ground": {
@@ -18453,18 +18718,18 @@
       "machine": true
     },
     "Weapons.About.Critical": {
-      "english": "Raises the chance that a hit causes a critical effect. 25 on most weapons, 0 on the others.",
-      "text": "Повышает вероятность того, что попадание вызовет критический эффект. 25 для большинства видов оружия, 0 для остальных.",
+      "english": "Chance, in percent, that a hit causes a critical effect. In WARNO 25 on most weapons, 0 on the others.",
+      "text": "Вероятность в процентах, что попадание вызовет критический эффект. В WARNO 25 для большинства видов оружия, 0 для остальных.",
       "machine": true
     },
     "Weapons.About.DispersionFar": {
       "english": "How far a miss lands from the target at maximum range.",
-      "text": "Расстояние, на котором промахивающийся снаряд приземляется от цели на максимальной дальности.",
+      "text": "Как далеко от цели падает промах на максимальной дальности.",
       "machine": true
     },
     "Weapons.About.DispersionNear": {
       "english": "How far a miss lands from the target at minimum range.",
-      "text": "На каком расстоянии от цели приземляется промах при минимальной дальности.",
+      "text": "Как далеко от цели падает промах на минимальной дальности.",
       "machine": true
     },
     "Weapons.About.SpreadAngle": {
@@ -18473,13 +18738,13 @@
       "machine": true
     },
     "Weapons.About.CorrectedSpread": {
-      "english": "Only for weapons firing artillery shells; leave it at 0 on others. Spread multiplier once fire is corrected on a spot: 0.7 in the game, 0.25 for guided shells.",
-      "text": "Только для оружия, стреляющего артиллерийскими снарядами; для остального оружия оставьте значение 0. Коэффициент рассеивания после корректировки огня по точке: 0,7 в игре, 0,25 для управляемых снарядов.",
+      "english": "Artillery shells only; leave it at 0 on others. Multiplies the spread of corrected fire. In WARNO, fire is corrected when the firing unit and another unit of its side both have the tag Radio, and that unit is within 2,120 GRU of the aim point. It is 0.7 there, 0.25 for guided shells.",
+      "text": "Только для артиллерийских снарядов; для остальных оставьте 0. Умножает рассеивание скорректированного огня. В WARNO огонь корректируется, когда у стреляющего юнита и у другого юнита его стороны есть тег Radio, и этот другой находится не дальше 2 120 GRU от точки прицеливания. Там значение 0,7, для управляемых снарядов 0,25.",
       "machine": true
     },
     "Weapons.About.SuccessiveHits": {
-      "english": "1, 3 or 5 in the game. The most successive hits on the same target that count: each raises the hit chance by 3 % of itself. Changing target, or the target moving more than 7,067 GRU between two shots, starts the count again.",
-      "text": "1, 3 или 5 в игре. Максимальное количество последовательных попаданий по одной и той же цели, которые учитываются: каждое из них увеличивает вероятность попадания на 3 % от своего значения. Смена цели или перемещение цели на расстояние более 7 067 ГРУ между двумя выстрелами приводит к сбросу счёта.",
+      "english": "The most salvos in a row on the same target that count: each finished salvo, hit or miss, raises the hit chance by 3% of itself. A new target, losing sight of the target, or a target that has moved more than 7,067 GRU starts the count again. The numbers are WARNO's, where it is 1, 3 or 5.",
+      "text": "Наибольшее число залпов подряд по одной цели, которые учитываются: каждый завершённый залп, попал он или нет, повышает вероятность попадания на 3 % от её значения. Новая цель, потеря цели из виду или смещение цели более чем на 7 067 GRU начинают счёт заново. Числа относятся к WARNO, где это значение 1, 3 или 5.",
       "machine": true
     },
     "Weapons.About.AccuracyBase": {
@@ -18518,28 +18783,28 @@
       "machine": true
     },
     "Weapons.About.ReloadAtLeast": {
-      "english": "Shortest reload when it varies: the reload is then a random time between this and Reload, at most, to 0.01 s, instead of Reload. -1 (off): the reload doesn't vary. Set on 46 aircraft rockets.",
-      "text": "Наименьшее время перезарядки, если оно варьируется: в этом случае время перезарядки составляет случайное значение в диапазоне от этого значения до параметра «Перезарядка», но не более 0,01 с, вместо значения параметра «Перезарядка». -1 (выключено): время перезарядки не варьируется. Установлено для 46 авиационных ракет.",
+      "english": "Shortest reload when it varies: the reload is then a random time between this and Reload, at most, to 0.01 s, instead of Reload. -1 (off): the reload doesn't vary. Set on 50 aircraft rockets in WARNO.",
+      "text": "Наименьшее время перезарядки, если оно меняется: вместо «Перезарядки» берётся случайное время между этим значением и «Перезарядкой, макс.», с точностью до 0,01 с. -1 (выключено): время перезарядки не меняется. Задано для 50 авиационных ракет в WARNO.",
       "machine": true
     },
     "Weapons.About.ReloadAtMost": {
       "english": "Longest reload when it varies: the reload is then a random time between Reload, at least, and this. -1 (off) when it doesn't vary.",
-      "text": "Максимальное время перезарядки, если оно варьируется: в этом случае время перезарядки составляет случайное значение в диапазоне от минимального значения до указанного. -1 (отключено), если время не варьируется.",
+      "text": "Наибольшее время перезарядки, если оно меняется: тогда это случайное время между «Перезарядка, мин.» и этим значением. -1 (выкл.), если оно не меняется.",
       "machine": true
     },
     "Weapons.About.Supply": {
       "english": "Supply used to refill one salvo: the game works out the supply per shot as Supply ÷ Per salvo. In WARNO that must be from 0.001 to 1,000.",
-      "text": "Запас, затрачиваемый на перезарядку одного залпа: игра рассчитывает расход запаса на один выстрел по формуле «Запас ÷ На залп». В игре WARNO это значение должно находиться в диапазоне от 0,001 до 1 000.",
+      "text": "Снабжение на пополнение одного залпа: игра считает снабжение на один выстрел как «Снабжение» ÷ «За залп». В WARNO оно должно быть от 0,001 до 1 000.",
       "machine": true
     },
     "Weapons.About.ShownPerSalvo": {
       "english": "How many rounds each salvo counts as in the ammunition the game shows (at least 1): the count shown is the salvos left times this, and the ammunition gauge is worked out from it. An AA gun firing 6 shots a salvo shows 48.",
-      "text": "Количество выстрелов, которые учитываются в каждой залпе при подсчёте боеприпасов, отображаемом в игре (не менее 1): указанное число равно количеству оставшихся залпов, умножённому на это значение, и на его основе рассчитывается индикатор боеприпасов. ЗРК, стреляющий 6 выстрелов за залп, показывает значение 48.",
+      "text": "Сколько выстрелов засчитывается за каждый залп в боезапасе, который показывает игра (не менее 1): показанное число равно числу оставшихся залпов, умноженному на это значение, и по нему рассчитывается индикатор боезапаса. Зенитная пушка с 6 выстрелами в залпе показывает 48.",
       "machine": true
     },
     "Weapons.About.EffectsBetween": {
       "english": "Seconds between firing effects. A continuous-fire look starts its effects this many seconds apart; an instant-fire look doesn't use it. Shorter than Between shots on fast-firing guns.",
-      "text": "Время в секундах между эффектами выстрелов. При режиме непрерывного огня эффекты начинают проявляться с интервалом в это количество секунд; при режиме мгновенного огня этот параметр не используется. Меньше, чем «Интервал между выстрелами» для орудий с высокой скорострельностью.",
+      "text": "Секунды между эффектами выстрелов. Вид непрерывного огня запускает эффекты с этим интервалом; вид мгновенного огня его не использует. У скорострельных пушек меньше, чем «Между выстрелами».",
       "machine": true
     },
     "Weapons.About.FiresMoving": {
@@ -18554,12 +18819,12 @@
     },
     "Weapons.About.FirePosition": {
       "english": "Offers the Fire Position order: firing at a spot on the ground with no target.",
-      "text": "Предоставляет приказ «Огонь по точке»: ведение огня по точке на местности, где нет цели.",
+      "text": "Даёт приказ «Огонь по позиции»: стрельба по точке на земле, где нет цели.",
       "machine": true
     },
     "Weapons.About.SalvosAtPosition": {
       "english": "Salvos fired by one Fire Position order: the weapon stops firing on the position once it has fired this many. Set exactly on the weapons that offer it.",
-      "text": "Количество залпов, выпущенных по одной команде «Огонь с позиции»: орудие прекращает огонь с данной позиции после выстрела указанного количества залпов. Устанавливается исключительно для тех видов вооружения, которые поддерживают данную функцию.",
+      "text": "Сколько залпов делает оружие по одному приказу «Огонь по позиции»: после этого числа оно прекращает огонь по позиции. Задано только у оружия, которое даёт этот приказ.",
       "machine": true
     },
     "Weapons.About.Indirect": {
@@ -18573,23 +18838,23 @@
       "machine": false
     },
     "Weapons.About.NoReflexOnPriority": {
-      "english": "No reflex shots while the unit has a priority target. True for guided missiles (187).",
-      "text": "Нет рефлекторных выстрелов, пока у юнита есть приоритетная цель. True для управляемых ракет (187).",
+      "english": "No reflex shots while the unit has a priority target. True for guided missiles (200).",
+      "text": "Нет рефлекторных выстрелов, пока у юнита есть приоритетная цель. True для управляемых ракет (200).",
       "machine": false
     },
     "Weapons.About.OnePerDistrict": {
-      "english": "True for most direct-fire weapons (677). In a town district, only one of the units the shot could hit is hit, picked at random, enemies first.",
-      "text": "True для большинства орудий прямого огня (677). В городском районе поражается только один из юнитов, в которых мог попасть выстрел, выбранный случайно, сначала враги.",
+      "english": "True for most direct-fire weapons (762). In a town district, only one of the units the shot could hit is hit, picked at random, enemies first.",
+      "text": "True для большинства орудий прямого огня (762). В городском районе поражается только один из юнитов, в которых мог попасть выстрел, выбранный случайно, сначала враги.",
       "machine": false
     },
     "Weapons.About.ProjectileKind": {
-      "english": "How the shot travels and lands: shell, artillery shell (whether it hits depends on its spread, and with Submunitions its bomblets are followed in flight), bomb, grenade, or guided missile (launched as a separate missile that flies to the target). Fake has no real projectile.",
-      "text": "Как снаряд летит и попадает в цель: артиллерийский снаряд (попадание зависит от его рассеивания, а в случае с суббоеприпасами отслеживается полет их бомбовых элементов), бомба, граната или управляемая ракета (запускается как отдельная ракета, летящая к цели). У «ложного снаряда» нет реального снаряда.",
+      "english": "How the shot travels and lands: shell (hits or misses by its hit chance), artillery shell (no hit chance: it lands anywhere in its spread), bomb, grenade (fired in an arc), or guided missile (a separate missile that flies to the target). Fake has no real projectile.",
+      "text": "Как выстрел летит и попадает: снаряд (попадает или нет по своей вероятности попадания), артиллерийский снаряд (без вероятности попадания: падает в любой точке своего рассеивания), бомба, граната (летит по дуге) или управляемая ракета (отдельная ракета, летящая к цели). У «Ложного» нет настоящего снаряда.",
       "machine": true
     },
     "Weapons.About.Speed": {
-      "english": "Shells and guided missiles fly straight to the target at this speed, so the flight time is the distance divided by it. Guided missiles build up to it at their Acceleration. 0 for bombs.",
-      "text": "Снаряды и управляемые ракеты летят к цели по прямой с этой скоростью, поэтому время полёта равняется расстоянию, деленному на неё. Управляемые ракеты набирают скорость до этого значения с учётом своего ускорения. 0 для бомб.",
+      "english": "In GRU per second. Shells and grenades: the flight time is the distance divided by it, whatever the arc. Guided missiles build up to it at their Acceleration. 0 for bombs.",
+      "text": "В GRU в секунду. Снаряды и гранаты: время полёта равно расстоянию, делённому на эту скорость, какой бы ни была дуга. Управляемые ракеты набирают её со своим «Ускорением». 0 для бомб.",
       "machine": true
     },
     "Weapons.About.Acceleration": {
@@ -18598,28 +18863,28 @@
       "machine": true
     },
     "Weapons.About.Arc": {
-      "english": "The angle the shot is fired at: with Speed it sets the arc the shot flies. Set on artillery shells and grenades (15° to 60° in the game).",
-      "text": "Угол, под которым производится выстрел: в сочетании с параметром «Скорость» он определяет траекторию полета снаряда. Устанавливается для артиллерийских снарядов и гранат (в игре — от 15° до 60°).",
+      "english": "The angle the shot is fired at: it sets how high the arc goes, not how long the flight takes. Set on artillery shells and grenades (15° to 60° in the game).",
+      "text": "Угол, под которым производится выстрел: он определяет высоту дуги, а не время полёта. Задаётся для артиллерийских снарядов и гранат (в игре от 15° до 60°).",
       "machine": true
     },
     "Weapons.About.Corrections": {
-      "english": "Missiles only: seconds between two corrections of the missile's course.",
-      "text": "Только для ракет: интервал в секундах между двумя корректировками курса ракеты.",
+      "english": "Missiles that aren't Fire and forget: seconds between two correction steps while one flies. At each step, the unit that fired counts as having just fired. It neither steers the missile nor delays the next salvo.",
+      "text": "Для ракет без «Самонаведения»: секунды между двумя шагами коррекции, пока ракета летит. На каждом шаге считается, что выпустивший её юнит только что выстрелил. Это не направляет ракету и не задерживает следующий залп.",
       "machine": true
     },
     "Weapons.About.FireAndForget": {
-      "english": "If True: once fired, the missile flies on without the unit that fired it. If False: while it flies, the missile checks that the unit that fired it still exists and, for direct fire, still sees the target; when either fails, its flight changes. True for 57 missiles.",
-      "text": "Если True: после пуска ракета летит дальше без юнита, выпустившего её. Если False: в полёте ракета проверяет, что выпустивший её юнит ещё существует и, при прямой стрельбе, ещё видит цель; если одно из условий нарушено, её полёт меняется. True для 57 ракет.",
+      "english": "If True: once fired, the missile needs nothing more from the unit that fired it. If False: while it flies, that unit must keep the target in sight (not with Indirect fire), stand still (not with Fires on the move), and not be stunned, routed or destroyed. True for 61 missiles.",
+      "text": "Если True: после пуска ракете больше ничего не нужно от выпустившего её юнита. Если False: пока она летит, этот юнит должен видеть цель (кроме «Непрямой огонь»), стоять на месте (кроме «Стреляет на ходу») и не быть оглушённым, обращённым в бегство или уничтоженным. True для 61 ракеты.",
       "machine": false
     },
     "Weapons.About.Guidance": {
-      "english": "Who the missile can fire at. Radar: not at drones (units tagged Non_Radar_Targetable). Anti-radar: only at units carrying a radar-guided weapon. None for the others (32 missiles have one).",
-      "text": "По каким целям ракета может вести огонь. Радиолокационная: не по дронам (юниты с меткой Non_Radar_Targetable). Противорадиолокационная: только по юнитам, несущим оружие с радиолокационным наведением. Отсутствует для остальных (32 ракеты обладают этим параметром).",
+      "english": "Who the missile can fire at. Radar: not at drones (units tagged Non_Radar_Targetable). Anti-radar: only at units carrying a radar-guided weapon. None for the others (34 missiles have one).",
+      "text": "По кому ракета может стрелять. Радар: не по дронам (юнитам с тегом Non_Radar_Targetable). Противорадиолокационный: только по юнитам с оружием с радиолокационным наведением. У остальных не задано (есть у 34 ракет).",
       "machine": true
     },
     "Weapons.About.Submunitions": {
-      "english": "Releases bomblets, as cluster bombs and shells do (38 weapons).",
-      "text": "Сбрасывает бомбовые кассеты, как это делают кассетные бомбы и снаряды (38 видов вооружения).",
+      "english": "If True: the shot's impact effect is that of a cluster munition. True for 42 weapons in WARNO.",
+      "text": "Если True: эффект попадания у выстрела как у кассетного боеприпаса. True для 42 видов вооружения в WARNO.",
       "machine": true
     },
     "Weapons.About.Missile": {
@@ -18628,18 +18893,18 @@
       "machine": true
     },
     "Weapons.About.ShotsInOrder": {
-      "english": "False for guns, artillery and rockets (570). If True: before a salvo, the game sorts where its shots will land across the line of fire (along it, for some shots), so they land in a sweep. If False: they land in the order they were picked.",
-      "text": "False для пушек, артиллерии и ракет (570). Если True: перед залпом игра упорядочивает точки попадания поперёк линии огня (для некоторых выстрелов — вдоль неё), чтобы они ложились полосой. Если False: они ложатся в том порядке, в котором были выбраны.",
+      "english": "False for guns, artillery and rockets (628). If True: before a salvo, the game sorts where its shots will land across the line of fire (along it, for some shots), so they land in a sweep. If False: they land in the order they were picked.",
+      "text": "False для пушек, артиллерии и ракет (628). Если True: перед залпом игра упорядочивает точки попадания поперёк линии огня (для некоторых выстрелов — вдоль неё), чтобы они ложились полосой. Если False: они ложатся в том порядке, в котором были выбраны.",
       "machine": false
     },
     "Weapons.About.AffectedByNumber": {
-      "english": "True for 252 weapons: machine guns, rifles and autocannons. Each shot's damage is multiplied by how many of the weapon are still in use: its Count (×) times the share of the unit's health left, rounded up, at least 1. A squad that has lost men hits less hard. If False: the Count doesn't multiply the damage.",
-      "text": "True для 252 видов оружия: пулемёты, винтовки и автоматические пушки. Урон каждого выстрела умножается на число ещё действующих единиц оружия: его «Количество» (×), умноженное на долю оставшегося здоровья юнита, с округлением вверх, не менее 1. Отряд, потерявший бойцов, бьёт слабее. Если False: «Количество» не умножает урон.",
+      "english": "True for 369 weapons in Steel Division 2, mostly infantry rifles, submachine guns and machine guns. Each shot's damage is multiplied by how many of the weapon are still in use: its Count (×) times the share of the unit's health left, rounded up, at least 1. A squad that has lost men hits less hard. If False: the Count doesn't multiply the damage.",
+      "text": "True для 369 видов оружия в Steel Division 2, в основном пехотных винтовок, пистолетов-пулемётов и пулемётов. Урон каждого выстрела умножается на число ещё действующих единиц оружия: его «Количество» (×), умноженное на долю оставшегося здоровья юнита, с округлением вверх, не менее 1. Отряд, потерявший бойцов, бьёт слабее. Если False: «Количество» не умножает урон.",
       "machine": false
     },
     "Weapons.About.Noise": {
-      "english": "How much firing gives the unit away: 1 to 5 in the game. The unit's firing noise starts at 1, and each shot adds (this − 1) ÷ Shots to full noise, so it reaches this value after that many shots. 1: firing doesn't give the unit away.",
-      "text": "Насколько стрельба выдаёт юнит: от 1 до 5 в игре. Шум стрельбы юнита начинается с 1, и каждый выстрел добавляет к полному уровню шума величину (это значение − 1) ÷ Количество выстрелов, так что после такого количества выстрелов достигается указанное значение. 1: стрельба не выдаёт юнит.",
+      "english": "How much firing gives the unit away: 1 to 5 in WARNO. The unit's firing noise starts at 1, and each shot adds (this − 1) ÷ Shots to full noise, so it reaches this value after that many shots. 1: firing doesn't give the unit away.",
+      "text": "Насколько стрельба выдаёт юнит: в WARNO от 1 до 5. Шум стрельбы юнита начинается с 1, и каждый выстрел добавляет (это значение − 1) ÷ «Выстрелов до полного шума», поэтому после стольких выстрелов он достигает этого значения. 1: стрельба не выдаёт юнит.",
       "machine": true
     },
     "Weapons.About.ShotsToNoise": {
@@ -18649,7 +18914,7 @@
     },
     "Weapons.About.Picture": {
       "english": "The weapon's picture in the game's interface. The ✎ on the picture above, or a click on this value, picks another weapon's.",
-      "text": "Изображение оружия в игровом интерфейсе. Нажатие на значок ✎ на изображении выше или щелчок по данному значению позволяет выбрать другое оружие.",
+      "text": "Изображение оружия в интерфейсе игры. ✎ на изображении выше или щелчок по этому значению выбирает изображение другого оружия.",
       "machine": true
     },
     "Weapons.About.Traits": {
@@ -20996,8 +21261,8 @@
       "machine": true
     },
     "Help.Page.ndf.Html": {
-      "english": "<p class=\"wklead\"><b>An .ndf file is a text file of game data</b> in WARNO and Steel Division 2: units, weapons, ammunition, divisions, the interface and general settings.</p><p>NDF describes objects, their properties and how they link. The game reads the files at start-up, so changing a number in a file changes the game.</p><p>They're plain text: any text editor opens them, and the <a href=\"#\" data-p=\"tab-editor\">Editor tab</a> colors them.</p><h3>Where They Are</h3><p>Each mod has a <span class=\"mono\">GameData</span> folder of .ndf files, in subfolders by subject. <span class=\"mono\">WARNO\\Mods\\ModData</span> (or <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) holds the game's current data, kept up to date by Steam. Don't edit it: copy from it, so you always have clean files.</p><p>Key files:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: every unit (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> before WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: each unit's turrets and weapons.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: what each weapon fires: range, damage and so on.</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO Modding</a> covers making your own mod.</p><h3>What's Inside</h3><p>Mostly a long list of <b>descriptors</b> (the manuals say objects), each one thing: a unit, a weapon, an ammunition type. A short example:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    Caliber         = \"105mm\"\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    IsGuided        = False\n    Traits          = ['HE', 'AP']\n    Weapon          = $/GFX/Weapon/Weapon_Example_Cannon\n)</pre><h3>Reading a Descriptor</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> is its <b>name</b>; other descriptors refer to it by name.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> is its <b>type</b>. Types nearly always start with T and are defined inside the game, so their full property lists can't be looked up. Descriptors of one type share the same kinds of properties.</li><li>Everything between <span class=\"mono\">(</span> and <span class=\"mono\">)</span> belongs to it.</li><li>Each line, like <span class=\"mono\">MaximumRangeGRU = 2450</span>, is a <b>property</b>: name, equals sign, value. Mods change values. A property left out takes its default, usually 0, false or empty.</li><li><span class=\"mono\">//</span> starts a <b>comment</b> to the end of the line. <span class=\"mono\">/* */</span> and <span class=\"mono\">{ }</span> span several lines; Steel Division 2 uses <span class=\"mono\">{ }</span> to switch off old lines.</li><li>Many start with <span class=\"mono\">export</span>. Leave it.</li></ul><h3>Value Types</h3><ul><li><b>Number:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span>, or hexadecimal like <span class=\"mono\">0xFF00A8</span>.</li><li><b>Text:</b> in single or double quotes: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Boolean:</b> <span class=\"mono\">True</span> or <span class=\"mono\">False</span> (lower case works too).</li><li><b>List:</b> comma-separated values in square brackets, like <span class=\"mono\">['HE', 'AP']</span>; items can be any kind, objects included.</li><li><b>Pair:</b> two values in brackets: <span class=\"mono\">(22, 7)</span>.</li><li><b>Map:</b> a list of key-value pairs: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Object:</b> a type and its own properties in brackets, like a small descriptor inside a property. A unit's details sit in objects called modules.</li><li><b>Reference:</b> another descriptor's name, often in another file: the bare name, a full path like <span class=\"mono\">$/GFX/Weapon/Weapon_Example_Cannon</span>, or <span class=\"mono\">~/Weapon_Example_Cannon</span> (relative to where the game loads the file). <span class=\"mono\">nil</span> means none.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span>, the descriptor's ID. Descriptors EasyNDF adds or clones get a new one.</li></ul><p>Values can be calculated: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (NDF divides with <span class=\"mono\">div</span> or <span class=\"mono\">DIV</span>).</p><p>Effect, interface and template files also use conditions (<span class=\"mono\">HasSound ? Sound : nil</span>), comparisons (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) and parts of other objects (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF keeps these exactly as written; rules change the plain values around them.</p><p>A line like <span class=\"mono\">Gravity is -9.81</span> names a single value: a <b>constant</b> other places can use.</p><h3>How Files Link</h3><p>Descriptors refer to each other, often across files: a unit to its weapons, a weapon to its ammunition. Change one, and everything referring to it gets the change. The Editor tab's <a href=\"#\" data-p=\"editor-desc\">descriptor list</a> follows these links.</p><h3>Where EasyNDF Fits</h3><p>A <a href=\"#\" data-p=\"rules\">rule</a> picks descriptors by name, type or property and changes their properties. Everything else, spacing and comments included, stays as it was (see <a href=\"#\" data-p=\"export-look\">Exported Files</a>).</p><div class=\"wkcall\"><b>Tip</b><span>To see a real descriptor, open a file on the Editor tab and double-click a name in the list under the text.</span></div>",
-      "text": "<p class=\"wklead\"><b>Файл .ndf представляет собой текстовый файл с игровыми данными</b> для игр WARNO и Steel Division 2: юниты, оружие, боеприпасы, дивизии, интерфейс и общие настройки.</p><p>Формат NDF описывает объекты, их свойства и взаимосвязи между ними. Игра считывает эти файлы при запуске, поэтому изменение любого числа в файле приводит к изменению игрового процесса.</p><p>Эти файлы представляют собой обычный текст: их можно открыть в любом текстовом редакторе, а на <a href=\"#\" data-p=\"tab-editor\">вкладке Редактор</a> они выделяются цветом.</p><h3>Где они находятся</h3><p>В каждом моде имеется папка <span class=\"mono\">GameData</span> с файлами .ndf, расположенными в подпапках по темам. <span class=\"mono\">WARNO\\Mods\\ModData</span> (или <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) содержит текущие данные игры, обновляемые через Steam. Не редактируйте эту папку: копируйте файлы из неё, чтобы всегда иметь «чистые» файлы.</p><p>Ключевые файлы:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: все юниты (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> до версии WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: башни и вооружение каждого юнита.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: характеристики каждого вида оружия: дальность стрельбы, урон и т. д.</li></ul><p><a href=\"#\" data-p=\"mod-find\">Раздел Модификация WARNO</a> посвящён созданию собственных модов.</p><h3>Что входит в комплект</h3><p>В основном это длинный список <b>дескрипторов</b> (в руководствах они называются «объектами»), каждый из которых представляет собой отдельный элемент: юнит, вид вооружения, тип боеприпасов. Краткий пример:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    Caliber         = \"105mm\"\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    IsGuided        = False\n    Traits          = ['HE', 'AP']\n    Weapon          = $/GFX/Weapon/Weapon_Example_Cannon\n)</pre><h3>Чтение дескриптора</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> — это его <b>имя</b>; другие дескрипторы ссылаются на него по имени.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> — это его <b>тип</b>. Типы почти всегда начинаются с буквы T и определяются внутри игры, поэтому их полные списки свойств невозможно найти. Дескрипторы одного типа имеют одинаковые свойства.</li><li>Всё, что находится между <span class=\"mono\">(</span> и <span class=\"mono\">)</span>, относится к нему.</li><li>Каждая строка, например <span class=\"mono\">MaximumRangeGRU = 2450</span>, представляет собой <b>свойство</b>: имя, знак равенства, значение. Моды изменяют значения. Пропущенное свойство принимает значение по умолчанию — обычно 0, false или пустое значение.</li><li><span class=\"mono\">//</span> начинает <b>комментарий</b>, продолжающийся до конца строки. <span class=\"mono\">/* */</span> и <span class=\"mono\">{ }</span> занимают несколько строк; в Steel Division 2 используется <span class=\"mono\">{ }</span> для отключения старых строк.</li><li>Многие строки начинаются с <span class=\"mono\">export</span>. Оставьте их без изменений.</li></ul><h3>Типы значений</h3><ul><li><b>Число:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span> или шестнадцатеричное число, например <span class=\"mono\">0xFF00A8</span>.</li><li><b>Текст:</b> в одинарных или двойных кавычках: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Булево значение:</b> <span class=\"mono\">True</span> или <span class=\"mono\">False</span> (допускается использование строчных букв).</li><li><b>Список:</b> значения, разделённые запятыми, в квадратных скобках, например <span class=\"mono\">['HE', 'AP']</span>; элементы списка могут быть любого типа, включая объекты.</li><li><b>Пара:</b> два значения в скобках: <span class=\"mono\">(22, 7)</span>.</li><li><b>Харта:</b> список пар «ключ-значение»: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Объект:</b> тип и его собственные свойства в квадратных скобках, как небольшой дескриптор внутри свойства. Сведения о юните хранятся в объектах, называемых модулями.</li><li><b>Ссылка:</b> имя другого дескриптора, часто находящегося в другом файле: простое имя, полный путь, например <span class=\"mono\">$/GFX/Weapon/Weapon_Example_Cannon</span>, или <span class=\"mono\">~/Weapon_Example_Cannon</span> (относительно места, откуда игра загружает файл). <span class=\"mono\">nil</span> означает отсутствие ссылки.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span> — идентификатор дескриптора. Дескрипторы, добавляемые или клонируемые EasyNDF, получают новый идентификатор.</li></ul><p>Значения могут вычисляться: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (NDF выполняет деление на <span class=\"mono\">div</span> или <span class=\"mono\">DIV</span>).</p><p>Файлы эффектов, интерфейсов и шаблонов также используют условия (<span class=\"mono\">HasSound ? Sound : nil</span>), сравнения (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) и части других объектов (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF сохраняет их в точном соответствии с заданным текстом; правила изменяют простые значения вокруг них.</p><p>Строка вида <span class=\"mono\">Gravity is -9.81</span> определяет отдельное значение: <b>константу,</b> которую можно использовать в других местах.</p><h3>Как файлы связаны между собой</h3><p>Дескрипторы ссылаются друг на друга, зачастую между файлами: юнит — на своё вооружение, оружие — на боеприпасы. Измените один из них, и все, что на него ссылается, будет обновлено. <a href=\"#\" data-p=\"editor-desc\">Список дескрипторов</a> на вкладке «Редактор» отражает эти связи.</p><h3>Где применяется EasyNDF</h3><p><a href=\"#\" data-p=\"rules\">Правило</a> выбирает дескрипторы по имени, типу или свойству и изменяет их свойства. Всё остальное, включая пробелы и комментарии, остаётся без изменений (см. <a href=\"#\" data-p=\"export-look\">Экспортированные файлы</a>).</p><div class=\"wkcall\"><b>Совет</b><span>Чтобы увидеть реальный дескриптор, откройте файл на вкладке Редактор и дважды щелкните по имени в списке под текстом.</span></div>",
+      "english": "<p class=\"wklead\"><b>An .ndf file is a text file of game data</b> in WARNO and Steel Division 2: units, weapons, ammunition, divisions, the interface and general settings.</p><p>NDF describes objects, their properties and how they link. The game reads the files at start-up, so changing a number in a file changes the game.</p><p>They're plain text: any text editor opens them, and the <a href=\"#\" data-p=\"tab-editor\">Editor tab</a> colors them.</p><h3>Where They Are</h3><p>Each mod has a <span class=\"mono\">GameData</span> folder of .ndf files, in subfolders by subject. <span class=\"mono\">WARNO\\Mods\\ModData</span> (or <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) holds the game's current data, kept up to date by Steam. Don't edit it: copy from it, so you always have clean files.</p><p>Key files:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: every unit (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> before WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: each unit's turrets and weapons.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: what each weapon fires: range, damage and so on.</li></ul><p><a href=\"#\" data-p=\"mod-find\">WARNO Modding</a> covers making your own mod.</p><h3>What's Inside</h3><p>Mostly a long list of <b>descriptors</b> (the manuals say objects), each one thing: a unit, a weapon, an ammunition type. A short example:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    ProjectileType  = EProjectileType/Obus\n    ImpactHappening = 'CanonGrosAPFDSM1Abrams'\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    TirReflexe      = True\n    SmokeDescriptor = nil\n)</pre><h3>Reading a Descriptor</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> is its <b>name</b>; other descriptors refer to it by name.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> is its <b>type</b>. Types nearly always start with T. Descriptors of one type share the same kinds of properties: <a href=\"#\" data-p=\"ref\">Types and Variables</a> lists them, with what each one does.</li><li>Everything between <span class=\"mono\">(</span> and <span class=\"mono\">)</span> belongs to it.</li><li>Each line, like <span class=\"mono\">MaximumRangeGRU = 2450</span>, is a <b>property</b>: name, equals sign, value. Mods change values. A property left out takes its default, usually 0, False or nil; some must be set. A name the type doesn't have stops mod generation.</li><li><span class=\"mono\">//</span> starts a <b>comment</b> to the end of the line. <span class=\"mono\">/* */</span> and <span class=\"mono\">{ }</span> span several lines; Steel Division 2 uses <span class=\"mono\">{ }</span> to switch off old lines.</li><li>Many start with <span class=\"mono\">export</span>. Leave it.</li></ul><h3>Value Types</h3><ul><li><b>Number:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span>, or hexadecimal like <span class=\"mono\">0xFF00A8</span>.</li><li><b>Text:</b> in single or double quotes: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Boolean:</b> <span class=\"mono\">True</span> or <span class=\"mono\">False</span> (lower case works too).</li><li><b>Array:</b> comma-separated values in square brackets, like <span class=\"mono\">['HE', 'AP']</span>; items can be any kind, objects included. The rule popup calls it a list.</li><li><b>Pair:</b> two values in brackets: <span class=\"mono\">(22, 7)</span>.</li><li><b>Map:</b> an array of pairs, each a key and its value: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Object:</b> a type and its own properties in brackets, like a small descriptor inside a property. A unit's details sit in objects called modules.</li><li><b>Reference:</b> another descriptor's name, often in another file: the bare name, a full path like <span class=\"mono\">$/GFX/Weapon/Ammo_Example_Cannon</span>, or <span class=\"mono\">~/Ammo_Example_Cannon</span> (relative to where the game loads the file). <span class=\"mono\">nil</span> means none.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span>, the descriptor's ID. Descriptors EasyNDF adds or clones get a new one.</li></ul><p>Values can be calculated: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (NDF divides with <span class=\"mono\">div</span> or <span class=\"mono\">DIV</span>).</p><p>Effect, interface and template files also use conditions (<span class=\"mono\">HasSound ? Sound : nil</span>), comparisons (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) and parts of other objects (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF keeps these exactly as written; rules change the plain values around them.</p><p>A line like <span class=\"mono\">Gravity is -9.81</span> names a single value: a <b>constant</b> other places can use.</p><h3>How Files Link</h3><p>Descriptors refer to each other, often across files: a unit to its weapons, a weapon to its ammunition. Change one, and everything referring to it gets the change. The Editor tab's <a href=\"#\" data-p=\"editor-desc\">descriptor list</a> follows these links.</p><h3>Where EasyNDF Fits</h3><p>A <a href=\"#\" data-p=\"rules\">rule</a> picks descriptors by name, type or property and changes their properties. Everything else, spacing and comments included, stays as it was (see <a href=\"#\" data-p=\"export-look\">Exported Files</a>).</p><div class=\"wkcall\"><b>Tip</b><span>To see a real descriptor, open a file on the Editor tab and double-click a name in the list under the text.</span></div>",
+      "text": "<p class=\"wklead\"><b>Файл .ndf представляет собой текстовый файл с игровыми данными</b> для игр WARNO и Steel Division 2: юниты, оружие, боеприпасы, дивизии, интерфейс и общие настройки.</p><p>Формат NDF описывает объекты, их свойства и взаимосвязи между ними. Игра считывает эти файлы при запуске, поэтому изменение любого числа в файле приводит к изменению игрового процесса.</p><p>Эти файлы представляют собой обычный текст: их можно открыть в любом текстовом редакторе, а на <a href=\"#\" data-p=\"tab-editor\">вкладке Редактор</a> они выделяются цветом.</p><h3>Где они находятся</h3><p>В каждом моде имеется папка <span class=\"mono\">GameData</span> с файлами .ndf, расположенными в подпапках по темам. <span class=\"mono\">WARNO\\Mods\\ModData</span> (или <span class=\"mono\">Steel Division 2\\Mods\\ModData</span>) содержит текущие данные игры, обновляемые через Steam. Не редактируйте эту папку: копируйте файлы из неё, чтобы всегда иметь «чистые» файлы.</p><p>Ключевые файлы:</p><ul><li><span class=\"mono\">Generated\\Gameplay\\TacticalUnits.ndf</span>: все юниты (<span class=\"mono\">Generated\\Gameplay\\Gfx\\UniteDescriptor.ndf</span> до версии WARNO v210942).</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\WeaponDescriptor.ndf</span>: башни и вооружение каждого юнита.</li><li><span class=\"mono\">Generated\\Gameplay\\Gfx\\Ammunition.ndf</span>: характеристики каждого вида оружия: дальность стрельбы, урон и т. д.</li></ul><p><a href=\"#\" data-p=\"mod-find\">Раздел Модификация WARNO</a> посвящён созданию собственных модов.</p><h3>Что внутри</h3><p>В основном это длинный список <b>дескрипторов</b> (в руководствах они называются «объектами»), каждый из которых представляет собой отдельный элемент: юнит, вид вооружения, тип боеприпасов. Краткий пример:</p><pre class=\"ndf\">// Made-up example, simplified\nexport Ammo_Example_Cannon is TAmmunitionDescriptor\n(\n    DescriptorId    = GUID:{6f1c2a9e-0000-4000-8000-000000000001}\n    ProjectileType  = EProjectileType/Obus\n    ImpactHappening = 'CanonGrosAPFDSM1Abrams'\n    MaximumRangeGRU = 2450\n    PhysicalDamages = 2.5\n    TirReflexe      = True\n    SmokeDescriptor = nil\n)</pre><h3>Чтение дескриптора</h3><ul><li><span class=\"mono\">Ammo_Example_Cannon</span> — это его <b>имя</b>; другие дескрипторы ссылаются на него по имени.</li><li><span class=\"mono\">is TAmmunitionDescriptor</span> — это его <b>тип</b>. Типы почти всегда начинаются с буквы T. У дескрипторов одного типа одни и те же виды свойств: их список с описанием каждого есть на странице <a href=\"#\" data-p=\"ref\">Типы и переменные</a>.</li><li>Всё, что находится между <span class=\"mono\">(</span> и <span class=\"mono\">)</span>, относится к нему.</li><li>Каждая строка, например <span class=\"mono\">MaximumRangeGRU = 2450</span>, — это <b>свойство</b>: имя, знак равенства, значение. Моды меняют значения. Пропущенное свойство принимает значение по умолчанию, обычно 0, False или nil; некоторые свойства задавать обязательно. Имя, которого у типа нет, останавливает генерацию мода.</li><li><span class=\"mono\">//</span> начинает <b>комментарий</b>, продолжающийся до конца строки. <span class=\"mono\">/* */</span> и <span class=\"mono\">{ }</span> занимают несколько строк; в Steel Division 2 используется <span class=\"mono\">{ }</span> для отключения старых строк.</li><li>Многие строки начинаются с <span class=\"mono\">export</span>. Оставьте их без изменений.</li></ul><h3>Типы значений</h3><ul><li><b>Число:</b> <span class=\"mono\">2450</span>, <span class=\"mono\">-1</span>, <span class=\"mono\">2.5</span> или шестнадцатеричное число, например <span class=\"mono\">0xFF00A8</span>.</li><li><b>Текст:</b> в одинарных или двойных кавычках: <span class=\"mono\">\"105mm\"</span>.</li><li><b>Булево значение:</b> <span class=\"mono\">True</span> или <span class=\"mono\">False</span> (допускается использование строчных букв).</li><li><b>Массив:</b> значения через запятую в квадратных скобках, например <span class=\"mono\">['HE', 'AP']</span>; элементы могут быть любого вида, включая объекты. В окне правила он называется списком.</li><li><b>Пара:</b> два значения в скобках: <span class=\"mono\">(22, 7)</span>.</li><li><b>Словарь (MAP):</b> массив пар, в каждой из которых ключ и его значение: <span class=\"mono\">MAP [ (1, 'one'), (2, 'two') ]</span>.</li><li><b>Объект:</b> тип и его собственные свойства в круглых скобках, как небольшой дескриптор внутри свойства. Сведения о юните хранятся в объектах, называемых модулями.</li><li><b>Ссылка:</b> имя другого дескриптора, часто находящегося в другом файле: простое имя, полный путь, например <span class=\"mono\">$/GFX/Weapon/Ammo_Example_Cannon</span>, или <span class=\"mono\">~/Ammo_Example_Cannon</span> (относительно места, откуда игра загружает файл). <span class=\"mono\">nil</span> означает отсутствие ссылки.</li><li><b>GUID:</b> <span class=\"mono\">GUID:{...}</span> — идентификатор дескриптора. Дескрипторы, добавляемые или клонируемые EasyNDF, получают новый идентификатор.</li></ul><p>Значения могут вычисляться: <span class=\"mono\">3 + 0.5</span>, <span class=\"mono\">35 div 8</span> (для деления в NDF служит <span class=\"mono\">div</span> или <span class=\"mono\">DIV</span>).</p><p>Файлы эффектов, интерфейсов и шаблонов также используют условия (<span class=\"mono\">HasSound ? Sound : nil</span>), сравнения (<span class=\"mono\">!=</span>, <span class=\"mono\">&lt;</span>) и части других объектов (<span class=\"mono\">Panel.Width[0]</span>). EasyNDF сохраняет их в точном соответствии с заданным текстом; правила изменяют простые значения вокруг них.</p><p>Строка вида <span class=\"mono\">Gravity is -9.81</span> определяет отдельное значение: <b>константу,</b> которую можно использовать в других местах.</p><h3>Как файлы связаны между собой</h3><p>Дескрипторы ссылаются друг на друга, зачастую между файлами: юнит — на своё вооружение, оружие — на боеприпасы. Измените один из них, и все, что на него ссылается, будет обновлено. <a href=\"#\" data-p=\"editor-desc\">Список дескрипторов</a> на вкладке «Редактор» отражает эти связи.</p><h3>Где применяется EasyNDF</h3><p><a href=\"#\" data-p=\"rules\">Правило</a> выбирает дескрипторы по имени, типу или свойству и изменяет их свойства. Всё остальное, включая пробелы и комментарии, остаётся без изменений (см. <a href=\"#\" data-p=\"export-look\">Экспортированные файлы</a>).</p><div class=\"wkcall\"><b>Совет</b><span>Чтобы увидеть реальный дескриптор, откройте файл на вкладке Редактор и дважды щелкните по имени в списке под текстом.</span></div>",
       "machine": true
     },
     "Help.Page.important.Title": {
@@ -21031,8 +21296,8 @@
       "machine": true
     },
     "Help.Page.mod-find.Html": {
-      "english": "<p class=\"wklead\">The game's own mod tools, start to finish. Full details: the game's <span class=\"mono\">Mods\\ReadMe.txt</span> and modding manual.</p><h3>1. Find the Mods Folder</h3><p>Steam: right-click <b>WARNO</b> &gt; <b>Manage</b> &gt; <b>Browse local files</b>, then open <span class=\"mono\">Mods</span>.</p><p>Steel Division 2 works the same way: same <span class=\"mono\">.bat</span> files and a <span class=\"mono\">ModData\\base.zip</span>. Read <i>WARNO</i> as <i>Steel Division 2</i> here.</p><h3>2. Create Your Mod</h3><p>Once per mod.</p><ol class=\"wksteps\"><li>In the <span class=\"mono\">Mods</span> folder, click the address bar, type <span class=\"mono\">cmd</span> and press Enter. A black window opens.</li><li>Type <span class=\"mono\">CreateNewMod.bat MyMod</span> (your own name) and press Enter. Quote names with spaces: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>You now have <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Its <span class=\"mono\">GameData</span> holds the game's files; leave the other files as they are.</p><h3>3. Get Clean Files</h3><p>The game keeps its untouched files zipped in <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, kept current by Steam.</p><p>Files tab: pick <b>WARNO</b> under <b>Source</b>. EasyNDF reads <span class=\"mono\">base.zip</span> as it is and lists its files; nothing needs unzipping.</p><div class=\"wkcall wkwarn\"><b>Careful</b><span>Always use <b>these</b> files on the Files tab, never your mod's own GameData: your mod gets the edited files, and running your rules on them again applies them twice.</span></div><h3>4. Export Into Your Mod</h3><ol class=\"wksteps\"><li>Files tab: <b>Export</b>.</li><li>In the Export popup, set <b>Export to:</b> to <span class=\"mono\">WARNO\\Mods\\MyMod</span> itself, not its GameData.</li></ol><p>Exports now write straight into your mod, replacing what they wrote before. <b>Back up overwritten files</b> in Settings keeps the old ones as .bak.</p><p>Or press <b>Save as zip...</b> after an export and unzip it into <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Build and Play</h3><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">GenerateMod.bat</span> in <span class=\"mono\">WARNO\\Mods\\MyMod</span> and wait for it to finish. Do this after every export.</li><li>Start WARNO, open the <b>Mod Center</b>, and turn your mod on.</li></ol><h3>6. Share</h3><ul><li><span class=\"mono\">UploadMod.bat</span>, in your mod's folder, publishes it to the Steam Workshop and the Eugen Mod Server. Use it rather than SteamCMD: see <a href=\"#\" data-p=\"mod-steamcmd\">Uploading with SteamCMD</a>.</li><li>Changed gameplay? Raise <b>Version</b> in your mod's <span class=\"mono\">Config.ini</span> before uploading, or players on different versions can't play together. It's in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Want your name in the files? See <a href=\"#\" data-p=\"watermark\">Watermark</a>.</li></ul><h3>7. After a Game Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> won't build your mod until the mod is updated too.</p><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">UpdateMod.bat</span> in your mod's folder to bring it to the new version. If it lists files to fix by hand, skip the ones EasyNDF exports: press Enter, and your next export replaces them.</li><li>Unzip the new <span class=\"mono\">base.zip</span> for fresh clean files.</li><li>Add them in EasyNDF, export into your mod, and run <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Your rules work on the new files as they are.</p><p>If a rule now changes nothing, the game probably renamed what it looked for; <a href=\"#\" data-p=\"details\">Details</a> shows which rule.</p>",
-      "text": "<p class=\"wklead\">Собственные инструменты для модификации игры — от начала до конца. Подробная информация: файл <span class=\"mono\">Mods\\ReadMe.txt</span> игры и руководство по модификации.</p><h3>1. Найдите папку «Моды»</h3><p>Steam: щелкните правой кнопкой мыши по <b>WARNO</b> &gt; <b>Управление</b> &gt; <b>Просмотр локальных файлов</b>, затем откройте файл <span class=\"mono\">Mods</span>.</p><p>В Steel Division 2 всё работает аналогично: те же файлы <span class=\"mono\">.bat</span> и файл <span class=\"mono\">ModData\\base.zip</span>. В данном тексте под <i>WARNO</i> подразумевается <i>Steel Division 2</i>.</p><h3>2. Создайте свой мод</h3><p>Один раз на каждый мод.</p><ol class=\"wksteps\"><li>В папке <span class=\"mono\">Mods</span> щелкните по адресной строке, введите <span class=\"mono\">cmd</span> и нажмите Enter. Откроется чёрное окно.</li><li>Введите <span class=\"mono\">CreateNewMod.bat MyMod</span> (своё собственное имя) и нажмите Enter. Имена, содержащие пробелы, следует заключать в кавычки: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>Теперь у вас есть папка <span class=\"mono\">WARNO\\Mods\\MyMod</span>. В папке <span class=\"mono\">GameData</span> хранятся файлы игры; остальные файлы оставьте без изменений.</p><h3>3. Получите чистые файлы</h3><p>Игра хранит свои неизменённые файлы в сжатом виде в папке <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, которая обновляется через Steam.</p><p>Вкладка «Файлы»: выберите <b>WARNO</b> в поле <b>Источник</b>. EasyNDF читает <span class=\"mono\">base.zip</span> как есть и выводит список его файлов; распаковывать ничего не нужно.</p><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Всегда используйте на вкладке Файлы <b>эти</b> файлы, ни в коем случае не папку GameData вашего мода: ваш мод получит отредактированные файлы, и повторное применение к ним ваших правил приведёт к их двойному применению.</span></div><h3>4. Экспорт в ваш мод</h3><ol class=\"wksteps\"><li>Вкладка «Файлы»: <b>Экспорт</b>.</li><li>Во всплывающем окне экспорта укажите в поле <b>Экспорт в</b> саму папку <span class=\"mono\">WARNO\\Mods\\MyMod</span>, а не её папку GameData.</li></ol><p>Теперь экспортированные файлы записываются непосредственно в ваш мод, заменяя предыдущие версии. <b>Функция Создать резервную копию перезаписанных файлов</b> в настройках сохраняет старые версии с расширением .bak.</p><p>Либо нажмите <b>Сохранить как zip...</b> после экспорта и распакуйте файл в папку <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Сборка и запуск</h3><ol class=\"wksteps\"><li>Дважды щелкните по <span class=\"mono\">GenerateMod.bat</span> в <span class=\"mono\">WARNO\\Mods\\MyMod</span> и дождитесь завершения процесса. Повторяйте эту операцию после каждого экспорта.</li><li>Запустите WARNO, откройте <b>Центр модификаций</b> и включите ваш мод.</li></ol><h3>6. Публикация</h3><ul><li>Файл <span class=\"mono\">UploadMod.bat</span>, расположенный в папке вашего мода, публикует его в Steam Workshop и на сервере Eugen Mod Server. Используйте именно его, а не SteamCMD: см. раздел <a href=\"#\" data-p=\"mod-steamcmd\">Загрузка с помощью SteamCMD</a>.</li><li>Изменили игровой процесс? Перед загрузкой увеличьте <b>версию</b> в файле <span class=\"mono\">Config.ini</span> вашего мода, иначе игроки с разными версиями не смогут играть вместе. Это находится в файле <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Хотите, чтобы ваше имя фигурировало в файлах? См. раздел <a href=\"#\" data-p=\"watermark\">Водяной знак</a>.</li></ul><h3>7. После обновления игры</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> не скомпилирует ваш мод, пока он сам не будет обновлён.</p><ol class=\"wksteps\"><li>Дважды щелкните по файлу <span class=\"mono\">UpdateMod.bat</span> в папке вашего мода, чтобы обновить его до новой версии. Если в списке указаны файлы, которые необходимо исправить вручную, пропустите те, которые экспортирует EasyNDF: нажмите Enter, и при следующем экспорте они будут заменены.</li><li>Разархивируйте новый файл <span class=\"mono\">base.zip</span>, чтобы получить свежие, чистые файлы.</li><li>Добавьте их в EasyNDF, экспортируйте в свой мод и запустите <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Ваши правила будут работать с новыми файлами без каких-либо изменений.</p><p>Если какое-либо правило теперь ничего не изменяет, вероятно, игра переименовала тот файл, который оно искало; в <a href=\"#\" data-p=\"details\">разделе Подробности</a> указано, о каком правиле идёт речь.</p>",
+      "english": "<p class=\"wklead\">The game's own mod tools, start to finish. Full details: the game's <span class=\"mono\">Mods\\ReadMe.txt</span> and modding manual.</p><h3>1. Find the Mods Folder</h3><p>Steam: right-click <b>WARNO</b> &gt; <b>Manage</b> &gt; <b>Browse local files</b>, then open <span class=\"mono\">Mods</span>.</p><p>Steel Division 2 works the same way: same <span class=\"mono\">.bat</span> files and a <span class=\"mono\">ModData\\base.zip</span>. Read <i>WARNO</i> as <i>Steel Division 2</i> here.</p><h3>2. Create Your Mod</h3><p>Once per mod.</p><ol class=\"wksteps\"><li>In the <span class=\"mono\">Mods</span> folder, click the address bar, type <span class=\"mono\">cmd</span> and press Enter. A black window opens.</li><li>Type <span class=\"mono\">CreateNewMod.bat MyMod</span> (your own name) and press Enter. Quote names with spaces: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>You now have <span class=\"mono\">WARNO\\Mods\\MyMod</span>. Its <span class=\"mono\">GameData</span> holds the game's files; leave the other files as they are.</p><h3>3. Get Clean Files</h3><p>The game keeps its untouched files zipped in <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, kept current by Steam.</p><p>Files tab: pick <b>WARNO</b> under <b>Source</b>. EasyNDF reads <span class=\"mono\">base.zip</span> as it is and lists its files; nothing needs unzipping.</p><div class=\"wkcall wkwarn\"><b>Careful</b><span>Always use <b>these</b> files on the Files tab, never your mod's own GameData: your mod gets the edited files, and running your rules on them again applies them twice.</span></div><h3>4. Export Into Your Mod</h3><ol class=\"wksteps\"><li>Files tab: <b>Export</b>.</li><li>In the Export popup, set <b>Export to:</b> to <span class=\"mono\">WARNO\\Mods\\MyMod</span> itself, not its GameData.</li></ol><p>Exports now write straight into your mod, replacing what they wrote before. <b>Back up overwritten files</b> in Settings keeps the old ones as .bak.</p><p>Or press <b>Save as zip...</b> after an export and unzip it into <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Build and Play</h3><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">GenerateMod.bat</span> in <span class=\"mono\">WARNO\\Mods\\MyMod</span> and wait for it to finish. Do this after every export.</li><li>Start WARNO, open the <b>Mod Center</b>, and turn your mod on.</li></ol><h3>6. Share</h3><ul><li><span class=\"mono\">UploadMod.bat</span>, in your mod's folder, publishes it to the Steam Workshop and the Eugen Mod Server. Use it rather than SteamCMD: see <a href=\"#\" data-p=\"mod-steamcmd\">Uploading with SteamCMD</a>.</li><li>Changed gameplay? Raise <b>Version</b> in your mod's <span class=\"mono\">Config.ini</span> before uploading, or players on different versions can't play together. It's in <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Want your name in the files? See <a href=\"#\" data-p=\"watermark\">Watermark</a>.</li></ul><h3>7. After a Game Update</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> won't build your mod until the mod is updated too.</p><ol class=\"wksteps\"><li>Double-click <span class=\"mono\">UpdateMod.bat</span> in your mod's folder to bring it to the new version. If it lists files to fix by hand, skip the ones EasyNDF exports: press Enter, and your next export replaces them.</li><li>If EasyNDF was open during the update, press the refresh button beside <b>Source</b> on the Files tab. It reads the new <span class=\"mono\">base.zip</span>.</li><li>Export into your mod, and run <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Your rules work on the new files as they are.</p><p>If a rule now changes nothing, the game probably renamed what it looked for; <a href=\"#\" data-p=\"details\">Details</a> shows which rule.</p>",
+      "text": "<p class=\"wklead\">Собственные инструменты для модификации игры — от начала до конца. Подробная информация: файл <span class=\"mono\">Mods\\ReadMe.txt</span> игры и руководство по модификации.</p><h3>1. Найдите папку «Моды»</h3><p>Steam: щелкните правой кнопкой мыши по <b>WARNO</b> &gt; <b>Управление</b> &gt; <b>Просмотр локальных файлов</b>, затем откройте файл <span class=\"mono\">Mods</span>.</p><p>В Steel Division 2 всё работает аналогично: те же файлы <span class=\"mono\">.bat</span> и файл <span class=\"mono\">ModData\\base.zip</span>. В данном тексте под <i>WARNO</i> подразумевается <i>Steel Division 2</i>.</p><h3>2. Создайте свой мод</h3><p>Один раз на каждый мод.</p><ol class=\"wksteps\"><li>В папке <span class=\"mono\">Mods</span> щелкните по адресной строке, введите <span class=\"mono\">cmd</span> и нажмите Enter. Откроется чёрное окно.</li><li>Введите <span class=\"mono\">CreateNewMod.bat MyMod</span> (своё собственное имя) и нажмите Enter. Имена, содержащие пробелы, следует заключать в кавычки: <span class=\"mono\">CreateNewMod.bat \"My Mod\"</span>.</li></ol><p>Теперь у вас есть папка <span class=\"mono\">WARNO\\Mods\\MyMod</span>. В папке <span class=\"mono\">GameData</span> хранятся файлы игры; остальные файлы оставьте без изменений.</p><h3>3. Получите чистые файлы</h3><p>Игра хранит свои неизменённые файлы в сжатом виде в папке <span class=\"mono\">WARNO\\Mods\\ModData\\base.zip</span>, которая обновляется через Steam.</p><p>Вкладка «Файлы»: выберите <b>WARNO</b> в поле <b>Источник</b>. EasyNDF читает <span class=\"mono\">base.zip</span> как есть и выводит список его файлов; распаковывать ничего не нужно.</p><div class=\"wkcall wkwarn\"><b>Внимание</b><span>Всегда используйте на вкладке Файлы <b>эти</b> файлы, ни в коем случае не папку GameData вашего мода: ваш мод получит отредактированные файлы, и повторное применение к ним ваших правил приведёт к их двойному применению.</span></div><h3>4. Экспорт в ваш мод</h3><ol class=\"wksteps\"><li>Вкладка «Файлы»: <b>Экспорт</b>.</li><li>Во всплывающем окне экспорта укажите в поле <b>Экспорт в</b> саму папку <span class=\"mono\">WARNO\\Mods\\MyMod</span>, а не её папку GameData.</li></ol><p>Теперь экспортированные файлы записываются непосредственно в ваш мод, заменяя предыдущие версии. <b>Функция Создать резервную копию перезаписанных файлов</b> в настройках сохраняет старые версии с расширением .bak.</p><p>Либо нажмите <b>Сохранить как zip...</b> после экспорта и распакуйте файл в папку <span class=\"mono\">WARNO\\Mods\\MyMod</span>.</p><h3>5. Сборка и запуск</h3><ol class=\"wksteps\"><li>Дважды щелкните по <span class=\"mono\">GenerateMod.bat</span> в <span class=\"mono\">WARNO\\Mods\\MyMod</span> и дождитесь завершения процесса. Повторяйте эту операцию после каждого экспорта.</li><li>Запустите WARNO, откройте <b>Центр модификаций</b> и включите ваш мод.</li></ol><h3>6. Публикация</h3><ul><li>Файл <span class=\"mono\">UploadMod.bat</span>, расположенный в папке вашего мода, публикует его в Steam Workshop и на сервере Eugen Mod Server. Используйте именно его, а не SteamCMD: см. раздел <a href=\"#\" data-p=\"mod-steamcmd\">Загрузка с помощью SteamCMD</a>.</li><li>Изменили игровой процесс? Перед загрузкой увеличьте <b>версию</b> в файле <span class=\"mono\">Config.ini</span> вашего мода, иначе игроки с разными версиями не смогут играть вместе. Это находится в файле <span class=\"mono\">Saved Games\\EugenSystems\\WARNO\\mod\\MyMod</span>.</li><li>Хотите, чтобы ваше имя фигурировало в файлах? См. раздел <a href=\"#\" data-p=\"watermark\">Водяной знак</a>.</li></ul><h3>7. После обновления игры</h3><p class=\"wklead\"><span class=\"mono\">GenerateMod.bat</span> не скомпилирует ваш мод, пока он сам не будет обновлён.</p><ol class=\"wksteps\"><li>Дважды щелкните по файлу <span class=\"mono\">UpdateMod.bat</span> в папке вашего мода, чтобы обновить его до новой версии. Если в списке указаны файлы, которые необходимо исправить вручную, пропустите те, которые экспортирует EasyNDF: нажмите Enter, и при следующем экспорте они будут заменены.</li><li>Если EasyNDF был открыт во время обновления, нажмите кнопку обновления рядом с полем <b>Источник</b> на вкладке «Файлы». Она прочитает новый <span class=\"mono\">base.zip</span>.</li><li>Экспортируйте в свой мод и запустите <span class=\"mono\">GenerateMod.bat</span>.</li></ol><p>Ваши правила будут работать с новыми файлами без каких-либо изменений.</p><p>Если какое-либо правило теперь ничего не изменяет, вероятно, игра переименовала то, что оно искало; в <a href=\"#\" data-p=\"details\">разделе Подробности</a> указано, о каком правиле идёт речь.</p>",
       "machine": true
     },
     "Help.Page.mod-steamcmd.Title": {
@@ -21096,8 +21361,8 @@
       "machine": true
     },
     "Help.Page.export.Html": {
-      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. Any key, a click or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li><b>Maps...</b>, beside the launch options, picks map mods to start with the mod; it offers only those that are up to date and change nothing the mod changes. Not with <b>Dev mode</b>: the game starts only one mod in it.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>When Export Stops</h3><ul><li>A problem that would stop the game from generating the mod stops Export before any file is written. The <b>Export Stopped</b> popup lists each one; fix them and export again.</li><li>This includes units, weapons and other names the game doesn't have, such as after an update.</li><li><b>Preview</b> finds missing names too; <b>Show</b> lists them.</li></ul>",
-      "text": "<h3>Предпросмотр</h3><p>Запускает ваши правила и показывает, что изменится. Ничто не сохраняется.</p><h3>Экспорт</h3><ul><li>Запускает ваши правила и записывает отредактированные файлы. При выборе <b>Экспорт</b> сначала открывается всплывающее окно «Экспорт».</li><li><b>Экспорт в:</b> — укажите папку, <b>нажмите Обзор...</b> или выберите одну из недавних.</li><li>В списке <b>Что будет записано</b> перечислены все файлы, включая файлы по правилам «Файлы», с указанием, <b>будут ли они добавлены</b> или <b>заменены</b>. Вы можете отфильтровать список по имени или отобразить только новые или заменяемые файлы. Кнопка фильтра рядом с полем поиска работает так же, как в редакторе файлов.</li><li>Красная предупреждающая отметка отображается в тех случаях, когда файлы могут перезаписать исходные файлы, из которых они были добавлены. Установите флажок, чтобы разрешить это.</li><li><b>Сохранить как zip...</b> сжимает файлы последнего экспорта в один архив .zip с сохранением папок.</li></ul><h3>Параметры экспорта</h3><p>Настройки задаются во всплывающем окне «Экспорт»; большинство из них есть и на вкладке «Настройки». Всплывающее окно сохраняет заданные вами параметры.</p><ul><li><b>Только изменённые</b>, <b>Все, что включено</b> или <b>Выбранные</b>: какие файлы будут сохранены.</li><li><b>Сохранить структуру папок:</b> если отключено, каждый файл помещается непосредственно в папку.</li><li><b>Сжать в один файл .zip:</b> в папку записывается один файл .zip с датой вместо отдельных файлов.</li><li><b>Исключить файлы, не прошедшие проверку безопасности:</b> отключено — они записываются в любом случае, их строки остаются выделенными красным цветом.</li><li><b>Сначала обновить водяной знак:</b> запрашивает подтверждение водяного знака для каждого мода, имеющего его, а не только для тех, для которых установлен соответствующий флажок.</li><li><b>Использовать эту папку для всех файлов:</b> отключено; файлы, имеющие собственную папку экспорта, сохраняют её.</li><li><b>Запомнить эту папку для этих файлов:</b> выключено — файлы сохраняют свою исходную папку.</li><li><b>Каждый раз запрашивать папку для экспорта</b> (Настройки): при каждом экспорте запрашивается место записи, начиная с папки, использовавшейся в последний раз.</li><li>Кроме того: сохранять исходные комментарии, символы окончания строк, создавать резервные копии перезаписанных файлов, комментарий «Edited with EasyNDF», открывать папку после экспорта.</li></ul><h3>Генерация и запуск</h3><ul><li><b>Генерировать мод после экспорта:</b> когда файлы записаны в мод в папке Mods игры, запускается его GenerateMod.bat, а вывод показывается в отдельном окне. Любая клавиша, щелчок или <b>Закрыть</b> закрывают его по окончании.</li><li>Генерация запускает игру, поэтому открытую игру сначала предлагается закрыть.</li><li><b>Запускать игру после генерации:</b> запускает игру с включённым модом. Отметьте <b>Режим разработчика</b> или <b>Без заставки</b> по желанию. Пункт называет игру включённых модов и выключен, когда включены моды двух игр.</li><li><b>Карты...</b> рядом с параметрами запуска выбирает моды карт, которые запустятся вместе с модом; предлагаются только актуальные, не меняющие ничего из того, что меняет мод. Не в <b>Режиме разработчика</b>: в нём игра запускает только один мод.</li><li>Недоступно с <b>Сжать в один файл .zip</b> и когда файлы идут в несколько модов.</li><li>Те же настройки есть на вкладке «Настройки».</li></ul><h3>Папки экспорта</h3><p>Выберите файлы и нажмите <b>Экспортировать папку…</b> или щелкните правой кнопкой мыши по строке &gt; <b>Выбрать папку для экспорта…</b>. EasyNDF перезаписывает прочитанный файл только в том случае, если вы установили флажок в поле предупреждения.</p><h3>Проверка на целостность</h3><p>Каждый отредактированный файл проверяется перед сохранением. Если какое-либо изменение может привести к повреждению файла, строка окрашивается в красный цвет, и файл не сохраняется, за исключением случаев, когда отключена опция<b> Задерживать файлы, не прошедшие проверку безопасности</b>. Кнопка <b>Сохранить всё равно</b> позволяет вам просмотреть файл.</p><p>Также сообщается о номере колоды, присвоенном в <span class=\"mono\">DeckSerializer.ndf</span> двум дивизиям или юнитам: каждому нужен свой.</p><h3>Во время выполнения</h3><ul><li>В каждой строке отображается текущий этап: «Ожидание», «Обработка», а затем результат, например: <i>«Экспортировано в «MyMod»: 12 изменений</i>».</li><li>Полоса под кнопками отображает текущий файл и ход выполнения. Нажатие кнопки <b>Отменить</b> останавливает процесс после этого файла; файлы, которые уже были записаны, остаются без изменений.</li><li>Файлы записываются либо полностью, либо не записываются вовсе, поэтому сбой или закрытие приложения никогда не приводит к появлению «незавершённых» файлов. При закрытии приложения во время экспорта сначала отображается запрос на подтверждение.</li></ul><h3>Куда помещаются файлы</h3><ul><li>Файлы сохраняют те же подпапки, в которых они находились на момент добавления их папки, поэтому экспорт в папку мода размещает всё на свои места.</li><li>Если для параметра <b>Файлы для экспорта</b> выбран вариант «все файлы», неизменённые файлы и файлы без правил копируются без изменений.</li></ul><h3>Предупреждения</h3><ul><li>Нечитаемое число, неудачное выполнение правила проверки или правило, не повлекшее за собой никаких изменений, приводит к тому, что статус становится жёлтым; подробности приводятся в разделе «Подробности». Экспорт всё равно происходит, если только у не выполненного правила проверки не отмечено <b>Остановить экспорт</b>: тогда ни один файл не записывается.</li><li>Изменение, не дающее эффекта, например 0 × 2 или установка значения, которое уже имеется, не учитывается и не комментируется.</li></ul><div class=\"wkcall\"><b>Примечание</b><span>Правила применяются ко всему, что вы добавляете. При предыдущем экспорте они применяются дважды: ×2 превращается в ×4.</span></div><h3>Предупреждения о вкладках</h3><p>После предпросмотра или экспорта предупреждение называет каждую дивизию, которая предлагает юниты во вкладке Арсенала, для которой в её матрице стоимости нет строки, и каждую готовую колоду, где наборов вкладки больше, чем слотов у дивизии. Игра остановилась бы при генерации такого мода. Дайте вкладке строку или больше слотов: в Арсенале правый щелчок по вкладке &gt; <b>Изменить вкладку…</b> &gt; <b>Слоты в дивизии</b>, либо отредактируйте <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>Когда экспорт останавливается</h3><ul><li>Проблема, которая не дала бы игре сгенерировать мод, останавливает экспорт до записи файлов. Окно <b>Экспорт остановлен</b> перечисляет их; исправьте их и экспортируйте снова.</li><li>Сюда входят юниты, оружие и другие имена, которых нет в игре, например после обновления.</li><li><b>Предпросмотр</b> тоже находит недостающие имена; <b>Показать</b> открывает список.</li></ul>",
+      "english": "<h3>Preview</h3><p>Runs your rules and shows what would change. Nothing is saved.</p><h3>Export</h3><ul><li>Runs your rules and writes the edited files. <b>Export</b> opens the Export popup first.</li><li><b>Export to:</b> type a folder, <b>Browse...</b>, or click a recent one.</li><li><b>What will be written</b> lists every file, the File rules' files included, as <b>new</b> or <b>replaces</b>. Filter it by name, or show only new or replacing files. The filter button beside the search box works as in the File Editor.</li><li>A red warning shows when files would overwrite the files they were added from. Tick the box to allow it.</li><li><b>Save as zip...</b> packs the last export's files into one .zip, folders kept.</li></ul><h3>Export Options</h3><p>Set in the Export popup; most are on the Settings tab too. The popup keeps what you leave it with.</p><ul><li><b>Changed only</b>, <b>All that are on</b> or <b>Selected</b>: which files are written.</li><li><b>Keep folder structure:</b> off, every file goes straight into the folder.</li><li><b>Pack into one .zip:</b> writes one dated .zip into the folder instead of loose files.</li><li><b>Hold back files that fail the safety check:</b> off, they're written anyway, their rows still red.</li><li><b>Update watermark first:</b> asks about the watermark of every mod with one, not only those set to ask.</li><li><b>Use this folder for every file:</b> off, files with their own export folder keep it.</li><li><b>Remember this folder for these files:</b> off, files keep the folder they had.</li><li><b>Ask for the export folder each time</b> (Settings): every Export asks where to write, starting in the folder used last.</li><li>Also: keep source comments, line endings, back up overwritten files, the \"Edited with EasyNDF\" comment, open the folder after export.</li></ul><h3>Generate and Launch</h3><ul><li><b>Generate the mod after export:</b> once the files are written into a mod in the game's Mods folder, its GenerateMod.bat runs and shows its output in a window of its own. <kbd>Esc</kbd> or <b>Close</b> closes it when it ends.</li><li>Generating runs the game, so an open game is asked to close first.</li><li><b>Launch the game after generating:</b> starts the game with the mod on. Tick <b>Dev mode</b> or <b>Skip Intro</b> as wanted. It names the game of the mods that are on, and is off with mods of two games on.</li><li><b>Maps...</b>, beside the launch options, picks map mods to start with the mod; it offers only those that are up to date and change nothing the mod changes. They start with <b>Dev mode</b> too; the game's hot reload is off then.</li><li>Not with <b>Pack into one .zip</b>, nor when the files go into several mods.</li><li>The same settings are on the Settings tab.</li></ul><h3>Export Folders</h3><p>Select files and press <b>Export folder...</b>, or right-click a row &gt; <b>Choose export folder...</b>. EasyNDF only writes over the file it read when you tick the warning's box.</p><h3>Safety Check</h3><p>Every edited file is checked before saving. If a change would break it, the row turns red and the file is held back, unless <b>Hold back files that fail the safety check</b> is off. <b>Save anyway</b> lets you inspect it.</p><p>A deck number given to two divisions or units in <span class=\"mono\">DeckSerializer.ndf</span> is reported too: each needs its own.</p><h3>While It Runs</h3><ul><li>Each row shows its stage: Waiting, Working, then the result, like <i>Exported to \"MyMod\": 12 edits</i>.</li><li>A bar under the buttons shows the current file and progress. <b>Cancel</b> stops after that file; files already written stay.</li><li>Files are written whole or not at all, so a crash or closing the app never leaves half a file. Closing during an export asks first.</li></ul><h3>Where Files Go</h3><ul><li>Files keep the subfolders they had when their folder was added, so exporting into a mod folder puts everything in place.</li><li>With <b>Files to export</b> set to every file, unchanged files and files without rules are copied as they are.</li></ul><h3>Warnings</h3><ul><li>An unreadable number, a failed Check rule, or a rule that changed nothing turns the status yellow; Details explains. The export still happens, unless the failed Check rule has <b>Stop the export</b> ticked: then no file is written.</li><li>A change with no effect, like 0 &times; 2 or setting a value it already has, isn't counted or commented.</li></ul><div class=\"wkcall\"><b>Note</b><span>Rules run on whatever you add. On an earlier export they apply twice: &times;2 becomes &times;4.</span></div><h3>Tab Warnings</h3><p>After Preview or Export, a warning names any division that offers units in an Armory tab its cost matrix has no row for, and any ready-made deck that holds more packs of a tab than the division has slots. The game would stop while generating such a mod. Give the tab a row, or more slots: in the Armory, right-click the tab &gt; <b>Edit Tab…</b> &gt; <b>Slots in a Division</b>, or edit <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>When Export Stops</h3><ul><li>A problem that would stop the game from generating the mod, or close the game later, stops Export before any file is written.</li><li>The <b>Export Stopped</b> popup lists each one. Point at a line for what it does; click it to open the rule behind it. Fix them and export again.</li><li><b>Preview</b> finds them too; <b>Show</b> lists them. The File Editor marks those inside one object as you type.</li></ul>",
+      "text": "<h3>Предпросмотр</h3><p>Запускает ваши правила и показывает, что изменится. Ничто не сохраняется.</p><h3>Экспорт</h3><ul><li>Запускает ваши правила и записывает отредактированные файлы. При выборе <b>Экспорт</b> сначала открывается всплывающее окно «Экспорт».</li><li><b>Экспорт в:</b> — укажите папку, <b>нажмите Обзор...</b> или выберите одну из недавних.</li><li>В списке <b>Что будет записано</b> перечислены все файлы, включая файлы по правилам «Файлы», с указанием, <b>будут ли они добавлены</b> или <b>заменены</b>. Вы можете отфильтровать список по имени или отобразить только новые или заменяемые файлы. Кнопка фильтра рядом с полем поиска работает так же, как в редакторе файлов.</li><li>Красная предупреждающая отметка отображается в тех случаях, когда файлы могут перезаписать исходные файлы, из которых они были добавлены. Установите флажок, чтобы разрешить это.</li><li><b>Сохранить как zip...</b> сжимает файлы последнего экспорта в один архив .zip с сохранением папок.</li></ul><h3>Параметры экспорта</h3><p>Настройки задаются во всплывающем окне «Экспорт»; большинство из них есть и на вкладке «Настройки». Всплывающее окно сохраняет заданные вами параметры.</p><ul><li><b>Только изменённые</b>, <b>Все, что включено</b> или <b>Выбранные</b>: какие файлы будут сохранены.</li><li><b>Сохранить структуру папок:</b> если отключено, каждый файл помещается непосредственно в папку.</li><li><b>Сжать в один файл .zip:</b> в папку записывается один файл .zip с датой вместо отдельных файлов.</li><li><b>Исключить файлы, не прошедшие проверку безопасности:</b> отключено — они записываются в любом случае, их строки остаются выделенными красным цветом.</li><li><b>Сначала обновить водяной знак:</b> запрашивает подтверждение водяного знака для каждого мода, имеющего его, а не только для тех, для которых установлен соответствующий флажок.</li><li><b>Использовать эту папку для всех файлов:</b> отключено; файлы, имеющие собственную папку экспорта, сохраняют её.</li><li><b>Запомнить эту папку для этих файлов:</b> выключено — файлы сохраняют свою исходную папку.</li><li><b>Каждый раз запрашивать папку для экспорта</b> (Настройки): при каждом экспорте запрашивается место записи, начиная с папки, использовавшейся в последний раз.</li><li>Кроме того: сохранять исходные комментарии, символы окончания строк, создавать резервные копии перезаписанных файлов, комментарий «Edited with EasyNDF», открывать папку после экспорта.</li></ul><h3>Генерация и запуск</h3><ul><li><b>Генерировать мод после экспорта:</b> когда файлы записаны в мод в папке Mods игры, запускается его GenerateMod.bat, а вывод показывается в отдельном окне. <kbd>Esc</kbd> или <b>Закрыть</b> закрывают его по окончании.</li><li>Генерация запускает игру, поэтому открытую игру сначала предлагается закрыть.</li><li><b>Запускать игру после генерации:</b> запускает игру с включённым модом. Отметьте <b>Режим разработчика</b> или <b>Без заставки</b> по желанию. Пункт называет игру включённых модов и выключен, когда включены моды двух игр.</li><li><b>Карты...</b> рядом с параметрами запуска выбирает моды карт, которые запустятся вместе с модом; предлагаются только актуальные, не меняющие ничего из того, что меняет мод. Они запускаются и в <b>Режиме разработчика</b>; горячая перезагрузка игры тогда отключена.</li><li>Недоступно с <b>Сжать в один файл .zip</b> и когда файлы идут в несколько модов.</li><li>Те же настройки есть на вкладке «Настройки».</li></ul><h3>Папки экспорта</h3><p>Выберите файлы и нажмите <b>Экспортировать папку…</b> или щелкните правой кнопкой мыши по строке &gt; <b>Выбрать папку для экспорта…</b>. EasyNDF перезаписывает прочитанный файл только в том случае, если вы установили флажок в поле предупреждения.</p><h3>Проверка на целостность</h3><p>Каждый отредактированный файл проверяется перед сохранением. Если какое-либо изменение может привести к повреждению файла, строка окрашивается в красный цвет, и файл не сохраняется, за исключением случаев, когда отключена опция<b> Задерживать файлы, не прошедшие проверку безопасности</b>. Кнопка <b>Сохранить всё равно</b> позволяет вам просмотреть файл.</p><p>Также сообщается о номере колоды, присвоенном в <span class=\"mono\">DeckSerializer.ndf</span> двум дивизиям или юнитам: каждому нужен свой.</p><h3>Во время выполнения</h3><ul><li>В каждой строке отображается текущий этап: «Ожидание», «Обработка», а затем результат, например: <i>«Экспортировано в «MyMod»: 12 изменений</i>».</li><li>Полоса под кнопками отображает текущий файл и ход выполнения. Нажатие кнопки <b>Отменить</b> останавливает процесс после этого файла; файлы, которые уже были записаны, остаются без изменений.</li><li>Файлы записываются либо полностью, либо не записываются вовсе, поэтому сбой или закрытие приложения никогда не приводит к появлению «незавершённых» файлов. При закрытии приложения во время экспорта сначала отображается запрос на подтверждение.</li></ul><h3>Куда помещаются файлы</h3><ul><li>Файлы сохраняют те же подпапки, в которых они находились на момент добавления их папки, поэтому экспорт в папку мода размещает всё на свои места.</li><li>Если для параметра <b>Файлы для экспорта</b> выбран вариант «все файлы», неизменённые файлы и файлы без правил копируются без изменений.</li></ul><h3>Предупреждения</h3><ul><li>Нечитаемое число, неудачное выполнение правила проверки или правило, не повлекшее за собой никаких изменений, приводит к тому, что статус становится жёлтым; подробности приводятся в разделе «Подробности». Экспорт всё равно происходит, если только у не выполненного правила проверки не отмечено <b>Остановить экспорт</b>: тогда ни один файл не записывается.</li><li>Изменение, не дающее эффекта, например 0 × 2 или установка значения, которое уже имеется, не учитывается и не комментируется.</li></ul><div class=\"wkcall\"><b>Примечание</b><span>Правила применяются ко всему, что вы добавляете. При предыдущем экспорте они применяются дважды: ×2 превращается в ×4.</span></div><h3>Предупреждения о вкладках</h3><p>После предпросмотра или экспорта предупреждение называет каждую дивизию, которая предлагает юниты во вкладке Арсенала, для которой в её матрице стоимости нет строки, и каждую готовую колоду, где наборов вкладки больше, чем слотов у дивизии. Игра остановилась бы при генерации такого мода. Дайте вкладке строку или больше слотов: в Арсенале правый щелчок по вкладке &gt; <b>Изменить вкладку…</b> &gt; <b>Слоты в дивизии</b>, либо отредактируйте <span class=\"mono\">DivisionCostMatrix.ndf</span>.</p><h3>Когда экспорт останавливается</h3><ul><li>Проблема, из-за которой игра не сгенерирует мод или позже закроется, останавливает экспорт до записи файлов.</li><li>Окно <b>Экспорт остановлен</b> перечисляет их. Наведите указатель на строку, чтобы увидеть, к чему приводит проблема; щелчок открывает правило, которое её вызвало. Исправьте их и экспортируйте снова.</li><li><b>Предпросмотр</b> тоже их находит; <b>Показать</b> открывает список. Редактор файлов отмечает проблемы внутри одного объекта прямо при вводе.</li></ul>",
       "machine": true
     },
     "Help.Page.export-look.Title": {
@@ -21341,8 +21606,8 @@
       "machine": true
     },
     "Help.Page.units-divisions.Html": {
-      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Show Cost Slots</b>, at the right of the type tabs, shows or hides them.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li><li>The title line shows the division's cards and points, and how many cards cost 1, 2, 3, and 4 or more. A <b>DLC</b> tag marks divisions that come with a DLC: the game stops on a card a mod adds to them, so units can't be added there.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defense; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Its cards can't be edited by hand: <b>Make Fixed</b> keeps them as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, grayed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Sorting the List</h3><ul><li><b>⮃</b> in the list's heading sorts the divisions: drag one up or down, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd> or <kbd>Ctrl</kbd>+<kbd>↓</kbd> on the one chosen. The game lists them in this order.</li><li><kbd>Esc</kbd> while dragging puts the division back.</li></ul>",
-      "text": "<p class=\"wklead\">Выберите дивизию слева, чтобы просмотреть её юниты по типу. Отредактируйте её в панели <b>Дивизия</b> и на соответствующих карточках.</p><ul><li>Название, страна, тип, очки активации, порядок в списке, эмблема, фирменные юниты и стоимость слотов на карте: заголовки панели <b>Дивизия</b> и карточек.</li><li>Слоты карточек категории идут одной строкой; если она длинная, прокрутите её вбок. <b>Показать слоты стоимости</b> справа от вкладок типов показывает или скрывает их.</li><li>Нажмите на отметки опыта на карте, чтобы изменить её карты, количество юнитов на карте, уровень опыта и транспортные средства.</li><li><b>Знак +</b> в заголовке списка дивизий позволяет создать новую дивизию: 50 очков активации, стандартная стоимость слота в игре, без эмблемы, последняя в списке.</li><li>Щёлкните дивизию правой кнопкой &gt; <b>Сбросить к исходному…</b>, чтобы вернуть ей значения игры. Если её меняют и другие моды, они показаны списком: <b>Задать значения игры</b> ставит их поверх модов, выполняемых раньше; <b>Отменить изменения этого мода</b> отменяет только изменения открытого мода.</li><li>Строка заголовка показывает карточки и очки дивизии и сколько карточек стоят 1, 2, 3 и 4 или больше. Метка <b>DLC</b> отмечает дивизии из DLC: игра останавливается на карточке, которую им добавляет мод, поэтому юниты туда добавить нельзя.</li></ul><h3>Генерируемые дивизии</h3><ul><li><b>⚙</b> в заголовке списка открывает <b>генератор дивизий</b>: по одной дивизии на каждую страну и сторону, выбранные на этапе 1, умноженное на количество типов, выбранных на этапе 2.</li><li><b>Без ограничений</b>: 999 на карту. <b>Ограничено</b>: количество юнитов в зависимости от уровня боевого опыта (по умолчанию 10 · 6 · 3 · 1). <b>Как и в игровых дивизиях</b>: числа каждого юнита берутся из самой щедрой игровой дивизии; юниты, не входящие ни в одну дивизию, получают числа наиболее похожих юнитов (сначала по категории, затем по типу, затем по наиболее близкой стоимости).</li><li>Дивизии или правила, указанные в разделе <b>Исключить…</b>, например, испытания для одиночной игры, не учитываются при обучении.</li><li><b>Карточка </b>«Предпросмотр»<b> отображает</b> карточку юнита на каждом уровне боевого опыта для каждого вида. На этапе 3 указываются названия (тип <b>{</b> для <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) и слоты для карточек или очки активации. В <b>Предпросмотре поколения</b> перечислены все дивизии с полем для исключения любой из них и значком ⚠ на названиях, уже имеющихся в моде.</li><li>Юниты перечислены в алфавитном порядке от A до Z. Перечислены только те моды, которые добавляют нации (ни один игровой юнит их не имеет); они помечены как <b>мод</b> и могут входить в любую дивизию любой из сторон.</li><li>Каждый юнит получает все виды транспорта, разрешённые в игре, из числа собственных юнитов дивизии (сначала летающие, затем самые дорогостоящие). Дивизия получает выбранные вами слоты для карт по каждой категории, по 1 очку за каждый.</li><li>Сгенерированная дивизия сохраняет свою структуру, но не свои юниты: они воссоздаются из файлов на вкладке «Файлы» при каждом экспорте в соответствии с обновлениями игры. Для этого требуется файл юнитов <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942), расположенный на вкладке «Файлы». Если с момента последнего экспорта ничего не изменилось, повторно используются последние юниты.</li><li>В списке она отображается как <b>⚙</b>; над её юнитами находится строка с описанием принципа формирования, а также кнопки <b>Изменить…</b> и <b>Сделать фиксированной</b>. Функция «Сделать фиксированной» сохраняет текущие юниты в виде обычной дивизии.</li><li>Сгенерированные значения отображаются затененными. Изменённые вами значения остаются на переднем плане, отмеченные звездочкой <b>(*)</b>, даже после пересчёта.</li><li>Каждое изменение увеличивает размер экспортируемого файла <span class=\"mono\">DivisionRules.ndf</span>: примерно на 1,5 МБ для крупной страны и на ~9 МБ для всех юнитов обеих сторон. Во всплывающем окне сначала отображается размер файла.</li></ul><h3>Сгенерированные боевые группы</h3><ul><li>Официальная боевая группа сгенерированной дивизии также формируется автоматически; её карточки выбираются из юнитов дивизии при каждом экспорте. Для этого на вкладке «Файлы» требуются <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> и <span class=\"mono\">AmmunitionMissiles.ndf</span>.</li><li><b>⚙ Настройки генерации…</b> в разделе «Боевые группы» открывает всплывающее окно настроек. <b>Начать с</b>: «Сбалансированная», «Самая сильная», «Самая дешёвая», «Противотанковая» или «Противовоздушная»; перемещение ползунка переключает режим на «Пользовательский».</li><li><b>Параметр Что важнее всего</b> учитывает восемь критериев по шкале от 0 до 100: эффективность против бронетехники, пехоты и авиации; живучесть; мобильность; разведка и оптика; соотношение цены и качества; разнообразие. Каждому юниту присваивается оценка по сравнению с лучшими представителями своей категории по каждому критерию; итоговая оценка представляет собой взвешенное среднее.</li><li><b>Параметр Для каждой роли</b> выбирает лучшую карту, карту с хорошим соотношением цены и качества (наибольшее количество баллов на единицу стоимости) и дешёвую карту (самую дешёвую, набравшую не менее половины баллов лучшей карты). Параметр «Разнообразие» распределяет карты по различным ролям.</li><li><b>Размер</b>: максимальное количество карт каждого типа (ни в коем случае не превышающее вместимость дивизии) и максимальное количество очков активации (пустое поле: собственные очки дивизии).</li><li>Каждое изменение приводит к перетасовке боевой группы за всплывающим окном, при этом новые карты выделяются контуром; в разделе <b>Что изменилось</b> перечислены добавленные и удалённые карты. <b>Кнопка Готово</b> сохраняет настройки; <b>кнопка Отмена</b> ничего не изменяет.</li><li>Всплывающая подсказка сгенерированной карты объясняет, почему она была выбрана. Эти карты нельзя редактировать вручную: кнопка <b>Сделать фиксированной</b> сохраняет их в виде обычной боевой группы.</li></ul><h3>Правила</h3><ul><li>Каждое изменение представляет собой правило в наборе правил <b>Дивизии</b> открытого мода (изменения боевых групп: <b>Боевые группы</b>), расположенном в разделе<b> Изменения арсенала</b> на вкладке «Моды» и сгруппированном по дивизиям.</li><li>Эти правила заблокированы (🔒): редактируйте их в «Арсенале» или откройте одно из них и выберите <b>Сделать редактируемым</b>, чтобы в дальнейшем редактировать его вручную.</li><li>Значение, изменяемое открытым модом, отмечено символом <b>*</b>, выделенным цветом заголовка; во всплывающей подсказке указано название правила и значение в игре.</li></ul><h3>Файлы</h3><ul><li>Изменения вносятся в файлы <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (для вашей собственной эмблемы), а также в файл модификации <span class=\"mono\">UNITS.csv</span> (расположенный в папке <span class=\"mono\">GameData/Localisation</span>) для названий и новых дивизий, поскольку игра ищет названия дивизий именно там.</li><li>Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li><li>При экспорте набор правил «Дивизии» применяется к этим файлам до их собственных наборов правил. Новый файл <span class=\"mono\">UNITS.csv</span> экспортируется вместе с названиями, а ваши изображения копируются рядом с экспортированным файлом <span class=\"mono\">Divisions.ndf</span> в папку GameData папки экспорта.</li></ul><h3>Вкладки</h3><ul><li>Правый щелчок по вкладке категории: <b>Изменить вкладку…</b>, <b>Влево</b>, <b>Вправо</b>, <b>Новая вкладка…</b> и <b>Удалить вкладку</b>.</li><li><b>Изменить вкладку…</b> задаёт подпись и подсказку. Пустое поле показывает серым текст игры; <b>↺</b> возвращает его. Слоты карт и их стоимость задаются для каждой дивизии кнопками стоимости под заголовком вкладки в режиме «Дивизии»; запасная вкладка начинается с <span class=\"mono\">1, 1, 2, 3</span> для каждой дивизии, где она есть.</li><li>В WARNO есть четыре запасные вкладки. <b>Новая вкладка…</b> занимает одну; мод не может добавить другие, но у каждой может быть любая подпись. <b>Удалить вкладку</b> освобождает запасную вкладку, когда в ней не осталось юнитов.</li><li>Правый щелчок по юниту &gt; <b>Переместить на вкладку</b> переносит его в другую вкладку.</li><li>Изменения являются правилами в разделе <b>Вкладки арсенала</b> набора правил «Дивизии». Тексты вкладок записываются в <span class=\"mono\">INTERFACE_OUTGAME.csv</span> и <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Сортировка списка</h3><ul><li><b>⮃</b> в заголовке списка сортирует дивизии: перетащите дивизию вверх или вниз либо нажмите <kbd>Ctrl</kbd>+<kbd>↑</kbd> или <kbd>Ctrl</kbd>+<kbd>↓</kbd> на выбранной. Игра показывает их в этом порядке.</li><li><kbd>Esc</kbd> при перетаскивании возвращает дивизию на место.</li></ul>",
+      "english": "<p class=\"wklead\">Pick a division on the left to see its units by type. Edit it in the <b>Division</b> pane and on its cards.</p><ul><li>Name, nation, type, activation points, list order, emblem, signature units and card slot costs: the <b>Division</b> pane and card headings.</li><li>A category's card slots are one line; scroll it sideways when it's long. <b>Show Cost Slots</b>, at the right of the type tabs, shows or hides them.</li><li>Click a card's veterancy marks to change its cards, units per card, veterancy and transports.</li><li><b>+</b> in the division list's heading makes a new division: 50 activation points, the game's usual slot costs, no emblem, last in the list.</li><li>Right-click a division &gt; <b>Reset to Default…</b> puts it back to the game's values. If other mods change it too, they are listed: <b>Give the Game's Values</b> sets them over the mods that run earlier; <b>Undo This Mod's Changes</b> only takes back the open mod's.</li><li>The title line shows the division's cards and points, and how many cards cost 1, 2, 3, and 4 or more. A <b>DLC</b> tag marks divisions that come with a DLC: the game stops on a card a mod adds to them, so units can't be added there.</li></ul><h3>Generated Divisions</h3><ul><li><b>&#x2699;</b> in the list heading opens the <b>Division Generator</b>: one division per nation and side picked in step 1, times each kind picked in step 2.</li><li><b>Unlimited</b>: 999 per card. <b>Limited</b>: your numbers per veterancy (default 10 · 6 · 3 · 1). <b>As the game's divisions</b>: each unit's numbers from its most generous game division; units in no division take those of the most similar units (same category, then type, then closest cost).</li><li>Divisions or rules named under <b>Leave out…</b>, like single-player challenges, aren't learnt from.</li><li><b>A card holds</b> previews a unit's card at each veterancy for each kind. Step 3 takes the names (type <b>{</b> for <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) and the card slots or activation points. The <b>Generation Preview</b> lists each division, with a box to leave one out and &#x26A0; on names the mod already has.</li><li>Units are listed A to Z. Nations only mods add (no game unit has them) are listed, marked <b>mod</b>, and can join any division, either side.</li><li>Each unit gets every transport the game allows from the division's own units (flying ones first, then the dearest). The division gets the card slots you pick per category, 1 point each.</li><li>A generated division keeps <i>how</i> it's made, not its units: they're rebuilt from the Files tab's files at each export, following game updates. It needs the units file, <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> in Steel Division 2 and WARNO before v210942), on the Files tab. If nothing changed since the last export, the last units are reused.</li><li>It shows <b>&#x2699;</b> in the list, with a line above its units saying how it's made, plus <b>Change…</b> and <b>Make Fixed</b>. Make Fixed keeps its current units as an ordinary division.</li><li>Generated numbers are dimmed. Values you change stay on top, with a <b>*</b>, through rebuilds.</li><li>Each adds to the exported <span class=\"mono\">DivisionRules.ndf</span>: about 1.5 MB for a big nation, ~9 MB for every unit of both sides. The popup shows the size first.</li></ul><h3>Generated Battlegroups</h3><ul><li>A generated division's Official Battlegroup is generated too, its cards chosen from the division's units at each export. It needs <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> and <span class=\"mono\">AmmunitionMissiles.ndf</span> on the Files tab.</li><li><b>&#x2699; Generation Settings…</b> in the Battlegroups heading opens its settings. <b>Start From</b>: Balanced, Strongest, Cheapest, Anti-tank or Air defense; moving a slider makes it Custom.</li><li><b>What Matters Most</b> weights eight measures 0 to 100: against armor, infantry and aircraft; survivability; mobility; recon and optics; value for points; variety. Each unit is scored against its category's best on each; its score is the weighted mean.</li><li><b>For Each Role</b> takes the best, a good-value one (most score per cost) and a cheap one (cheapest with at least half the best's score). Variety spreads cards across roles.</li><li><b>Size</b>: max cards per type (never beyond the division's room) and max activation points (empty: the division's own).</li><li>Each change redraws the battlegroup behind the popup, new cards outlined; <b>What Changes</b> lists cards added and dropped. <b>Done</b> keeps the settings; <b>Cancel</b> changes nothing.</li><li>A generated card's tooltip says why it was chosen. Changing a card by hand asks first: <b>Make Fixed</b> keeps the cards as an ordinary battlegroup.</li></ul><h3>Rules</h3><ul><li>Each change is a rule in the open mod's <b>Divisions</b> rule set (battlegroup changes: <b>Battlegroups</b>), under <b>Armory Changes</b> on the Mods tab, grouped by division.</li><li>These rules are locked (&#x1F512;): edit them in the Armory, or open one and choose <b>Make Editable</b> to edit it by hand from then on.</li><li>A value the open mod changes has a <b>*</b>, in the heading color; its tooltip names the rule and the game's value.</li></ul><h3>Files</h3><ul><li>Changes go into <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (for your own emblem), and the mod's <span class=\"mono\">UNITS.csv</span> (in its <span class=\"mono\">GameData/Localisation</span> folder) for names and new divisions, since the game looks division names up there.</li><li>Add them to the Files tab first: a change needing a missing file is refused, naming the file.</li><li>On export, the Divisions rule set runs on these files before their own rule sets. A new <span class=\"mono\">UNITS.csv</span> is exported with the names, and your pictures are copied beside the exported <span class=\"mono\">Divisions.ndf</span>, in the export folder's GameData.</li></ul><h3>Tabs</h3><ul><li>Right-click a category tab for <b>Edit Tab…</b>, <b>Move Left</b>, <b>Move Right</b>, <b>New Tab…</b> and <b>Remove Tab</b>.</li><li><b>Edit Tab…</b> sets the label and the tooltip. A box left empty shows the game's own text, grayed; <b>↺</b> puts it back. Card slots and their costs are set per division, with the cost buttons under the tab's heading in the Divisions view; a spare tab starts with <span class=\"mono\">1, 1, 2, 3</span> for each division that offers it.</li><li>WARNO has four spare tabs. <b>New Tab…</b> takes one; a mod cannot add others, but each can carry any label. <b>Remove Tab</b> frees a spare tab once no unit is left in it.</li><li>Right-click a unit &gt; <b>Move to Tab</b> puts it in another tab.</li><li>The changes are rules under <b>Armory Tabs</b> in the Divisions rule set. The tab texts go into <span class=\"mono\">INTERFACE_OUTGAME.csv</span> and <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Sorting the List</h3><ul><li><b>⮃</b> in the list's heading sorts the divisions: drag one up or down, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd> or <kbd>Ctrl</kbd>+<kbd>↓</kbd> on the one chosen. The game lists them in this order.</li><li><kbd>Esc</kbd> while dragging puts the division back.</li></ul>",
+      "text": "<p class=\"wklead\">Выберите дивизию слева, чтобы просмотреть её юниты по типу. Отредактируйте её в панели <b>Дивизия</b> и на соответствующих карточках.</p><ul><li>Название, страна, тип, очки активации, порядок в списке, эмблема, фирменные юниты и стоимость слотов на карте: заголовки панели <b>Дивизия</b> и карточек.</li><li>Слоты карточек категории идут одной строкой; если она длинная, прокрутите её вбок. <b>Показать слоты стоимости</b> справа от вкладок типов показывает или скрывает их.</li><li>Нажмите на отметки опыта на карте, чтобы изменить её карты, количество юнитов на карте, уровень опыта и транспортные средства.</li><li><b>Знак +</b> в заголовке списка дивизий позволяет создать новую дивизию: 50 очков активации, стандартная стоимость слота в игре, без эмблемы, последняя в списке.</li><li>Щёлкните дивизию правой кнопкой &gt; <b>Сбросить к исходному…</b>, чтобы вернуть ей значения игры. Если её меняют и другие моды, они показаны списком: <b>Задать значения игры</b> ставит их поверх модов, выполняемых раньше; <b>Отменить изменения этого мода</b> отменяет только изменения открытого мода.</li><li>Строка заголовка показывает карточки и очки дивизии и сколько карточек стоят 1, 2, 3 и 4 или больше. Метка <b>DLC</b> отмечает дивизии из DLC: игра останавливается на карточке, которую им добавляет мод, поэтому юниты туда добавить нельзя.</li></ul><h3>Генерируемые дивизии</h3><ul><li><b>⚙</b> в заголовке списка открывает <b>генератор дивизий</b>: по одной дивизии на каждую страну и сторону, выбранные на этапе 1, умноженное на количество типов, выбранных на этапе 2.</li><li><b>Без ограничений</b>: 999 на карту. <b>Ограничено</b>: количество юнитов в зависимости от уровня боевого опыта (по умолчанию 10 · 6 · 3 · 1). <b>Как и в игровых дивизиях</b>: числа каждого юнита берутся из самой щедрой игровой дивизии; юниты, не входящие ни в одну дивизию, получают числа наиболее похожих юнитов (сначала по категории, затем по типу, затем по наиболее близкой стоимости).</li><li>Дивизии или правила, указанные в разделе <b>Исключить…</b>, например, испытания для одиночной игры, не учитываются при обучении.</li><li><b>Карточка </b>«Предпросмотр»<b> отображает</b> карточку юнита на каждом уровне боевого опыта для каждого вида. На этапе 3 указываются названия (тип <b>{</b> для <b>{mod}</b>, <b>{nation}</b>, <b>{kind}</b>) и слоты для карточек или очки активации. В <b>Предпросмотре поколения</b> перечислены все дивизии с полем для исключения любой из них и значком ⚠ на названиях, уже имеющихся в моде.</li><li>Юниты перечислены в алфавитном порядке от A до Z. Перечислены только те моды, которые добавляют нации (ни один игровой юнит их не имеет); они помечены как <b>мод</b> и могут входить в любую дивизию любой из сторон.</li><li>Каждый юнит получает все виды транспорта, разрешённые в игре, из числа собственных юнитов дивизии (сначала летающие, затем самые дорогостоящие). Дивизия получает выбранные вами слоты для карт по каждой категории, по 1 очку за каждый.</li><li>Сгенерированная дивизия сохраняет свою структуру, но не свои юниты: они воссоздаются из файлов на вкладке «Файлы» при каждом экспорте в соответствии с обновлениями игры. Для этого требуется файл юнитов <span class=\"mono\">TacticalUnits.ndf</span> (<span class=\"mono\">UniteDescriptor.ndf</span> в Steel Division 2 и WARNO до версии v210942), расположенный на вкладке «Файлы». Если с момента последнего экспорта ничего не изменилось, повторно используются последние юниты.</li><li>В списке она отображается как <b>⚙</b>; над её юнитами находится строка с описанием принципа формирования, а также кнопки <b>Изменить…</b> и <b>Сделать фиксированной</b>. Функция «Сделать фиксированной» сохраняет текущие юниты в виде обычной дивизии.</li><li>Сгенерированные значения отображаются затененными. Изменённые вами значения остаются на переднем плане, отмеченные звездочкой <b>(*)</b>, даже после пересчёта.</li><li>Каждое изменение увеличивает размер экспортируемого файла <span class=\"mono\">DivisionRules.ndf</span>: примерно на 1,5 МБ для крупной страны и на ~9 МБ для всех юнитов обеих сторон. Во всплывающем окне сначала отображается размер файла.</li></ul><h3>Сгенерированные боевые группы</h3><ul><li>Официальная боевая группа сгенерированной дивизии также формируется автоматически; её карточки выбираются из юнитов дивизии при каждом экспорте. Для этого на вкладке «Файлы» требуются <span class=\"mono\">Decks.ndf</span>, <span class=\"mono\">DeckPacks.ndf</span>, <span class=\"mono\">WeaponDescriptor.ndf</span>, <span class=\"mono\">Ammunition.ndf</span> и <span class=\"mono\">AmmunitionMissiles.ndf</span>.</li><li><b>⚙ Настройки генерации…</b> в разделе «Боевые группы» открывает всплывающее окно настроек. <b>Начать с</b>: «Сбалансированная», «Самая сильная», «Самая дешёвая», «Противотанковая» или «Противовоздушная»; перемещение ползунка переключает режим на «Пользовательский».</li><li><b>Параметр Что важнее всего</b> учитывает восемь критериев по шкале от 0 до 100: эффективность против бронетехники, пехоты и авиации; живучесть; мобильность; разведка и оптика; соотношение цены и качества; разнообразие. Каждому юниту присваивается оценка по сравнению с лучшими представителями своей категории по каждому критерию; итоговая оценка представляет собой взвешенное среднее.</li><li><b>Параметр Для каждой роли</b> выбирает лучшую карту, карту с хорошим соотношением цены и качества (наибольшее количество баллов на единицу стоимости) и дешёвую карту (самую дешёвую, набравшую не менее половины баллов лучшей карты). Параметр «Разнообразие» распределяет карты по различным ролям.</li><li><b>Размер</b>: максимальное количество карт каждого типа (ни в коем случае не превышающее вместимость дивизии) и максимальное количество очков активации (пустое поле: собственные очки дивизии).</li><li>Каждое изменение приводит к перетасовке боевой группы за всплывающим окном, при этом новые карты выделяются контуром; в разделе <b>Что изменилось</b> перечислены добавленные и удалённые карты. <b>Кнопка Готово</b> сохраняет настройки; <b>кнопка Отмена</b> ничего не изменяет.</li><li>Всплывающая подсказка сгенерированной карты объясняет, почему она была выбрана. При изменении карты вручную сначала появится вопрос: кнопка <b>Сделать фиксированными</b> сохраняет карты в виде обычной боевой группы.</li></ul><h3>Правила</h3><ul><li>Каждое изменение представляет собой правило в наборе правил <b>Дивизии</b> открытого мода (изменения боевых групп: <b>Боевые группы</b>), расположенном в разделе<b> Изменения арсенала</b> на вкладке «Моды» и сгруппированном по дивизиям.</li><li>Эти правила заблокированы (🔒): редактируйте их в «Арсенале» или откройте одно из них и выберите <b>Сделать редактируемым</b>, чтобы в дальнейшем редактировать его вручную.</li><li>Значение, изменяемое открытым модом, отмечено символом <b>*</b>, выделенным цветом заголовка; во всплывающей подсказке указано название правила и значение в игре.</li></ul><h3>Файлы</h3><ul><li>Изменения вносятся в файлы <span class=\"mono\">Divisions.ndf</span>, <span class=\"mono\">DivisionRules.ndf</span>, <span class=\"mono\">DivisionCostMatrix.ndf</span>, <span class=\"mono\">DeckSerializer.ndf</span>, <span class=\"mono\">DivisionTextures.ndf</span> (для вашей собственной эмблемы), а также в файл модификации <span class=\"mono\">UNITS.csv</span> (расположенный в папке <span class=\"mono\">GameData/Localisation</span>) для названий и новых дивизий, поскольку игра ищет названия дивизий именно там.</li><li>Сначала добавьте их на вкладку «Файлы»: изменение, требующее отсутствующего файла, будет отклонено с указанием названия файла.</li><li>При экспорте набор правил «Дивизии» применяется к этим файлам до их собственных наборов правил. Новый файл <span class=\"mono\">UNITS.csv</span> экспортируется вместе с названиями, а ваши изображения копируются рядом с экспортированным файлом <span class=\"mono\">Divisions.ndf</span> в папку GameData папки экспорта.</li></ul><h3>Вкладки</h3><ul><li>Правый щелчок по вкладке категории: <b>Изменить вкладку…</b>, <b>Влево</b>, <b>Вправо</b>, <b>Новая вкладка…</b> и <b>Удалить вкладку</b>.</li><li><b>Изменить вкладку…</b> задаёт подпись и подсказку. Пустое поле показывает серым текст игры; <b>↺</b> возвращает его. Слоты карт и их стоимость задаются для каждой дивизии кнопками стоимости под заголовком вкладки в режиме «Дивизии»; запасная вкладка начинается с <span class=\"mono\">1, 1, 2, 3</span> для каждой дивизии, где она есть.</li><li>В WARNO есть четыре запасные вкладки. <b>Новая вкладка…</b> занимает одну; мод не может добавить другие, но у каждой может быть любая подпись. <b>Удалить вкладку</b> освобождает запасную вкладку, когда в ней не осталось юнитов.</li><li>Правый щелчок по юниту &gt; <b>Переместить на вкладку</b> переносит его в другую вкладку.</li><li>Изменения являются правилами в разделе <b>Вкладки арсенала</b> набора правил «Дивизии». Тексты вкладок записываются в <span class=\"mono\">INTERFACE_OUTGAME.csv</span> и <span class=\"mono\">INTERFACE_INGAME.csv</span>.</li></ul><h3>Сортировка списка</h3><ul><li><b>⮃</b> в заголовке списка сортирует дивизии: перетащите дивизию вверх или вниз либо нажмите <kbd>Ctrl</kbd>+<kbd>↑</kbd> или <kbd>Ctrl</kbd>+<kbd>↓</kbd> на выбранной. Игра показывает их в этом порядке.</li><li><kbd>Esc</kbd> при перетаскивании возвращает дивизию на место.</li></ul>",
       "machine": true
     },
     "Help.Page.units-new.Title": {
@@ -21381,8 +21646,8 @@
       "machine": true
     },
     "Help.Page.units-weapons.Html": {
-      "english": "<p class=\"wklead\">The Armory's <b>Weapons</b> sub-tab shows every weapon of the source, as cards or a table, with the clicked one in the <b>Weapon</b> pane.</p><ul><li>A weapon here is one of the game's ammunition descriptors (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> for missiles): range, damage, accuracy, reload and picture.</li><li>Weapons are <b>shared</b>: every unit carrying one uses the same descriptor. Cards show how many units carry it; the pane's <b>Used By</b> section lists them (click one to see it on the Units sub-tab).</li><li>A unit's loadout (which weapons, on which turret, how many) is the unit's own, in <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Finding Weapons</h3><ul><li><b>Find</b> searches names and descriptors. The tabs pick a category: guns, autocannons, machine guns, small arms, anti-tank missiles, rockets, anti-air, artillery, aircraft weapons, smoke. The table groups weapons under a heading for each.</li><li>Side and nations are those of the units carrying a weapon: tick nations to see only their units' weapons.</li><li>In the table, click a heading to sort, again to reverse.</li><li>Cards and Table each keep their own zoom: Ctrl+mouse wheel, Ctrl+plus, Ctrl+minus (Ctrl+0 for 100%), or the list at the bottom right.</li></ul><h3>Comparing</h3><ul><li>Right-click a weapon &gt; <b>Compare</b>, or <b>Compare</b> in the <b>…</b> menu beside its name in the Weapon pane. <b>Compare</b> at the top shows them side by side.</li><li>The first weapon is pinned: others show each value's difference from it, better or worse, with a bar marking the pinned value. The best value is in the \"good\" color.</li><li>Right-click a card, or ▾, to pin another or remove one.</li></ul><p>Values shown are as the mods that are on make them. A value a mod changes has a <b>*</b>; its tooltip names the mod, the rule and the game's value. <b>Only modded</b> shows weapons the game lacks: your mod's copies, and those of a game mod chosen as Source.</p><h3>Editing a Weapon</h3><ul><li>The Weapon pane shows every value of the ammunition, in sections: Damage, Range, Accuracy, Rate of Fire, Use, Projectile, Detection, Display. Hover a value's name for what it does in game, its name in the file, and how sure that is.</li><li><b>&#x2248;</b> marks a name known from its name and in-game behavior, not documentation. <b>?</b> marks one shown only: its effect is unknown, so it can't be edited until tested in game.</li><li>Click a number to edit it; the box says what it accepts, like the levels of the weapon's damage kind. Switches toggle values; choice lists offer the values the game's weapons use. A damage kind is offered only if it has the weapon's level.</li><li><b>&#x2013;</b> marks a value the ammunition lacks and a rule can't add, so it can't be edited. References to other descriptors (missile, fire, smoke) are shown only.</li><li>A change reaches <b>every unit carrying the weapon</b>; the pane says how many first.</li><li>Turning on <b>Must deploy</b> warns first, naming units carrying the weapon with no other must-deploy weapon, which the game may reject. <b>I Know What I'm Doing</b> goes ahead; nothing is refused.</li><li>To change a weapon for one unit only: right-click it in that unit's weapons &gt; <b>Copy for This Unit</b>. That unit (and any sharing its loadout) gets its own copy; others keep the original.</li><li>Settings &gt; Armory &gt; <b>Show names in the files</b> shows each value's file property under its name in the Unit and Weapon panes.</li><li><b>&#x270E;</b> on the picture gives the weapon another of the game's weapon pictures.</li><li>Shots per salvo isn't edited here: weapons sharing an ammo box must match, which only a unit's loadout can check.</li><li>Changes are written by the Armory's <b>Weapons</b> rule set on the Mods tab, as locked rules, and need the weapon's file (<span class=\"mono\">Ammunition.ndf</span> or <span class=\"mono\">AmmunitionMissiles.ndf</span>) on the Files tab.</li></ul><h3>New Weapons</h3><ul><li><b>+ New Weapon...</b> makes your own weapon from one you pick to copy. Ammunition has some 60 values, many of them references, so new weapons are never blank. It's carried by no unit until you add units under <b>Used By</b>, or mount it with <b>Swap</b> in a loadout.</li></ul><h3>Copies for Some Units</h3><ul><li>To change a weapon for some units only: tick them under <b>Used By</b> (or choose <b>Copy…</b> in the <b>…</b> menu), name the copy, then <b>Copy for N units</b>. The copy is a new weapon in your mod, identical (picture, flash, sound, values) until you change it; other units keep the original.</li><li>The copy also needs <span class=\"mono\">WeaponDescriptor.ndf</span> on the Files tab, where the ticked units' loadouts are pointed at it.</li><li>Units sharing a loadout carry the same weapons, so they're ticked together; units you add in the Armory share their base unit's loadout.</li><li>A copy's pane can give units the original back; a weapon's pane can give units a copy made earlier.</li><li>In game, a copy shows under its original's name.</li></ul><p>To undo a change: type the game's value back, use Undo, or delete its rules from the Weapons rule set.</p>",
-      "text": "<p class=\"wklead\">На вкладке <b>Оружие</b> в разделе «Арсенал» отображается весь арсенал исходного файла в виде карточек или таблицы, причём выбранное оружие отображается в панели <b>Оружие</b>.</p><ul><li>Оружие в данном случае представляет собой один из дескрипторов боеприпасов игры (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> для ракет): дальность, урон, точность, время перезарядки и изображение.</li><li>Оружие является <b>общим</b>: каждый юнит, вооружённый им, использует один и тот же дескриптор. На карточках указано, сколько юнитов им вооружено; в разделе <b>Используется</b> панели приведен их список (щелкните по одному из них, чтобы увидеть его на вкладке «Юниты»).</li><li>Комплектация юнита (какое оружие, на какой башне, в каком количестве) является собственной для данного юнита и отображается в <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Поиск оружия</h3><ul><li><b>Функция поиска</b> позволяет искать по названиям и дескрипторам. На вкладках выбирается категория: пушки, автопушки, пулемёты, стрелковое оружие, противотанковые ракеты, ракеты, зенитное оружие, артиллерия, авиационное вооружение, дымовые гранаты. В таблице оружие сгруппировано по соответствующим заголовкам.</li><li>Сторона и страны соответствуют тем, к которым относятся юниты, оснащённые данным оружием: отметьте страны, чтобы просматривать только оружие их юнитов.</li><li>В таблице щелкните заголовок, чтобы отсортировать данные, и ещё раз — чтобы изменить порядок сортировки на обратный.</li><li>Карты и таблица имеют собственные настройки масштабирования: Ctrl + колесико мыши, Ctrl + «плюс», Ctrl + «минус» (Ctrl + 0 для 100 %) или список в правом нижнем углу.</li></ul><h3>Сравнение</h3><ul><li>Щелкните правой кнопкой мыши по оружию &gt; <b>Сравнить</b> или выберите <b>Сравнить</b> в меню <b>…</b> рядом с названием на панели оружия. Кнопка <b>Сравнить</b> в верхней части экрана отображает объекты рядом друг с другом.</li><li>Первое оружие закреплено: для остальных отображается разница каждого параметра по сравнению с ним — лучше или хуже — с полоской, отмечающей закреплённое значение. Наилучшее значение выделено «хорошим» цветом.</li><li>Щелкните правой кнопкой мыши по карте или нажмите ▾, чтобы закрепить другое оружие или снять закрепление.</li></ul><p>Отображаемые значения соответствуют настройкам включённых модов. Значение, изменённое модом, отмечено символом <b>*</b>; во всплывающей подсказке указаны мод, правило и значение в игре. <b>В режиме Только модифицированное</b> отображается оружие, отсутствующее в игре: копии из вашего мода и копии из игрового мода, выбранного в качестве «Источника».</p><h3>Редактирование оружия</h3><ul><li>На панели «Оружие» отображаются все параметры боеприпасов, сгруппированные по разделам: «Урон», «Дальность», «Точность», «Темп стрельбы», «Использование», «Снаряд», «Обнаружение», «Отображение». Наведите курсор на название параметра, чтобы узнать, как он работает в игре, как он называется в файле и насколько достоверна эта информация.</li><li><b>Символ ≈</b> обозначает название, известное по самому названию и поведению в игре, но не подтверждённое документацией. <b>Символ ?</b> обозначает значение, отображаемое только визуально: его эффект неизвестен, поэтому его нельзя редактировать до тех пор, пока оно не будет протестировано в игре.</li><li>Щелкните по числу, чтобы отредактировать его; в поле указано, какие значения допускаются, например, уровни типа урона данного оружия. Переключатели позволяют менять значения; списки выбора предлагают значения, используемые оружием в игре. Тип урона предлагается только в том случае, если он соответствует уровню данного оружия.</li><li><b>–</b> обозначает значение, которого нет у данного боеприпаса и которое нельзя добавить с помощью правила, поэтому его нельзя редактировать. Ссылки на другие дескрипторы (ракета, огонь, дым) отображаются только для ознакомления.</li><li>Изменение затрагивает <b>все юниты, вооружённые данным оружием</b>; в панели сначала указывается их количество.</li><li>При включении параметра <b>Обязательное развертывание</b> сначала отображается предупреждение с указанием юнитов, вооружённых данным оружием и не имеющих другого оружия, развертывание которого является обязательным; такие юниты могут быть отклонены игрой. <b>При включении параметра Я знаю, что делаю изменения применяются</b> без исключений; отклонений не происходит.</li><li>Чтобы изменить оружие только для одного юнита: щёлкните по оружию правой кнопкой мыши в списке оружия этого юнита &gt; <b>Копия для этого юнита</b>. Этот юнит (и все, у которых такое же вооружение) получает собственную копию; остальные сохраняют исходное оружие.</li><li>В меню «Настройки» &gt; «Арсенал» &gt; <b>Показывать имена в файлах</b> под названиями в панелях «Юнит» и «Оружие» отображаются свойства файлов для каждого значения.</li><li><b>Значок ✎</b> на изображении позволяет заменить изображение оружия на другое из имеющихся в игре.</li><li>Количество выстрелов в залпе здесь не редактируется: оружие, использующее общий ящик с боеприпасами, должно соответствовать по этому параметру, что может проверить только комплект вооружения юнита.</li><li>Изменения записываются набором правил <b>Оружие</b> в «Арсенале» на вкладке «Моды» в виде заблокированных правил и требуют наличия файла оружия (<span class=\"mono\">Ammunition.ndf</span> или <span class=\"mono\">AmmunitionMissiles.ndf</span>) на вкладке «Файлы».</li></ul><h3>Новое оружие</h3><ul><li><b>+ Новое оружие...</b> позволяет создать собственное оружие на основе выбранного для копирования образца. Параметры боеприпасов насчитывают около 60 значений, многие из которых являются ссылками, поэтому характеристики нового оружия никогда не остаются пустыми. Оружие не будет использоваться ни одним юнитом, пока вы не добавите юниты в <b>поле Используется</b> или не установите его с помощью функции <b>Заменить</b> в комплектации.</li></ul><h3>Копии для отдельных юнитов</h3><ul><li>Чтобы заменить оружие только для некоторых юнитов: отметьте их в <b>поле Используется</b> (или выберите <b>Копировать…</b> в меню <b>…</b>), присвойте копии имя, а затем выберите <b>Копировать для N юнитов</b>. Копия станет новым оружием в вашем моде, идентичным оригиналу (изображение, анимация, звук, параметры) до тех пор, пока вы его не измените; остальные юниты сохранят исходное оружие.</li><li>Копия также должна иметь файл <span class=\"mono\">WeaponDescriptor.ndf</span> на вкладке «Файлы», на который будут ссылаться комплектации отмеченных юнитов.</li><li>Юниты, использующие один и тот же комплект снаряжения, оснащены одинаковым оружием, поэтому они отмечаются вместе; юниты, добавленные в «Арсенал», используют комплект снаряжения своего базового юнита.</li><li>С помощью панели «Копия» можно вернуть юнитам исходный вариант; с помощью панели «Оружие» — предоставить юнитам ранее созданную копию.</li><li>В игре копия отображается под именем оригинала.</li></ul><p>Чтобы отменить изменение: введите значение, которое было в игре, воспользуйтесь командой «Отменить» или удалите соответствующие правила из набора правил «Оружие».</p>",
+      "english": "<p class=\"wklead\">The Armory's <b>Weapons</b> sub-tab shows every weapon of the source, as cards or a table, with the clicked one in the <b>Weapon</b> pane.</p><ul><li>A weapon here is one of the game's ammunition descriptors (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> for missiles): range, damage, accuracy, reload and picture.</li><li>Weapons are <b>shared</b>: every unit carrying one uses the same descriptor. Cards show how many units carry it; the pane's <b>Used By</b> section lists them (click one to see it on the Units sub-tab).</li><li>A unit's loadout (which weapons, on which turret, how many) is the unit's own, in <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Finding Weapons</h3><ul><li><b>Find</b> searches names and descriptors. The tabs pick a category: guns, autocannons, machine guns, small arms, anti-tank missiles, rockets, anti-air, artillery, aircraft weapons, smoke. The table groups weapons under a heading for each.</li><li>Side and nations are those of the units carrying a weapon: tick nations to see only their units' weapons.</li><li>In the table, click a heading to sort, again to reverse.</li><li>Cards and Table each keep their own zoom: Ctrl+mouse wheel, Ctrl+plus, Ctrl+minus (Ctrl+0 for 100%), or the list at the bottom right.</li></ul><h3>Comparing</h3><ul><li>Right-click a weapon &gt; <b>Compare</b>, or <b>Compare</b> in the <b>…</b> menu beside its name in the Weapon pane. <b>Compare</b> at the top shows them side by side.</li><li>The first weapon is pinned: others show each value's difference from it, better or worse, with a bar marking the pinned value. The best value is in the \"good\" color.</li><li>Right-click a card, or ▾, to pin another or remove one.</li></ul><p>Values shown are as the mods that are on make them. A value a mod changes has a <b>*</b>; its tooltip names the mod, the rule and the game's value. <b>Only modded</b> shows weapons the game lacks: your mod's copies, and those of a game mod chosen as Source.</p><h3>Editing a Weapon</h3><ul><li>The Weapon pane shows every value of the ammunition, in sections: Damage, Range, Accuracy, Rate of Fire, Use, Projectile, Detection, Display. Hover a value's name for what it does in game and its name in the file.</li><li>Click a number to edit it; the box says what it accepts, like the levels of the weapon's damage kind. Switches toggle values; choice lists offer the values the game's weapons use. A damage kind is offered only if it has the weapon's level.</li><li><b>&#x2013;</b> marks a value the ammunition lacks and a rule can't add, so it can't be edited. References to other descriptors (missile, fire, smoke) are shown only.</li><li>A change reaches <b>every unit carrying the weapon</b>; the pane says how many first.</li><li>Turning on <b>Must deploy</b> warns first, naming units carrying the weapon with no other must-deploy weapon, which the game may reject. <b>I Know What I'm Doing</b> goes ahead; nothing is refused.</li><li>To change a weapon for one unit only: right-click it in that unit's weapons &gt; <b>Copy for This Unit</b>. That unit (and any sharing its loadout) gets its own copy; others keep the original.</li><li>Settings &gt; Armory &gt; <b>Show names in the files</b> shows each value's file property under its name in the Unit and Weapon panes.</li><li><b>&#x270E;</b> on the picture gives the weapon another of the game's weapon pictures.</li><li>Shots per salvo isn't edited here: weapons sharing an ammo box must match, which only a unit's loadout can check.</li><li>Changes are written by the Armory's <b>Weapons</b> rule set on the Mods tab, as locked rules, and need the weapon's file (<span class=\"mono\">Ammunition.ndf</span> or <span class=\"mono\">AmmunitionMissiles.ndf</span>) on the Files tab.</li></ul><h3>New Weapons</h3><ul><li><b>+ New Weapon...</b> makes your own weapon from one you pick to copy. Ammunition has some 60 values, many of them references, so new weapons are never blank. It's carried by no unit until you add units under <b>Used By</b>, or mount it with <b>Swap</b> in a loadout.</li></ul><h3>Copies for Some Units</h3><ul><li>To change a weapon for some units only: tick them under <b>Used By</b> (or choose <b>Copy…</b> in the <b>…</b> menu), name the copy, then <b>Copy for N units</b>. The copy is a new weapon in your mod, identical (picture, flash, sound, values) until you change it; other units keep the original.</li><li>The copy also needs <span class=\"mono\">WeaponDescriptor.ndf</span> on the Files tab, where the ticked units' loadouts are pointed at it.</li><li>Units sharing a loadout carry the same weapons, so they're ticked together; units you add in the Armory share their base unit's loadout.</li><li>A copy's pane can give units the original back; a weapon's pane can give units a copy made earlier.</li><li>In game, a copy shows under its original's name.</li></ul><p>To undo a change: type the game's value back, use Undo, or delete its rules from the Weapons rule set.</p>",
+      "text": "<p class=\"wklead\">На вкладке <b>Оружие</b> в разделе «Арсенал» отображается весь арсенал исходного файла в виде карточек или таблицы, причём выбранное оружие отображается в панели <b>Оружие</b>.</p><ul><li>Оружие в данном случае представляет собой один из дескрипторов боеприпасов игры (<span class=\"mono\">Ammunition.ndf</span>; <span class=\"mono\">AmmunitionMissiles.ndf</span> для ракет): дальность, урон, точность, время перезарядки и изображение.</li><li>Оружие является <b>общим</b>: каждый юнит, вооружённый им, использует один и тот же дескриптор. На карточках указано, сколько юнитов им вооружено; в разделе <b>Используется</b> панели приведен их список (щелкните по одному из них, чтобы увидеть его на вкладке «Юниты»).</li><li>Комплектация юнита (какое оружие, на какой башне, в каком количестве) является собственной для данного юнита и отображается в <span class=\"mono\">WeaponDescriptor.ndf</span>.</li></ul><h3>Поиск оружия</h3><ul><li><b>Функция поиска</b> позволяет искать по названиям и дескрипторам. На вкладках выбирается категория: пушки, автопушки, пулемёты, стрелковое оружие, противотанковые ракеты, ракеты, зенитное оружие, артиллерия, авиационное вооружение, дымовые гранаты. В таблице оружие сгруппировано по соответствующим заголовкам.</li><li>Сторона и страны соответствуют тем, к которым относятся юниты, оснащённые данным оружием: отметьте страны, чтобы просматривать только оружие их юнитов.</li><li>В таблице щелкните заголовок, чтобы отсортировать данные, и ещё раз — чтобы изменить порядок сортировки на обратный.</li><li>Карты и таблица имеют собственные настройки масштабирования: Ctrl + колесико мыши, Ctrl + «плюс», Ctrl + «минус» (Ctrl + 0 для 100 %) или список в правом нижнем углу.</li></ul><h3>Сравнение</h3><ul><li>Щелкните правой кнопкой мыши по оружию &gt; <b>Сравнить</b> или выберите <b>Сравнить</b> в меню <b>…</b> рядом с названием на панели оружия. Кнопка <b>Сравнить</b> в верхней части экрана отображает объекты рядом друг с другом.</li><li>Первое оружие закреплено: для остальных отображается разница каждого параметра по сравнению с ним — лучше или хуже — с полоской, отмечающей закреплённое значение. Наилучшее значение выделено «хорошим» цветом.</li><li>Щелкните правой кнопкой мыши по карте или нажмите ▾, чтобы закрепить другое оружие или снять закрепление.</li></ul><p>Отображаемые значения соответствуют настройкам включённых модов. Значение, изменённое модом, отмечено символом <b>*</b>; во всплывающей подсказке указаны мод, правило и значение в игре. <b>В режиме Только модифицированное</b> отображается оружие, отсутствующее в игре: копии из вашего мода и копии из игрового мода, выбранного в качестве «Источника».</p><h3>Редактирование оружия</h3><ul><li>На панели «Оружие» отображаются все параметры боеприпасов, сгруппированные по разделам: «Урон», «Дальность», «Точность», «Темп стрельбы», «Использование», «Снаряд», «Обнаружение», «Отображение». Наведите курсор на название параметра, чтобы узнать, как он работает в игре и как называется в файле.</li><li>Щелкните по числу, чтобы отредактировать его; в поле указано, какие значения допускаются, например, уровни типа урона данного оружия. Переключатели позволяют менять значения; списки выбора предлагают значения, используемые оружием в игре. Тип урона предлагается только в том случае, если он соответствует уровню данного оружия.</li><li><b>–</b> обозначает значение, которого нет у данного боеприпаса и которое нельзя добавить с помощью правила, поэтому его нельзя редактировать. Ссылки на другие дескрипторы (ракета, огонь, дым) отображаются только для ознакомления.</li><li>Изменение затрагивает <b>все юниты, вооружённые данным оружием</b>; в панели сначала указывается их количество.</li><li>При включении параметра <b>Обязательное развертывание</b> сначала отображается предупреждение с указанием юнитов, вооружённых данным оружием и не имеющих другого оружия, развертывание которого является обязательным; такие юниты могут быть отклонены игрой. <b>При включении параметра Я знаю, что делаю изменения применяются</b> без исключений; отклонений не происходит.</li><li>Чтобы изменить оружие только для одного юнита: щёлкните по оружию правой кнопкой мыши в списке оружия этого юнита &gt; <b>Копия для этого юнита</b>. Этот юнит (и все, у которых такое же вооружение) получает собственную копию; остальные сохраняют исходное оружие.</li><li>В меню «Настройки» &gt; «Арсенал» &gt; <b>Показывать имена в файлах</b> под названиями в панелях «Юнит» и «Оружие» отображаются свойства файлов для каждого значения.</li><li><b>Значок ✎</b> на изображении позволяет заменить изображение оружия на другое из имеющихся в игре.</li><li>Количество выстрелов в залпе здесь не редактируется: оружие, использующее общий ящик с боеприпасами, должно соответствовать по этому параметру, что может проверить только комплект вооружения юнита.</li><li>Изменения записываются набором правил <b>Оружие</b> в «Арсенале» на вкладке «Моды» в виде заблокированных правил и требуют наличия файла оружия (<span class=\"mono\">Ammunition.ndf</span> или <span class=\"mono\">AmmunitionMissiles.ndf</span>) на вкладке «Файлы».</li></ul><h3>Новое оружие</h3><ul><li><b>+ Новое оружие...</b> позволяет создать собственное оружие на основе выбранного для копирования образца. Параметры боеприпасов насчитывают около 60 значений, многие из которых являются ссылками, поэтому характеристики нового оружия никогда не остаются пустыми. Оружие не будет использоваться ни одним юнитом, пока вы не добавите юниты в <b>поле Используется</b> или не установите его с помощью функции <b>Заменить</b> в комплектации.</li></ul><h3>Копии для отдельных юнитов</h3><ul><li>Чтобы заменить оружие только для некоторых юнитов: отметьте их в <b>поле Используется</b> (или выберите <b>Копировать…</b> в меню <b>…</b>), присвойте копии имя, а затем выберите <b>Копировать для N юнитов</b>. Копия станет новым оружием в вашем моде, идентичным оригиналу (изображение, анимация, звук, параметры) до тех пор, пока вы его не измените; остальные юниты сохранят исходное оружие.</li><li>Копия также должна иметь файл <span class=\"mono\">WeaponDescriptor.ndf</span> на вкладке «Файлы», на который будут ссылаться комплектации отмеченных юнитов.</li><li>Юниты, использующие один и тот же комплект снаряжения, оснащены одинаковым оружием, поэтому они отмечаются вместе; юниты, добавленные в «Арсенал», используют комплект снаряжения своего базового юнита.</li><li>С помощью панели «Копия» можно вернуть юнитам исходный вариант; с помощью панели «Оружие» — предоставить юнитам ранее созданную копию.</li><li>В игре копия отображается под именем оригинала.</li></ul><p>Чтобы отменить изменение: введите значение, которое было в игре, воспользуйтесь командой «Отменить» или удалите соответствующие правила из набора правил «Оружие».</p>",
       "machine": true
     },
     "Help.Page.units-model.Title": {
@@ -21679,6 +21944,71 @@
       "english": "{name}: {value} is given to both {first} and {second}. Each needs a number of its own; a game update or another mod may have taken it.",
       "text": "{name}: {value} назначено и {first}, и {second}. Каждому нужен свой номер; возможно, его заняло обновление игры или другой мод.",
       "machine": true
+    },
+    "Editor.Value.NoSuchAmmoBox": {
+      "english": "Ammo box {box} isn't there: Salves has {boxes}.",
+      "text": "Ящика боеприпасов {box} нет: в Salves их {boxes}.",
+      "machine": false
+    },
+    "Editor.Value.FixedTurretOnAnother": {
+      "english": "Fixed turret {turret} can't turn with another.",
+      "text": "Неподвижная башня {turret} не может вращаться с другой.",
+      "machine": false
+    },
+    "Editor.Value.NoSuchMasterTurret": {
+      "english": "Turret {turret} turns with turret {master}, which isn't there.",
+      "text": "Башня {turret} вращается вместе с башней {master}, которой нет.",
+      "machine": false
+    },
+    "Editor.Value.MasterTurretOnAnother": {
+      "english": "Turret {turret} turns with turret {master}, which turns with another.",
+      "text": "Башня {turret} вращается вместе с башней {master}, а та — с другой.",
+      "machine": false
+    },
+    "Editor.Value.TurretWithoutTag": {
+      "english": "Turret {turret} needs a Tag.",
+      "text": "Башне {turret} нужен Tag.",
+      "machine": false
+    },
+    "Editor.Value.MixedAmmunition": {
+      "english": "Turret {turret} mixes weapons with and without ammunition.",
+      "text": "В башне {turret} смешано оружие с боеприпасами и без них.",
+      "machine": false
+    },
+    "Editor.Value.DryTurretOnAnother": {
+      "english": "Turret {turret} has no ammunition, so it can't turn with another.",
+      "text": "У башни {turret} нет боеприпасов, поэтому она не может вращаться с другой.",
+      "machine": false
+    },
+    "Editor.Value.NoAmmunition": {
+      "english": "No weapon has ammunition.",
+      "text": "Ни у одного оружия нет боеприпасов.",
+      "machine": false
+    },
+    "Editor.Value.ItemGivenTwice": {
+      "english": "{name} has {value} twice.",
+      "text": "В {name} дважды указано {value}.",
+      "machine": false
+    },
+    "Editor.Value.EmptyItem": {
+      "english": "{name} has an empty place (nil).",
+      "text": "В {name} есть пустое место (nil).",
+      "machine": false
+    },
+    "Editor.Value.BadTextKey": {
+      "english": "{name} takes {most} letters, digits or _ at most.",
+      "text": "{name} принимает не больше {most} букв, цифр или _.",
+      "machine": false
+    },
+    "Editor.Value.NotAMultiple": {
+      "english": "{name} must be a multiple of {step}.",
+      "text": "{name} должно быть кратно {step}.",
+      "machine": false
+    },
+    "Editor.Value.TooSmall": {
+      "english": "{name} must be 0, or at least {least}.",
+      "text": "{name} должно быть 0 или не меньше {least}.",
+      "machine": false
     },
     "Divisions.CostSlots": {
       "english": "Show Cost Slots",
@@ -23086,123 +23416,123 @@
       "machine": false
     },
     "Files.Run.WeaponChecks.MixedShots": {
-      "english": "{loadout}: weapons on ammo box {box} fire different shots a salvo: {shots}.",
-      "text": "{loadout}: оружие на ящике боеприпасов {box} делает разное число выстрелов за залп: {shots}.",
+      "english": "Weapons on ammo box {box} fire different shots a salvo: {shots}",
+      "text": "Оружие на ящике боеприпасов {box} делает разное число выстрелов за залп: {shots}",
       "machine": false
     },
     "Files.Run.WeaponLimits.Below": {
-      "english": "{weapon}: {name} ({value}) must be less than {limit}.",
-      "text": "{weapon}: {name} ({value}) должно быть меньше, чем {limit}.",
+      "english": "{name} ({value}) must be less than {limit}",
+      "text": "{name} ({value}) должно быть меньше, чем {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.AtMost": {
-      "english": "{weapon}: {name} ({value}) must be no more than {limit}.",
-      "text": "{weapon}: {name} ({value}) должно быть не больше, чем {limit}.",
+      "english": "{name} ({value}) must be no more than {limit}",
+      "text": "{name} ({value}) должно быть не больше, чем {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.Between": {
-      "english": "{weapon}: {name} ({value}) must be from 0 to {limit}.",
-      "text": "{weapon}: {name} ({value}) должно быть от 0 до {limit}.",
+      "english": "{name} ({value}) must be from 0 to {limit}",
+      "text": "{name} ({value}) должно быть от 0 до {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.Step": {
-      "english": "{weapon}: {name} ({value}) must be a multiple of {limit}.",
-      "text": "{weapon}: {name} ({value}) должно быть кратно {limit}.",
+      "english": "{name} ({value}) must be a multiple of {limit}",
+      "text": "{name} ({value}) должно быть кратно {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.AboveZeroWith": {
-      "english": "{weapon}: {name} must be above 0 with {other}.",
-      "text": "{weapon}: {name} должно быть больше 0 при {other}.",
+      "english": "{name} must be above 0 with {other}",
+      "text": "{name} должно быть больше 0 при {other}",
       "machine": false
     },
     "Files.Run.WeaponLimits.ZeroWith": {
-      "english": "{weapon}: {name} ({value}) must be 0 with {other}.",
-      "text": "{weapon}: {name} ({value}) должно быть 0 при {other}.",
+      "english": "{name} ({value}) must be 0 with {other}",
+      "text": "{name} ({value}) должно быть 0 при {other}",
       "machine": false
     },
     "Files.Run.WeaponLimits.OnWith": {
-      "english": "{weapon}: {name} must be on with {other}.",
-      "text": "{weapon}: {name} должно быть включено при {other}.",
+      "english": "{name} must be on with {other}",
+      "text": "{name} должно быть включено при {other}",
       "machine": false
     },
     "Files.Run.WeaponLimits.ChosenWith": {
-      "english": "{weapon}: {name} must be chosen with {other}.",
-      "text": "{weapon}: {name} — нужно выбрать при {other}.",
+      "english": "{name} must be chosen with {other}",
+      "text": "{name} — нужно выбрать при {other}",
       "machine": false
     },
     "Files.Run.WeaponLimits.OffWith": {
-      "english": "{weapon}: {name} must be off with {other}.",
-      "text": "{weapon}: {name} должно быть выключено при {other}.",
+      "english": "{name} must be off with {other}",
+      "text": "{name} должно быть выключено при {other}",
       "machine": false
     },
     "Files.Run.WeaponLimits.NothingToDeploy": {
-      "english": "{unit} deploys to fire, but none of its weapons must deploy.",
-      "text": "{unit} развёртывается для стрельбы, но ни одно его оружие этого не требует.",
+      "english": "Deploys to fire, but none of its weapons must|Deploy to fire, but none of their weapons must",
+      "text": "Развёртывается для стрельбы, но ни одно его оружие этого не требует|Развёртываются для стрельбы, но ни одно их оружие этого не требует|Развёртываются для стрельбы, но ни одно их оружие этого не требует",
       "machine": false
     },
     "Files.Run.WeaponLimits.BombTurret": {
-      "english": "{loadout}: a bomb turret holds one bomb, not {weapons}.",
-      "text": "{loadout}: бомбовая башня несёт одну бомбу, а не {weapons}.",
+      "english": "A bomb turret holds one bomb, not {weapon}",
+      "text": "Бомбовая башня несёт одну бомбу, а не {weapon}",
       "machine": false
     },
     "Files.Run.WeaponLimits.NoBombTrajectory": {
-      "english": "{loadout}: {weapon} is a bomb, and only loadouts of planes that carry bombs take one.",
-      "text": "{loadout}: {weapon} — бомба, а её может нести только вооружение самолётов с бомбами.",
+      "english": "{weapon} is a bomb, and only loadouts of planes that carry bombs take one",
+      "text": "{weapon} — бомба, а её может нести только вооружение самолётов с бомбами",
       "machine": false
     },
     "Files.Run.WeaponLimits.RangeInsideCircle": {
-      "english": "{unit} circles its target, so {weapon} needs a range beyond its turning radius (AgilityRadiusGRU).",
-      "text": "{unit} кружит вокруг цели, поэтому дальность {weapon} должна быть больше радиуса разворота (AgilityRadiusGRU).",
+      "english": "Circles at {radius}, beyond the range of {weapon} ({range})|Circle at {radius}, beyond the range of {weapon} ({range})",
+      "text": "Кружит на {radius}, дальше, чем бьёт {weapon} ({range})|Кружат на {radius}, дальше, чем бьёт {weapon} ({range})|Кружат на {radius}, дальше, чем бьёт {weapon} ({range})",
       "machine": false
     },
     "Files.Run.WeaponLimits.CannotAttack": {
-      "english": "{unit}: none of its weapons fits {way}.",
-      "text": "{unit}: ни одно оружие не подходит для {way}.",
+      "english": "None of its weapons fits {way}|None of their weapons fits {way}",
+      "text": "Ни одно его оружие не подходит для {way}|Ни одно их оружие не подходит для {way}|Ни одно их оружие не подходит для {way}",
       "machine": false
     },
     "Files.Run.WeaponLimits.ArcOnAircraft": {
-      "english": "{unit}: {weapon} fires in an arc, which aircraft can't.",
-      "text": "{unit}: {weapon} стреляет навесом, а летательные аппараты так не могут.",
+      "english": "{weapon} fires in an arc, which aircraft can't",
+      "text": "{weapon} стреляет навесом, а летательные аппараты так не могут",
       "machine": false
     },
     "Files.Run.WeaponLimits.NoArtillery": {
-      "english": "{unit} has the order {order}, but no weapon that fires artillery shells.",
-      "text": "У {unit} есть приказ {order}, но нет оружия, стреляющего артиллерийскими снарядами.",
+      "english": "Order {order} needs a weapon that fires artillery shells",
+      "text": "Приказу {order} нужно оружие, стреляющее артиллерийскими снарядами",
       "machine": false
     },
     "Files.Run.WeaponLimits.TurretAim": {
-      "english": "{loadout}: the arc or aim of turret {turret} is too narrow.",
-      "text": "{loadout}: сектор или углы наведения башни {turret} слишком малы.",
+      "english": "The arc or aim of turret {turret} is too narrow",
+      "text": "Сектор или углы наведения башни {turret} слишком малы",
       "machine": false
     },
     "Files.Run.WeaponLimits.LostMaster": {
-      "english": "{loadout}: turret {turret} turns with turret {master}, which isn't there.",
-      "text": "{loadout}: башня {turret} вращается вместе с башней {master}, которой нет.",
+      "english": "Turret {turret} turns with turret {master}, which isn't there",
+      "text": "Башня {turret} вращается вместе с башней {master}, которой нет",
       "machine": false
     },
     "Files.Run.WeaponLimits.CannotDeploy": {
-      "english": "{unit}: {weapon} must deploy, but the unit can't.",
-      "text": "{unit}: {weapon} требует развёртывания, но юнит не может развернуться.",
+      "english": "{weapon} must deploy, but the unit can't",
+      "text": "{weapon} требует развёртывания, но юнит не может развернуться",
       "machine": false
     },
     "Files.Run.WeaponLimits.AtLeast": {
-      "english": "{weapon}: {name} ({value}) must be at least {limit}.",
-      "text": "{weapon}: {name} ({value}) должно быть не меньше {limit}.",
+      "english": "{name} ({value}) must be at least {limit}",
+      "text": "{name} ({value}) должно быть не меньше {limit}",
       "machine": false
     },
     "Files.Run.WeaponLimits.AboveZero": {
-      "english": "{weapon}: {name} must be above 0.",
-      "text": "{weapon}: {name} должно быть больше 0.",
+      "english": "{name} must be above 0",
+      "text": "{name} должно быть больше 0",
       "machine": false
     },
     "Files.Run.WeaponChecks.TooManyWeapons": {
-      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers, who carry at most {most} each.",
-      "text": "{unit}: в {loadout} оружия: {weapons}, а солдат: {soldiers}, каждый несёт не больше {most}.",
+      "english": "{weapons} weapons for {soldiers} soldiers, who carry {most} each at most",
+      "text": "Оружия: {weapons}, солдат: {soldiers}, каждый несёт не больше {most}",
       "machine": false
     },
     "Files.Run.WeaponChecks.TooFewWeapons": {
-      "english": "{unit}: {weapons} weapons in {loadout} for {soldiers} soldiers.",
-      "text": "{unit}: в {loadout} оружия: {weapons}, а солдат: {soldiers}.",
+      "english": "{weapons} weapons for {soldiers} soldiers",
+      "text": "Оружия: {weapons}, солдат: {soldiers}",
       "machine": false
     },
     "Files.Run.WeaponChecks.Exported": {
@@ -23226,24 +23556,24 @@
       "machine": false
     },
     "Files.Run.DamageTable.SameNumber": {
-      "english": "{first} and {second} are both number {number}.",
-      "text": "У {first} и {second} один и тот же номер {number}.",
-      "machine": true
+      "english": "{first} and {second} are both number {number}",
+      "text": "У {first} и {second} один и тот же номер {number}",
+      "machine": false
     },
     "Files.Run.DamageTable.NotItsPlace": {
-      "english": "{name} is number {number}, but its place in the list makes it {place}.",
-      "text": "У {name} номер {number}, но по месту в списке это {place}.",
-      "machine": true
+      "english": "{name} is number {number}, but its place in the list makes it {place}",
+      "text": "У {name} номер {number}, но по месту в списке это {place}",
+      "machine": false
     },
     "Files.Run.DamageTable.RowLength": {
-      "english": "{row} has {has} values; the resistance families need {need}.",
-      "text": "В {row} значений: {has}; семействам защиты нужно {need}.",
-      "machine": true
+      "english": "{row} has {has} values; the resistance families need {need}",
+      "text": "В {row} значений: {has}; семействам защиты нужно {need}",
+      "machine": false
     },
     "Files.Run.DamageTable.RowCount": {
-      "english": "The damage table has {has} rows; the damage families need {need}.",
-      "text": "В таблице урона строк: {has}; семействам урона нужно {need}.",
-      "machine": true
+      "english": "The damage table has {has} rows; the damage families need {need}",
+      "text": "В таблице урона строк: {has}; семействам урона нужно {need}",
+      "machine": false
     },
     "Files.Run.DamageTable.Exported": {
       "english": "Mod generation will stop on {count} damage table problem: {first}|Mod generation will stop on {count} damage table problems. The first: {first}",
@@ -23268,6 +23598,11 @@
     "Weapons.Checks.TooManyWeapons": {
       "english": "{weapons} weapons for {soldiers} soldiers, who carry at most {most} each: the game won't make the mod.",
       "text": "Оружия: {weapons}, солдат: {soldiers}, каждый несёт не больше {most} — игра не соберёт мод.",
+      "machine": false
+    },
+    "Weapons.Checks.TooManyShown": {
+      "english": "{weapons} weapons shown, and the game has room for {most}: it closes when the unit is selected.",
+      "text": "Показано оружия: {weapons}, а место в игре есть для {most} — она закрывается при выборе юнита.",
       "machine": false
     },
     "Weapons.Checks.TooFewWeapons": {
@@ -23304,6 +23639,11 @@
       "english": "Divisions given new numbers for deck codes, as other divisions had theirs (mod generation stops on two divisions with one number): {divisions}. Saved decks of these divisions no longer open.",
       "text": "Дивизиям присвоены новые номера для кодов колод, так как у других дивизий уже были свои (генерация модов останавливается на двух дивизиях с одним номером): {divisions}. Сохраненные колоды этих дивизий больше не открываются.",
       "machine": false
+    },
+    "Help.ChangeLogByArea.1.3.2.Html": {
+      "english": "<h2>1.3.2</h2>\n<h3 data-area=\"general\">General</h3>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>EasyNDF got slower with every change until its next memory clean-up.</li>\n  <li>Closing a window with the mouse over it could show an error.</li>\n</ul>\n<h3 data-area=\"armory\">Armory</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Battlegroups: a card's transport is chosen in a popup, as in Add a Card.</li>\n  <li>Battlegroups: changing the cards of a generated battlegroup asks to make it fixed, and those of a disabled one to enable it.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Battlegroups: Delete took a card's unit out of the division instead of the card out of the battlegroup.</li>\n  <li>Weapon pane: 12 tooltips were wrong, 10 had old numbers, and names cut short had lost theirs.</li>\n</ul>\n<h3 data-area=\"editor\">Editor</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>Problems inside one object that stop WARNO are marked.</li>\n</ul>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Tips and suggestions: shorter, clearer texts for every type and variable, and first ones for 145 template parameters.</li>\n</ul>\n<h3 data-area=\"export\">Export</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>Export stops on about 50 more things WARNO refuses or closes on.</li>\n</ul>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Export Stopped: each problem is a name and a few words. Click one to open its rule.</li>\n  <li>Maps... works with Dev mode too.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Map mods that WARNO 217301 and later can't start with were offered.</li>\n</ul>\n<h3 data-area=\"files\">Files</h3>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>The refresh button beside Source didn't read the game's files again after a game update.</li>\n</ul>\n<h3 data-area=\"help\">Help</h3>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Types and Variables: shorter, clearer texts for all of them.</li>\n</ul>\n<h3 data-area=\"mods\">Mods</h3>\n<h4 data-kind=\"added\">Added</h4>\n<ul>\n  <li>The popup of a rule from the Armory says which file it writes.</li>\n  <li>A rule for ResourcePacks.ndf, which loads a mod's own 3D models.</li>\n</ul>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Conditions and actions of the Armory's rules open to be read in full.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>The Armory's rules for ability buttons, generated battlegroups and generated divisions opened empty.</li>\n  <li>Make Editable did nothing for specialties, abilities, nations and tabs, and left a generated division without units.</li>\n  <li>Deleting a nation's rules brought them back.</li>\n  <li>A value of 100,000 characters froze the app when it was opened.</li>\n</ul>\n",
+      "text": "<h2>1.3.2</h2>\n<h3 data-area=\"general\">Общее</h3>\n<h4 data-kind=\"fixed\">Исправлено</h4>\n<ul>\n  <li>EasyNDF замедлялся с каждым изменением до следующей очистки памяти.</li>\n  <li>При закрытии окна под указателем мыши могла появиться ошибка.</li>\n</ul>\n<h3 data-area=\"armory\">Арсенал</h3>\n<h4 data-kind=\"changed\">Изменено</h4>\n<ul>\n  <li>Боевые группы: транспорт карты выбирается во всплывающем окне, как при добавлении карты.</li>\n  <li>Боевые группы: при изменении карт сгенерированной группы предлагается сделать её фиксированной, а отключённой — включить её.</li>\n</ul>\n<h4 data-kind=\"fixed\">Исправлено</h4>\n<ul>\n  <li>Боевые группы: клавиша Delete убирала юнит карты из дивизии, а не карту из боевой группы.</li>\n  <li>Панель оружия: 12 подсказок были неверны, в 10 были старые числа, а у обрезанных названий подсказки пропали.</li>\n</ul>\n<h3 data-area=\"mods\">Моды</h3>\n<h4 data-kind=\"added\">Добавлено</h4>\n<ul>\n  <li>Окно правила из «Арсенала» показывает, в какой файл оно записывает.</li>\n  <li>Правило для ResourcePacks.ndf, загружающего собственные 3D-модели мода.</li>\n</ul>\n<h4 data-kind=\"changed\">Изменено</h4>\n<ul>\n  <li>Условия и действия правил «Арсенала» можно открыть и прочитать целиком.</li>\n</ul>\n<h4 data-kind=\"fixed\">Исправлено</h4>\n<ul>\n  <li>Правила «Арсенала» для кнопок способностей, сгенерированных боевых групп и дивизий открывались пустыми.</li>\n  <li>Кнопка «Сделать доступным для редактирования» не действовала для особенностей, способностей, наций и вкладок, а сгенерированную дивизию оставляла без юнитов.</li>\n  <li>Удалённые правила нации появлялись снова.</li>\n  <li>Значение из 100 000 символов подвешивало приложение при открытии.</li>\n</ul>\n<h3 data-area=\"editor\">Редактор</h3>\n<h4 data-kind=\"added\">Добавлено</h4>\n<ul>\n  <li>Ошибки внутри одного объекта, из-за которых WARNO останавливается, помечаются.</li>\n</ul>\n<h4 data-kind=\"updated\">Обновлено</h4>\n<ul>\n  <li>Подсказки и варианты: более короткие и понятные тексты для каждого типа и переменной, впервые — для 145 параметров шаблонов.</li>\n</ul>\n<h3 data-area=\"help\">Справка</h3>\n<h4 data-kind=\"updated\">Обновлено</h4>\n<ul>\n  <li>Типы и переменные: более короткие и понятные тексты для всех.</li>\n</ul>\n<h3 data-area=\"files\">Файлы</h3>\n<h4 data-kind=\"fixed\">Исправлено</h4>\n<ul>\n  <li>Кнопка обновления рядом с источником не перечитывала файлы игры после её обновления.</li>\n</ul>\n<h3 data-area=\"export\">Экспорт</h3>\n<h4 data-kind=\"added\">Добавлено</h4>\n<ul>\n  <li>Экспорт останавливается ещё примерно на 50 ошибках, которые WARNO не принимает или из-за которых закрывается.</li>\n</ul>\n<h4 data-kind=\"changed\">Изменено</h4>\n<ul>\n  <li>Экспорт остановлен: каждая ошибка — это имя и несколько слов. Щелчок открывает её правило.</li>\n  <li>«Карты...» работают и в режиме разработчика.</li>\n</ul>\n<h4 data-kind=\"fixed\">Исправлено</h4>\n<ul>\n  <li>Предлагались моды карт, с которыми WARNO 217301 и новее не запускается.</li>\n</ul>\n",
+      "machine": true
     },
     "Help.ChangeLogByArea.1.3.1.Html": {
       "english": "<h2>1.3.1</h2>\n<h3 data-area=\"general\">General</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>EasyNDF starts and reads the file list in about half the time.</li>\n  <li>Lists, cards and tables scroll smoothly, and follow the mouse wheel and the scrollbar sooner.</li>\n  <li>EasyNDF uses about half as much memory.</li>\n</ul>\n<h3 data-area=\"armory\">Armory</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>The first opening, changes to values and Undo are several times faster.</li>\n  <li>New Unit: the 3D Model step opens at once.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Battlegroups: Ctrl+A, Shift+Click and the arrow keys did nothing.</li>\n  <li>Battlegroups: the outline around a card's chosen veterancy was blurred.</li>\n  <li>Weapons: End in the table chose the last weapon without scrolling to it.</li>\n</ul>\n<h3 data-area=\"editor\">Editor</h3>\n<h4 data-kind=\"updated\">Updated</h4>\n<ul>\n  <li>Tips: clearer ones for 44 values, and first ones for 30 more.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Tips: those for a radar's RevolutionsPerMinute and for Name in six types were wrong.</li>\n</ul>\n<h3 data-area=\"export\">Export</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Export and Preview take about half the time.</li>\n  <li>The Export Stopped popup opens at once, also with a large mod.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>Export stopped wrongly on a plane that circles its target when its weapon reached just as far as the circle, only fired at aircraft, or was a bomb.</li>\n  <li>With the Export log on, a very large mod could fail with \"Insufficient memory\".</li>\n  <li>After an export, files that weren't written kept saying \"Waiting…\" instead of why.</li>\n</ul>\n<h3 data-area=\"mods\">Mods</h3>\n<h4 data-kind=\"changed\">Changed</h4>\n<ul>\n  <li>Rule changes, Undo and saving are faster in large mods.</li>\n  <li>Suggestions while typing appear at once.</li>\n</ul>\n<h4 data-kind=\"fixed\">Fixed</h4>\n<ul>\n  <li>A click on a suggestion only closed the list.</li>\n</ul>\n",
@@ -23611,9 +23951,9 @@
       "machine": true
     },
     "Files.Run.OwnModel.NoPoint": {
-      "english": "{unit}: its 3D model has no effect point {name}, so the game won't load it.",
-      "text": "{unit}: в его 3D-модели нет точки эффекта {name}, поэтому игра её не загрузит.",
-      "machine": true
+      "english": "3D model has no effect point {name}",
+      "text": "В 3D-модели нет точки эффекта {name}",
+      "machine": false
     }
   }
 }

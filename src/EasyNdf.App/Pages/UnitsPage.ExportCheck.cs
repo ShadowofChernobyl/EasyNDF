@@ -15,25 +15,25 @@ public partial class UnitsPage
 {
     /// <summary>What may not work in the game in what one mod changes, one line each.</summary>
     /// <param name="Mod">The mod's name.</param>
-    /// <param name="Warnings">Its warnings, those that stop mod generation first.</param>
+    /// <param name="Warnings">Its warnings, those that stop the export first.</param>
     public sealed record ModWarnings(string Mod, WarningTexts Warnings);
 
-    /// <summary>One mod's warnings, and which of them stop mod generation: those are errors, shown in red.</summary>
+    /// <summary>One mod's warnings, and which of them stop the export, as WARNO makes no mod with them or closes on it: those are errors, shown in red.</summary>
     public sealed class WarningTexts : List<string>
     {
         private readonly HashSet<string> stops = new(StringComparer.Ordinal);
 
-        /// <summary>Whether any stops mod generation.</summary>
+        /// <summary>Whether any stops the export.</summary>
         public bool AnyStops => stops.Count > 0;
 
-        /// <summary>Adds one that stops mod generation, after those before it that do.</summary>
+        /// <summary>Adds one that stops the export, after those before it that do.</summary>
         public void AddStop(string text)
         {
             Insert(this.Count(Stops), text);
             stops.Add(text);
         }
 
-        /// <summary>Whether a warning stops mod generation.</summary>
+        /// <summary>Whether a warning stops the export.</summary>
         public bool Stops(string text) => stops.Contains(text);
     }
 
@@ -130,7 +130,7 @@ public partial class UnitsPage
             List<string> units = [.. loaded!.Catalog.Units.Where(unit => unit.Specialties.Contains(specialty.Name)).Select(unit => unit.Name)];
             if (units.Count == 0) continue;
             string named = string.Join(", ", units.Take(5)) + (units.Count > 5 ? ", …" : "");
-            warnings.Add(Texts.Count("Units.Check.DeletedSpecialty", units.Count, ("specialty", specialty.Title), ("units", named)));
+            warnings.AddStop(Texts.Count("Units.Check.DeletedSpecialty", units.Count, ("specialty", specialty.Title), ("units", named)));
         }
     }
 
@@ -270,13 +270,14 @@ public partial class UnitsPage
         if (!unitsByDescriptor.TryGetValue(rule.Unit, out Unit? unit) || unit.SeatsTaken is null) return;
         if (rule.Transports.Count == 0 && !rule.AvailableWithoutTransport)
             warnings.Add(Texts.Get("Divisions.Check.NoWayToTake", ("division", division.Name), ("unit", unit.Name)));
-        // one that carries no units at all stops generation ("is not a transporter")
-        if (Game != Data.Game.GameTitle.SteelDivision2)
-            foreach (Unit wrong in rule.Transports.Select(unitsByDescriptor.GetValueOrDefault).OfType<Unit>().Where(transport => transport.CarriesTags is null))
-                warnings.AddStop(Texts.Get("Divisions.Check.TransportNotAccepted", ("division", division.Name), ("unit", unit.Name), ("transport", wrong.Name)));
+        // one that carries no units at all, or none with a tag of this one, stops generation ("is not a transporter", "tag list is incompatible with transport")
+        List<Unit> cannotCarry = Game == Data.Game.GameTitle.SteelDivision2 ? [] : [.. rule.Transports.Select(unitsByDescriptor.GetValueOrDefault).OfType<Unit>()
+            .Where(transport => transport.CarriesTags is not { } carries || (unit.Tags.Count > 0 && !carries.Any(tag => unit.Tags.Contains(tag))))];
+        foreach (Unit wrong in cannotCarry)
+            warnings.AddStop(Texts.Get("Divisions.Check.TransportNotAccepted", ("division", division.Name), ("unit", unit.Name), ("transport", wrong.Name)));
         if (notAccepted is null) return;
         HashSet<string> accepted = [.. TransportsFor(unit).Select(transport => transport.Descriptor)];
-        foreach (string transport in rule.Transports.Where(transport => !accepted.Contains(transport)))
+        foreach (string transport in rule.Transports.Where(transport => !accepted.Contains(transport) && !cannotCarry.Exists(wrong => wrong.Descriptor == transport)))
         {
             (string, string) key = (unit.Name, unitsByDescriptor.GetValueOrDefault(transport)?.Name ?? transport);
             if (!notAccepted.TryGetValue(key, out List<string>? inDivisions)) notAccepted[key] = inDivisions = [];

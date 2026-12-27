@@ -69,6 +69,12 @@ public sealed class ModSpecialty
     /// <summary>For a game specialty's change: whether the game's file gives it no line for its longer text, so that one is added.</summary>
     public bool HasNoMoreLine { get; set; }
 
+    /// <summary>
+    /// Whether its rules were made editable: they are the user's own then, and the Armory no longer makes or changes them. What
+    /// it does to the units that have it stays, in those units' rules.
+    /// </summary>
+    public bool KeptByHand { get; set; }
+
     /// <summary>The longest code name taken.</summary>
     public const int LongestName = 60;
 
@@ -117,6 +123,7 @@ public sealed class ModSpecialty
         if (TakenFrom is not null) json["TakenFrom"] = new JsonArray([.. TakenFrom.Select(unit => (JsonNode)unit)]);
         if (More is not null) json["More"] = More;
         if (HasNoMoreLine) json["HasNoMoreLine"] = true;
+        if (KeptByHand) json["KeptByHand"] = true;
         return json;
     }
 
@@ -142,6 +149,7 @@ public sealed class ModSpecialty
             TakenFrom = json["TakenFrom"] is JsonArray taken ? [.. taken.Select(Text).OfType<string>()] : null,
             More = Text(json["More"]),
             HasNoMoreLine = json["HasNoMoreLine"] is JsonValue noMore && noMore.TryGetValue(out bool hasNoMore) && hasNoMore,
+            KeptByHand = json["KeptByHand"] is JsonValue byHand && byHand.TryGetValue(out bool keptByHand) && keptByHand,
         };
     }
 }

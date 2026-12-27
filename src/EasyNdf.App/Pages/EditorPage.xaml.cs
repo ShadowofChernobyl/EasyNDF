@@ -233,6 +233,9 @@ public partial class EditorPage : UserControl
     /// <summary>The names of the files open here with edits not yet saved, which closing the app would lose; otherwise null.</summary>
     public string? EditedFileName => openViews.Where(v => v.IsEdited).Select(v => v.Name).ToList() is { Count: > 0 } names ? string.Join(", ", names) : null;
 
+    /// <summary>Whether a listed row's file is open here with edits not yet saved.</summary>
+    public bool HasEditsOf(FileEntry entry) => TabOf(entry)?.IsEdited == true;
+
     /// <summary>The line height for the text size: 17 pixels for 12, rounded.</summary>
     private double LineHeightForSize => Math.Round(textSize * 17 / 12, MidpointRounding.AwayFromZero);
 

@@ -47,13 +47,14 @@ public static class ArmoryFileAndTextRules
         var all = new JsonArray();
         List<JsonNode?> each = [.. rules];
         rules.Clear();
+        bool packHasRule = each.Any(DivisionExtras.DeclaresMeshPack);
         foreach (JsonNode? rule in each)
         {
             all.Add(rule);
             // a Text or File rule already made is not given one of its own
             if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || (string?)rule["Kind"] == "Group" || FileAndTextRules.IsTextOrFileRule(rule)) continue;
             if (TextRule(rule, armory, game) is JsonObject texts) all.Add(texts);
-            if (FileRule(rule, armory) is JsonObject files) all.Add(files);
+            if (FileRule(rule, armory, packHasRule) is JsonObject files) all.Add(files);
         }
         return all;
     }
@@ -123,7 +124,8 @@ public static class ArmoryFileAndTextRules
     }
 
     /// <summary>The File rule for a rule's picture or model files; null for a rule that carries none or whose File rule is made.</summary>
-    private static JsonObject? FileRule(JsonNode rule, JsonObject armory)
+    /// <param name="packHasRule">Whether the mesh pack the models are in has a rule of its own (<see cref="DivisionExtras.PackFileKey"/>).</param>
+    private static JsonObject? FileRule(JsonNode rule, JsonObject armory, bool packHasRule)
     {
         if (FilesInRule(rule)) return null;
         var carried = DivisionExtras.CarriedFiles(rule).ToList();
@@ -143,14 +145,15 @@ public static class ArmoryFileAndTextRules
             names.Add(Path.GetFileName(file));
             places.Add(Destination(place));
         }
-        // a 3D model of the user's own is loaded from the mod's mesh pack, which ResourcePacks.ndf declares
-        if (carried.Count > 0) places.Add("GameData/ResourcePacks/ResourcePacks.ndf");
-        string folder = places.Count == 1 ? places[0] : CommonFolder(places.Take(places.Count - (carried.Count > 0 ? 1 : 0)).ToList());
+        // a 3D model of the user's own is loaded from the mod's mesh pack, which ResourcePacks.ndf declares: said here for a
+        // mod saved before that file had a rule of its own
+        bool namesPack = carried.Count > 0 && !packHasRule;
+        string folder = places.Count == 1 && carried.Count == 0 ? places[0] : CommonFolder(places);
         string shownNames = names.Count <= 2 ? string.Join(", ", names) : names[0] + ", " + names[1] + " +" + (names.Count - 2);
-        string name = shownNames + " → " + folder + (carried.Count > 0 ? ", ResourcePacks.ndf" : "");
+        string name = shownNames + " → " + folder + (namesPack ? ", " + DivisionExtras.PackFile : "");
         JsonObject made = Rule(name, FileAndTextRules.FileKind, new JsonObject
         {
-            [FileAndTextRules.DestinationKey] = places.Count == 1 ? places[0] : folder,
+            [FileAndTextRules.DestinationKey] = folder,
             [FileAndTextRules.StoredKey] = "",
             ["ChosenName"] = shownNames,
             [FileAndTextRules.SizeKey] = 0,
@@ -214,6 +217,25 @@ public static class ArmoryFileAndTextRules
         (string?)rule?["Kind"] == FileAndTextRules.TextKind && rule?[DivisionChangeRules.ArmoryKey]?[WritesKey] is JsonArray files
             ? [.. files.Select(file => (string?)file).OfType<string>()]
             : [];
+
+    /// <summary>
+    /// The files a rule of an Armory preset writes, the one it is for by its name alone and those it makes or copies by
+    /// their place in the mod: what the rule's popup says it writes. None for a group heading.
+    /// </summary>
+    public static IReadOnlyList<string> PathsWrittenBy(JsonNode? rule)
+    {
+        if (rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory || (string?)rule["Kind"] == "Group") return [];
+        if (FilesWrittenBy(rule) is { Count: > 0 } texts) return texts;
+        if ((string?)rule["Kind"] == FileAndTextRules.FileKind)
+        {
+            // one made editable and given a file of its own copies that one
+            if (JsonValues.AsText(rule["Params"]?[FileAndTextRules.StoredKey]) != "") return [JsonValues.AsText(rule["Params"]?[FileAndTextRules.DestinationKey])];
+            List<string> places = [.. DivisionExtras.CarriedFiles(rule).Select(file => Destination(file.Item2))];
+            if ((string?)armory[DivisionChangeRules.PicturePathKey] is string picture) places.Insert(0, Destination(picture));
+            return places;
+        }
+        return ((string?)armory[DivisionExtras.PackFileKey] ?? (string?)armory[DivisionChangeRules.FileKey]) is string file ? [file] : [];
+    }
 
     /// <summary>Whether a rule's texts are written by its own Text rule.</summary>
     public static bool TextsInRule(JsonNode? rule) => JsonValues.IsTruthy(rule?[DivisionChangeRules.ArmoryKey]?[TextsInRuleKey]);

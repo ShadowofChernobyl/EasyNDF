@@ -317,13 +317,19 @@ public partial class UnitsPage : IDivisionEditing
 
     /// <summary>
     /// The Delete key, outside a box: with a division shown, its selected units are taken out of it; on the Units
-    /// sub-tab, the selected units are deleted from the mod (<see cref="DeleteUnits"/>). Each once asked. The Weapons
-    /// sub-tab has its own (see WeaponsArmory).
+    /// sub-tab, the selected units are deleted from the mod (<see cref="DeleteUnits"/>). Each once asked. On the
+    /// Battlegroups sub-tab the selected cards leave the battlegroup alone (<see cref="TakeOutSelectedCards"/>). The
+    /// Weapons sub-tab has its own (see WeaponsArmory).
     /// </summary>
     private void DeleteKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Delete || !KeyboardHelp.NoneOrShift() || part == Data.ArmoryPart.Weapons) return;
         if (Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
+        if (ShowsBattlegroup)
+        {
+            e.Handled = TakeOutSelectedCards();
+            return;
+        }
         if (chosenDivision is Division division)
         {
             List<Unit> inDivision = [.. selection.All.Where(InChosenDivision)];

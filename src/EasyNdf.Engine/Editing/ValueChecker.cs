@@ -83,11 +83,52 @@ public enum ValueProblemKind
     /// </summary>
     BrokenWhileFlag,
 
-    /// <summary>
-    /// A key given twice in a MAP the game reads into a lookup: two squads with one showroom key in UnitMimetics
-    /// ("Duplicated key 'squad_EZ_…'"). Name is the MAP, Value the key.
-    /// </summary>
+    /// <summary>A key given twice in a MAP ("Duplicated key 'squad_EZ_…'"). Name is the MAP, Value the key.</summary>
     KeyGivenTwice,
+
+    /// <summary>
+    /// A weapon firing from an ammo box its loadout does not have (AmmoBoxIndex, from 0, against the boxes of Salves).
+    /// Index is the box, OtherValue how many there are.
+    /// </summary>
+    NoSuchAmmoBox,
+
+    // ---- a turret of a loadout: Index is its number, its YulBoneOrdinal ----
+
+    /// <summary>A fixed turret (TTurretUnitDescriptor) set on another (MasterTurretYulBoneOrdinal).</summary>
+    FixedTurretOnAnother,
+
+    /// <summary>A turret set on one its loadout does not have (MasterTurretYulBoneOrdinal). Value is that one's number.</summary>
+    NoSuchMasterTurret,
+
+    /// <summary>A turret set on one that is set on another itself. Value is that one's number.</summary>
+    MasterTurretOnAnother,
+
+    /// <summary>A turret without its name (Tag).</summary>
+    TurretWithoutTag,
+
+    /// <summary>A turret with a weapon without ammunition beside one that has some.</summary>
+    MixedAmmunition,
+
+    /// <summary>A turret without ammunition set on another.</summary>
+    DryTurretOnAnother,
+
+    /// <summary>A loadout with weapons, none of which has ammunition.</summary>
+    NoAmmunition,
+
+    /// <summary>One thing given twice in an array that takes each once: an ability, or a division's unit. Value is the thing.</summary>
+    ItemGivenTwice,
+
+    /// <summary>A nil in an array that takes none.</summary>
+    EmptyItem,
+
+    /// <summary>A text key that is none: longer than 10 characters, or with one that is no letter, digit or _.</summary>
+    BadTextKey,
+
+    /// <summary>A number that must be a multiple of another (OtherValue).</summary>
+    NotAMultiple,
+
+    /// <summary>A number that must be 0, or OtherValue at least.</summary>
+    TooSmall,
 }
 
 /// <summary>A value the File Editor marks, and what is wrong with it.</summary>
@@ -119,7 +160,7 @@ public sealed record ValueProblem(int Position, int Length, ValueProblemKind Kin
     /// <summary>For <see cref="ValueProblemKind.BrokenComparison"/>: the other value as written: "1925". For <see cref="ValueProblemKind.EmptyPack"/>: NumberOfUnitInPack.</summary>
     public string OtherValue { get; init; } = "";
 
-    /// <summary>For <see cref="ValueProblemKind.EmptyAmmoBox"/> and <see cref="ValueProblemKind.EmptyPack"/>: the place in the array, from 0.</summary>
+    /// <summary>For <see cref="ValueProblemKind.EmptyAmmoBox"/> and <see cref="ValueProblemKind.EmptyPack"/>: the place in the array, from 0. For a loadout's turret, its number.</summary>
     public int Index { get; init; }
 
     /// <summary>For <see cref="ValueProblemKind.NumberGivenTwice"/>: the name the marked number is given to; <see cref="OtherValue"/> has it first.</summary>
@@ -161,7 +202,7 @@ public static partial class ValueChecker
         var context = new CheckContext(guide, shift, mountsNamed, impacts, isDeclared);
         foreach (Declaration declaration in document.Declarations)
         {
-            CheckValue(declaration.Value, context, problems);
+            CheckValue(declaration.Value, context, problems, declaration.Name);
             if (problems.Count >= MostProblems) break;
         }
         problems.Sort((a, b) => a.Position.CompareTo(b.Position));
@@ -230,7 +271,8 @@ public static partial class ValueChecker
     private sealed record CheckContext(ValueGuide Guide, int Shift, bool MountsNamed, IReadOnlySet<string>? Impacts, Func<string, bool>? IsDeclared = null);
 
     /// <summary>Checks a value and every value inside it.</summary>
-    private static void CheckValue(NdfValue value, CheckContext context, List<ValueProblem> problems)
+    /// <param name="name">The name it is given to, or declared by.</param>
+    private static void CheckValue(NdfValue value, CheckContext context, List<ValueProblem> problems, string name = "")
     {
         switch (value)
         {
@@ -238,14 +280,15 @@ public static partial class ValueChecker
                 CheckObject(item, context, problems);
                 break;
             case ListValue list:
-                foreach (NdfValue entry in list.Items) CheckValue(entry, context, problems);
+                if (list.TypeName == "MAP") CheckKeysGivenOnce(name, list, context.Shift, problems);
+                foreach (NdfValue entry in list.Items) CheckValue(entry, context, problems, name);
                 break;
             case PairValue pair:
                 CheckValue(pair.First, context, problems);
                 CheckValue(pair.Second, context, problems);
                 break;
             case AssignValue assign:
-                CheckValue(assign.Value, context, problems);
+                CheckValue(assign.Value, context, problems, assign.Name);
                 break;
         }
     }
@@ -279,12 +322,14 @@ public static partial class ValueChecker
                 }
             }
             firstSet.TryAdd(property.Name, value);
-            CheckValue(value, context, problems);
+            CheckValue(value, context, problems, property.Name);
         }
         CheckComparisons(item.TypeName, firstSet, marked, guide, shift, problems);
         CheckArrays(item.TypeName, firstSet, guide, shift, problems);
         CheckNumbersGivenOnce(item.TypeName, firstSet, shift, problems);
-        CheckKeysGivenOnce(item.TypeName, firstSet, shift, problems);
+        CheckItemsGivenOnce(item.TypeName, firstSet, shift, problems);
+        CheckLoadout(item, firstSet, shift, problems);
+        CheckSupply(item.TypeName, firstSet, marked, shift, problems);
         CheckWhileFlags(item.TypeName, firstSet, marked, shift, problems);
         // WARNO v210942 on: a mounted weapon carries its weapon's name, and the game refuses one without ("Property
         // 'Name' must be defined"); marked on its type name, where its other values were written in the older way
@@ -318,20 +363,122 @@ public static partial class ValueChecker
         }
     }
 
-    /// <summary>The MAPs whose keys the game reads into a lookup, by their object's type: a key given twice stops mod generation.</summary>
-    private static readonly Dictionary<string, string> MapsWithOneOfEachKey = new(StringComparer.Ordinal)
+    /// <summary>Each key of a MAP given a second time, marked where it is given again: the game takes each once ("Duplicated key").</summary>
+    private static void CheckKeysGivenOnce(string name, ListValue map, int shift, List<ValueProblem> problems)
     {
-        ["TUnitMimeticRegistration"] = "UnitMimetics",
-    };
+        // most have a few keys: a set is made only for more
+        HashSet<string>? seen = map.Items.Count > 8 ? new HashSet<string>(map.Items.Count, StringComparer.Ordinal) : null;
+        for (int at = 0; at < map.Items.Count; at++)
+        {
+            if (map.Items[at] is not PairValue { First: ScalarValue key }) continue;
+            string given = WithoutQuotes(key.Text);
+            bool again = false;
+            if (seen is not null) again = !seen.Add(given);
+            else for (int before = 0; before < at && !again; before++) again = map.Items[before] is PairValue { First: ScalarValue first } && WithoutQuotes(first.Text) == given;
+            if (again && key.Start is int start && key.End is int end) problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.KeyGivenTwice, name, key.Text));
+        }
+    }
 
-    /// <summary>Each key of <see cref="MapsWithOneOfEachKey"/> given a second time, marked where it is given again.</summary>
-    private static void CheckKeysGivenOnce(string type, Dictionary<string, NdfValue> firstSet, int shift, List<ValueProblem> problems)
+    private static string WithoutQuotes(string text) => text.Length >= 2 && text[0] is '\'' or '"' ? text[1..^1] : text;
+
+    /// <summary>The arrays that take each thing once, by their object's type and name: a unit's abilities, a division's units (by their UnitDescriptor).</summary>
+    private static readonly (string Type, string Name, string? By)[] ArraysWithOneOfEach =
+        [("TCapaciteModuleDescriptor", "DefaultSkillList", null), ("TDeckDivisionRule", "UnitRuleList", "UnitDescriptor")];
+
+    /// <summary>Checks <see cref="ArraysWithOneOfEach"/>: a thing given again is marked, and a nil.</summary>
+    private static void CheckItemsGivenOnce(string type, Dictionary<string, NdfValue> firstSet, int shift, List<ValueProblem> problems)
     {
-        if (!MapsWithOneOfEachKey.TryGetValue(type, out string? name) || !firstSet.TryGetValue(name, out NdfValue? value) || value is not ListValue map) return;
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (NdfValue entry in map.Items)
-            if (entry is PairValue { First: ScalarValue key } && !seen.Add(key.Text) && key.Start is int start && key.End is int end)
-                problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.KeyGivenTwice, name, key.Text));
+        foreach ((string owner, string name, string? by) in ArraysWithOneOfEach)
+        {
+            if (owner != type || !firstSet.TryGetValue(name, out NdfValue? value) || value is not ListValue list) continue;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (NdfValue item in list.Items)
+            {
+                if ((by is null ? item : (item as ObjectValue)?.Properties.Find(property => property.Name == by)?.Value) is not ScalarValue thing || thing.Start is not int start || thing.End is not int end) continue;
+                if (thing.Kind == ScalarKind.Nil) problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.EmptyItem, name, "nil"));
+                else if (!seen.Add(LastPart(thing.Text))) problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.ItemGivenTwice, name, LastPart(thing.Text)));
+            }
+        }
+    }
+
+    private static string LastPart(string reference) => reference[(reference.LastIndexOf('/') + 1)..];
+
+    /// <summary>
+    /// A loadout (TWeaponManagerModuleDescriptor) as a whole, which none of its values shows: its weapons fire from ammo
+    /// boxes it has, its turrets carry names (Tag) and are set only on turrets it has that turn on their own, a fixed one
+    /// on none; and each weapon has its ammunition and the look of its fire (EffectTag). A turret may have weapons without
+    /// ammunition only when none has any, none has a value that goes with it, it is set on no other, and another turret
+    /// has some.
+    /// </summary>
+    private static void CheckLoadout(ObjectValue loadout, Dictionary<string, NdfValue> firstSet, int shift, List<ValueProblem> problems)
+    {
+        if (loadout.TypeName != "TWeaponManagerModuleDescriptor") return;
+        List<ObjectValue> turrets = firstSet.TryGetValue("TurretDescriptorList", out NdfValue? list) && list is ListValue each ? [.. each.Items.OfType<ObjectValue>()] : [];
+        // left out, or written in another way: not judged; an empty one has no weapon at all
+        if (list is ListValue { Items.Count: 0 }) { Mark(ValueProblemKind.MissingValue, loadout, "TurretDescriptorList", list); return; }
+        int? boxes = firstSet.TryGetValue("Salves", out NdfValue? salves) && salves is ListValue { Items.Count: > 0 } all ? all.Items.Count : null;
+        // on the empty value written, or else on the name of the object it is missing from
+        void Mark(ValueProblemKind kind, ObjectValue owner, string name, NdfValue? written, int turret = 0)
+        {
+            if (written is { Start: int from, End: int to }) problems.Add(new ValueProblem(from + shift, to - from, kind, name, "nil") { Index = turret });
+            else if (owner.Start is int at) problems.Add(new ValueProblem(at + shift, Math.Max(1, owner.SourceTypeNameLength), kind, name, "") { Index = turret });
+        }
+        static NdfValue? Of(ObjectValue owner, string name) => owner.Properties.Find(property => property.Name == name && !property.IsMemberDeclaration)?.Value;
+        static bool IsNothing(NdfValue? value) => value is null or ScalarValue { Kind: ScalarKind.Nil } or ScalarValue { Text: "''" or "\"\"" } or ListValue { Items.Count: 0 };
+        static int Ordinal(ObjectValue turret, string name) => NumberOf(Of(turret, name) ?? turret) is double number and > 0 ? (int)number : 0;
+        static int Master(ObjectValue turret) => Ordinal(turret, MasterTurret);
+        List<List<ObjectValue>> weapons = [.. turrets.Select(turret => (Of(turret, "MountedWeaponDescriptorList") as ListValue)?.Items.OfType<ObjectValue>().Where(weapon => weapon.TypeName == "TMountedWeaponDescriptor").ToList() ?? [])];
+        bool anyFires = weapons.Any(mounted => mounted.Any(weapon => !IsNothing(Of(weapon, "Ammunition"))));
+        // none has any: said once
+        if (!anyFires && weapons.SelectMany(mounted => mounted).FirstOrDefault() is ObjectValue first) Mark(ValueProblemKind.NoAmmunition, first, "Ammunition", Of(first, "Ammunition"));
+        for (int at = 0; at < turrets.Count; at++)
+        {
+            ObjectValue turret = turrets[at];
+            int turretNumber = Ordinal(turret, "YulBoneOrdinal") is > 0 and int own ? own : at + 1;
+            if (turret.TypeName is "TTurretUnitDescriptor" or "TTurretTwoAxisDescriptor" && IsNothing(Of(turret, "Tag"))) Mark(ValueProblemKind.TurretWithoutTag, turret, "Tag", Of(turret, "Tag"), turretNumber);
+            if (Master(turret) is > 0 and int master && Of(turret, MasterTurret) is ScalarValue { Start: int from, End: int to } set)
+            {
+                List<ObjectValue> masters = [.. turrets.Where(other => Ordinal(other, "YulBoneOrdinal") == master)];
+                ValueProblemKind? wrong = turret.TypeName == "TTurretUnitDescriptor" ? ValueProblemKind.FixedTurretOnAnother
+                    : masters.Count == 0 ? ValueProblemKind.NoSuchMasterTurret : masters.Exists(other => Master(other) > 0) ? ValueProblemKind.MasterTurretOnAnother : null;
+                if (wrong is ValueProblemKind kind) problems.Add(new ValueProblem(from + shift, to - from, kind, MasterTurret, set.Text) { Index = turretNumber });
+            }
+            List<ObjectValue> dry = weapons[at].FindAll(weapon => IsNothing(Of(weapon, "Ammunition")));
+            if (anyFires)
+                foreach (ObjectValue weapon in dry)
+                {
+                    // a value that goes only with ammunition asks for it even where the turret may do without
+                    ValueProblemKind? wrong = dry.Count < weapons[at].Count ? ValueProblemKind.MixedAmmunition : Master(turret) > 0 ? ValueProblemKind.DryTurretOnAnother
+                        : OnlyWithAmmunition.All(name => Of(weapon, name) is null or ScalarValue { Text: "False" or "false" } || IsNothing(Of(weapon, name))) ? null : ValueProblemKind.MissingValue;
+                    if (wrong is ValueProblemKind kind) Mark(kind, weapon, "Ammunition", Of(weapon, "Ammunition"), turretNumber);
+                }
+            foreach (ObjectValue weapon in weapons[at].Except(dry))
+            {
+                if (IsNothing(Of(weapon, "EffectTag"))) Mark(ValueProblemKind.MissingValue, weapon, "EffectTag", Of(weapon, "EffectTag"));
+                if (boxes is int count && Of(weapon, "AmmoBoxIndex") is ScalarValue { Start: int start, End: int end } box && NumberOf(box) is double index && (index < 0 || index >= count))
+                    problems.Add(new ValueProblem(start + shift, end - start, ValueProblemKind.NoSuchAmmoBox, "AmmoBoxIndex", box.Text) { Index = (int)index, OtherValue = count.ToString(CultureInfo.InvariantCulture) });
+            }
+        }
+    }
+
+    private const string MasterTurret = "MasterTurretYulBoneOrdinal";
+
+    /// <summary>What a mounted weapon may have only with ammunition.</summary>
+    private static readonly string[] OnlyWithAmmunition = ["ShowDispersion", "TraitsToken", "WeaponShootDataPropertyName", "WeaponActiveAndCanShootPropertyName", "WeaponIgnoredPropertyName"];
+
+    /// <summary>What supply units give a second (TSupplyDescriptor): ammunition in steps, and the rest, and every cost, 0 or enough to count.</summary>
+    private static void CheckSupply(string type, Dictionary<string, NdfValue> firstSet, HashSet<NdfValue> marked, int shift, List<ValueProblem> problems)
+    {
+        if (type != "TSupplyDescriptor") return;
+        const int step = 10;
+        const double least = 0.01;
+        foreach ((string name, NdfValue value) in firstSet)
+        {
+            if (!name.EndsWith("BySecond", StringComparison.Ordinal) || marked.Contains(value) || NumberOf(value) is not double number || value.Start is not int start || value.End is not int end) continue;
+            if (name == "AmmunitionSupplyBySecond" ? number % step != 0 : number != 0 && number < least)
+                problems.Add(new ValueProblem(start + shift, end - start, name == "AmmunitionSupplyBySecond" ? ValueProblemKind.NotAMultiple : ValueProblemKind.TooSmall, name, ((ScalarValue)value).Text)
+                    { OtherValue = (name == "AmmunitionSupplyBySecond" ? step : least).ToString(CultureInfo.InvariantCulture) });
+        }
     }
 
     /// <summary>
@@ -474,11 +621,19 @@ public static partial class ValueChecker
             && !info.Choices.Any(choice => ChoiceMember(choice) == member))
             return Problem(ValueProblemKind.NoSuchChoice) with { Choices = info.Choices };
 
+        if (value.Kind == ScalarKind.String && type.StartsWith("text key", StringComparison.Ordinal) && !IsTextKey(value.Text)) return Problem(ValueProblemKind.BadTextKey);
+
         if (value.Kind != ScalarKind.Number || !TryReadNumber(value.Text, out double number)) return null;
         if (info.Limits.Any(limit => limit.IsBrokenBy(number))) return Problem(ValueProblemKind.OutsideLimit) with { Rules = info.Rules };
         if (type == "int (0 or more)" && found == "int" && number < 0) return Problem(ValueProblemKind.NegativeInZeroOrMore);
         return null;
     }
+
+    /// <summary>The most characters a text key has.</summary>
+    public const int LongestTextKey = 10;
+
+    /// <summary>Whether a quoted text can be a key into the game's texts: up to 10 letters, digits and _, or none at all.</summary>
+    private static bool IsTextKey(string quoted) => quoted.Length < 2 || (quoted.Length - 2 <= LongestTextKey && quoted[1..^1].All(c => char.IsAsciiLetterOrDigit(c) || c == '_'));
 
     /// <summary>
     /// A bare word (not True or False, not a path) given to a name that takes a number or True/False, when no file

@@ -635,6 +635,64 @@ public sealed class FileListModel : INotifyPropertyChanged
         return fromFolder ? fresh.Where(e => e.HasRules).ToList() : fresh;
     }
 
+    /// <summary>
+    /// An archive read again (⟳ beside the Source, as after an update of the game replaced its base.zip): a listed file
+    /// that is another one in it now takes the new text, one it no longer has leaves the list, and with
+    /// <paramref name="adds"/> the files it gained are added. A row keeps its On box and export folder, and a file with
+    /// hand edits stays as it is. Returns the rows to read now: those with rules, and those read before.
+    /// </summary>
+    /// <param name="start">How the place of each of the archive's files starts: "C:\...\base.zip > ".</param>
+    /// <param name="files">The archive's files as they are now: every one with <paramref name="adds"/>, else at least the listed ones.</param>
+    /// <param name="adds">Whether files not listed yet are added.</param>
+    /// <param name="hasTypedEdits">Whether the File Editor has edits to a row's file that the list does not use yet.</param>
+    public IReadOnlyList<FileEntry> ReadArchiveAgain(string start, IReadOnlyList<FileToAdd> files, bool adds, Func<FileEntry, bool> hasTypedEdits)
+    {
+        var now = new Dictionary<string, FileToAdd>(StringComparer.OrdinalIgnoreCase);
+        foreach (FileToAdd file in files) now.TryAdd(file.Source, file);
+        var gone = new HashSet<FileEntry>();
+        var changed = new List<(FileEntry Row, FileToAdd File)>();
+        foreach (FileEntry row in entries)
+        {
+            if (row.ArchivedContent is not PackedBytes had || row.Source?.StartsWith(start, StringComparison.OrdinalIgnoreCase) != true) continue;
+            // edits made by hand, used in the list already or still being typed, are not lost to the new text
+            if (row.FirstContent is not null || hasTypedEdits(row)) continue;
+            if (!now.TryGetValue(row.Source, out FileToAdd? file)) gone.Add(row);
+            else if (file.ArchivedContent?.HoldsTheSameAs(had) == false) changed.Add((row, file));
+        }
+        entries.RemoveAll(gone.Contains);
+        var toRead = new List<FileEntry>();
+        foreach ((FileEntry row, FileToAdd file) in changed)
+        {
+            if (row.Scanned || row.HasRules) toRead.Add(row);
+            Replace(row, file);
+            RowReplaced?.Invoke(row);
+        }
+
+        List<FileToAdd> gained = [];
+        if (adds)
+        {
+            HashSet<string> listed = [.. entries.Select(row => row.Key)];
+            gained = [.. files.Where(file => !listed.Contains(FileReferences.Key(file.Folder, file.Name)))];
+        }
+        List<FileRunner.RunningMod> armoryFiles = gained.Count > 0 ? FileRunner.ArmoryFilesByMod() : [];
+        foreach (FileToAdd file in gained)
+        {
+            FileEntry row = NewRow(file, armoryFiles);
+            entries.Add(row);
+            if (row.HasRules) toRead.Add(row);
+        }
+        if (changed.Count == 0 && gone.Count == 0 && gained.Count == 0) return [];
+
+        var said = new List<string>();
+        if (changed.Count > 0) said.Add(Texts.Count("Files.Added.Replaced", changed.Count));
+        if (gained.Count > 0) said.Add(Texts.Count("Files.Added.FromFolder", gained.Count, ("count", FileStatus.Count(gained.Count))));
+        string added = said.Count > 0 ? string.Join(", ", said) + "." : "";
+        Say((added + " " + (gone.Count > 0 ? Texts.Get("Files.Removed", ("files", Files(gone.Count))) : "")).Trim());
+        Refilter();
+        FilesChanged?.Invoke();
+        return toRead;
+    }
+
     /// <summary>A new row for a file, with the mods that run on it.</summary>
     /// <param name="file">The file.</param>
     /// <param name="armoryFiles">The files each mod's Armory presets have rules for (<see cref="FileRunner.ArmoryFilesByMod"/>).</param>

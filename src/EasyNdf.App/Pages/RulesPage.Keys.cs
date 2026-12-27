@@ -330,6 +330,7 @@ public partial class RulesPage
         List<int> places = [.. rules.Select(rule => Model.Rules.IndexOf(rule)).Where(place => place >= 0).Order()];
         if (places.Count == 0) return false;
         Model.DeleteRules(places);
+        MainView.Of(this).UnitsTab.HandRulesDeleted(Model.OpenMod);
         return true;
     }
 
@@ -465,7 +466,7 @@ public partial class RulesPage
             return;
         }
         if (!await Messages.Confirm(Texts.Get("Rules.Locked.MakeEditable.Ask"), Texts.Get("Rules.Locked.MakeEditable"), DialogIcon.Warning)) return;
-        view.UnitsTab.MakeEditable(rule, Model.OpenMod);
+        await view.UnitsTab.MakeEditable(rule, Model.OpenMod);
     }
 
     /// <summary>A click on a rule's lock: Make Editable, asked first.</summary>

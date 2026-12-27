@@ -94,8 +94,16 @@ public class GameModFolderTests
 
         Assert.Equal("-activatemods \"MyMod|Helbe|Poland\" -skipintro", mod.LaunchArguments(devMode: false, skipIntro: true, ["Helbe", "Poland"]));
         Assert.Equal("-activatemods \"MyMod\"", mod.LaunchArguments(devMode: false, with: []));
-        // dev mode's hot reload takes one mod only
-        Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true, with: ["Helbe"]));
+    }
+
+    [Fact]
+    public void Dev_mode_beside_map_mods_leaves_out_hot_reload_which_takes_one_mod_only()
+    {
+        var mod = new GameModFolder("C:/G/Mods/MyMod", "MyMod", "", "C:/G/WARNO.exe", "WARNO");
+
+        Assert.Equal("-activatemods \"MyMod|Helbe\" -devmode -uselocaldata", mod.LaunchArguments(devMode: true, with: ["Helbe"]));
+        Assert.Equal("-activatemods \"MyMod|Helbe|WestFulda\" -devmode -uselocaldata -skipintro", mod.LaunchArguments(devMode: true, skipIntro: true, ["Helbe", "WestFulda"]));
+        Assert.Equal("-activatemods \"MyMod\" -devmode -rootdata \"Mods/MyMod\"", mod.LaunchArguments(devMode: true, with: []));
     }
 
     [Fact]

@@ -112,7 +112,8 @@ public static class GeneratedListsMaker
     /// </summary>
     /// <param name="entries">The files on the Files tab.</param>
     /// <param name="game">The game whose files are read, and whose units the lists are made of.</param>
-    internal static List<Input>? InputsFrom(IReadOnlyList<FileEntry> entries, GameTitle game)
+    /// <param name="mods">The mods whose rules run on them; null for those that are on.</param>
+    internal static List<Input>? InputsFrom(IReadOnlyList<FileEntry> entries, GameTitle game, IReadOnlyList<FileRunner.ModToRun>? mods = null)
     {
         var inputs = new List<Input>();
         foreach (string name in InputFilesOf(game))
@@ -124,7 +125,7 @@ public static class GeneratedListsMaker
                 if (name == UnitsFile) return null;
                 continue;
             }
-            List<FileRunner.ModRules> stack = name == ReadAsItIs ? [] : FileRunner.StackFor(entry);
+            List<FileRunner.ModRules> stack = name == ReadAsItIs ? [] : FileRunner.StackFor(entry, mods);
             inputs.Add(new Input(entry, stack, FileRunner.OtherFilesFor(stack.SelectMany(part => part.Rules), entries)));
         }
         return inputs;

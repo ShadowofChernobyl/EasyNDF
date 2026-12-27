@@ -77,6 +77,7 @@ public static class ArmoryPresets
         IReadOnlyDictionary<string, string>? shownTabs = null, Units.WeaponLooks? looks = null, Units.SteelDivisionLooks? steelDivisionLooks = null,
         IReadOnlyDictionary<string, int>? armorLevels = null)
     {
+        foreach (string change in KeptWithoutRules(mod).ToList()) LetGoOfSpecialtyOrAbility(mod, change);
         Dictionary<ArmoryPart, JsonArray> made = SplitByPart(RulesFor(mod, game, texts, unitName, gameCards, gameUnits ?? [], gameWeapons ?? [], gameLoadouts, shownTabs, looks, steelDivisionLooks, armorLevels));
         LostChanges lost = LostChanges.Of(mod, game, gameUnits ?? [], gameWeapons ?? [], gameLoadouts);
         foreach (ArmoryPart part in Parts) UpdatePart(mod, part, made.GetValueOrDefault(part) ?? [], presetName(part), lost);
@@ -414,35 +415,11 @@ public static class ArmoryPresets
                 TakeBackWeapon(mod, weapon, (string?)armory[DivisionChangeRules.ChangeKey]);
                 continue;
             }
-            // a tab's rules (Edit Tab, the tab order): the tab's change is taken back whole, its name, tooltip and cost
-            // rows together; the order rule gives the game's order back. Without this they were made again at once
             string tabChange = (string?)armory[DivisionChangeRules.ChangeKey] ?? "";
-            // a specialty's rules: the specialty is taken out of the mod, its units keep its name until they are changed
-            if (tabChange.StartsWith(Units.SpecialtyChangeRules.ChangePrefix, StringComparison.Ordinal))
-            {
-                string name = tabChange[Units.SpecialtyChangeRules.ChangePrefix.Length..];
-                mod.Specialties.RemoveAll(each => each.Name == name);
-                continue;
-            }
-            // an ability's rules: the ability is taken out of the mod and off its specialties
-            if (tabChange.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal))
-            {
-                string name = tabChange[Units.AbilityChangeRules.ChangePrefix.Length..];
-                mod.Abilities.RemoveAll(each => each.Name == name);
-                foreach (Units.ModSpecialty specialty in mod.Specialties) specialty.Abilities.Remove(Units.AbilityChangeRules.Prefix + name);
-                continue;
-            }
-            if (tabChange == "Order")
-            {
-                mod.TabOrder = null;
-                continue;
-            }
-            if (tabChange.StartsWith("Tab:", StringComparison.Ordinal) || tabChange.StartsWith("TabRow:", StringComparison.Ordinal))
-            {
-                string tab = tabChange[(tabChange.IndexOf(':') + 1)..];
-                mod.Tabs.RemoveAll(each => each.Factory == tab);
-                continue;
-            }
+            if (LetGoOfSpecialtyOrAbility(mod, tabChange)) continue;
+            // a tab's rules (Edit Tab, the tab order): the tab's change is taken back whole, its name, tooltip and cost rows
+            // together; the order rule gives the game's order back; a nation is taken out. Without this they were made again at once
+            if (LetGoOfTabOrNation(mod, tabChange)) continue;
             string division = (string?)armory[DivisionChangeRules.DivisionKey] ?? "";
             if (DivisionChanges.EntryOf(mod, division) is not ModDivision entry) continue;
             if (entry.IsNew && DivisionChangeRules.PartOf(rule) == ArmoryPart.Battlegroups)
@@ -519,6 +496,7 @@ public static class ArmoryPresets
         }
         string division = (string?)armory[DivisionChangeRules.DivisionKey] ?? "";
         string change = (string?)armory[DivisionChangeRules.ChangeKey] ?? "";
+        if (division == "" && (MakeTabOrNationEditable(mod, change) || MakeSpecialtyOrAbilityEditable(mod, change, (string?)armory[DivisionChangeRules.FileKey] == Units.OnOrder.OrdersFile))) return;
         ArmoryPart part = DivisionChangeRules.PartOf(rule);
         ModDivision? entry = DivisionChanges.EntryOf(mod, division);
         Division? start = game.FirstOrDefault(each => each.Descriptor == entry?.StartsFrom);
@@ -553,6 +531,92 @@ public static class ArmoryPresets
         }
         entry.LetGoOf(change, start!);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
+    }
+
+    /// <summary>
+    /// A nation the mod adds, a tab it changes, or its order of the tabs, let go of by the change its rules are for; false for
+    /// any other change. A tab goes whole: its name and tooltip, and its cost rows.
+    /// </summary>
+    private static bool LetGoOfTabOrNation(Mod mod, string change)
+    {
+        string name = change[(change.IndexOf(':') + 1)..];
+        if (change == "Order") mod.TabOrder = null;
+        else if (change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith("TabRow:", StringComparison.Ordinal)) mod.Tabs.RemoveAll(each => each.Factory == name);
+        else if (change.StartsWith(NationChangeRules.ChangePrefix, StringComparison.Ordinal)) mod.Nations.RemoveAll(each => each.Code == name);
+        else return false;
+        return true;
+    }
+
+    /// <summary>
+    /// A nation the mod adds, a tab it changes, or its order of the tabs, made editable; false for any other change. A tab's
+    /// rules go together, and the tabs the game does not show go with the order that lists them: the Armory would write
+    /// another order for those it still had.
+    /// </summary>
+    private static bool MakeTabOrNationEditable(Mod mod, string change)
+    {
+        string tab = change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith("TabRow:", StringComparison.Ordinal) ? change[(change.IndexOf(':') + 1)..] : "";
+        bool withOrder = change == "Order" || TabChangeRules.SpareTabs.Contains(tab);
+        List<string> tabs = withOrder ? [.. mod.Tabs.Select(each => each.Factory).Where(TabChangeRules.SpareTabs.Contains)] : tab == "" ? [] : [tab];
+        HashSet<string> together = [change, .. tabs.SelectMany(name => new[] { "Tab:" + name, "TabRow:" + name })];
+        if (withOrder) together.Add("Order");
+        if (!LetGoOfTabOrNation(mod, change)) return false;
+        foreach (string name in tabs) LetGoOfTabOrNation(mod, "Tab:" + name);
+        if (withOrder) LetGoOfTabOrNation(mod, "Order");
+        foreach (JsonNode? each in RulesOf(mod))
+            if (each?[DivisionChangeRules.ArmoryKey] is JsonObject other && other[DivisionChangeRules.DivisionKey] is null && together.Contains((string?)other[DivisionChangeRules.ChangeKey] ?? ""))
+                other[DivisionChangeRules.LockedKey] = false;
+        return true;
+    }
+
+    /// <summary>
+    /// A specialty taken out of the mod, its units keeping its name until they are changed, or an ability taken out of it and
+    /// off its specialties, by the change its rules are for; false for any other change.
+    /// </summary>
+    private static bool LetGoOfSpecialtyOrAbility(Mod mod, string change)
+    {
+        string name = change[(change.IndexOf(':') + 1)..];
+        if (change.StartsWith(Units.SpecialtyChangeRules.ChangePrefix, StringComparison.Ordinal)) mod.Specialties.RemoveAll(each => each.Name == name);
+        else if (change.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal))
+        {
+            mod.Abilities.RemoveAll(each => each.Name == name);
+            foreach (Units.ModSpecialty specialty in mod.Specialties) specialty.Abilities.Remove(Units.AbilityChangeRules.Prefix + name);
+        }
+        else return false;
+        return true;
+    }
+
+    /// <summary>
+    /// The specialties and abilities kept by hand whose rules are all deleted since, by their change: nothing makes them any
+    /// more, so the units must not be given them. <see cref="Update"/> lets go of them.
+    /// </summary>
+    public static IEnumerable<string> KeptWithoutRules(Mod mod)
+    {
+        List<string> kept = [.. mod.Specialties.Where(each => each.KeptByHand).Select(each => Units.SpecialtyChangeRules.ChangePrefix + each.Name),
+            .. mod.Abilities.Where(each => each.KeptByHand).Select(each => Units.AbilityChangeRules.ChangePrefix + each.Name)];
+        if (kept.Count == 0) return [];
+        HashSet<string> written = [.. RulesOf(mod).Select(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey]).OfType<string>()];
+        return kept.Where(change => !written.Contains(change));
+    }
+
+    /// <summary>
+    /// A specialty or an ability of the mod's made editable; false for any other change. Its rules are kept by hand from now
+    /// on; what it does to the units that have it stays in their rules, so the export writes the same as before
+    /// (<see cref="Units.ModSpecialty.KeptByHand"/>).
+    /// </summary>
+    /// <param name="orderLists">Whether it is the copies of the units' lists of orders that are made editable: they are the units' rather than the ability's, and go by themselves.</param>
+    private static bool MakeSpecialtyOrAbilityEditable(Mod mod, string change, bool orderLists)
+    {
+        string name = change[(change.IndexOf(':') + 1)..];
+        bool isAbility = change.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal);
+        if (!isAbility && !change.StartsWith(Units.SpecialtyChangeRules.ChangePrefix, StringComparison.Ordinal)) return false;
+        foreach (JsonNode? each in RulesOf(mod))
+            if (each?[DivisionChangeRules.ArmoryKey] is JsonObject other && (string?)other[DivisionChangeRules.ChangeKey] == change
+                && (string?)other[DivisionChangeRules.FileKey] == Units.OnOrder.OrdersFile == orderLists)
+                other[DivisionChangeRules.LockedKey] = false;
+        if (orderLists) return true;
+        if (isAbility) foreach (Units.ModAbility ability in mod.Abilities.Where(each => each.Name == name)) ability.KeptByHand = true;
+        else foreach (Units.ModSpecialty specialty in mod.Specialties.Where(each => each.Name == name)) specialty.KeptByHand = true;
+        return true;
     }
 
     /// <summary>The rules under a group heading of one of the mod's Armory presets, up to the next heading or the group's end.</summary>

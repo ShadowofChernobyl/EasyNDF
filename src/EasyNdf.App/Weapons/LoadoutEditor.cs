@@ -8,6 +8,7 @@ using System.Windows.Media;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
+using EasyNdf.Data.Checks;
 using EasyNdf.Data.Weapons;
 
 namespace EasyNdf.App.Weapons;
@@ -697,6 +698,10 @@ public static class LoadoutEditor
         // and no more than each can carry ("Too many weapons")
         if (facts.Soldiers is int carriers and > 0 && (changes.Count > 0 || facts.SoldiersChanged) && GenerationChecks.Carried(changed, carriers) is int all && all > carriers * GenerationChecks.MostWeaponsASoldier)
             panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooManyWeapons", ("weapons", all), ("soldiers", carriers), ("most", GenerationChecks.MostWeaponsASoldier))));
+        // WARNO has room to show so many weapons with an ammo box of their own
+        int shown = changed.Mounts.Where(mount => !mount.IsHidden).Select(mount => mount.AmmoBox).Distinct().Count();
+        if (!facts.SharedBoxesMayDiffer && shown > LoadChecks.MostWeaponsShown)
+            panel.Children.Add(Check("✕", "warn", Texts.Get("Weapons.Checks.TooManyShown", ("weapons", shown), ("most", LoadChecks.MostWeaponsShown))));
         // a unit that deploys keeps a weapon that must, or WARNO stops making the mod (Steel Division 2, whose boxes may differ, has no such module)
         bool Deploys(Loadout loadout) => loadout.Mounts.Any(mount => weapons.GetValueOrDefault(mount.Ammunition)?.MustDeploy == true);
         if (!facts.SharedBoxesMayDiffer && changes.Count > 0 && Deploys(original) && !Deploys(changed))
