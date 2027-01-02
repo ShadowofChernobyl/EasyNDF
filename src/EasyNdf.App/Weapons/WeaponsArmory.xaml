@@ -69,9 +69,11 @@
             <DockPanel>
                 <controls:Bevel DockPanel.Dock="Top" Style="{StaticResource Heading}"><TextBlock Text="{t:Text Weapons.CarriedByUnitsOf}" /></controls:Bevel>
                 <controls:Bevel Style="{StaticResource SunkenBox}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                        <StackPanel x:Name="NationList" KeyboardNavigation.TabNavigation="Once" />
-                    </ScrollViewer>
+                    <controls:WholeRows>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel x:Name="NationList" KeyboardNavigation.TabNavigation="Once" />
+                        </ScrollViewer>
+                    </controls:WholeRows>
                 </controls:Bevel>
             </DockPanel>
         </DockPanel>

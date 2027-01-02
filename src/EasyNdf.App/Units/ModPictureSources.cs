@@ -18,24 +18,61 @@ public sealed partial class ModPictureSources
     /// <summary>No mod's pictures: the game's alone.</summary>
     public static readonly ModPictureSources None = new([], new Dictionary<string, string>());
 
-    /// <summary>Each carried picture's kept file, by its path under GameData in lower case ("assets/2d/.../x.png").</summary>
-    private readonly Dictionary<string, string> files;
+    /// <summary>
+    /// Each carried picture's kept file, by its path under GameData in lower case ("assets/2d/.../x.png"): by the name
+    /// it is kept under, a File rule's or an Armory picture's. Where it is on the disk is looked up when it is drawn
+    /// (<see cref="FileFor"/>). Tuned for speed: looked up for every file of the mods shown, some 900, it took a sixth of
+    /// the time of each change in the Armory. Keep it that way when tidying.
+    /// </summary>
+    private readonly Dictionary<string, KeptAs> files;
+
+    /// <summary>The name a file is kept under, and whether it is one of the Armory's pictures rather than a File rule's.</summary>
+    private readonly record struct KeptAs(string Name, bool IsPicture);
+
+    /// <summary>Where the File rules' files are kept; null when there are none.</summary>
+    private readonly ModFileStore? store;
+
+    /// <summary>The files looked for and found nowhere, kept as they are asked for on other threads too.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<KeptAs, bool> missed = new();
 
     /// <summary>The mods' flags, by nation code, as "GameData:/....png" sources.</summary>
     public IReadOnlyDictionary<string, string> Flags { get; }
 
-    private ModPictureSources(Dictionary<string, string> files, IReadOnlyDictionary<string, string> flags)
+    private ModPictureSources(Dictionary<string, KeptAs> files, IReadOnlyDictionary<string, string> flags, ModFileStore? store = null)
     {
         this.files = files;
+        this.store = store;
         Flags = flags;
     }
 
     /// <summary>The kept file of a picture a mod carries, by its path under GameData; null when no mod carries it.</summary>
-    public string? FileFor(string relative) => files.GetValueOrDefault(relative.Replace('\\', '/').TrimStart('/').ToLowerInvariant());
+    public string? FileFor(string relative)
+    {
+        if (!files.TryGetValue(PlaceOf(relative), out KeptAs file)) return null;
+        if (Find(file) is string found) return found;
+        missed[file] = true;
+        return file.IsPicture ? file.Name : Path.Combine(store!.Folder, file.Name);
+    }
+
+    private static string PlaceOf(string relative) => relative.Replace('\\', '/').TrimStart('/').ToLowerInvariant();
+
+    /// <summary>Where a kept file is now: one kept a moment ago moves into its mod's folder.</summary>
+    private string? Find(KeptAs file) => file.IsPicture ? ModFolders.FindPicture(file.Name) : store!.PathOf(file.Name);
+
+    /// <summary>Whether a picture comes from the same kept file here as in another's, or from none in both.</summary>
+    public bool HasSameFileFor(string relative, ModPictureSources other)
+    {
+        string place = PlaceOf(relative);
+        bool here = files.TryGetValue(place, out KeptAs mine), there = other.files.TryGetValue(place, out KeptAs theirs);
+        return here == there && mine == theirs;
+    }
+
+    /// <summary>Whether a file that was missing when it was asked for is there now.</summary>
+    public bool FindsOneMissed() => missed.Keys.Any(file => Find(file) is not null);
 
     /// <summary>Whether these are the same pictures and flags as another's.</summary>
     public bool SameAs(ModPictureSources other) =>
-        files.Count == other.files.Count && files.All(pair => other.files.GetValueOrDefault(pair.Key) == pair.Value)
+        files.Count == other.files.Count && files.All(pair => other.files.TryGetValue(pair.Key, out KeptAs theirs) && theirs == pair.Value)
         && Flags.Count == other.Flags.Count && Flags.All(pair => other.Flags.GetValueOrDefault(pair.Key) == pair.Value);
 
     /// <summary>The pictures and flags of these mods, in the order they run: a later mod's take the place of an earlier one's.</summary>
@@ -43,16 +80,15 @@ public sealed partial class ModPictureSources
     /// <param name="store">Where the files mods carry are kept.</param>
     public static ModPictureSources Of(IEnumerable<Mod> mods, ModFileStore store)
     {
-        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        var files = new Dictionary<string, KeptAs>(StringComparer.Ordinal);
         var textures = new Dictionary<string, string>(StringComparer.Ordinal);
         var countries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (Mod mod in mods)
         {
             Found found = FoundIn(mod);
-            // found where it is now: a file kept a moment ago moves into its mod's folder
-            foreach ((string place, string file) in found.Files) files[place] = store.PathOf(file) ?? Path.Combine(store.Folder, file);
+            foreach ((string place, string file) in found.Files) files[place] = new KeptAs(file, IsPicture: false);
             // chosen in the Armory, kept with the app's pictures: put where the export puts them
-            foreach ((string place, string picture) in found.Pictures) files[place] = ModFolders.FindPicture(picture) ?? picture;
+            foreach ((string place, string picture) in found.Pictures) files[place] = new KeptAs(picture, IsPicture: true);
             foreach ((string name, string file) in found.Textures) textures[name] = file;
             foreach ((string code, string texture) in found.Countries) countries[code] = texture;
         }
@@ -64,12 +100,12 @@ public sealed partial class ModPictureSources
         {
             if (nation.FlagFile is string own)
             {
-                files[NationChangeRules.FlagPath(nation.Code).ToLowerInvariant()] = ModFolders.FindPicture(own) ?? own;
+                files[NationChangeRules.FlagPath(nation.Code).ToLowerInvariant()] = new KeptAs(own, IsPicture: true);
                 flags[nation.Code] = GamePictures.Normalised(NationChangeRules.FlagPath(nation.Code));
             }
             else if (nation.GameFlag is string game) flags[nation.Code] = GamePictures.Normalised(NationChangeRules.FlagPath(game));
         }
-        return files.Count == 0 && flags.Count == 0 ? None : new ModPictureSources(files, flags);
+        return files.Count == 0 && flags.Count == 0 ? None : new ModPictureSources(files, flags, store);
     }
 
     /// <summary>What a mod's rules carry and name, in their order: a later one takes the place of an earlier one.</summary>

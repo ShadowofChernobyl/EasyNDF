@@ -26,3 +26,6 @@ One known difference: a number written by hand in a different form, such as `1.0
 
 The Files tab's logic, ported from the HTML app: a row (`FileEntry`), its Status text (`FileStatus`), which preset a file gets when it is added (`PresetMatching`), the search box, "Show only" and sorting (`FileListView`), and the automatic column widths (`ColumnFit`).
 
+## Searching rules (`Finding/`)
+
+The Mods tab's search: what is asked for (`RuleQuery`), what is known of each rule (`RuleFacts`: name, type, switch, group, files), the rules that hold some words (`RuleContents`), what each did in the last run (`LastRunOutcomes`), and what was found with the filter's counts (`FoundRules`). `RuleSearcher` puts them together: it reads rules from their packed text, so no rule set is unpacked, and keeps what it read.

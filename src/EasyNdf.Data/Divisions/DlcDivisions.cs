@@ -87,12 +87,33 @@ public static class DlcDivisions
         ["Descriptor_Deck_Division_POL_1DI_AWP_multi"] = "Death on the Vistula", ["Descriptor_Deck_Division_POL_ArmiaKrajowa_multi"] = "Death on the Vistula", ["Descriptor_Deck_Division_GR_Panzer_HG_multi"] = "Death on the Vistula", ["Descriptor_Deck_Division_GR_5SS_Panzer_multi"] = "Death on the Vistula",
     };
 
+    /// <summary>
+    /// Steel Division 2's other divisions that belong to a DLC for the game's generator, though its division picker shows them
+    /// as the base game's: those of two free packs, and of the packs' historical battles. Each of the game's 170 playable
+    /// divisions was given a card of a mod's (January 2027); it stops on these 38 and the 84 above, and takes one in the rest.
+    /// </summary>
+    private static readonly HashSet<string> SteelDivisionUntagged = new(StringComparer.Ordinal)
+    {
+        // Back to War and the pre-order pack
+        "Descriptor_Deck_Division_CAN_3CID_Dv2", "Descriptor_Deck_Division_FR_2e_DB_multi", "Descriptor_Deck_Division_GR_116_Panzer_multi", "Descriptor_Deck_Division_GR_1_Skijager_multi",
+        "Descriptor_Deck_Division_GR_21_Panzer_multi", "Descriptor_Deck_Division_GR_352_Infanterie_multi", "Descriptor_Deck_Division_GR_Panzer_Lehr_multi", "Descriptor_Deck_Division_SOV_3CCharGd_multi",
+        "Descriptor_Deck_Division_UK_15Scot_multi", "Descriptor_Deck_Division_US_3rd_Armored_Dv2",
+        // the historical battles of the DLC packs
+        "Descriptor_Deck_Division_FIN_Bjorkman_Tali_HB", "Descriptor_Deck_Division_FIN_Ekman_Ilomantsi_HB", "Descriptor_Deck_Division_FIN_Forsberg_Tali_HB", "Descriptor_Deck_Division_FIN_JaegerBrig_Tali_HB",
+        "Descriptor_Deck_Division_FIN_URR_Ilomantsi_HB", "Descriptor_Deck_Division_GR_102_Inf_Siedlce_HB", "Descriptor_Deck_Division_GR_3SS_Panzer_Siedlce_HB", "Descriptor_Deck_Division_GR_Felzmann_Brest_HB",
+        "Descriptor_Deck_Division_GR_Grenadier_Brigade_1132_Vistula_HB", "Descriptor_Deck_Division_GR_KG17_Infanterie_Vistula_HB", "Descriptor_Deck_Division_GR_KGXXIII_Brest_HB", "Descriptor_Deck_Division_GR_KG_BOESE_Losice_HB",
+        "Descriptor_Deck_Division_GR_KG_Hussard_Losice_HB", "Descriptor_Deck_Division_GR_Krampnitz_Battalion_Vistula_HB", "Descriptor_Deck_Division_POL_1DI_AWP_Vistula_HB", "Descriptor_Deck_Division_POL_2DI_AWP_Vistula_HB",
+        "Descriptor_Deck_Division_POL_Support_Group_AWP_Vistula_HB", "Descriptor_Deck_Division_SOV_1046Polk_Ilomantsii_HB", "Descriptor_Deck_Division_SOV_110GRifleRgt_Brest_HB", "Descriptor_Deck_Division_SOV_113GRifleRgt_Brest_HB",
+        "Descriptor_Deck_Division_SOV_12th_Guards_Cav_Losice_HB", "Descriptor_Deck_Division_SOV_20_Tank_Brig_Siedlce_HB", "Descriptor_Deck_Division_SOV_36_Tank_Brig_Siedlce_HB", "Descriptor_Deck_Division_SOV_3NavalBrig_Ilomantsii_HB",
+        "Descriptor_Deck_Division_SOV_3rdMobileGr_Tali_HB", "Descriptor_Deck_Division_SOV_45GRD_Tali_HB", "Descriptor_Deck_Division_SOV_63GRD_Tali_HB", "Descriptor_Deck_Division_SOV_9th_Guards_Cav_Losice_HB",
+    };
+
     /// <summary>The DLC pack a division comes with, such as "NORTHAG"; null for a division of the base game or a mod's own.</summary>
     public static string? PackOf(string descriptor) => Warno.GetValueOrDefault(descriptor) ?? SteelDivision.GetValueOrDefault(descriptor);
 
     /// <summary>
-    /// Whether a division comes with one of Steel Division 2's DLC packs, as the game's division picker shows it. Divisions
-    /// of the free packs (Back to War, Task Force Butler...) are shown as the base game's, so they are not.
+    /// Whether a division comes with one of Steel Division 2's DLC packs for the game's generator: those its division picker
+    /// shows as a DLC's, and others it shows as the base game's (<see cref="SteelDivisionUntagged"/>).
     /// </summary>
-    public static bool IsSteelDivisionDlc(string descriptor) => SteelDivision.ContainsKey(descriptor);
+    public static bool IsSteelDivisionDlc(string descriptor) => SteelDivision.ContainsKey(descriptor) || SteelDivisionUntagged.Contains(descriptor);
 }

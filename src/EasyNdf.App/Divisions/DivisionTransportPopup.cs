@@ -12,12 +12,15 @@ using EasyNdf.Data.Units;
 namespace EasyNdf.App.Divisions;
 
 /// <summary>
-/// The pop-up for a unit's transports in one division, opened from the transport button on its tile: every transport
+/// The pop-up for a unit's transports in one division, opened from the transport button on its tile, or for those of
+/// several units selected, from their menu too: every transport
 /// the game accepts for the unit, each with a tick (ticked, the unit has it in the division), grouped by kind, with a
 /// search box, a nation filter, a choice of order (by name, cost or nation), Tick All and Untick All, and "No
 /// transport needed", as cards (the Armory's tiles) or a table with column headings that sort. It is made for long lists: a freedom deck gives a
 /// unit every transport it can have, dozens of them, so the list scrolls at a fixed height and each kind can be folded
-/// away or ticked at once. Done or Enter keeps the changes, Cancel, Esc or a click outside leaves them.
+/// away or ticked at once. For several units, a transport only some of them have shows a part tick and how many have it:
+/// a click gives it to all that can ride in it, a second takes it from all, and the transports not clicked stay as each
+/// unit has them, as the Specialties pop-up does. Done or Enter keeps the changes, Cancel, Esc or a click outside leaves them.
 /// </summary>
 public sealed class DivisionTransportPopup
 {
@@ -26,16 +29,27 @@ public sealed class DivisionTransportPopup
 
     /// <summary>The layer of the app's window the pop-up is drawn on, in the middle over the app dimmed (see <see cref="FloatingPanel"/>).</summary>
     private readonly FloatingPanel floating;
-    private readonly DivisionUnit rule;
+
+    /// <summary>A unit the pop-up is for: itself, how the division has it, and the transports it can have: those the game accepts, and any it has.</summary>
+    private sealed record Rider(Unit Unit, DivisionUnit Rule, HashSet<string> CanHave);
+
+    /// <summary>The units: one, or those selected that can ride in a transport.</summary>
+    private readonly List<Rider> riders;
     private readonly IDivisionEditing editing;
     private readonly Func<Unit, bool> isFirstSide;
 
-    /// <summary>Every transport offered: the ones the game accepts, then any the unit has that it does not.</summary>
+    /// <summary>Every transport offered: the ones the game accepts, then any the units have that it does not.</summary>
     private readonly List<Unit> offered;
 
+    /// <summary>How many of the units have a transport now, with what was ticked here, and how many of them can.</summary>
+    private readonly Dictionary<string, (int Have, int Can)> held;
+
     // what is being changed; kept only by Done or Enter
-    private readonly HashSet<string> ticked;
-    private bool noTransportNeeded;
+    /// <summary>The transports clicked here, each given to every unit that can have it (true) or taken from all.</summary>
+    private readonly Dictionary<string, bool> given = new(StringComparer.Ordinal);
+
+    /// <summary>"No transport needed" as clicked here; null for as each unit has it.</summary>
+    private bool? noTransportNeeded;
 
     private readonly HashSet<TransportKinds.Kind> folded = [];
     private readonly TextBox search;
@@ -83,34 +97,41 @@ public sealed class DivisionTransportPopup
         }
     }
 
-    /// <summary>Opens the pop-up from a tile's transport button.</summary>
-    /// <param name="button">The button clicked.</param>
-    /// <param name="unit">The unit.</param>
+    /// <summary>Opens the pop-up, from a tile's transport button or the menu of several units; nothing when none of them can ride in a transport.</summary>
+    /// <param name="button">What was clicked.</param>
+    /// <param name="entries">The units, each with how the division has it now: one, or those selected.</param>
     /// <param name="divisionName">The division's name, for the pop-up's second line.</param>
-    /// <param name="rule">How the division has the unit now.</param>
-    /// <param name="accepted">The transports the game accepts for the unit (see <see cref="Transports.ValidFor"/>).</param>
-    /// <param name="units">The source's units by descriptor, for the transports the unit has that the game does not accept.</param>
+    /// <param name="units">The source's units by descriptor, for the transports the units have that the game does not accept.</param>
     /// <param name="isFirstSide">Whether a unit is on the game's first side, for its nation's mark.</param>
     /// <param name="editing">What keeps the changes, in the open mod.</param>
-    public static void Open(FrameworkElement button, Unit unit, string divisionName, DivisionUnit rule, IReadOnlyList<Unit> accepted,
-        IReadOnlyDictionary<string, Unit> units, Func<Unit, bool> isFirstSide, IDivisionEditing editing) =>
-        _ = new DivisionTransportPopup(button, unit, divisionName, rule, accepted, units, isFirstSide, editing);
-
-    private DivisionTransportPopup(FrameworkElement button, Unit unit, string divisionName, DivisionUnit rule, IReadOnlyList<Unit> accepted,
+    public static void Open(FrameworkElement button, IReadOnlyList<DivisionEntry> entries, string divisionName,
         IReadOnlyDictionary<string, Unit> units, Func<Unit, bool> isFirstSide, IDivisionEditing editing)
     {
-        this.rule = rule;
+        List<DivisionEntry> canRide = [.. entries.Where(entry => entry.Unit.SeatsTaken is not null)];
+        if (canRide.Count > 0) _ = new DivisionTransportPopup(button, canRide, entries.Count, divisionName, units, isFirstSide, editing);
+    }
+
+    private DivisionTransportPopup(FrameworkElement button, List<DivisionEntry> entries, int selected, string divisionName,
+        IReadOnlyDictionary<string, Unit> units, Func<Unit, bool> isFirstSide, IDivisionEditing editing)
+    {
         this.editing = editing;
         this.isFirstSide = isFirstSide;
-        // a transport the mod gave the unit that the game would not is still offered, so it can be taken away
-        offered = [.. accepted, .. rule.Transports.Where(transport => accepted.All(each => each.Descriptor != transport)).Select(units.GetValueOrDefault).OfType<Unit>()];
-        ticked = [.. rule.Transports];
-        noTransportNeeded = rule.AvailableWithoutTransport;
+        List<IReadOnlyList<Unit>> accepted = [.. entries.Select(entry => editing.TransportsFor(entry.Unit))];
+        riders = [.. entries.Zip(accepted, (entry, each) => new Rider(entry.Unit, entry.Rule, [.. each.Select(transport => transport.Descriptor), .. entry.Rule.Transports]))];
+        offered = [.. accepted.Count == 1 ? accepted[0] : editing.InGameOrder(accepted.SelectMany(each => each).ToHashSet())];
+        // a transport the mod gave a unit that the game would not is still offered, so it can be taken away
+        HashSet<string> listed = [.. offered.Select(transport => transport.Descriptor)];
+        offered.AddRange(riders.SelectMany(rider => rider.Rule.Transports).Where(listed.Add).Select(units.GetValueOrDefault).OfType<Unit>());
+        held = offered.Select(transport => transport.Descriptor).Distinct().ToDictionary(transport => transport, transport =>
+            (riders.Count(rider => rider.Rule.Transports.Contains(transport)), riders.Count(rider => rider.CanHave.Contains(transport))), StringComparer.Ordinal);
         floating = MainView.Of(button).Floating;
         search = TransportListParts.Search(ShowList);
 
         var parts = new StackPanel();
-        parts.Children.Add(Title(unit.Name, divisionName, ViewButtons()));
+        // tanks and planes among those selected can't ride, so the heading says how many the pop-up is for
+        string heading = riders.Count == 1 ? riders[0].Unit.Name : riders.Count == selected ? Texts.Count("Units.Menu.Selected", selected)
+            : Texts.Get("Divisions.Transports.SomeSelected", ("count", Texts.Number(riders.Count)), ("all", Texts.Number(selected)));
+        parts.Children.Add(Title(heading, divisionName, ViewButtons()));
         parts.Children.Add(search);
         // the filters as they were left last time, while the app runs, as in the Add Units window
         parts.Children.Add(TransportListParts.Filters(nationChoice, sortChoice, offered, left.Nation, left.Order, () => { KeepFilters(); ShowList(); }));
@@ -121,7 +142,7 @@ public sealed class DivisionTransportPopup
             FitCards();
         }));
         lines.SizeChanged += (_, _) => FitCards();
-        parts.Children.Add(Foot(unit));
+        parts.Children.Add(Foot());
 
         var box = new Bevel { Child = parts, Padding = new Thickness(9, 7, 9, 8), Width = Width, Focusable = true, FocusVisualStyle = null };
         box.SetResourceReference(Bevel.TopLeftProperty, "hi");
@@ -134,7 +155,7 @@ public sealed class DivisionTransportPopup
         box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => search.Focus());
     }
 
-    /// <summary>"Transports" in bold, and the unit and division dim under it; the view buttons at the right.</summary>
+    /// <summary>"Transports" in bold, and the unit, or how many are selected, and the division dim under it; the view buttons at the right.</summary>
     private static DockPanel Title(string unitName, string divisionName, FrameworkElement viewButtons)
     {
         var title = new TextBlock { Text = Texts.Get("Divisions.Transports.Popup.Title"), FontWeight = FontWeights.Bold };
@@ -245,15 +266,27 @@ public sealed class DivisionTransportPopup
         return new DockPanel { Margin = new Thickness(0, 0, 0, 5), Children = { untickAll, tickAll, tickedOnly, summary } };
     }
 
-    /// <summary>"No transport needed", marked when the mod changed it, and Done.</summary>
-    private DockPanel Foot(Unit unit)
+    /// <summary>"No transport needed", marked when the mod changed it, and Done; for several units, what a part tick means between them.</summary>
+    private DockPanel Foot()
     {
-        var tick = new CheckBox { Content = Texts.Get("Divisions.Transports.NoneNeeded"), ToolTip = Texts.Get("Divisions.Transports.NoneNeeded.Tip"), IsChecked = noTransportNeeded, VerticalAlignment = VerticalAlignment.Center };
+        int without = riders.Count(rider => rider.Rule.AvailableWithoutTransport);
+        bool? now = without == riders.Count ? true : without == 0 ? false : null;
+        var tick = new CheckBox { Content = Texts.Get("Divisions.Transports.NoneNeeded"), ToolTip = Texts.Get("Divisions.Transports.NoneNeeded.Tip"), IsThreeState = true, IsChecked = now, VerticalAlignment = VerticalAlignment.Center };
         tick.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
-        tick.Click += (_, _) => noTransportNeeded = tick.IsChecked == true;
-        string unitName = unit.Descriptor;
-        FrameworkElement markedTick = DivisionMarks.Mark(tick, DivisionMarks.UnitChanges(unitName, "NoTransport"),
-            division => DivisionMarks.UnitIn(division, unitName) is DivisionUnit each ? (each.AvailableWithoutTransport ? "✓" : "–") : "");
+        tick.Click += (_, _) =>
+        {
+            // a part tick becomes a tick for all of them, as a transport's does
+            now = now != true;
+            noTransportNeeded = now;
+            tick.IsChecked = now;
+        };
+        FrameworkElement markedTick = tick;
+        if (riders.Count == 1)
+        {
+            string unitName = riders[0].Rule.Unit;
+            markedTick = DivisionMarks.Mark(tick, DivisionMarks.UnitChanges(unitName, "NoTransport"),
+                division => DivisionMarks.UnitIn(division, unitName) is DivisionUnit each ? (each.AvailableWithoutTransport ? "✓" : "–") : "");
+        }
         var done = new Button { Content = Texts.Get("Divisions.Veterancy.Popup.Done"), Margin = new Thickness(8, 0, 0, 0) };
         done.Click += (_, _) => Keep();
         // Cancel at the right of Done: the pop-up closes, its changes left
@@ -261,11 +294,53 @@ public sealed class DivisionTransportPopup
         cancel.Click += (_, _) => floating.Close();
         DockPanel.SetDock(cancel, Dock.Right);
         DockPanel.SetDock(done, Dock.Right);
-        return new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = false, Children = { cancel, done, markedTick } };
+        var foot = new DockPanel { Margin = new Thickness(0, 8, 0, 0), LastChildFill = false, Children = { cancel, done, markedTick } };
+        if (riders.Count > 1)
+        {
+            var some = new CheckBox { IsThreeState = true, IsChecked = null, IsHitTestVisible = false, Focusable = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
+            some.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
+            var words = new TextBlock { Text = Texts.Get("Units.Specialties.SomeHave"), VerticalAlignment = VerticalAlignment.Center };
+            words.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+            var legend = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = Texts.Get("Divisions.Transports.SomeHave.Tip"), Background = Brushes.Transparent, Children = { words, some } };
+            DockPanel.SetDock(legend, Dock.Right);
+            foot.Children.Add(legend);
+        }
+        return foot;
     }
 
+    /// <summary>How many of the units have a transport: none of them, some, or all that can.</summary>
+    private enum Ticked { None, Some, All }
+
+    private Ticked StateOf(Unit transport)
+    {
+        (int have, int can) = held[transport.Descriptor];
+        return have == 0 ? Ticked.None : have >= can ? Ticked.All : Ticked.Some;
+    }
+
+    /// <summary>How many of the units that can ride in a transport have it: "2 of 3".</summary>
+    private string CountOf(Unit transport)
+    {
+        (int have, int can) = held[transport.Descriptor];
+        return Texts.Get("Units.Specialties.HaveIt", ("count", Texts.Number(have)), ("total", Texts.Number(can)));
+    }
+
+    /// <summary>
+    /// A transport's tooltip: for one unit, what the mod changed about it, as saved; for several, which of them cannot ride
+    /// in it, the first few by name. Null for neither.
+    /// </summary>
+    private string? TipOf(Unit transport)
+    {
+        if (riders.Count == 1) return DivisionMarks.TransportTipIfChanged(riders[0].Rule.Unit, transport.Descriptor, riders[0].Rule.Transports.Contains(transport.Descriptor));
+        List<string> without = [.. riders.Where(rider => !rider.CanHave.Contains(transport.Descriptor)).Select(rider => rider.Unit.Name)];
+        return without.Count == 0 ? null
+            : Texts.Get("Divisions.Transports.CannotRide.Tip", ("units", string.Join(", ", without.Take(MostNamed)) + (without.Count > MostNamed ? ", …" : "")));
+    }
+
+    /// <summary>The most units a tooltip names.</summary>
+    private const int MostNamed = 5;
+
     /// <summary>The transports the search, the nation filter and Ticked Only let through, in the order chosen.</summary>
-    private List<Unit> Shown() => [.. TransportListParts.Shown(offered, search, nationChoice, sortChoice).Where(transport => !onlyTicked || ticked.Contains(transport.Descriptor))];
+    private List<Unit> Shown() => [.. TransportListParts.Shown(offered, search, nationChoice, sortChoice).Where(transport => !onlyTicked || StateOf(transport) != Ticked.None)];
 
     /// <summary>The rows of tiles as ready pictures, for a smooth scroll.</summary>
     private readonly KeptPictures rowPictures = new();
@@ -280,7 +355,7 @@ public sealed class DivisionTransportPopup
     {
         ShowHeadings();
         List<Unit> shown = Shown();
-        tickedCards.SetAll(offered.Where(transport => ticked.Contains(transport.Descriptor)));
+        tickedCards.SetAll(offered.Where(transport => StateOf(transport) == Ticked.All));
         var made = new List<LazyLine>();
         foreach (IGrouping<TransportKinds.Kind, Unit> kind in shown.GroupBy(TransportKinds.KindOf).OrderBy(group => group.Key))
         {
@@ -321,7 +396,7 @@ public sealed class DivisionTransportPopup
         double offset = keepPlace ? scroller?.VerticalOffset ?? 0 : 0;
         lines.ItemsSource = made;
         if (scroller is not null) scroller.Dispatcher.BeginInvoke(() => scroller.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
-        summary.Text = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(ticked.Count)), ("total", Texts.Number(offered.Count)));
+        summary.Text = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(offered.Count(transport => StateOf(transport) == Ticked.All))), ("total", Texts.Number(offered.Count)));
     }
 
     /// <summary>
@@ -331,12 +406,12 @@ public sealed class DivisionTransportPopup
     private Bevel KindHeading(TransportKinds.Kind kind, List<Unit> shownOfKind)
     {
         List<Unit> allOfKind = [.. offered.Where(transport => TransportKinds.KindOf(transport) == kind)];
-        string count = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(allOfKind.Count(transport => ticked.Contains(transport.Descriptor)))), ("total", Texts.Number(allOfKind.Count)));
+        string count = Texts.Get("Divisions.Transports.Popup.Ticked", ("ticked", Texts.Number(allOfKind.Count(transport => StateOf(transport) == Ticked.All))), ("total", Texts.Number(allOfKind.Count)));
         return TransportListParts.KindHeading(kind, folded.Contains(kind), () =>
         {
             if (!folded.Remove(kind)) folded.Add(kind);
             ShowList(keepPlace: true);
-        }, count, () => TickShown(shownOfKind, !shownOfKind.All(transport => ticked.Contains(transport.Descriptor))),
+        }, count, () => TickShown(shownOfKind, !shownOfKind.All(transport => StateOf(transport) == Ticked.All)),
             Texts.Get("Divisions.Transports.Group.Tip", ("kind", TransportKinds.Heading(kind).ToLower(Texts.Catalog.Culture))));
     }
 
@@ -347,19 +422,27 @@ public sealed class DivisionTransportPopup
     /// </summary>
     private Bevel Row(Unit transport)
     {
-        bool isTicked = ticked.Contains(transport.Descriptor);
-        var tick = new CheckBox { IsChecked = isTicked, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center };
+        Ticked state = StateOf(transport);
+        var tick = new CheckBox { IsThreeState = true, IsChecked = state switch { Ticked.All => true, Ticked.None => false, _ => null }, IsHitTestVisible = false, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
         tick.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
         var name = new TextBlock { Text = transport.Name };
         // marked as the mod saved it, not as it is being ticked here
-        if (DivisionMarks.TransportTipIfChanged(rule.Unit, transport.Descriptor, rule.Transports.Contains(transport.Descriptor)) is string tip)
+        if (TipOf(transport) is string tip)
         {
             // the whole name first, as it is cut short in the narrow pop-up
             name.ToolTip = transport.Name + "\n" + tip;
-            if (ModMarks.AreShown) name.Inlines.Add(ModMarks.Star());
+            if (riders.Count == 1 && ModMarks.AreShown) name.Inlines.Add(ModMarks.Star());
         }
         // Enter keeps the pop-up's changes (see KeyPressed)
-        return TransportListParts.Row(transport, tick, name, isTicked, isFirstSide, () => TickShown([transport], !isTicked), tall: true);
+        Bevel row = TransportListParts.Row(transport, tick, name, state == Ticked.All, isFirstSide, () => TickShown([transport], state != Ticked.All), tall: true);
+        if (state == Ticked.Some)
+        {
+            name.SetResourceReference(TextBlock.ForegroundProperty, "ink");
+            var count = new System.Windows.Documents.Run("  " + CountOf(transport)) { FontSize = 11 };
+            count.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "accent");
+            name.Inlines.Add(count);
+        }
+        return row;
     }
 
     /// <summary>
@@ -369,11 +452,12 @@ public sealed class DivisionTransportPopup
     /// </summary>
     private UnitTile Tile(Unit transport)
     {
-        bool isTicked = ticked.Contains(transport.Descriptor);
+        Ticked state = StateOf(transport);
         var tile = new UnitTile(transport, isFirstSide(transport), tickedCards) { Margin = new Thickness(CardRowView.Gap / 2) };
         tile.ShowTick(alreadyChosen: false, "");
-        if (DivisionMarks.TransportTipIfChanged(rule.Unit, transport.Descriptor, rule.Transports.Contains(transport.Descriptor)) is string tip) tile.ToolTip = tip;
-        void Clicked() => TickShown([transport], !isTicked);
+        if (state == Ticked.Some) tile.ShowPartTick(CountOf(transport));
+        if (TipOf(transport) is string tip) tile.ToolTip = tip;
+        void Clicked() => TickShown([transport], state != Ticked.All);
         tile.MouseLeftButtonUp += (_, _) => Clicked();
         // Tab and the arrows reach the transports, Space does as a click does
         KeyPick.Make(tile, Clicked, "transport:" + transport.Descriptor);
@@ -381,13 +465,14 @@ public sealed class DivisionTransportPopup
         return tile;
     }
 
-    /// <summary>Ticks or unticks some transports, and shows the list again.</summary>
+    /// <summary>Ticks or unticks some transports, for every unit that can ride in them, and shows the list again.</summary>
     private void TickShown(IEnumerable<Unit> transports, bool tick)
     {
         foreach (Unit transport in transports)
         {
-            if (tick) ticked.Add(transport.Descriptor);
-            else ticked.Remove(transport.Descriptor);
+            given[transport.Descriptor] = tick;
+            int can = held[transport.Descriptor].Can;
+            held[transport.Descriptor] = (tick ? can : 0, can);
         }
         ShowList(keepPlace: true);
     }
@@ -408,14 +493,31 @@ public sealed class DivisionTransportPopup
     }
 
     /// <summary>
-    /// Done: the transports ticked and "No transport needed" kept in the mod, when they changed. The transports the unit
-    /// had keep their order; those ticked here come after them, in the list's order.
+    /// Done: the transports ticked and "No transport needed" kept in the mod, where they changed, for all the units as one
+    /// change (<see cref="WithGiven"/>).
     /// </summary>
     private void Keep()
     {
         floating.Close();
-        List<string> transports = [.. rule.Transports.Where(ticked.Contains), .. offered.Select(transport => transport.Descriptor).Where(transport => ticked.Contains(transport) && !rule.Transports.Contains(transport))];
-        if (transports.SequenceEqual(rule.Transports) && noTransportNeeded == rule.AvailableWithoutTransport) return;
-        editing.ChangeRule(rule with { Transports = transports, AvailableWithoutTransport = noTransportNeeded });
+        List<string> order = [.. offered.Select(transport => transport.Descriptor)];
+        List<DivisionUnit> changed = [.. riders.Select(rider => (Was: rider.Rule, Now: WithGiven(rider.Rule, rider.CanHave, given, order, noTransportNeeded)))
+            .Where(each => !ModDivision.IsSameRule(each.Was, each.Now)).Select(each => each.Now)];
+        if (changed.Count > 0) editing.ChangeRules(changed);
     }
+
+    /// <summary>
+    /// A unit's rule with the transports clicked given to it or taken from it, and the rest as it has them. Those it had keep
+    /// their order; those given come after them, in the list's order, and only those it can ride in.
+    /// </summary>
+    /// <param name="rule">How the division has the unit.</param>
+    /// <param name="canHave">The transports the unit can have.</param>
+    /// <param name="given">The transports clicked, each given (true) or taken.</param>
+    /// <param name="order">Every transport offered, in the list's order.</param>
+    /// <param name="noTransportNeeded">Whether it can be taken without one; null for as it is.</param>
+    public static DivisionUnit WithGiven(DivisionUnit rule, IReadOnlySet<string> canHave, IReadOnlyDictionary<string, bool> given, IReadOnlyList<string> order, bool? noTransportNeeded) => rule with
+    {
+        Transports = [.. rule.Transports.Where(transport => given.GetValueOrDefault(transport, true)),
+            .. order.Where(transport => given.GetValueOrDefault(transport) && canHave.Contains(transport) && !rule.Transports.Contains(transport))],
+        AvailableWithoutTransport = noTransportNeeded ?? rule.AvailableWithoutTransport,
+    };
 }

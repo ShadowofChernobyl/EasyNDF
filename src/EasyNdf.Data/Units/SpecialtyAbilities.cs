@@ -52,15 +52,11 @@ public static class SpecialtyAbilities
     /// <param name="specialties">The mod's specialties, by code name.</param>
     public static List<string> ToAdd(UnitValues values, Unit start, IReadOnlyDictionary<string, ModSpecialty> specialties)
     {
-        var has = new HashSet<string>(start.Abilities ?? [], StringComparer.Ordinal);
+        var has = new HashSet<string>(values.WithTraits(start).Abilities ?? [], StringComparer.Ordinal);
         var added = new List<string>();
-        foreach (string name in (values.Specialties ?? start.Specialties).Distinct())
-        {
-            if (!specialties.TryGetValue(name, out ModSpecialty? specialty)) continue;
-            foreach (string ability in specialty.Abilities)
-                foreach (string each in (Of(ability)?.Helpers ?? []).Prepend(ability))
-                    if (has.Add(each)) added.Add(each);
-        }
+        foreach (string ability in SpecialtyEffects.On(values, start, specialties).SelectMany(name => specialties[name].Abilities))
+            foreach (string each in (Of(ability)?.Helpers ?? []).Prepend(ability))
+                if (has.Add(each)) added.Add(each);
         return added;
     }
 

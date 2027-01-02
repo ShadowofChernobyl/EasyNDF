@@ -24,7 +24,7 @@ public partial class UnitsPage : IWeaponActions
     private void ShowWeapons()
     {
         if (loaded is null) return;
-        WeaponsView.Show(loaded.Catalog, loaded.Source.Name, this, gameUnits?.VanillaWeapons ?? new HashSet<string>());
+        WeaponsView.Show(loaded.Catalog with { Traits = TraitsShown }, loaded.Source.Name, this, gameUnits?.VanillaWeapons ?? new HashSet<string>());
     }
 
     /// <inheritdoc/>
@@ -92,10 +92,10 @@ public partial class UnitsPage : IWeaponActions
         if (IsCopy(weapon))
         {
             // a copy's value back to its original's is let go of, so only what differs is written
-            double? original = OriginalOf(weapon) is Weapon from ? stat.Read(from) : null;
+            double? original = WithoutOwn(weapon, field) is Weapon from ? stat.Read(from) : null;
             return ChangeDivisions(mod => CopyIn(mod, descriptor)?.Give(field, value == original ? null : value, Game));
         }
-        double? before = WeaponBeforeChanges(descriptor) is Weapon beforeChanges ? stat.Read(beforeChanges) : null;
+        double? before = WithoutOwn(weapon, field) is Weapon beforeChanges ? stat.Read(beforeChanges) : null;
         return ChangeDivisions(mod =>
         {
             WeaponEdit.For(mod, descriptor).Give(field, value == before ? null : value, Game);
@@ -162,10 +162,10 @@ public partial class UnitsPage : IWeaponActions
         string descriptor = weapon.Descriptor;
         if (IsCopy(weapon))
         {
-            Weapon? original = OriginalOf(weapon);
+            Weapon? original = WithoutOwn(weapon, choice.Field);
             return ChangeDivisions(mod => ChooseIn(CopyIn(mod, descriptor), original, choice.Field, written));
         }
-        Weapon? before = WeaponBeforeChanges(descriptor);
+        Weapon? before = WithoutOwn(weapon, choice.Field);
         return ChangeDivisions(mod =>
         {
             ChooseIn(WeaponEdit.For(mod, descriptor), before, choice.Field, written);
@@ -236,38 +236,34 @@ public partial class UnitsPage : IWeaponActions
     }
 
     /// <inheritdoc/>
-    public bool ChangeTraits(Weapon weapon, IReadOnlyList<string> traits)
-    {
-        string descriptor = weapon.Descriptor;
-        if (WhyValueCannotChange(weapon, WeaponField.Traits) is not null) return false;
-        if (IsCopy(weapon))
-        {
-            // a copy given its original's traits again keeps its original's
-            IReadOnlyList<string>? original = OriginalOf(weapon)?.Traits;
-            return ChangeDivisions(mod =>
-            {
-                if (CopyIn(mod, descriptor) is ModWeapon copy) copy.Traits = SameTraits(traits, original) ? null : traits;
-            });
-        }
-        IReadOnlyList<string>? before = WeaponBeforeChanges(descriptor)?.Traits;
-        return ChangeDivisions(mod =>
-        {
-            WeaponEdit.For(mod, descriptor).Traits = SameTraits(traits, before) ? null : traits;
-            WeaponEdit.LetGoOfIfEmpty(mod, descriptor);
-        });
-    }
-
-    /// <summary>Whether two lists of traits are the same, in the same order.</summary>
-    private static bool SameTraits(IReadOnlyList<string> traits, IReadOnlyList<string>? others) =>
-        others is not null && traits.SequenceEqual(others, StringComparer.Ordinal);
-
-    /// <inheritdoc/>
     public bool HasOtherPicture(Weapon weapon) =>
         (CopyIn(OpenMod, weapon.Descriptor)?.Picture ?? WeaponEdit.Of(OpenMod, weapon.Descriptor)?.Picture) is not null;
 
     /// <summary>A weapon as the mod's rules make it, without its Armory changes: what a value typed back to is let go of against.</summary>
     private Weapon? WeaponBeforeChanges(string descriptor) =>
         unitsByRules?.Catalog.Weapons?.FirstOrDefault(each => each.Descriptor == descriptor) ?? GameWeapons.FirstOrDefault(each => each.Descriptor == descriptor);
+
+    /// <summary>
+    /// A weapon without the mod's own word on one of its values: what a value typed back to is let go of against. That is the
+    /// value its traits make, where they change it, so the game's own value typed over theirs is kept.
+    /// </summary>
+    private Weapon? WithoutOwn(Weapon weapon, string field)
+    {
+        Weapon? before = IsCopy(weapon) ? OriginalOf(weapon) : WeaponBeforeChanges(weapon.Descriptor);
+        if (before is null || !TraitEffects.Any(OpenMod)) return before;
+        var trial = new Mod
+        {
+            Name = OpenMod.Name, Game = OpenMod.Game, Presets = OpenMod.Presets, WeaponTraits = OpenMod.WeaponTraits, Abilities = OpenMod.Abilities,
+            WeaponEdits = [.. OpenMod.WeaponEdits.Select(edit => edit.Descriptor == weapon.Descriptor ? edit.Copy() : edit)], Weapons = [.. OpenMod.Weapons.Select(copy => copy.Descriptor == weapon.Descriptor ? copy.Copy() : copy)],
+        };
+        WeaponValues? own = (WeaponValues?)CopyIn(trial, weapon.Descriptor) ?? WeaponEdit.Of(trial, weapon.Descriptor);
+        own?.Give(field, null);
+        own?.Choose(field, null);
+        var effects = new TraitEffects(trial, GameWeapons, DamageLevels);
+        if (effects.With(weapon.Descriptor) is not Weapon with || effects.PlainOf(weapon.Descriptor) is not Weapon plain) return before;
+        if (WeaponStat.Of(field) is WeaponStat stat) return stat.Read(with) is double made && made != stat.Read(plain) ? stat.Set(before, made) : before;
+        return WeaponChoice.Of(field) is WeaponChoice choice && choice.Read(with) is string written && written != choice.Read(plain) ? choice.Set(before, written) : before;
+    }
 
     /// <summary>A copy of the mod given, by its descriptor: changes are made on the mod they are given, a trial copy first.</summary>
     private static ModWeapon? CopyIn(Mod mod, string descriptor) => mod.Weapons.FirstOrDefault(copy => copy.Descriptor == descriptor);
@@ -316,21 +312,28 @@ public partial class UnitsPage : IWeaponActions
     }
 
     /// <inheritdoc/>
-    public async Task DeleteWeapon(Weapon weapon)
+    public Task DeleteWeapon(Weapon weapon) => DeleteWeapons([weapon]);
+
+    /// <inheritdoc/>
+    public async Task DeleteWeapons(IReadOnlyList<Weapon> weapons)
     {
-        string descriptor = weapon.Descriptor;
-        if (IsCopy(weapon))
+        List<Weapon> copies = [.. weapons.Where(IsCopy)];
+        List<Weapon> changed = [.. weapons.Where(weapon => !IsCopy(weapon) && WeaponEdit.Of(OpenMod, weapon.Descriptor) is not null)];
+        if (copies.Count == 0 && changed.Count == 0)
         {
-            if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Weapons.Delete.AskCopy", ("weapon", weapon.Name)), Texts.Get("Units.Delete.Ok"), DialogIcon.Warning)) return;
-            ChangeDivisions(mod => ModWeapon.RemoveFrom(mod, descriptor));
+            await MainView.Of(this).Messages.Tell(weapons.Count == 1 ? Texts.Get("Weapons.Delete.GameWeapon", ("weapon", weapons[0].Name)) : Texts.Get("Weapons.Delete.GameWeapons"), DialogIcon.Error);
             return;
         }
-        if (WeaponEdit.Of(OpenMod, descriptor) is not null)
+        var question = new List<string>();
+        if (copies.Count > 0) question.Add(copies.Count == 1 ? Texts.Get("Weapons.Delete.AskCopy", ("weapon", copies[0].Name)) : Texts.Count("Weapons.Delete.AskCopies", copies.Count));
+        if (changed.Count > 0) question.Add(changed.Count == 1 ? Texts.Get("Weapons.Delete.AskChanged", ("weapon", changed[0].Name)) : Texts.Count("Weapons.Delete.AskChangedMany", changed.Count));
+        int left = weapons.Count - copies.Count - changed.Count;
+        if (left > 0) question.Add(Texts.Count("Weapons.Delete.Kept", left));
+        if (!await MainView.Of(this).Messages.Confirm(string.Join("\n\n", question), Texts.Get("Units.Delete.Ok"), DialogIcon.Warning)) return;
+        ChangeDivisions(mod =>
         {
-            if (!await MainView.Of(this).Messages.Confirm(Texts.Get("Weapons.Delete.AskChanged", ("weapon", weapon.Name)), Texts.Get("Units.Delete.Ok"), DialogIcon.Warning)) return;
-            ChangeDivisions(mod => mod.WeaponEdits.RemoveAll(edit => edit.Descriptor == descriptor));
-            return;
-        }
-        await MainView.Of(this).Messages.Tell(Texts.Get("Weapons.Delete.GameWeapon", ("weapon", weapon.Name)), DialogIcon.Error);
+            foreach (Weapon copy in copies) ModWeapon.RemoveFrom(mod, copy.Descriptor);
+            foreach (Weapon weapon in changed) mod.WeaponEdits.RemoveAll(edit => edit.Descriptor == weapon.Descriptor);
+        });
     }
 }

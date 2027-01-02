@@ -108,6 +108,9 @@ public sealed class UnitChangeRules
     /// <summary>What a mounted weapon of each weapon is given besides its ammunition (<see cref="Weapons.WeaponChangeRules.MountValuesFor"/>); null for nothing.</summary>
     private Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues;
 
+    /// <summary>The picture and traits the mod gives a weapon that stays where it was (<see cref="Weapons.WeaponChangeRules.MountChangesFor"/>); null for none.</summary>
+    private Func<string, IReadOnlyList<(string Property, string Value)>>? mountChanges;
+
     /// <summary>Whether a weapon, by its descriptor, is a bomb (<see cref="Weapons.WeaponChangeRules.BombsFor"/>); null when the weapons are not given.</summary>
     private Func<string, bool>? isBomb;
 
@@ -174,74 +177,89 @@ public sealed class UnitChangeRules
     {
         var byDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in game) byDescriptor.TryAdd(unit.Descriptor, unit);
+        OwnModel.GiveOwnKeys(mod);
+        Weapons.TraitEffects? weaponEffects = weapons is null ? null : Weapons.TraitEffects.For(mod, weapons, armorLevels);
         var writer = new UnitChangeRules(texts, loadouts, mod.Game)
         {
             unitsFile = UnitsFileOf(game), mountValues = weapons is null ? null : Weapons.WeaponChangeRules.MountValuesFor(mod, weapons),
+            mountChanges = weapons is null ? null : Weapons.WeaponChangeRules.MountChangesFor(mod, weapons),
             isBomb = weapons is null ? null : Weapons.WeaponChangeRules.BombsFor(mod, weapons),
             gameWeapon = weapons is null ? null : Weapons.WeaponChangeRules.GameWeaponFor(mod, weapons),
-            looks = looks, steelDivisionLooks = steelDivisionLooks, modWeapons = mod.Weapons, units = byDescriptor,
-            shotsPerSalvo = weapons is null ? null : descriptor => WeaponAsChanged(mod, weapons, descriptor)?.ShotsPerSalvo,
+            looks = looks, steelDivisionLooks = steelDivisionLooks, modWeapons = Weapons.WeaponChangeRules.WeaponsOf(mod), units = byDescriptor,
+            shotsPerSalvo = weapons is null ? null : descriptor => (weaponEffects is null ? WeaponAsChanged(mod, weapons, descriptor) : weaponEffects.With(descriptor))?.ShotsPerSalvo,
         };
         foreach (Weapons.Weapon weapon in weapons ?? []) writer.weaponNames.TryAdd(weapon.Descriptor, weapon.Name);
         var editsWeapons = new HashSet<string>(StringComparer.Ordinal);
-        // what the mod's own specialties do to the values of the units that have them, written as their values
-        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(mod);
+        // what the mod's own specialties, and the traits of the units' weapons, do to the units, written as their values
+        var effects = new UnitEffects(mod, game, weapons, loadouts, armorLevels);
         // a unit whose rule was made editable keeps in it what its specialties did to it then: that is not written a second time
         ILookup<string, string> inRulesByHand = ArmoryPresets.RulesOf(mod).Where(rule => !ArmoryPresets.IsLocked(rule)).Select(rule => rule?[ArmoryKey]).OfType<JsonObject>()
             .Where(armory => armory[SpecialtiesKey] is JsonArray && armory[UnitKey] is not null)
             .SelectMany(armory => ((JsonArray)armory[SpecialtiesKey]!).Select(name => (Unit: (string)armory[UnitKey]!, Name: (string?)name ?? ""))).ToLookup(each => each.Unit, each => each.Name);
         IReadOnlyDictionary<string, ModSpecialty> EffectsOn(string unit) =>
-            inRulesByHand.Contains(unit) ? effects.Where(each => !inRulesByHand[unit].Contains(each.Key)).ToDictionary(each => each.Key, each => each.Value, StringComparer.Ordinal) : effects;
-        writer.orderLists = OnOrder.ListsWithoutOrder(mod, game);
-        if (writer.orderLists.Count > 0) writer.ownListEnd = OnOrder.OwnListEnd(mod);
-        foreach (UnitEdit given in mod.UnitEdits)
+            inRulesByHand.Contains(unit) ? effects.On(unit).Where(each => !inRulesByHand[unit].Contains(each.Key)).ToDictionary(each => each.Key, each => each.Value, StringComparer.Ordinal) : effects.On(unit);
+        UnitEdit WithNeeds(UnitEdit? edit, string unit)
         {
+            UnitEdit with = effects.WithNeeds(edit, unit);
+            if (!ReferenceEquals(with, edit) && inRulesByHand.Contains(unit)) with.EffectsGiven = with.EffectsGiven?.Where(name => !name.StartsWith(UnitEffects.OfWeapon, StringComparison.Ordinal) || !inRulesByHand[unit].Contains(name)).ToList();
+            return with;
+        }
+        writer.orderLists = OnOrder.ListsWithoutOrder(mod, game, effects);
+        if (writer.orderLists.Count > 0) writer.ownListEnd = OnOrder.OwnListEnd(mod);
+        foreach (UnitEdit own in mod.UnitEdits)
+        {
+            UnitEdit given = WithNeeds(own, own.Descriptor);
             writer.specialties = EffectsOn(given.Descriptor);
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
             UnitEdit edit = byDescriptor.TryGetValue(given.Descriptor, out Unit? startUnit)
                 ? SpecialtyEffects.Given(WithoutUnwritten(given, mod.Game), startUnit, writer.specialties, each => each.Copy(), armorLevels)
                 : WithoutUnwritten(given, mod.Game);
             if (edit.ChangesNothing || !byDescriptor.TryGetValue(edit.Descriptor, out Unit? gameUnit)) continue;
+            TraitWork traits = writer.TraitsOf(edit, gameUnit);
             writer.Group(edit.Name ?? gameUnit.Name);
             // a change to the unit's weapons alone has no values to write in the unit
-            if (edit.Name is not null || edit.PictureFile is not null || edit.OwnModel is { Kind: null } || writer.ValueActions(edit, gameUnit).Count > 0
-                || SpecialtyAbilities.ToAdd(edit, gameUnit, writer.specialties).Count > 0) writer.EditRule(edit, gameUnit);
+            bool inUnit = writer.EditRule(edit, gameUnit, traits);
+            writer.TraitRules(traits, edit.Descriptor, edit.Name ?? gameUnit.Name, gameUnit.File, EditChange, inUnit ? null : orders => writer.KeepSpecialties(orders, edit, gameUnit));
             if (edit.OwnModel is OwnModel editModel) writer.OwnModelRules(edit.Descriptor, edit.Name ?? gameUnit.Name, editModel, EditChange, gameUnit, edit);
             if (edit.PictureFile is string pictureFile)
                 writer.PictureRule(edit.Descriptor, edit.Name ?? gameUnit.Name, pictureFile, EditChange, EditedPictureTexture(edit.Descriptor, edit.NamePrefix), EditedPicturePath(edit, gameUnit),
                     edit.Side ?? gameUnit.Side);
-            if (writer.LoadoutRules(edit, edit.Descriptor, edit.Name ?? gameUnit.Name, gameUnit.WeaponSet, gameUnit.File, EditChange, gameUnit)) editsWeapons.Add(edit.Descriptor);
+            if (writer.LoadoutRules(edit, edit.Descriptor, edit.Name ?? gameUnit.Name, gameUnit.WeaponSet, gameUnit.File, EditChange, gameUnit, waysOf: traits.Made)) editsWeapons.Add(edit.Descriptor);
         }
-        // a game specialty the mod changes reaches every game unit that has it, not only the units the mod changes
-        HashSet<string> gameEdits = [.. mod.Specialties.Where(specialty => specialty.EditsGame && effects.ContainsKey(specialty.Name)).Select(specialty => specialty.Name)];
-        if (gameEdits.Count > 0)
+        // a game specialty the mod changes reaches every game unit that has it, and a weapon's trait every one that carries the
+        // weapon, not only the units the mod changes
+        if (effects.Any)
         {
             HashSet<string> edited = [.. mod.UnitEdits.Select(edit => edit.Descriptor)];
-            foreach (Unit unit in byDescriptor.Values.Where(unit => !edited.Contains(unit.Descriptor) && unit.Specialties.Any(gameEdits.Contains)))
+            foreach (Unit unit in byDescriptor.Values.Where(unit => !edited.Contains(unit.Descriptor) && effects.Reaches(unit)))
             {
                 writer.specialties = EffectsOn(unit.Descriptor);
-                UnitEdit edit = SpecialtyEffects.Given(new UnitEdit { Descriptor = unit.Descriptor }, unit, writer.specialties, each => each.Copy(), armorLevels);
-                if (writer.ValueActions(edit, unit).Count == 0 && SpecialtyAbilities.ToAdd(edit, unit, writer.specialties).Count == 0) continue;
+                UnitEdit edit = SpecialtyEffects.Given(WithNeeds(null, unit.Descriptor), unit, writer.specialties, each => each.Copy(), armorLevels);
+                TraitWork traits = writer.TraitsOf(edit, unit);
+                if (writer.ValueActions(edit, unit).Count == 0 && traits.Actions.Count == 0 && traits.Orders is null) continue;
                 writer.Group(unit.Name);
-                writer.EditRule(edit, unit);
+                bool inUnit = writer.EditRule(edit, unit, traits);
+                writer.TraitRules(traits, unit.Descriptor, unit.Name, unit.File, EditChange, inUnit ? null : orders => writer.KeepSpecialties(orders, edit, unit));
             }
         }
         // new units, and their numbers for deck codes, are written for the games the Armory adds units to only
         if (!AddsUnits(mod.Game)) return writer.rules;
-        foreach (ModUnit unit in mod.Units)
+        foreach (ModUnit added in mod.Units)
         {
-            if (!byDescriptor.TryGetValue(unit.MadeFrom, out Unit? madeFrom)) continue;
+            if (!byDescriptor.TryGetValue(added.MadeFrom, out Unit? madeFrom)) continue;
             // a Steel Division 2 defence is made from another, in its own file; Steel Division 2's other units are all in UniteDescriptor.ndf
-            if (mod.Game == GameTitle.SteelDivision2 && madeFrom.File != UnitsFile && !(IsSteelDivisionDefence(madeFrom.Descriptor) && IsSteelDivisionDefence(unit.Descriptor))) continue;
-            unit.DeckNumber ??= ModUnit.NextDeckNumber(game, mod);
+            if (mod.Game == GameTitle.SteelDivision2 && madeFrom.File != UnitsFile && !(IsSteelDivisionDefence(madeFrom.Descriptor) && IsSteelDivisionDefence(added.Descriptor))) continue;
+            added.DeckNumber ??= ModUnit.NextDeckNumber(game, mod);
+            ModUnit unit = effects.WithNeeds(added);
             writer.Group(unit.Name);
             // the copy is made of the unit as the mod's change leaves it: its values, and the abilities its specialties gave it
-            UnitEdit change = WithoutUnwritten(UnitEdit.Of(mod, madeFrom.Descriptor) ?? new UnitEdit { Descriptor = madeFrom.Descriptor }, mod.Game);
+            UnitEdit change = WithoutUnwritten(WithNeeds(UnitEdit.Of(mod, madeFrom.Descriptor), madeFrom.Descriptor), mod.Game);
             Unit plain = change.Apply(madeFrom);
-            writer.specialties = effects;
-            List<string> inherited = SpecialtyAbilities.ToAdd(change, madeFrom, EffectsOn(madeFrom.Descriptor));
-            writer.CloneRule(SpecialtyEffects.GivenToCopy(unit, plain, SpecialtyEffects.GivenToUnit(change, madeFrom, EffectsOn(madeFrom.Descriptor), armorLevels).Apply(madeFrom), effects, armorLevels),
-                madeFrom, plain, inherited);
+            writer.specialties = effects.On(unit.Descriptor);
+            ModUnit whole = SpecialtyEffects.GivenToCopy(unit, plain, SpecialtyEffects.GivenToUnit(change, madeFrom, EffectsOn(madeFrom.Descriptor), armorLevels).Apply(madeFrom), writer.specialties, armorLevels);
+            TraitWork traits = writer.TraitsOfCopy(whole, madeFrom, change, plain, SpecialtyAbilities.ToAdd(change, madeFrom, EffectsOn(madeFrom.Descriptor)));
+            writer.CloneRule(whole, madeFrom, plain, traits);
+            writer.TraitRules(traits, unit.Descriptor, unit.Name, writer.FileOfCopy(madeFrom), NewChange);
             if (unit.OwnModel is OwnModel model) writer.OwnModelRules(unit.Descriptor, unit.Name, model, NewChange, madeFrom, unit);
             writer.DeckNumberRule(unit.Descriptor, unit.Name, unit.DeckNumber ?? 0, NewChange);
             if (mod.Game == GameTitle.SteelDivision2) writer.SteelDivisionNewUnitRules(unit, madeFrom);
@@ -249,11 +267,12 @@ public sealed class UnitChangeRules
                 writer.PictureRule(unit.Descriptor, unit.Name, pictureFile, NewChange, PictureTexture(unit.Descriptor), PicturePath(unit, madeFrom), unit.Side ?? madeFrom.Side);
             // a unit this mod gives weapons of its own is copied with them, so its copy points at that loadout
             string? clonedPointsAt = editsWeapons.Contains(madeFrom.Descriptor) ? Weapons.LoadoutRules.OwnLoadoutName(madeFrom.Descriptor, UnitValues.PrefixOf(mod, madeFrom.Descriptor)) : null;
-            writer.LoadoutRules(unit, unit.Descriptor, unit.Name, madeFrom.WeaponSet, writer.FileOfCopy(madeFrom), NewChange, madeFrom, clonedPointsAt);
+            writer.LoadoutRules(unit, unit.Descriptor, unit.Name, madeFrom.WeaponSet, writer.FileOfCopy(madeFrom), NewChange, madeFrom, clonedPointsAt, traits.Made);
         }
         foreach ((string descriptor, int number) in mod.UnitDeckNumbers)
         {
-            string name = unitName?.Invoke(descriptor) ?? descriptor;
+            // another mod's unit has no name to be found while that mod is off: its rule keeps the one it has
+            string name = unitName?.Invoke(descriptor) is string known && known != descriptor ? known : NameInDeckNumberRules(mod, descriptor) ?? descriptor;
             writer.Group(name);
             writer.DeckNumberRule(descriptor, name, number, DeckNumberChange);
         }
@@ -264,7 +283,7 @@ public sealed class UnitChangeRules
     /// A change without the name, picture and weapon changes the Armory cannot write for a game: a copy, the change
     /// itself left as it is; the change itself for a game written in full.
     /// </summary>
-    private static UnitEdit WithoutUnwritten(UnitEdit edit, GameTitle game)
+    internal static UnitEdit WithoutUnwritten(UnitEdit edit, GameTitle game)
     {
         if (GamesWrittenInFull.Contains(game)) return edit;
         UnitEdit kept = edit.Copy();
@@ -290,9 +309,9 @@ public sealed class UnitChangeRules
     /// </summary>
     /// <param name="unit">The unit, with what its specialties do.</param>
     /// <param name="madeFrom">The game unit it is made from.</param>
-    /// <param name="changed">That unit with the mod's change to it.</param>
-    /// <param name="inherited">The abilities the mod's specialties gave that unit, which the copy comes with.</param>
-    private void CloneRule(ModUnit unit, Unit madeFrom, Unit changed, IReadOnlyList<string> inherited)
+    /// <param name="start">That unit as the mod's change to it leaves it: what the copy starts from.</param>
+    /// <param name="traits">What its traits and the mod's specialties make other than on the unit it is copied from.</param>
+    private void CloneRule(ModUnit unit, Unit madeFrom, Unit start, TraitWork traits)
     {
         string token = NameToken(unit.Descriptor);
         // a Steel Division 2 defence has its name and picture in its TDefenseUIModuleDescriptor (Name, Vignette)
@@ -302,19 +321,19 @@ public sealed class UnitChangeRules
             Action(defence ? "Name" : "NameToken", SetValue, "'" + token + "'"));
         // Steel Division 2's label over the unit on the map names it by a token of its own, the same as the card's
         if (game == GameTitle.SteelDivision2 && !defence) actions.Add(Action("UnitName", SetValue, "'" + token + "'"));
-        foreach (JsonObject action in ValueActions(unit, madeFrom)) actions.Add(action);
-        foreach (JsonObject action in AbilityActions(unit, changed, inherited)) actions.Add(action);
+        foreach (JsonObject action in traits.Actions) actions.Add(action);
+        foreach (JsonObject action in ValueActions(WithoutWritten(unit, madeFrom, each => each.Copy()), start)) actions.Add(action);
+        if (traits.OwnOrders is string ownOrders) foreach (JsonObject action in OrderListActions(ownOrders)) actions.Add(action);
         // a copy of a unit given the order's list, without the ability itself, has the game's list again
-        if (orderLists.TryGetValue(unit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
+        else if (orderLists.TryGetValue(unit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
         else if (orderLists.TryGetValue(madeFrom.Descriptor, out string? gameList)) foreach (JsonObject action in OrderListActions(gameList)) actions.Add(action);
         if (unit.PictureFile is not null) actions.Add(Action(defence ? "Vignette" : "ButtonTexture", SetValue, "'" + PictureTexture(unit.Descriptor) + "'"));
         if (unit.OwnModel is OwnModel own) foreach (JsonObject action in OwnModelActions(own, madeFrom)) actions.Add(action);
         if (HasOwnSteelDivisionModel(unit, madeFrom))
             actions.Add(Action("CadavreDescriptor", SetValue, "~/" + WreckPrefix + unit.Descriptor["Descriptor_Unit_".Length..]));
-        string what = unit.IsDuplicate ? "Units.Rule.Duplicate" : "Units.Rule.New";
         JsonObject clone = Rule(new JsonObject
         {
-            ["Name"] = Line(unit.Name, what, ("unit", madeFrom.Name)),
+            ["Name"] = NewRuleName(unit, madeFrom.Name, texts),
             ["Kind"] = "Clone",
             ["Params"] = new JsonObject { ["Source"] = unit.MadeFrom, ["NewName"] = unit.Descriptor },
             ["Actions"] = actions,
@@ -338,7 +357,7 @@ public sealed class UnitChangeRules
     /// </summary>
     private void SteelDivisionNewUnitRules(ModUnit unit, Unit madeFrom)
     {
-        string title = Line(unit.Name, unit.IsDuplicate ? "Units.Rule.Duplicate" : "Units.Rule.New", ("unit", madeFrom.Name));
+        string title = NewRuleName(unit, madeFrom.Name, texts);
         if (IsSteelDivisionDefence(unit.Descriptor))
         {
             SteelDivisionNewDefenceRules(unit, madeFrom, title);
@@ -415,7 +434,11 @@ public sealed class UnitChangeRules
     /// A change to one of the game's units: an Edit rule on its descriptor giving it the name, nation, role, picture
     /// and values the user changed. Nothing else of the unit is touched.
     /// </summary>
-    private void EditRule(UnitEdit edit, Unit gameUnit)
+    /// <param name="edit">The change, with what the mod's own specialties do.</param>
+    /// <param name="gameUnit">The unit, as the game has it.</param>
+    /// <param name="traits">What its traits and the mod's specialties make other than the game has it.</param>
+    /// <returns>Whether there is anything to write in the unit itself; no rule is made otherwise.</returns>
+    private bool EditRule(UnitEdit edit, Unit gameUnit, TraitWork traits)
     {
         var actions = new JsonArray();
         bool defence = IsSteelDivisionDefence(edit.Descriptor);
@@ -423,11 +446,13 @@ public sealed class UnitChangeRules
         if (edit.Name is not null) actions.Add(Action(defence ? "Name" : "NameToken", SetValue, "'" + NameToken(edit.Descriptor) + "'"));
         // Steel Division 2's label over the unit on the map names it by a token of its own, the same as the card's
         if (edit.Name is not null && game == GameTitle.SteelDivision2 && !defence) actions.Add(Action("UnitName", SetValue, "'" + NameToken(edit.Descriptor) + "'"));
-        foreach (JsonObject action in ValueActions(edit, gameUnit)) actions.Add(action);
-        foreach (JsonObject action in AbilityActions(edit, gameUnit)) actions.Add(action);
-        if (orderLists.TryGetValue(edit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
+        foreach (JsonObject action in traits.Actions) actions.Add(action);
+        foreach (JsonObject action in ValueActions(WithoutWritten(edit, gameUnit, each => each.Copy()), gameUnit)) actions.Add(action);
+        if (traits.OwnOrders is string ownOrders) foreach (JsonObject action in OrderListActions(ownOrders)) actions.Add(action);
+        else if (orderLists.TryGetValue(edit.Descriptor, out string? orders)) foreach (JsonObject action in OrderListActions(orders + ownListEnd)) actions.Add(action);
         if (edit.PictureFile is not null) actions.Add(Action(defence ? "Vignette" : "ButtonTexture", SetValue, "'" + EditedPictureTexture(edit.Descriptor, edit.NamePrefix) + "'"));
         if (edit.OwnModel is OwnModel own) foreach (JsonObject action in OwnModelActions(own, gameUnit)) actions.Add(action);
+        if (actions.Count == 0) return false;
         JsonObject rule = Rule(new JsonObject
         {
             ["Name"] = EditRuleName(edit, gameUnit, texts),
@@ -438,46 +463,224 @@ public sealed class UnitChangeRules
         var armory = (JsonObject)rule[ArmoryKey]!;
         // its new name, for the export's dictionary (WARNO's UNITS.csv, Steel Division 2's MODDING.csv)
         if (edit.Name is string name) armory[TextsKey] = new JsonObject { [NameToken(edit.Descriptor)] = name };
-        // the mod's specialties whose changes it writes, known when it is made editable (EffectsOn)
-        List<string> given = [.. (edit.Specialties ?? gameUnit.Specialties).Distinct().Where(specialties.ContainsKey)];
-        if (given.Count > 0) armory[SpecialtiesKey] = new JsonArray([.. given.Select(each => (JsonNode)JsonValue.Create(each))]);
+        KeepSpecialties(rule, edit, gameUnit);
+        return true;
+    }
+
+    /// <summary>Keeps in a rule of a unit's the mod's specialties, and its weapons' traits, whose changes the unit's rules write: known when they are made editable (EffectsOn).</summary>
+    private void KeepSpecialties(JsonObject rule, UnitEdit edit, Unit gameUnit)
+    {
+        List<string> given = [.. SpecialtyEffects.On(edit, gameUnit, specialties).Concat((edit.EffectsGiven ?? []).Where(name => name.StartsWith(UnitEffects.OfWeapon, StringComparison.Ordinal))).Distinct()];
+        if (given.Count > 0) rule[ArmoryKey]![SpecialtiesKey] = new JsonArray([.. given.Select(each => (JsonNode)JsonValue.Create(each))]);
     }
 
     /// <summary>The list of orders a unit takes, set in both places it names it.</summary>
     private static IEnumerable<JsonObject> OrderListActions(string list) =>
         [Action("ValidOrders", SetValue, "~/" + list), Action("UnlockableOrders", SetValue, "~/" + list)];
 
-    /// <summary>
-    /// The abilities the mod's specialties give a unit, each added to its DefaultSkillList; for a unit with no abilities
-    /// module, the module with them, added to its modules.
-    /// </summary>
-    /// <param name="values">The mod's values for the unit.</param>
-    /// <param name="start">The unit they are given to.</param>
-    /// <param name="inherited">For a copy, the abilities the mod's specialties gave the unit it is made of: those its own do not give are taken out.</param>
-    private IEnumerable<JsonObject> AbilityActions(UnitValues values, Unit start, IReadOnlyList<string>? inherited = null)
+    // ---- what stands behind the specialties ----
+
+    /// <summary>What a unit's traits, and the abilities of the mod's own specialties, change of it.</summary>
+    /// <param name="Made">The unit as they make it.</param>
+    /// <param name="Actions">What is given, taken and set in the unit's own rule.</param>
+    /// <param name="ModulesTaken">The modules taken out whole, by type, each by a rule of its own.</param>
+    /// <param name="OwnOrders">The list of orders of its own it is to name; null when it keeps the one it has.</param>
+    /// <param name="OrdersFrom">The list that one is copied from.</param>
+    /// <param name="Orders">The list whose orders change, with those put in and those taken out; null for none.</param>
+    private sealed record TraitWork(Unit Made, IReadOnlyList<JsonObject> Actions, IReadOnlyList<string> ModulesTaken, string? OwnOrders = null, string? OrdersFrom = null,
+        (string List, IReadOnlyList<string> Given, IReadOnlyList<string> Taken)? Orders = null);
+
+    private const string InsertItem = "Insert [array]", RemoveItem = "Remove [array]", AbilitiesModule = "TCapaciteModuleDescriptor";
+
+    /// <summary>The orders in each list of orders looked at, as the rules made so far leave it, by the list's name.</summary>
+    private readonly Dictionary<string, IReadOnlyList<string>> ordersIn = new(StringComparer.Ordinal);
+
+    /// <summary>The list of orders of its own a unit of the game was given, by its descriptor.</summary>
+    private readonly Dictionary<string, string> ownOrders = new(StringComparer.Ordinal);
+
+    /// <summary>What the ticks of a change to one of the game's units, and the mod's own specialties, make of it.</summary>
+    private TraitWork TraitsOf(UnitEdit edit, Unit gameUnit)
     {
-        List<string> added = SpecialtyAbilities.ToAdd(values, start, specialties);
-        if (inherited is { Count: > 0 })
+        Unit made = edit.Apply(gameUnit);
+        IReadOnlyList<string>? abilities = With(made.Abilities, SpecialtyAbilities.ToAdd(edit, gameUnit, specialties));
+        var work = new TraitWork(made, [.. TraitActions(edit, gameUnit, made, gameUnit), .. AbilityActions(gameUnit.Abilities, abilities, ours: false)], ModulesTaken(gameUnit, made, gameUnit, gameUnit.Abilities, abilities));
+        if (!edit.ChangesEffects || gameUnit.OrderList is not string list || gameUnit.Build is not { Orders.Count: > 0 }) return work;
+        // the copy of its list an ability's button gave it, else its own
+        string used = orderLists.ContainsKey(edit.Descriptor) ? list + ownListEnd : list;
+        IReadOnlyList<string> has = OrdersIn(used, gameUnit), wanted = OrdersFor(edit, made, abilities, gameUnit.WeaponSet);
+        // every unit of the game has a list of its own; in a mod's files several may share one, and the others keep it as it is
+        return WithOrders(work, used, has, wanted, used == list && units.Values.Count(unit => unit.OrderList == list) > 1 ? OwnOrderList(edit.NamePrefix + "_" + gameUnit.Descriptor["Descriptor_Unit_".Length..]) : null, edit.Descriptor);
+    }
+
+    /// <summary>What the ticks of a unit the mod adds make other than on the unit it is copied from, which comes with what its own ticks made of it.</summary>
+    /// <param name="unit">The unit, with what the mod's own specialties do.</param>
+    /// <param name="madeFrom">The game's unit it is made from.</param>
+    /// <param name="change">The mod's change to that one.</param>
+    /// <param name="plain">That one with the change.</param>
+    /// <param name="inherited">The abilities the mod's own specialties gave that one, which the copy comes with.</param>
+    private TraitWork TraitsOfCopy(ModUnit unit, Unit madeFrom, UnitEdit change, Unit plain, IReadOnlyList<string> inherited)
+    {
+        Unit made = unit.Apply(plain);
+        IReadOnlyList<string>? came = With(plain.Abilities, inherited), abilities = With(made.Abilities, SpecialtyAbilities.ToAdd(unit, plain, specialties));
+        var work = new TraitWork(made, [.. TraitActions(unit, plain, made, madeFrom), .. AbilityActions(came, abilities, madeFrom.Abilities is null)], ModulesTaken(plain, made, madeFrom, came, abilities));
+        if ((!unit.ChangesEffects && !change.ChangesEffects) || madeFrom.OrderList is not string list || madeFrom.Build is not { Orders.Count: > 0 }) return work;
+        string used = orderLists.ContainsKey(unit.Descriptor) ? list + ownListEnd : orderLists.ContainsKey(madeFrom.Descriptor) ? list : ownOrders.GetValueOrDefault(madeFrom.Descriptor) ?? list;
+        return WithOrders(work, used, OrdersIn(used, madeFrom), OrdersFor(unit, made, abilities, madeFrom.WeaponSet), OwnOrderList(unit.Descriptor["Descriptor_Unit_".Length..]), unit.Descriptor);
+    }
+
+    private static IReadOnlyList<string>? With(IReadOnlyList<string>? abilities, IReadOnlyList<string> added) => added.Count == 0 ? abilities : [.. abilities ?? [], .. added];
+
+    private static string OwnOrderList(string unit) => "Descriptor_OrderAvailability_" + unit;
+
+    /// <summary>The orders in a list as the rules made so far leave it: the game's, with the one an ability's button gives in a copy made for it (<see cref="OnOrder"/>).</summary>
+    private IReadOnlyList<string> OrdersIn(string list, Unit unit) => ordersIn.TryGetValue(list, out IReadOnlyList<string>? left) ? left
+        : list == unit.OrderList ? unit.Build!.Orders : [.. unit.Build!.Orders, GameTraits.AbilityOrder];
+
+    /// <summary>The orders a unit is to take: those its traits leave it, the one that goes with abilities, and the one that fires its smoke.</summary>
+    private IReadOnlyList<string> OrdersFor(UnitValues values, Unit made, IReadOnlyList<string>? abilities, string? loadout)
+    {
+        List<string> orders = [.. made.Build!.Orders.Where(order => order != GameTraits.AbilityOrder || abilities is { Count: > 0 })];
+        if (abilities is { Count: > 0 } && !orders.Contains(GameTraits.AbilityOrder)) orders.Add(GameTraits.AbilityOrder);
+        if ((values.EffectsGiven?.Contains(GameTraits.SmokeLaunchers) == true || values.EffectsTaken?.Contains(GameTraits.SmokeLaunchers) == true) && made.Build.Traits.SmokeWeapon is string smoke)
         {
-            if (inherited.SequenceEqual(added)) yield break;
-            if (start.Abilities is null)
+            bool carries = (values.LoadoutFrom ?? loadout) is string set && loadouts.TryGetValue(set, out Weapons.Loadout? original)
+                && Weapons.LoadoutRules.Changed(original, values.LoadoutChanges, "").Mounts.Any(mount => OriginalOf(mount.Ammunition) == smoke);
+            if (!carries) orders.Remove(GameTraits.SmokeOrder);
+            else if (!orders.Contains(GameTraits.SmokeOrder) && !orders.Contains(GameTraits.ArtillerySmokeOrder)) orders.Add(GameTraits.SmokeOrder);
+        }
+        return orders;
+    }
+
+    /// <summary>The work with the orders its list lacks and has too many: changed in that list, or in a copy of it under a name of its own.</summary>
+    private TraitWork WithOrders(TraitWork work, string used, IReadOnlyList<string> has, IReadOnlyList<string> wanted, string? own, string descriptor)
+    {
+        List<string> given = [.. wanted.Except(has)], taken = [.. has.Except(wanted)];
+        if (given.Count == 0 && taken.Count == 0) return work;
+        ordersIn[own ?? used] = [.. has.Except(taken), .. given];
+        if (own is not null) ownOrders[descriptor] = own;
+        return work with { OwnOrders = own, OrdersFrom = own is null ? null : used, Orders = (own ?? used, given, taken) };
+    }
+
+    /// <summary>
+    /// What a trait is besides abilities and orders (<see cref="GameTraits"/>), as actions on the unit: the modules, tags and
+    /// values <paramref name="made"/> has and <paramref name="start"/> has not. What the rules of the unit a copy is made of
+    /// have put in is text a later rule does not look into, so it is taken out whole, as it was written.
+    /// </summary>
+    /// <param name="values">The mod's values for the unit: those it gives are written with its others.</param>
+    /// <param name="start">The unit as it comes: the game's, or for a copy, the one it is made of with the mod's change.</param>
+    /// <param name="made">The unit as its ticks make it.</param>
+    /// <param name="native">The game's unit, whose modules and tags the file itself has.</param>
+    private static List<JsonObject> TraitActions(UnitValues values, Unit start, Unit made, Unit native)
+    {
+        if (start.Build is not UnitBuild was || made.Build is not UnitBuild now || native.Build is not UnitBuild file) return [];
+        var actions = new List<JsonObject>();
+        void Items(string list, IReadOnlyList<string>? had, IReadOnlyList<string>? has, IReadOnlyList<string>? own)
+        {
+            if (had is null || has is null) return;
+            foreach (string item in had.Except(has)) actions.Add(Action(list, RemoveItem, own?.Contains(item) == true ? item : "\"" + item + "\""));
+            foreach (string item in has.Except(had)) actions.Add(Action(list, InsertItem, "LastIndex: \"" + item + "\""));
+        }
+        void Set(string property, string? had, string? has)
+        {
+            if (has is not null && has != had) actions.Add(Action(property, SetValue, has));
+        }
+        foreach (string type in was.Modules.Keys.Union(now.Modules.Keys).Where(type => !(was.Modules.ContainsKey(type) && file.Modules.ContainsKey(type))))
+        {
+            string? had = was.Modules.ContainsKey(type) ? GameTraits.ModuleText(type, start) : null, has = now.Modules.ContainsKey(type) ? GameTraits.ModuleText(type, made) : null;
+            if (had == has) continue;
+            if (had is not null) actions.Add(Action("ModulesDescriptors", RemoveItem, had));
+            if (has is not null) actions.Add(Action("ModulesDescriptors", InsertItem, "LastIndex: " + has));
+        }
+        Items("TagSet", start.Tags, made.Tags, native.Tags);
+        if (file.Modules.ContainsKey(GameTraits.Transporter)) Items("TransportableTagSet", start.CarriesTags, made.CarriesTags, native.CarriesTags);
+        Set("ExperienceLevelsPackDescriptor", was.Levels, now.Levels);
+        Set("TerrainSpeedFactors", was.Terrain, now.Terrain);
+        Set("PathfindType", was.Paths, now.Paths);
+        if (was.InfoPanel != now.InfoPanel) Set("InfoPanelConfigurationToken", null, "'" + now.InfoPanel + "'");
+        if (was.SeesRadars is null && now.SeesRadars is double sees) actions.Add(Action("OpticalStrengths", InsertItem, "LastIndex: (EOpticalStrength/AntiRadar, " + DecimalText(sees) + ")"));
+        if (was.ReactiveArmor != now.ReactiveArmor) Set("ExplosiveReactiveArmor", null, now.ReactiveArmor ? "True" : "False");
+        if (values.Strength is null && made.Strength != start.Strength && made.Strength is double strength) Set("MaxPhysicalDamages", null, WholeText((int)strength));
+        if (values.ForwardDeploy is null && made.ForwardDeploy != start.ForwardDeploy && made.ForwardDeploy is double distance && now.Modules.ContainsKey(GameTraits.Deployment) && file.Modules.ContainsKey(GameTraits.Deployment))
+            Set("DeploymentShiftGRU", null, DecimalText(distance));
+        if (start.AttackStrategies is { } ways && made.AttackStrategies is { } left)
+        {
+            foreach (string way in ways.Except(left)) actions.Add(Action(Weapons.LoadoutRules.AttackStrategiesProperty, RemoveItem, way));
+            foreach (string way in left.Except(ways)) actions.Add(Action(Weapons.LoadoutRules.AttackStrategiesProperty, InsertItem, left.ToList().IndexOf(way) + ": " + way));
+        }
+        return actions;
+    }
+
+    /// <summary>
+    /// The values to write for a unit: those the mod gives it, but for a forward deployment that is in a module put in whole
+    /// (<see cref="TraitActions"/>), where no action finds it.
+    /// </summary>
+    private T WithoutWritten<T>(T values, Unit native, Func<T, T> copy) where T : UnitValues
+    {
+        if (values.ForwardDeploy is null || !values.ChangesEffects || native.Build is not UnitBuild file || file.Modules.ContainsKey(GameTraits.Deployment)) return values;
+        T left = copy(values);
+        left.ForwardDeploy = null;
+        return left;
+    }
+
+    /// <summary>
+    /// A unit's abilities, from those it comes with to those it is to have: each put in its DefaultSkillList or taken out of
+    /// it; for a unit with no abilities module, the module with them, added to its modules.
+    /// </summary>
+    /// <param name="was">The abilities it comes with; null for a unit without the module.</param>
+    /// <param name="now">Those it is to have; null for none, which takes the module out (<see cref="TraitRules"/>).</param>
+    /// <param name="ours">For a copy, whether the module it comes with is one these rules put in the unit it is made of: that one comes along whole, so it is taken out whole and the copy's own put in.</param>
+    private static IEnumerable<JsonObject> AbilityActions(IReadOnlyList<string>? was, IReadOnlyList<string>? now, bool ours)
+    {
+        if ((was ?? []).SequenceEqual(now ?? [])) yield break;
+        if (was is null || ours)
+        {
+            if (was is not null) yield return Action("ModulesDescriptors", RemoveItem, SpecialtyAbilities.Module(was));
+            if (now is not null) yield return Action("ModulesDescriptors", InsertItem, "LastIndex: " + SpecialtyAbilities.Module(now));
+            yield break;
+        }
+        if (now is null) yield break;
+        foreach (string ability in was.Except(now)) yield return Action("DefaultSkillList", RemoveItem, SpecialtyAbilities.Reference(ability));
+        foreach (string ability in now.Except(was)) yield return Action("DefaultSkillList", InsertItem, "LastIndex: " + SpecialtyAbilities.Reference(ability));
+    }
+
+    /// <summary>The game's modules a unit is to have no longer, by type: the file has them as the game wrote them, so each is found by its type.</summary>
+    private static List<string> ModulesTaken(Unit start, Unit made, Unit native, IReadOnlyList<string>? came, IReadOnlyList<string>? abilities)
+    {
+        List<string> taken = [.. (start.Build?.Modules.Keys ?? []).Where(type => made.Build?.Modules.ContainsKey(type) == false && native.Build?.Modules.ContainsKey(type) == true)];
+        if (native.Abilities is not null && came is not null && abilities is null) taken.Add(AbilitiesModule);
+        return taken;
+    }
+
+    /// <summary>The rules a unit's traits need besides the unit's own: one for each module taken out, and those for its list of orders.</summary>
+    /// <param name="onOrders">What is done with the rule for its orders, when it is the only one the unit gets.</param>
+    private void TraitRules(TraitWork work, string descriptor, string unitName, string unitFile, string change, Action<JsonObject>? onOrders = null)
+    {
+        foreach (string type in work.ModulesTaken)
+            Rule(new JsonObject
             {
-                // the module the unit was given comes along whole, so it is taken out whole and the copy's own put in
-                yield return Action("ModulesDescriptors", "Remove [array]", SpecialtyAbilities.Module(inherited));
-                if (added.Count > 0) yield return Action("ModulesDescriptors", "Insert [array]", "LastIndex: " + SpecialtyAbilities.Module(added));
-                yield break;
-            }
-            foreach (string ability in inherited.Except(added)) yield return Action("DefaultSkillList", "Remove [array]", SpecialtyAbilities.Reference(ability));
-            foreach (string ability in added.Except(inherited)) yield return Action("DefaultSkillList", "Insert [array]", "LastIndex: " + SpecialtyAbilities.Reference(ability));
-            yield break;
-        }
-        if (added.Count == 0) yield break;
-        if (start.Abilities is null)
+                ["Name"] = Line(unitName, "Units.Rule.ModuleTaken", ("module", type)),
+                ["Kind"] = "Remove",
+                ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, descriptor)),
+                ["Params"] = new JsonObject { ["Scope"] = "type", ["ScopeType"] = type },
+            }, unitFile, descriptor, "Specialties", change);
+        if (work.Orders is not (string list, IReadOnlyList<string> given, IReadOnlyList<string> taken)) return;
+        if (work.OwnOrders is string own)
+            Rule(new JsonObject
+            {
+                ["Name"] = Line(unitName, "Units.Rule.Orders"),
+                ["Kind"] = "Clone",
+                ["Params"] = new JsonObject { ["Source"] = work.OrdersFrom, ["NewName"] = own },
+            }, OnOrder.OrdersFile, descriptor, "Specialties", change);
+        JsonObject orders = Rule(new JsonObject
         {
-            yield return Action("ModulesDescriptors", "Insert [array]", "LastIndex: " + SpecialtyAbilities.Module(added));
-            yield break;
-        }
-        foreach (string ability in added) yield return Action("DefaultSkillList", "Insert [array]", "LastIndex: " + SpecialtyAbilities.Reference(ability));
+            ["Name"] = Line(unitName, "Units.Rule.Orders"),
+            ["Kind"] = "Edit",
+            // the file's lists are constants
+            ["Params"] = new JsonObject { ["Scope"] = "constants" },
+            ["Actions"] = new JsonArray([.. taken.Select(order => (JsonNode)Action(list, RemoveItem, "EOrderType/" + order)),
+                .. given.Select(order => (JsonNode)Action(list, InsertItem, "LastIndex: EOrderType/" + order))]),
+        }, OnOrder.OrdersFile, descriptor, "Specialties", change);
+        onOrders?.Invoke(orders);
     }
 
     /// <summary>Whether a unit is a Steel Division 2 defence ("Descriptor_Production_Bunker"), in DefenseProductionsDescriptors.ndf.</summary>
@@ -490,12 +693,16 @@ public sealed class UnitChangeRules
     public static string EditRuleName(UnitEdit edit, Unit gameUnit, TextCatalog texts) =>
         (edit.Name ?? gameUnit.Name) + ": " + texts.Get("Units.Rule.Changed");
 
+    /// <summary>The name of the rule that makes a unit the mod adds: "M1A1 HUNTER: new unit, based on M1A1 ABRAMS".</summary>
+    public static string NewRuleName(ModUnit unit, string madeFrom, TextCatalog texts) =>
+        unit.Name + ": " + texts.Get(unit.IsDuplicate ? "Units.Rule.Duplicate" : "Units.Rule.New", ("unit", madeFrom));
+
     /// <summary>
     /// The nation, role and stats a unit is given, each an action on the property the game keeps it in, as the
     /// game the rules are for writes it (<see cref="WarnoValueActions"/>, <see cref="SteelDivisionValueActions"/>).
     /// </summary>
     /// <param name="unit">The values given.</param>
-    /// <param name="gameUnit">The unit they are given to (for a new unit, its model), as the game has it: its scales.</param>
+    /// <param name="gameUnit">The unit they are given to, as it is without them (for a new unit, its model as the mod leaves it): its scales and speeds.</param>
     private List<JsonObject> ValueActions(UnitValues unit, Unit gameUnit) =>
         game == GameTitle.SteelDivision2 ? SteelDivisionValueActions(unit, gameUnit) : WarnoValueActions(unit, gameUnit);
 
@@ -526,9 +733,17 @@ public sealed class UnitChangeRules
         Whole("ResistanceSides" + ActionApplier.PathSeparator + "Index", unit.SideArmor);
         Whole("ResistanceRear" + ActionApplier.PathSeparator + "Index", unit.RearArmor);
         Whole("ResistanceTop" + ActionApplier.PathSeparator + "Index", unit.TopArmor);
-        Whole("MaxSpeedInKmph", unit.Speed is double kmh ? (int)Math.Round(kmh) : null);
-        Whole("DisplayRoadSpeedInKmph", unit.RoadSpeed);
+        int? speed = unit.Speed is double kmh ? (int)Math.Round(kmh) : null;
+        Whole("MaxSpeedInKmph", speed);
+        // a plane flies at this one, and the game shows it; the one above is the same number in every plane of the game
+        if (gameUnit.SpeedIsInFlight) Whole("SpeedInKmph", speed);
+        Whole("DisplayRoadSpeedInKmph", unit.NewRoadSpeed(gameUnit));
+        // the card only shows that one: the unit drives there at its speed times this, so another speed needs another one too
+        if ((unit.RoadSpeed ?? unit.Speed) is not null && unit.RoadSpeedOn(gameUnit) is double road && gameUnit.RoadFactor is not null && (speed ?? gameUnit.Speed) is > 0 and double offRoad)
+            Decimal("SpeedBonusFactorOnRoad", Unit.RoadFactorFor(road, offRoad, GameTitle.Warno));
         Whole("FuelCapacity", unit.Fuel);
+        // the seconds of driving that fuel lasts, written as the game's files have them (575.0)
+        Decimal("FuelMoveDuration", unit.Autonomy);
         // written with a decimal point, as the game's files have it (2000.0)
         Decimal("SupplyCapacity", unit.Supply);
         Decimal("DeploymentShiftGRU", unit.ForwardDeploy);
@@ -599,8 +814,13 @@ public sealed class UnitChangeRules
                 Set("VitesseCombat", written);
             }
         }
-        if (unit.RoadSpeed is int roadSpeed) Set("RealRoadSpeed", WholeText(roadSpeed));
+        if (unit.NewRoadSpeed(gameUnit) is int roadSpeed) Set("RealRoadSpeed", WholeText(roadSpeed));
+        // the card only shows that one: the unit drives there at its speed, and this much of it more, so another speed needs another one too
+        if ((unit.RoadSpeed ?? unit.Speed) is not null && unit.RoadSpeedOn(gameUnit) is double road && gameUnit.RoadFactor is not null
+            && (unit.Speed ?? gameUnit.Speed) * (gameUnit.SpeedScale ?? 1) is > 0 and double offRoad)
+            Set("SpeedBonusOnRoad", DecimalText(Math.Round(Unit.RoadFactorFor(road, offRoad, GameTitle.SteelDivision2) - 1, 3)));
         if (unit.Fuel is int fuel) Set("FuelCapacity", DecimalText(fuel));
+        if (unit.Autonomy is int seconds) Set("FuelMoveDuration", DecimalText(seconds));
         if (unit.Supply is { } supply) Set("SupplyCapacity", DecimalText(supply));
         if (unit.Optics is double optics) Set("OpticalStrength", WholeText((int)Math.Round(optics)));
         if (unit.Vision is double vision) Set("PorteeVision", InMetres(vision * (gameUnit.MetresScale ?? 1)));
@@ -642,8 +862,9 @@ public sealed class UnitChangeRules
     /// <param name="looksOf">The game's unit whose look it has (itself, or the one a new unit is made from), for its weapons' look (<see cref="LookPlanFor"/>).</param>
     /// <param name="pointsAt">For a new unit, the loadout its copy points at when not the one it is made from: the
     /// unit's own loadout this mod gives it, which the copy takes with it.</param>
+    /// <param name="waysOf">The unit with the ways to attack its traits leave it; <paramref name="looksOf"/> when not given.</param>
     /// <returns>Whether the unit is given a loadout of its own.</returns>
-    private bool LoadoutRules(UnitValues values, string descriptor, string unitName, string? loadout, string unitFile, string change, Unit looksOf, string? pointsAt = null)
+    private bool LoadoutRules(UnitValues values, string descriptor, string unitName, string? loadout, string unitFile, string change, Unit looksOf, string? pointsAt = null, Unit? waysOf = null)
     {
         string? ownLoadout = loadout;
         loadout = values.LoadoutFrom ?? loadout;
@@ -676,7 +897,8 @@ public sealed class UnitChangeRules
         // soldiers fire a weapon given them with its own flash and sound, as the squad's depiction copy does
         Func<string, IReadOnlyList<(string Property, string Value)>>? values2 = look?.Squad is null ? mountValues
             : ammunition => [.. mountValues?.Invoke(ammunition) ?? [], .. looks!.HeldOf(OriginalOf(ammunition))?.Fire is string fire ? [("EffectTag", "\"" + fire + "\"")] : Array.Empty<(string, string)>()];
-        foreach (Weapons.LoadoutRules.LoadoutAction action in Weapons.LoadoutRules.ActionsFor(original, values.LoadoutChanges, game, values2, isBomb))
+        IReadOnlyList<Weapons.LoadoutChange> changes = Weapons.LoadoutRules.WithCopies(values.LoadoutChanges, modWeapons, own, game);
+        foreach (Weapons.LoadoutRules.LoadoutAction action in Weapons.LoadoutRules.ActionsFor(original, changes, game, values2, isBomb, ammunition => ShownInOwnLoadout(ammunition, own)))
             actions.Add(Action(action.Target, action.Operator, action.Value));
         JsonObject weaponsRule = Rule(new JsonObject
         {
@@ -685,7 +907,7 @@ public sealed class UnitChangeRules
             ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, own)),
             ["Actions"] = actions,
         }, LoadoutsFile, descriptor, "Weapons", change);
-        AttackStrategyRule(values, original, looksOf, descriptor, unitName, unitFile, change);
+        AttackStrategyRule(values, original, waysOf ?? looksOf, descriptor, unitName, unitFile, change);
         if (game == GameTitle.SteelDivision2 && steelDivisionLooks is not null)
             SteelDivisionLookRules(values.LoadoutChanges, original, looksOf, descriptor, unitName, weaponsRule, change,
                 SteelDivisionSwapLook(values, descriptor, unitName, ownLoadout, unitFile, change, looksOf, weaponsRule), values.NamePrefix);
@@ -694,6 +916,18 @@ public sealed class UnitChangeRules
         if (look.Notes.Count > 0) ((JsonObject)weaponsRule["Params"]!)[NoteKey] = string.Join(" ", look.Notes);
         LookRules(look, descriptor, unitName, unitFile, change, lookModel);
         return true;
+    }
+
+    /// <summary>
+    /// The picture and traits a weapon left as it was in a unit's own loadout is given there, as the weapons' rules only reach
+    /// the game's own loadouts: those the mod gives the weapon, or the mod's copy this loadout is given in its place.
+    /// </summary>
+    private IReadOnlyList<(string Property, string Value)> ShownInOwnLoadout(string ammunition, string own)
+    {
+        string now = Weapons.ModWeapon.CarriedIn(modWeapons, ammunition, own);
+        if (now == ammunition) return mountChanges?.Invoke(ammunition) ?? [];
+        IReadOnlyList<(string Property, string Value)> was = gameWeapon?.Invoke(ammunition)?.MountValues() ?? [];
+        return [.. (mountValues?.Invoke(now) ?? []).Where(value => value.Property is Weapons.Weapon.PictureProperty or Weapons.Weapon.TraitsProperty && !was.Contains(value))];
     }
 
     /// <summary>
@@ -987,7 +1221,7 @@ public sealed class UnitChangeRules
     {
         if (game.FirstOrDefault(weapon => weapon.Descriptor == descriptor) is Weapons.Weapon own)
             return mod.WeaponEdits.FirstOrDefault(edit => edit.Descriptor == descriptor) is Weapons.WeaponEdit edit ? edit.Apply(own) : own;
-        return depth < 10 && mod.Weapons.FirstOrDefault(copy => copy.Descriptor == descriptor) is Weapons.ModWeapon copy
+        return depth < 10 && Weapons.WeaponChangeRules.WeaponsOf(mod).FirstOrDefault(copy => copy.Descriptor == descriptor) is Weapons.ModWeapon copy
             && WeaponAsChanged(mod, game, copy.MadeFrom, depth + 1) is Weapons.Weapon from ? copy.Apply(from) : null;
     }
 
@@ -1089,6 +1323,18 @@ public sealed class UnitChangeRules
             ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, descriptor)),
             ["Actions"] = actions,
         }, unitFile, descriptor, shows, change);
+    }
+
+    /// <summary>The name a unit has in the mod's rules for its number for deck codes, their heading's; null when it has none there.</summary>
+    private static string? NameInDeckNumberRules(Mod mod, string descriptor)
+    {
+        string? heading = null;
+        foreach (JsonNode? rule in ArmoryPresets.RulesOf(mod))
+        {
+            if ((string?)rule?["Kind"] == "Group") heading = (string?)rule["Name"];
+            else if ((string?)rule?[ArmoryKey]?[DivisionChangeRules.ChangeKey] == DeckNumberChange && (string?)rule?[ArmoryKey]?[UnitKey] == descriptor) return heading;
+        }
+        return null;
     }
 
     /// <summary>
@@ -1427,15 +1673,18 @@ public sealed class UnitChangeRules
     {
         ["Name"] = name,
         ["Kind"] = "Add",
-        ["Params"] = new JsonObject { ["Text"] = text, ["Name"] = "", ["Position"] = "after", ["After"] = after },
+        ["Params"] = new JsonObject { ["Text"] = text, ["Name"] = "", ["Position"] = "after", ["After"] = after, [RuleRunner.ReplacesKey] = true },
     };
 
-    /// <summary>An Add rule: NDF text added at the end of its file.</summary>
+    /// <summary>
+    /// An Add rule: NDF text added at the end of its file. It is a part of the unit's look, under a name of the unit's: where
+    /// another mod gives the unit a look too, the later one's takes the place of the earlier one's, whole.
+    /// </summary>
     private static JsonObject AddRule(string name, string text) => new()
     {
         ["Name"] = name,
         ["Kind"] = "Add",
-        ["Params"] = new JsonObject { ["Text"] = text, ["Name"] = "" },
+        ["Params"] = new JsonObject { ["Text"] = text, ["Name"] = "", [RuleRunner.ReplacesKey] = true },
     };
 
     // ---- making rules ----

@@ -182,4 +182,15 @@ public static class UnitLibrary
             catch (Exception problem) when (problem is IOException or InvalidDataException or UnauthorizedAccessException) { }
         return catalog;
     }
+
+    /// <summary>Some units as one file's text has them, such as the units file between two mods' rules (<see cref="UnitReader.ReadSome"/>).</summary>
+    /// <param name="loaded">The units as the source has them.</param>
+    /// <param name="changed">The file, with that text.</param>
+    /// <param name="names">The units, by descriptor.</param>
+    /// <param name="whole">The units as they are in the end, for what other files give them.</param>
+    public static List<Unit> ReadSome(LoadedUnits loaded, ChangedFile changed, IReadOnlySet<string> names, UnitCatalog whole, IReadOnlyList<(string Key, string Text)>? texts = null)
+    {
+        using var files = new GameDataFiles(GameInstall.BaseZipOf(loaded.Source.GameFolder), loaded.Source.Mod?.Folder, [changed]);
+        return UnitReader.ReadSome(files, loaded.Source.Game, texts is { Count: > 0 } ? loaded.Texts.With(texts) : loaded.Texts, names, whole);
+    }
 }

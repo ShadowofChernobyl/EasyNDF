@@ -173,7 +173,7 @@ public partial class AddCardWindow : UserControl
     /// <summary>A nation's row: its tick, mark, name and count; a click ticks or unticks it.</summary>
     private Bevel NationRow(string nation, string side, int count)
     {
-        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Margin = new Thickness(0, 0, 6, 0) };
+        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Focusable = false, Margin = new Thickness(0, 0, 6, 0) };
         var mark = new NationMark(nation, side == UnitNames.SidesOf(game)[0]) { Margin = new Thickness(0, 0, 6, 0) };
         var countText = new TextBlock { Text = Texts.Number(count), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -305,7 +305,9 @@ public partial class AddCardWindow : UserControl
         CountText.Text = Texts.CountWide("Units.New.Models", matching.Count);
         // the list stays where it was scrolled to when it is made again, as after a card is added
         double offset = Scroller?.VerticalOffset ?? 0;
-        var lines = new List<AddCardLine>();
+        shownCardsOf = cardsOf;
+        lineOf.Clear();
+        var lines = new System.Collections.ObjectModel.ObservableCollection<AddCardLine>();
         if (matching.Count == 0)
         {
             lines.Add(new AddCardLine(() =>
@@ -326,6 +328,7 @@ public partial class AddCardWindow : UserControl
                 List<DivisionUnit> row = matching.GetRange(at, Math.Min(cardColumns, matching.Count - at));
                 bool first = at == 0;
                 int columns = cardColumns;
+                foreach (DivisionUnit rule in row) lineOf[rule.Unit] = lines.Count;
                 lines.Add(new AddCardLine(() =>
                 {
                     // as many columns on every line, so a short last line keeps the tiles' width
@@ -338,10 +341,33 @@ public partial class AddCardWindow : UserControl
         }
         else
         {
-            foreach (DivisionUnit rule in matching) lines.Add(new AddCardLine(() => Row(rule, cardsOf.GetValueOrDefault(rule.Unit))));
+            foreach (DivisionUnit rule in matching)
+            {
+                lineOf[rule.Unit] = lines.Count;
+                lines.Add(new AddCardLine(() => Row(rule, cardsOf.GetValueOrDefault(rule.Unit))));
+            }
         }
         UnitList.ItemsSource = lines;
         if (offset > 0) Dispatcher.BeginInvoke(() => Scroller?.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The cards of each unit the list shows, read by its lines as they come into view, and the line each unit is on.</summary>
+    private Dictionary<string, int> shownCardsOf = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> lineOf = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// A unit's cards changed, and nothing else the list shows: only its line is made again. Tuned for speed: the whole
+    /// list, made again for each card added, took twice as long as adding it. Keep it that way when tidying.
+    /// </summary>
+    private void ShowCardsOf(DivisionUnit rule, int cards)
+    {
+        shownCardsOf[rule.Unit] = cards;
+        if (UnitList.ItemsSource is System.Collections.ObjectModel.ObservableCollection<AddCardLine> lines && lineOf.TryGetValue(rule.Unit, out int at) && at < lines.Count)
+        {
+            // another line, which makes the same parts again: the count is read as they are made
+            Func<FrameworkElement> make = lines[at].Make;
+            lines[at] = new AddCardLine(() => make());
+        }
     }
 
     /// <summary>How many cards of a unit the battlegroup has.</summary>
@@ -558,13 +584,15 @@ public partial class AddCardWindow : UserControl
         if (picked is not DivisionUnit rule || editing is null) return;
         if (!editing.AddCard(new BattlegroupCard(rule.Unit, pickedLevel, pickedTransport))) return;
         // the unit may now have as many cards as allowed: it is let go of, so it cannot be added once more
-        Division? now = division();
-        if (now is not null && CardsOf(now.Battlegroup?.Cards ?? [], rule) >= rule.Cards)
+        int cards = CardsOf(division()?.Battlegroup?.Cards ?? [], rule);
+        if (cards >= rule.Cards)
         {
             picked = null;
             pickedTile.Selected = null;
         }
-        ShowList();
+        AddButton.IsEnabled = picked is not null;
+        if (division() is null) ShowList();
+        else ShowCardsOf(rule, cards);
         ShowPicked();
     }
 

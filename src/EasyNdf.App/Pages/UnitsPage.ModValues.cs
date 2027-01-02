@@ -34,6 +34,9 @@ public partial class UnitsPage
     /// <summary>Counts the reads started, so one that a newer one has overtaken is ignored when it ends.</summary>
     private int modValueReads;
 
+    /// <summary>The newest read while it is under way, else 0: a change of the open mod's own shows meanwhile, on the values read before, and leaves the card up.</summary>
+    private int modValueReadUnderWay;
+
     private RunOnceSoon modValuesSoon = null!;
 
     /// <summary>Listens for changes to the mods; the Files tab's changes are passed on by the main view.</summary>
@@ -87,7 +90,11 @@ public partial class UnitsPage
     /// </summary>
     private async Task ShowModValues()
     {
-        if (gameUnits is not LoadedUnits game || MainView.Find(this) is not MainView main) return;
+        if (gameUnits is not LoadedUnits game || MainView.Find(this) is not MainView main)
+        {
+            DrawIfWaiting();
+            return;
+        }
         // the pictures and flags the mods shown bring (a division's emblem, a new unit's picture, a nation's flag),
         // found again only when the mods change: drawn with the units below when they differ
         // (the open mod's always, as its divisions show either way)
@@ -107,12 +114,16 @@ public partial class UnitsPage
         {
             modValuesFrom = inputs;
             ++modValueReads;
+            modValueReadUnderWay = 0;
             unitsByRules = new ModUnits(game.Catalog, UnitChanges.None);
         }
         else if (readNow)
         {
             modValuesFrom = inputs;
+            // reading them takes a while: the change shows meanwhile, under the note that says so
+            DrawIfWaiting();
             int mine = ++modValueReads;
+            modValueReadUnderWay = mine;
             ModUnits read;
             StartApplyingMods(mine);
             try
@@ -130,6 +141,10 @@ public partial class UnitsPage
                 StopApplyingMods(mine);
                 return;
             }
+            finally
+            {
+                if (modValueReadUnderWay == mine) modValueReadUnderWay = 0;
+            }
             // a newer read, or another source read meanwhile, wins
             if (mine != modValueReads || !ReferenceEquals(game, gameUnits)) return;
             unitsByRules = read;
@@ -137,7 +152,11 @@ public partial class UnitsPage
         }
         // the units the mod adds and changes are not in its rules' run (their rules are locked), so they are looked at on their own
         string added = AddedUnitsText();
-        if (!readNow && added == addedUnitsShown && !picturesChanged) return;
+        if (!readNow && added == addedUnitsShown && !picturesChanged)
+        {
+            DrawIfWaiting();
+            return;
+        }
         addedUnitsShown = added;
         try
         {
@@ -145,7 +164,8 @@ public partial class UnitsPage
         }
         finally
         {
-            StopApplyingMods(modValueReads);
+            if (modValueReadUnderWay == 0) StopApplyingMods(modValueReads);
+            DrawIfWaiting();
         }
         // once they are drawn: saving tells every tab, this one too
         if (ArmoryShowsModChanges) _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, MakeArmoryPresetsAgainIfDue);
@@ -174,7 +194,23 @@ public partial class UnitsPage
             .Concat(OpenMod.UnitEdits.Select(edit => "edit " + edit.ToJson().ToJsonString()))
             .Concat(OpenMod.WeaponEdits.Select(edit => "weapon edit " + edit.ToJson().ToJsonString()))
             .Concat(OpenMod.Weapons.Select(weapon => "weapon " + weapon.ToJson().ToJsonString()))
-            .Concat(OpenMod.Specialties.Select(specialty => "specialty " + specialty.ToJson().ToJsonString()))));
+            .Concat(OpenMod.Specialties.Select(specialty => "specialty " + specialty.ToJson().ToJsonString()))
+            .Concat(OpenMod.WeaponTraits.Select(trait => "weapon trait " + trait.ToJson().ToJsonString()))));
+
+    /// <summary>The units the open mod adds and changes, shown at once as it makes them, on the units as its rules made them last; those are read again after any change.</summary>
+    private void ShowAddedUnits()
+    {
+        string added = AddedUnitsText();
+        if (gameUnits is not LoadedUnits game || added == addedUnitsShown) return;
+        addedUnitsShown = added;
+        ShowUnitsMadeBy(unitsByRules ?? new ModUnits(game.Catalog, UnitChanges.None));
+    }
+
+    /// <summary>What the open mod's specialties, and the traits of its weapons, do to the units.</summary>
+    private UnitEffects EffectsOnUnits() => new(OpenMod, GameUnits, GameWeapons, GameLoadouts, gameUnits?.Catalog.ArmorLevels);
+
+    /// <summary>The open mod's weapon traits as the Armory was last drawn with them.</summary>
+    private string traitsDrawn = "";
 
     /// <summary>
     /// Shows the units as the open mod's rules make them, with the units it adds in the Armory; nothing is drawn again
@@ -187,7 +223,11 @@ public partial class UnitsPage
         ModUnits shown = WithWeaponChanges(WithAddedUnits(WithOtherModsUnits(WithHandPictures(WithEditedUnits(byRules, game.Catalog)))), game.Catalog);
         bool nothingBefore = ModMarks.Changes.Count == 0 && WeaponMarks.Changes.Count == 0 && ReferenceEquals(loaded?.Catalog, game.Catalog);
         bool nothingNow = shown.Changes.Count == 0 && shown.WeaponChanges.Count == 0 && ReferenceEquals(shown.Catalog, game.Catalog);
-        if (nothingBefore && nothingNow) return;
+        // a trait of the game's given another name or icon changes no weapon, but is named and drawn on many
+        string traits = string.Join("\n", OpenMod.WeaponTraits.Select(trait => trait.ToJson().ToJsonString()));
+        bool sameTraits = traits == traitsDrawn;
+        traitsDrawn = traits;
+        if (nothingBefore && nothingNow && sameTraits) return;
         ModMarks.Changes = shown.Changes;
         WeaponMarks.Changes = shown.WeaponChanges;
         loaded = game with { Catalog = shown.Catalog };
@@ -202,10 +242,11 @@ public partial class UnitsPage
     /// <param name="game">The units as the source has them, before any rule, for the marks.</param>
     private ModUnits WithEditedUnits(ModUnits byRules, UnitCatalog game)
     {
-        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
-        // a game specialty the mod changes reaches every unit that has it, whether or not the mod changes the unit
-        HashSet<string> gameSpecialties = [.. effects.Values.Where(specialty => specialty.EditsGame && specialty.Values.Count > 0).Select(specialty => specialty.Name)];
-        if (!ShowsOpenMod || (OpenMod.UnitEdits.Count == 0 && gameSpecialties.Count == 0)) return byRules;
+        if (!ShowsOpenMod) return byRules;
+        // a game specialty the mod changes reaches every unit that has it, and a weapon's trait every one that carries the
+        // weapon, whether or not the mod changes the unit
+        UnitEffects effects = EffectsOnUnits();
+        if (OpenMod.UnitEdits.Count == 0 && !effects.Any) return byRules;
         var gameByDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in game.Units) gameByDescriptor.TryAdd(unit.Descriptor, unit);
         var editsByDescriptor = new Dictionary<string, UnitEdit>(StringComparer.Ordinal);
@@ -217,21 +258,24 @@ public partial class UnitsPage
         foreach (Unit unit in byRules.Catalog.Units)
         {
             UnitEdit? own = editsByDescriptor.GetValueOrDefault(unit.Descriptor);
-            if ((own is null && !(gameSpecialties.Count > 0 && unit.Specialties.Any(gameSpecialties.Contains))) || !gameByDescriptor.TryGetValue(unit.Descriptor, out Unit? gameUnit)
-                // with what its specialties do, as the rules write it
-                || SpecialtyEffects.GivenToUnit(own, gameUnit, effects, gameUnits?.Catalog.ArmorLevels) is not UnitEdit edit || (own is null && edit.ChangesNothing))
+            if ((own is null && !effects.Reaches(unit)) || !gameByDescriptor.TryGetValue(unit.Descriptor, out Unit? gameUnit)
+                // with what its specialties and weapons do, as the rules write it
+                || effects.GivenToUnit(own, gameUnit) is not UnitEdit edit || (own is null && edit.ChangesNothing))
             {
                 units.Add(unit);
                 continue;
             }
-            // its file run with the Armory's changes as rules, then the hand rules: it is as the game gets it, its name and picture aside
-            Unit shown = byRules.RunWithArmoryRules.Contains(unit.File)
-                ? unit.WithNameAndPicture(edit.Name ?? unit.Name, PictureFileOf(edit.PictureFile))
-                : edit.WithLoadoutChanges(edit.Apply(unit), unit.Descriptor, byRules.Catalog.Loadouts, weapons);
+            // its file run with the Armory's changes as rules, then the hand rules: it is as the game gets it, its name and picture
+            // aside, and its weapons, whose file is not run so: it names a loadout of its own that is not there
+            Unit shown = edit.WithLoadoutChanges(byRules.RunWithArmoryRules.Contains(unit.File) ? unit.WithNameAndPicture(edit.Name ?? unit.Name, PictureFileOf(edit.PictureFile)) : edit.Apply(unit),
+                unit.Descriptor, byRules.Catalog.Loadouts, weapons);
             units.Add(shown);
             // the weapons its changes swap, take off or add are its change's too
             IEnumerable<string> weaponFields = edit.LoadoutChanges.Count == 0 ? [] : UnitChanges.FieldsChanged(unit, shown).Where(IsWeaponField);
-            marks.Add((gameUnit, shown, [.. edit.FieldsChanged().Concat(weaponFields)], UnitChangeRules.EditRuleName(edit, gameUnit, Texts.Catalog)));
+            // and what follows from its changes: the strength and forward deployment its traits make, the road speed its speed takes along
+            IEnumerable<string> following = new[] { (UnitField.Strength, shown.Strength != unit.Strength), (UnitField.ForwardDeploy, shown.ForwardDeploy != unit.ForwardDeploy), (UnitField.RoadSpeed, shown.RoadSpeed != unit.RoadSpeed) }
+                .Where(each => each.Item2 && edit.Given(each.Item1) is null).Select(each => each.Item1);
+            marks.Add((gameUnit, shown, [.. edit.FieldsChanged().Concat(weaponFields).Concat(following)], UnitChangeRules.EditRuleName(edit, gameUnit, Texts.Catalog)));
         }
         if (marks.Count == 0) return byRules;
         UnitCatalog catalog = byRules.Catalog with { Units = units };
@@ -252,12 +296,17 @@ public partial class UnitsPage
         foreach (Unit unit in byRules.Catalog.Units) byDescriptor.TryAdd(unit.Descriptor, unit);
         var made = new Dictionary<string, Unit>(StringComparer.Ordinal);
         Dictionary<string, Weapon> weapons = WeaponsByDescriptor(byRules.Catalog);
+        UnitEffects effects = EffectsOnUnits();
         foreach (ModUnit unit in OpenMod.Units)
-            // made by the Armory's rules, then the hand rules, in a file run so: as the game gets it, its name and picture aside
+            // made by the Armory's rules, then the hand rules, in a file run so: as the game gets it, its name, picture and weapons aside
             if (byDescriptor.TryGetValue(unit.Descriptor, out Unit? byArmoryRules) && byRules.RunWithArmoryRules.Contains(byArmoryRules.File))
-                made.TryAdd(unit.Descriptor, byArmoryRules.WithNameAndPicture(unit.Name, PictureFileOf(unit.PictureFile)));
+            {
+                // with no weapons changed on itself, it has the loadout of the unit it is made from, which can be one of that one's own
+                (UnitValues changed, string owner) = unit.LoadoutChanges.Count == 0 && UnitEdit.Of(OpenMod, unit.MadeFrom) is UnitEdit original ? (original, unit.MadeFrom) : ((UnitValues)unit, unit.Descriptor);
+                made.TryAdd(unit.Descriptor, changed.WithLoadoutChanges(byArmoryRules.WithNameAndPicture(unit.Name, PictureFileOf(unit.PictureFile)), owner, byRules.Catalog.Loadouts, weapons));
+            }
             else if (byDescriptor.TryGetValue(unit.MadeFrom, out Unit? madeFrom))
-                made.TryAdd(unit.Descriptor, unit.WithLoadoutChanges(WithItsSpecialties(unit, madeFrom).Apply(madeFrom), unit.Descriptor, byRules.Catalog.Loadouts, weapons));
+                made.TryAdd(unit.Descriptor, unit.WithLoadoutChanges(WithItsEffects(unit, effects).Apply(madeFrom), unit.Descriptor, byRules.Catalog.Loadouts, weapons));
         if (made.Count == 0) return byRules;
 
         // an earlier export of a unit gives way to the unit as the mod has it, where the export put it
@@ -267,17 +316,11 @@ public partial class UnitsPage
         return byRules with { Catalog = catalog, Changes = byRules.Changes.WithAdded(OpenMod.Name, made.Keys) };
     }
 
-    /// <summary>A unit the open mod adds, with what its specialties do, as the rules write it.</summary>
+    /// <summary>A unit the open mod adds, with what its specialties and weapons do, as the rules write it.</summary>
     /// <param name="unit">The unit.</param>
-    /// <param name="madeFrom">The unit it is made from, as the mod leaves it.</param>
-    private ModUnit WithItsSpecialties(ModUnit unit, Unit madeFrom)
-    {
-        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
-        if (effects.Count == 0 || GameUnits.FirstOrDefault(each => each.Descriptor == unit.MadeFrom) is not Unit gameUnit) return unit;
-        Unit plain = UnitEdit.Of(OpenMod, unit.MadeFrom)?.Apply(gameUnit) ?? gameUnit;
-        Unit inherited = SpecialtyEffects.GivenToUnit(UnitEdit.Of(OpenMod, unit.MadeFrom), gameUnit, effects, gameUnits?.Catalog.ArmorLevels).Apply(gameUnit);
-        return SpecialtyEffects.GivenToCopy(unit, plain, inherited, effects, gameUnits?.Catalog.ArmorLevels);
-    }
+    /// <param name="effects">What the mod's specialties and weapon traits do to units.</param>
+    private ModUnit WithItsEffects(ModUnit unit, UnitEffects effects) =>
+        effects.Any && GameUnits.FirstOrDefault(each => each.Descriptor == unit.MadeFrom) is Unit gameUnit ? effects.GivenToCopy(unit, gameUnit) : unit;
 
     /// <summary>
     /// The units the other mods that are on add in the Armory, with the names and pictures those mods give them. Their
@@ -311,12 +354,15 @@ public partial class UnitsPage
     private ModUnits WithHandPictures(ModUnits byRules)
     {
         if (!ArmoryShowsModChanges) return byRules;
-        Dictionary<string, string> pictures = HandPictures();
+        Dictionary<string, List<Func<string?>>> pictures = HandPictures();
         if (pictures.Count == 0) return byRules;
+        // the last one that is there; looked for only when a unit's picture is one of them, as nearly none of the files the mods carry are.
+        // Tuned for speed: Keep it that way when tidying.
+        string? FileAt(string place) => pictures.TryGetValue(place, out List<Func<string?>>? files) ? files.AsEnumerable().Reverse().Select(find => find()).FirstOrDefault(file => file is not null) : null;
         bool changed = false;
         List<Unit> units = [.. byRules.Catalog.Units.Select(unit =>
         {
-            if (unit.PictureSource is not string source || !pictures.TryGetValue(PicturePlace(source), out string? file)) return unit;
+            if (unit.PictureSource is not string source || FileAt(PicturePlace(source)) is not string file) return unit;
             changed = true;
             return unit.WithNameAndPicture(unit.Name, file);
         })];
@@ -325,24 +371,28 @@ public partial class UnitsPage
 
     /// <summary>
     /// The pictures the File rules kept by hand of the mods that are on copy into the mod, by where they go
-    /// (<see cref="PicturePlace"/>), each the file on this computer: the Armory's rules made editable, and the rule
-    /// sets' File rules. A later mod's picture for the same place wins, as on export.
+    /// (<see cref="PicturePlace"/>), each what finds the file on this computer (null when it is not there): the Armory's
+    /// rules made editable, and the rule sets' File rules. A later mod's picture for the same place wins, as on export.
     /// </summary>
-    private Dictionary<string, string> HandPictures()
+    private Dictionary<string, List<Func<string?>>> HandPictures()
     {
-        var pictures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var pictures = new Dictionary<string, List<Func<string?>>>(StringComparer.OrdinalIgnoreCase);
+        void Add(string place, Func<string?> find)
+        {
+            if (!pictures.TryGetValue(place, out List<Func<string?>>? files)) pictures[place] = files = [];
+            files.Add(find);
+        }
         foreach (Data.Mod mod in Mods.ModStack.RunningFor(Game))
         {
             foreach (System.Text.Json.Nodes.JsonNode rule in DivisionExtras.RulesThatAreOn(ArmoryPresets.RulesOf(mod)))
                 if (!ArmoryPresets.IsLocked(rule) && (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PicturePathKey] is string place
-                    && PictureFileOf((string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey]) is string file)
-                    pictures[PicturePlace(place)] = file;
+                    && (string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.PictureFileKey] is string named)
+                    Add(PicturePlace(place), () => PictureFileOf(named));
             // each rule set judged on its own; a later one's file for a place wins
             IEnumerable<FileAndTextRules.CarriedFile> files = mod.PresetsInOrder().Where(ruleSet => !ruleSet.IsArmoryPreset)
                 .SelectMany(ruleSet => ruleSet.FromRules(FilesCarried, FilesCarriedBy));
             foreach (FileAndTextRules.CarriedFile carried in FileAndTextRules.LastOfEachPlace(files))
-                if (AppData.Current.ModFileStore.PathOf(carried.StoredName) is string kept && System.IO.File.Exists(kept))
-                    pictures[PicturePlace(carried.Destination)] = kept;
+                Add(PicturePlace(carried.Destination), () => AppData.Current.ModFileStore.PathOf(carried.StoredName) is string kept && System.IO.File.Exists(kept) ? kept : null);
         }
         return pictures;
     }
@@ -430,7 +480,9 @@ public partial class UnitsPage
         compared.AddRange(stillCompared);
         pinned = Now(pinned);
         // the units selected are their new copies before the view is drawn, which keeps only units it shows
-        selection.Renew(Now);
+        isRenewingSelection = true;
+        try { selection.Renew(Now); }
+        finally { isRenewingSelection = false; }
         // the same source read again: the types folded away stay folded
         HashSet<string> folded = [.. foldedCategories];
         HashSet<string> foldedInBattlegroup = [.. foldedBattlegroupCategories];
@@ -445,6 +497,28 @@ public partial class UnitsPage
         }
         ShowAll();
     }
+
+    /// <summary>While the units selected give way to their new copies: the Unit pane is not drawn for it, as everything is drawn right after.</summary>
+    private bool isRenewingSelection;
+
+    /// <summary>
+    /// A change to values of units or weapons, or Undo, waits to be drawn until the units are read again with it, a moment later and
+    /// before the screen is: drawn at once as well, everything was drawn twice, first with the old values. Tuned for
+    /// speed: Keep it that way when tidying.
+    /// </summary>
+    private bool drawWaitsForUnits;
+
+    /// <summary>Draws a change that waited for units (<see cref="drawWaitsForUnits"/>) and was not drawn with them, as none of them changed.</summary>
+    private void DrawIfWaiting()
+    {
+        if (!drawWaitsForUnits) return;
+        onlyCardsChange = onlyCardsPutBack;
+        try { ApplyMod(chosenDivision?.Descriptor); }
+        finally { onlyCardsChange = onlyCardsPutBack = false; }
+    }
+
+    /// <summary>Whether Undo or Redo put back nothing but battlegroups' cards, of what the Armory shows (<see cref="DifferOnlyInCards"/>).</summary>
+    private bool onlyCardsPutBack;
 
     /// <summary>
     /// The units as the mods that are on make them now, worked out even while the tab is hidden: Run export checks the

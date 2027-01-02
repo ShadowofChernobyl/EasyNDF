@@ -51,6 +51,12 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
         /// <summary>For a value: the error, with the rule that wrote it.</summary>
         public RunValueError? Value { get; init; }
 
+        /// <summary>
+        /// For a unit's look, made without a name of its own: the name the look goes by in its file, and its class, which is what
+        /// the run's log calls it. Null for anything else.
+        /// </summary>
+        public (string Name, string Class)? Look { get; init; }
+
         /// <summary>All of it in a line, for a file's row, a notice and the Export log.</summary>
         public string Line => About == "" ? Problem : Texts.WithColon(About) + " " + Problem;
     }
@@ -208,6 +214,7 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
             List<ModToRun> modsToRun = ModsToRun();
             foreach (FileEntry entry in list) works[entry] = WorkFor(entry, model.Entries, generatedInputs, modsToRun);
             LeaveOutCardsOfMissingUnits(works);
+            await LeaveOutDeckNumbersOfMissingUnits(list, works, write);
             foreach (FileEntry entry in list) entry.ClearMessage();
             // A row with no rules that is not part of this run drops the message left by an earlier "every file" export.
             foreach (FileEntry entry in model.Entries.Except(list))
@@ -834,16 +841,34 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
     /// (<see cref="Data.Weapons.GenerationChecks"/>). The files not in this run are read as the game has
     /// them, or as the list has them when no rule changes them; another on the list but not in this run (a Preview of one file, a run cancelled before it) leaves out the
     /// checks that need it, as the game's own text would be judged with the mods' others. Said on the row of the file
-    /// to change and in a notice.
+    /// to change and in a notice. After a Steel Division 2 run that made its Ammunition.ndf: the limits that game has too
+    /// (<see cref="Data.Weapons.WeaponLimits.FindInSteelDivision"/>).
     /// </summary>
     private async Task CheckWeaponFiles(List<FileEntry> finished, bool write, IReadOnlySet<string> onList, IReadOnlyDictionary<string, FileEntry> unchanged)
     {
+        // Steel Division 2's weapons have some of these limits too
+        if (finished.FirstOrDefault(entry => entry.Game == Data.Game.GameTitle.SteelDivision2 && entry.Name.Equals("Ammunition.ndf", StringComparison.OrdinalIgnoreCase)) is FileEntry ammunition)
+        {
+            string? text;
+            lock (madeTexts) madeTexts.TryGetValue(ammunition.Name, out text);
+            if (text is not null)
+                TellWeaponProblems([ammunition], await Task.Run(() => Data.Weapons.WeaponLimits.FindInSteelDivision(text)
+                    .Select(broken => new WeaponFileProblem(ammunition.Name, broken.Weapon, _ => Weapons.WeaponPane.LimitText(broken))).ToList()), write);
+        }
         string[] files = [WeaponsFile, "Ammunition.ndf", "AmmunitionMissiles.ndf", "TacticalUnits.ndf", Data.Weapons.MissileSpeeds.File];
         List<FileEntry> made = [.. finished.Where(entry => entry.Game == Data.Game.GameTitle.Warno && files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase))];
         if (made.Count == 0) return;
         // a loadout with values the game stops on: its boxes and turrets are judged once those are right
         HashSet<string> withErrors = [.. finished.SelectMany(entry => heldForValues.Contains(entry) ? entry.LastRun!.ValueErrors : []).Select(error => error.Error.Descriptor)];
-        List<WeaponFileProblem> problems = await Task.Run(() => WeaponFileProblems(made[0], onList, unchanged, withErrors));
+        TellWeaponProblems(made, await Task.Run(() => WeaponFileProblems(made[0], onList, unchanged, withErrors)), write);
+    }
+
+    /// <summary>What <see cref="CheckWeaponFiles"/> found, said on the row of the file to change and in a notice.</summary>
+    /// <param name="made">The files of this run it read.</param>
+    /// <param name="problems">What is wrong in them.</param>
+    /// <param name="write">Whether the run is an export.</param>
+    private void TellWeaponProblems(List<FileEntry> made, List<WeaponFileProblem> problems, bool write)
+    {
         if (problems.Count == 0) return;
         List<Stop> stops = [.. problems.Select(problem => new Stop(problem.About, problem.Problem(1), made.FirstOrDefault(entry => entry.Name.Equals(problem.File, StringComparison.OrdinalIgnoreCase))) { OfSeveral = problem.Problem })];
         if (write) StopsGeneration.AddRange(stops);
@@ -1183,6 +1208,31 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
         }
     }
 
+    /// <summary>
+    /// The numbers for deck codes a mod keeps for units no file makes now, such as another mod's that is off, are left
+    /// out of this run (<see cref="ArmoryPresets.LeaveOutDeckNumbers"/>). An export has read the units for the numbers
+    /// already; Preview reads them here, only when a mod keeps such numbers, so both say the same.
+    /// </summary>
+    private async Task LeaveOutDeckNumbersOfMissingUnits(List<FileEntry> run, Dictionary<FileEntry, FileWork> works, bool write)
+    {
+        foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in ModStack.RunningOn(run).Where(mod => mod.UnitDeckNumbers.Count > 0).GroupBy(mod => mod.Game).ToList())
+        {
+            List<FileWork> numbered = [.. works.Where(work => work.Key.Game == ofGame.Key && work.Key.Name.Equals("DeckSerializer.ndf", StringComparison.OrdinalIgnoreCase)).Select(work => work.Value)];
+            if (numbered.Count == 0) continue;
+            HashSet<string>? known = write ? knownUnits : (await ReadUnits([.. ofGame], ofGame.Key))?.Units.Keys.ToHashSet(StringComparer.Ordinal);
+            if (known is not { Count: > 0 }) continue;
+            foreach (FileWork work in numbered)
+                for (int at = 0; at < work.Stack.Count; at++)
+                {
+                    ModRules part = work.Stack[at];
+                    // taken before any rule goes: the start is counted from the list's end when the Armory runs last
+                    int start = part.ArmoryStart, until = start + part.ArmoryRules;
+                    int fromArmory = ArmoryPresets.LeaveOutDeckNumbers(part.Rules, known).Count(place => place >= start && place < until);
+                    if (fromArmory > 0) work.Stack[at] = part with { ArmoryRules = part.ArmoryRules - fromArmory };
+                }
+        }
+    }
+
     /// <summary>The highest number for deck codes given, as deck codes keep them in 16 bits.</summary>
     private const int MostDeckNumber = Data.Units.ModUnit.MostDeckNumber;
 
@@ -1254,22 +1304,26 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
     private static readonly System.Text.RegularExpressions.Regex DivisionNumberLine =
         new(@"\([ \t]*[~/]*(Descriptor_Deck_Division_[A-Za-z0-9_]+)[ \t]*,[ \t]*([0-9]+)[ \t]*\)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
+    /// <summary>The units one game's files make after the mods' rules, with the mods' generated lists; null when the unit files are not on the Files tab.</summary>
+    private async Task<GeneratedListsMaker.Results?> ReadUnits(List<Mod> mods, Data.Game.GameTitle game)
+    {
+        List<GeneratedListsMaker.Input>? inputs = GeneratedListsMaker.InputsFrom(model.Entries, game);
+        if (inputs is null) return null;
+        var rules = new JsonArray([.. mods.SelectMany(mod => ArmoryPresets.RulesOf(mod)).Select(rule => rule?.DeepClone())]);
+        string? cache = AppData.Current.Folders?.Cache;
+        // the units come with the generated lists, so when nothing has changed since the last export both are read
+        // from the cache instead of running the rules on every unit file again
+        using (Work.Start(Texts.Get("Main.Usage.Job.Generating")))
+            return await Task.Run(() => GeneratedListsMaker.ResultsFor(rules, inputs, TextAfterRules, cache));
+    }
+
     /// <summary>The numbers for deck codes the units of one game's mods need (see <see cref="GiveDeckNumbers(List{FileEntry})"/>).</summary>
     /// <param name="mods">The game's mods that are on, with divisions or numbers of their own.</param>
     /// <param name="game">The game.</param>
     /// <param name="movesClashing">Whether a unit the mod adds gets a free number when another unit has its number (Settings).</param>
     private async Task GiveDeckNumbers(List<Mod> mods, Data.Game.GameTitle game, bool movesClashing)
     {
-        List<GeneratedListsMaker.Input>? inputs = GeneratedListsMaker.InputsFrom(model.Entries, game);
-        if (inputs is null) return;
-        var rules = new JsonArray([.. mods.SelectMany(mod => ArmoryPresets.RulesOf(mod)).Select(rule => rule?.DeepClone())]);
-        string? cache = AppData.Current.Folders?.Cache;
-        // the units come with the generated lists, so when nothing has changed since the last export both are read
-        // from the cache instead of running the rules on every unit file again
-        GeneratedListsMaker.Results made;
-        using (Work.Start(Texts.Get("Main.Usage.Job.Generating")))
-            made = await Task.Run(() => GeneratedListsMaker.ResultsFor(rules, inputs, TextAfterRules, cache));
-
+        if (await ReadUnits(mods, game) is not GeneratedListsMaker.Results made) return;
         Dictionary<string, GeneratedListsMaker.KnownUnit> units = made.Units;
         (knownUnits ??= new HashSet<string>(StringComparer.Ordinal)).UnionWith(units.Keys);
         List<Mod> gameMods = [.. AppData.Current.Mods.Where(mod => mod.Game == game)];
@@ -2033,11 +2087,14 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
     {
         var mods = new List<ModOnFile>();
         bool byName = RuleSetsApplyByName;
-        foreach ((Mod mod, IReadOnlySet<string> files, IReadOnlyList<ModPreset> inOrder) in armoryFiles)
+        foreach ((Mod mod, IReadOnlySet<string> files, IReadOnlyList<ModPreset> inOrder, IReadOnlySet<string> names) in armoryFiles)
         {
             if (mod.Game != entry.Game) continue;
+            // nearly every file: no rule set names it, and the Armory writes nothing into it
+            bool mayApply = RuleSetFiles.MayApply(names, entry.Name);
+            if (!mayApply && !files.Contains(entry.Name)) continue;
             if (TutorialSample.Is(entry) && !ReferenceEquals(mod, AppData.Current.OpenMod)) continue;
-            List<string> ruleSets = [.. RuleSetFiles.For(entry.Name, entry.Folder, inOrder, byName).Select(ruleSet => ruleSet.Name)];
+            List<string> ruleSets = mayApply ? [.. RuleSetFiles.For(entry.Name, entry.Folder, inOrder, byName).Select(ruleSet => ruleSet.Name)] : [];
             bool hasArmoryChanges = files.Contains(entry.Name) && (DivisionExtras.IsNamesFile(entry.Name, entry.Game) || DivisionChangeRules.WritesTo(entry));
             if (ruleSets.Count > 0 || hasArmoryChanges) mods.Add(new ModOnFile(mod.Name, ruleSets, hasArmoryChanges));
         }
@@ -2048,7 +2105,8 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
     /// <param name="Mod">The mod.</param>
     /// <param name="Files">The files its Armory presets have rules for.</param>
     /// <param name="RuleSets">Its rule sets in the order they run (<see cref="Data.Mod.PresetsInOrder"/>).</param>
-    internal sealed record RunningMod(Mod Mod, IReadOnlySet<string> Files, IReadOnlyList<ModPreset> RuleSets);
+    /// <param name="NamesHeld">The file names those rule sets could apply to (<see cref="RuleSetFiles.NamesHeld"/>).</param>
+    internal sealed record RunningMod(Mod Mod, IReadOnlySet<string> Files, IReadOnlyList<ModPreset> RuleSets, IReadOnlySet<string> NamesHeld);
 
     /// <summary>Each mod that is on, in the order they run, with the files its Armory presets have rules for (UNITS.csv among them when they give texts).</summary>
     internal static List<RunningMod> ArmoryFilesByMod()
@@ -2059,7 +2117,8 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
             IReadOnlyList<JsonNode?> rules = ArmoryPresets.RulesOf(mod);
             HashSet<string> files = Data.Units.UnitReader.WithUnitsFileUnderBothNames(DivisionChangeRules.FilesOf(rules));
             files.UnionWith(DivisionExtras.NamesFilesNeeded(rules, mod.Game));
-            byMod.Add(new RunningMod(mod, files, mod.PresetsInOrder()));
+            List<ModPreset> inOrder = mod.PresetsInOrder();
+            byMod.Add(new RunningMod(mod, files, inOrder, RuleSetFiles.NamesHeld(inOrder)));
         }
         return byMod;
     }
@@ -2146,7 +2205,7 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
             foreach (string emblem in outcome.WarnoEmblems)
                 if (!Divisions.GameReadyPicture.MakeSquare(emblem)) model.Warn(Texts.Get("Files.Run.Divisions.PictureNotReady", ("file", emblem)));
             if (outcome.Problem != "") model.Warn(outcome.Problem);
-            else if (outcome.Pictures > 0 || outcome.ModelFiles > 0) model.Say(PicturesCopied(outcome.Emblems, outcome.Pictures - outcome.Emblems, outcome.ModelFiles));
+            else if (outcome.Pictures > 0 || outcome.ModelFiles > 0) model.Say(PicturesCopied(outcome.Emblems, outcome.Pictures - outcome.Emblems - outcome.Icons, outcome.ModelFiles, outcome.Icons));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -2155,14 +2214,15 @@ public sealed partial class FileRunner(FileListModel model, RunSettings settings
     }
 
     /// <summary>What the Files tab says of the pictures an export copied: "2 emblems and 1 unit picture copied."</summary>
-    private static string PicturesCopied(int emblems, int unitPictures, int modelFiles = 0)
+    private static string PicturesCopied(int emblems, int unitPictures, int modelFiles, int icons)
     {
         var kinds = new List<string>();
         if (emblems > 0) kinds.Add(Texts.Count("Files.Run.Pictures.Emblems", emblems, ("count", FileStatus.Count(emblems))));
         if (unitPictures > 0) kinds.Add(Texts.Count("Files.Run.Pictures.UnitPictures", unitPictures, ("count", FileStatus.Count(unitPictures))));
+        if (icons > 0) kinds.Add(Texts.Count("Files.Run.Pictures.Icons", icons, ("count", FileStatus.Count(icons))));
         if (modelFiles > 0) kinds.Add(Texts.Count("Files.Run.Pictures.ModelFiles", modelFiles, ("count", FileStatus.Count(modelFiles))));
-        // three kinds: the first two joined with a comma
-        if (kinds.Count == 3) kinds = [kinds[0] + ", " + kinds[1], kinds[2]];
+        // three kinds or more: all but the last joined with commas
+        if (kinds.Count > 2) kinds = [string.Join(", ", kinds.SkipLast(1)), kinds[^1]];
         string what = kinds.Count == 2 ? Texts.Get("Files.Run.Pictures.Both", ("first", kinds[0]), ("second", kinds[1])) : kinds[0];
         return Texts.Get("Files.Run.Pictures.Copied", ("what", what));
     }

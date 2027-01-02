@@ -286,6 +286,27 @@ public class SteelDivisionDivisionChangesTests
     }
 
     [Fact]
+    public void A_new_division_of_Germany_is_named_and_flagged_as_the_games_german_divisions()
+    {
+        using var temp = new TemporaryFolder();
+        (_, List<Division> game) = GameFiles(temp, Files());
+        var mod = new Mod { Name = "Test", Game = GameTitle.SteelDivision2 };
+
+        // the nation as units name it: the one ticked, or that of the unit the division is made for
+        DivisionChanges.AddNew(mod, game, "Panzer", game.Single(division => division.Descriptor == Armored), [], GameTitle.SteelDivision2, ("GER", "Axis"));
+        Assert.Equal("SS", mod.Divisions.Single().Country);
+
+        // one made before keeps its own until its rules are made again
+        mod.Divisions.Single().Country = "GER";
+        string rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit).ToJsonString();
+        Assert.Equal("SS", mod.Divisions.Single().Country);
+        Assert.Contains("Texture_Division_Flag_SS_3", rules, StringComparison.Ordinal);
+        Assert.DoesNotContain("Flag_GER", rules, StringComparison.Ordinal);
+        // WARNO's nations have one name each
+        Assert.Equal("GER", SteelDivisionDivisions.CountryOf("GER", [game.Single(division => division.Descriptor == Armored)]));
+    }
+
+    [Fact]
     public void A_division_taken_out_leaves_the_games_list_of_divisions_and_the_others_stay()
     {
         using var temp = new TemporaryFolder();

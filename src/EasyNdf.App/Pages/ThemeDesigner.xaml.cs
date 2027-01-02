@@ -308,8 +308,8 @@ public partial class ThemeDesigner : UserControl
     /// <summary>Reads a theme file as "Import theme..." takes it; throws when it has no colour the app knows.</summary>
     private static CustomTheme ReadThemeFile(string path)
     {
-        string text = File.ReadAllText(path).TrimStart('﻿');
-        if (JsonNode.Parse(text) is not JsonObject json || ThemeStore.Read(json) is not CustomTheme read
+        string text = File.ReadAllText(path);
+        if (JsonFiles.Parse(text) is not JsonObject json || ThemeStore.Read(json) is not CustomTheme read
             || !BuiltInThemes.Keys.Any(key => ThemeColors.ValidColor(read.Colors.GetValueOrDefault(key.Key)) != ""))
             throw new InvalidDataException(Texts.Get("Settings.Designer.NoColours"));
         string fileName = Path.GetFileName(path);

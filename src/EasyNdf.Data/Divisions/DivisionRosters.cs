@@ -80,6 +80,28 @@ public sealed class DivisionRosters(IReadOnlyList<Unit> units, IReadOnlyList<Div
         return rules;
     }
 
+    private readonly Dictionary<string, (string Entry, Division Start, IReadOnlyList<GeneratedCard> Cards)> cardsChosen = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The cards of a new division's generated battlegroup (<see cref="BattlegroupGenerator.Cards"/>), those chosen last
+    /// for it while its entry in the mod and the division it starts from are the same. Tuned for speed: every change in
+    /// the Armory reads all the mod's divisions again, and choosing the cards of its other decks, which hold every unit,
+    /// took a tenth of the time of each. Keep it that way when tidying.
+    /// </summary>
+    /// <param name="entry">The division's entry in the mod.</param>
+    /// <param name="start">The division it starts from.</param>
+    /// <param name="division">The division as the two make it.</param>
+    /// <param name="settings">The entry's settings for its battlegroup.</param>
+    internal IReadOnlyList<GeneratedCard> CardsFor(ModDivision entry, Division start, Division division, BattlegroupGeneration settings)
+    {
+        string text = entry.ToJson().ToJsonString();
+        if (cardsChosen.TryGetValue(entry.Descriptor, out (string Entry, Division Start, IReadOnlyList<GeneratedCard> Cards) last) && ReferenceEquals(last.Start, start) && last.Entry == text)
+            return last.Cards;
+        List<GeneratedCard> cards = BattlegroupGenerator.Cards(division, UnitsByDescriptor, settings);
+        cardsChosen[entry.Descriptor] = (text, start, cards);
+        return cards;
+    }
+
     // ---- which units ----
 
     /// <summary>

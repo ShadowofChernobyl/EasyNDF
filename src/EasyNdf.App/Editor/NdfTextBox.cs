@@ -132,6 +132,7 @@ public sealed class NdfTextBox : ContentControl
         editor.TextArea.TextView.BackgroundRenderers.Add(new IndentGuides());
         _ = new AutoPairs(editor.TextArea);
         editor.PreviewKeyDown += KeyPressed;
+        EditorArrowKeys.KeepIn(editor);
         if (isSample)
         {
             SetTextSize(12, remember: false);

@@ -53,7 +53,8 @@ public sealed class ModsCell : Border
         MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            OpenList();
+            // a click on the cell of the open list closes it
+            if (!PopupToggle.ClosedBy(this, e)) OpenList();
         };
         KeyDown += (_, e) =>
         {

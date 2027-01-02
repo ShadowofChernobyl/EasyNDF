@@ -31,12 +31,27 @@ public sealed record ModUnits(UnitCatalog Catalog, UnitChanges Changes)
     /// <summary>The mods whose rules changed the specialties the game describes (UnitSpecialties.ndf), in the order they ran; none when none did.</summary>
     public IReadOnlyList<string> SpecialtyMods { get; init; } = [];
 
+    /// <summary>The mods whose rules changed the weapon traits the game describes (WeaponTraits.ndf), in the order they ran; none when none did.</summary>
+    public IReadOnlyList<string> TraitMods { get; init; } = [];
+
+    /// <summary>The mods whose rules changed the effects of the game's abilities (EffetsSurUnite.ndf), by pack of effects, in the order they ran.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> EffectMods { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
     /// <summary>
     /// The units files the open mod's Armory changes were run on as rules, before its rules kept by hand, as export
     /// runs them (<see cref="OpenModUnits.RunsArmoryRules"/>): its units there are as the game gets them, so the
     /// Armory does not make its changes to them again.
     /// </summary>
     public IReadOnlySet<string> RunWithArmoryRules { get; init; } = new HashSet<string>();
+
+    /// <summary>
+    /// The units the open mod changes in those files (<see cref="RunWithArmoryRules"/>) as the rules that run before its Armory
+    /// changes make them: what another change to them is measured against. None where its changes are laid over the units read.
+    /// </summary>
+    public IReadOnlyDictionary<string, Unit> BeforeArmory { get; init; } = new Dictionary<string, Unit>();
+
+    /// <summary>The game's divisions as one the open mod makes from each starts out (<see cref="DivisionCopies"/>); null for as the game has them, as no rule for every division runs after the mod's.</summary>
+    public IReadOnlyList<Division>? DivisionCopies { get; init; }
 }
 
 /// <summary>
@@ -52,13 +67,23 @@ public sealed record ModUnits(UnitCatalog Catalog, UnitChanges Changes)
 public static class OpenModUnits
 {
     /// <summary>One file to run: the file, and each mod's rules for it as the engine takes them, in the order they run.</summary>
-    private sealed record FileToRun(FileEntry Entry, List<ModRun> Mods, Dictionary<string, string> OtherFiles);
+    private sealed record FileToRun(FileEntry Entry, List<ModRun> Mods, Dictionary<string, string> OtherFiles)
+    {
+        public ArmoryStart? Armory { get; init; }
+    }
+
+    /// <summary>Where in a file's runs the open mod's own Armory changes start: which of the mods it is, and which of its rules is the first of them.</summary>
+    private readonly record struct ArmoryStart(int Mod, int Rule);
 
     /// <summary>One mod's rules for a file, as the engine takes them.</summary>
     private sealed record ModRun(string ModName, List<Rule?> Rules);
 
     /// <summary>One file to run, as taken down on the screen's thread: each mod's rules for it are copies of the mod's own.</summary>
-    private sealed record FileTaken(FileEntry Entry, List<(string ModName, JsonArray Rules)> Mods, Dictionary<string, string> OtherFiles);
+    private sealed record FileTaken(FileEntry Entry, List<(string ModName, JsonArray Rules)> Mods, Dictionary<string, string> OtherFiles)
+    {
+        /// <summary>Null where the Armory makes those changes itself.</summary>
+        public ArmoryStart? Armory { get; init; }
+    }
 
     /// <summary>
     /// The files to run, read on the screen's thread (the rules may change while the run goes on): those on the
@@ -82,9 +107,59 @@ public static class OpenModUnits
                 continue;
             }
             List<(string, JsonArray)> mods = [.. parts.Select(part => (part.Mod.Name, new JsonArray([.. part.Rules.Select(rule => rule.DeepClone())])))];
-            files.Add(new FileTaken(entry, mods, OtherFilesFor(entry, parts, entries)));
+            int open = parts.FindIndex(part => ReferenceEquals(part.Mod, openMod));
+            files.Add(new FileTaken(entry, mods, OtherFilesFor(entry, parts, entries))
+            {
+                Armory = open < 0 || !RunsArmoryRules(entry, openMod) ? null
+                    : new ArmoryStart(open, openMod.ArmoryFirst ? 0 : FileRunner.RuleSetsFor(entry, openMod).SelectMany(ruleSet => ruleSet.Rules).OfType<JsonNode>().Count()),
+            });
         }
         return files;
+    }
+
+    /// <summary>
+    /// The files divisions are read from that rules kept by hand change after the open mod's Armory has added its divisions,
+    /// with those rules: of its own rule sets (with the Armory first), and of the mods after it. A rule among them for
+    /// every division changes those too (<see cref="DivisionCopies"/>). None for most mods: the Armory's own rules each
+    /// name their division. Read on the screen's thread, as <see cref="FilesToRun"/>.
+    /// </summary>
+    private static List<FileTaken> FilesForCopies(IReadOnlyList<FileEntry> entries, Mod openMod, UnitSource source)
+    {
+        var files = new List<FileTaken>();
+        List<Mod> running = [.. ModStack.RunningFor(source.Game)];
+        int open = running.IndexOf(openMod);
+        if (open < 0) return files;
+        foreach ((FileEntry entry, List<(Mod Mod, List<JsonNode> Rules)> parts) in WithRules(entries, openMod, source.Game))
+        {
+            if (!DivisionCopies.Files.Contains(entry.Name, StringComparer.OrdinalIgnoreCase) || (!IsStandIn(entry) && !IsTheSourcesCopy(entry, source))) continue;
+            List<(Mod Mod, List<JsonNode> Rules)> after = [.. parts
+                .Where(part => running.IndexOf(part.Mod) is int at && (at > open || (at == open && openMod.ArmoryFirst)))
+                .Select(part => (part.Mod, part.Rules.Where(rule => !DivisionChangeRules.IsFromArmory(rule)).ToList()))
+                .Where(part => part.Item2.Any(rule => (string?)rule["Kind"] != "Group"))];
+            if (after.Count == 0) continue;
+            files.Add(new FileTaken(entry, [.. after.Select(part => (part.Mod.Name, new JsonArray([.. part.Rules.Select(rule => rule.DeepClone())])))], OtherFilesFor(entry, after, entries)));
+        }
+        return files;
+    }
+
+    /// <summary>The game's divisions as one made from each starts out, from the rules of <see cref="FilesForCopies"/>; null when they change nothing. In the background.</summary>
+    private static IReadOnlyList<Division>? RunForCopies(LoadedUnits loaded, List<FileToRun> files, RunSettings settings)
+    {
+        if (files.Count == 0) return null;
+        var names = new DivisionCopies(loaded.Catalog.Divisions);
+        Dictionary<FileEntry, ChangedFile> standIns = StandInTexts(loaded.Source, files);
+        var changed = new List<ChangedFile>();
+        foreach (FileToRun file in files)
+        {
+            ChangedFile? standIn = standIns.GetValueOrDefault(file.Entry);
+            if (IsStandIn(file.Entry) && standIn is null) continue;
+            string given;
+            try { given = standIn?.Text ?? FileContent.Text(file.Entry); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { continue; }
+            (string? text, List<RuleEdit> edits, _) = RunMods(file, names.Renamed(given), settings);
+            if (text is not null && edits.Count > 0) changed.Add(new ChangedFile(standIn?.Path ?? Path.Combine(file.Entry.Folder, file.Entry.Name), names.NamedBack(text)));
+        }
+        return changed.Count == 0 ? null : DivisionCopies.Read(loaded, changed);
     }
 
     /// <summary>The files taken down, with each mod's rules as the engine takes them. In the background: the rules are copies nothing else has.</summary>
@@ -97,7 +172,7 @@ public static class OpenModUnits
         List<FileTaken> filled = [.. files.Select(file => file with { Mods = [.. file.Mods.Select(mod => (mod.ModName, WithGeneratedLists(mod.Rules, game, ref rosters)))] })];
         var ready = new FileToRun[filled.Count];
         OwnThreads.For(filled.Count, at => ready[at] = new FileToRun(filled[at].Entry,
-            [.. filled[at].Mods.Select(mod => new ModRun(mod.ModName, RuleLoading.LoadForEngine(mod.Rules)))], filled[at].OtherFiles), FilesAtOnce);
+            [.. filled[at].Mods.Select(mod => new ModRun(mod.ModName, RuleLoading.LoadForEngine(mod.Rules)))], filled[at].OtherFiles) { Armory = filled[at].Armory }, FilesAtOnce);
         return [.. ready];
     }
 
@@ -278,7 +353,9 @@ public static class OpenModUnits
 
     private static bool RunsArmoryRules(FileEntry entry, Mod openMod, List<JsonNode> ruleSets, IReadOnlyList<JsonNode?> armoryRules)
     {
-        if (!UnitsFiles.Contains(entry.Name, StringComparer.OrdinalIgnoreCase) || (openMod.UnitEdits.Count == 0 && openMod.Units.Count == 0)) return false;
+        // a unit is changed by what its specialties and the traits of its weapons do, too, with no change of its own
+        if (!UnitsFiles.Contains(entry.Name, StringComparer.OrdinalIgnoreCase)
+            || (openMod.UnitEdits.Count == 0 && openMod.Units.Count == 0 && openMod.Specialties.Count == 0 && openMod.WeaponTraits.Count == 0 && openMod.WeaponEdits.Count == 0 && openMod.Weapons.Count == 0)) return false;
         // a mod that runs after the open one changes the units as they are after the open mod's changes: a new unit is
         // copied at the open mod's turn, so a later mod's change to the unit it is made from does not reach it (export
         // gave 230 where the Armory showed 270)
@@ -366,7 +443,8 @@ public static class OpenModUnits
 
     private static void TellInputs(IReadOnlyList<FileEntry> entries, Mod openMod, GameTitle game, RunSettings settings, Action<string?> tell, Action<JsonNode> tellRule)
     {
-        tell(openMod.Name + "\n" + game.Id + "\n" + settings + "\n");
+        // its place among the mods too: rules for every division change the divisions it makes only when they run after it
+        tell(openMod.Name + "\n" + ModStack.RunningFor(game).ToList().IndexOf(openMod) + "\n" + game.Id + "\n" + settings + "\n" + openMod.ArmoryFirst + "\n");
         foreach ((string key, string text) in NamesGiven(game)) tell(key + "=" + text + "\n");
         foreach ((FileEntry entry, List<(Mod Mod, List<JsonNode> Rules)> parts) in WithRules(entries, openMod, game))
         {
@@ -414,7 +492,12 @@ public static class OpenModUnits
         progress?.Report(ModApplyStep.RunningRules);
         List<(string Key, string Text)> texts = NamesGiven(loaded.Source.Game);
         string openModName = openMod.Name;
-        ModUnits read = await Task.Run(() => RunAndRead(loaded, ReadyToRun(files, loaded.Catalog), openModName, settings, progress, texts));
+        List<FileTaken> forCopies = FilesForCopies(entries, openMod, loaded.Source);
+        HashSet<string> changed = [.. openMod.UnitEdits.Select(edit => edit.Descriptor)];
+        ModUnits read = await Task.Run(() => RunAndRead(loaded, ReadyToRun(files, loaded.Catalog), openModName, settings, progress, texts, changed) with
+        {
+            DivisionCopies = RunForCopies(loaded, ReadyToRun(forCopies, loaded.Catalog), settings),
+        });
         HashSet<string> withArmory = new([.. files.Select(file => file.Entry)
             .Where(entry => RunsArmoryRules(entry, openMod)).Select(entry => entry.Name)], StringComparer.OrdinalIgnoreCase);
         return read with { FilesNotShown = notShown, RunWithArmoryRules = withArmory };
@@ -431,25 +514,25 @@ public static class OpenModUnits
     private const int FilesAtOnce = 4;
 
     private static ModUnits RunAndRead(LoadedUnits loaded, List<FileToRun> files, string modName, RunSettings settings, IProgress<ModApplyStep>? progress,
-        IReadOnlyList<(string Key, string Text)> texts)
+        IReadOnlyList<(string Key, string Text)> texts, IReadOnlySet<string> changed)
     {
         var changedFiles = new List<ChangedFile>();
         var edits = new List<RuleEdit>();
         Dictionary<FileEntry, ChangedFile> standIns = StandInTexts(loaded.Source, files);
         // Tuned for speed: the files' rules run side by side, as a file's run reads and changes nothing of another's; what
         // they give is put together in the files' order. Keep it that way when tidying.
-        var runs = new (string? Text, List<RuleEdit> Edits)[files.Count];
+        var runs = new (string? Text, List<RuleEdit> Edits, string? Before)[files.Count];
         OwnThreads.For(files.Count, at =>
         {
             ChangedFile? standIn = standIns.GetValueOrDefault(files[at].Entry);
             // a stand-in whose file the source does not have
-            runs[at] = IsStandIn(files[at].Entry) && standIn is null ? (null, []) : RunMods(files[at], standIn?.Text, settings);
+            runs[at] = IsStandIn(files[at].Entry) && standIn is null ? (null, [], null) : RunMods(files[at], standIn?.Text, settings);
         }, FilesAtOnce);
         for (int at = 0; at < files.Count; at++)
         {
             FileToRun file = files[at];
             ChangedFile? standIn = standIns.GetValueOrDefault(file.Entry);
-            (string? text, List<RuleEdit> fileEdits) = runs[at];
+            (string? text, List<RuleEdit> fileEdits, _) = runs[at];
             // a file the rules leave unchanged, or make invalid, is read as the game has it
             if (text is null || fileEdits.Count == 0) continue;
             changedFiles.Add(new ChangedFile(standIn?.Path ?? Path.Combine(file.Entry.Folder, file.Entry.Name), text));
@@ -460,9 +543,34 @@ public static class OpenModUnits
         UnitCatalog catalog = UnitLibrary.ReadChanged(loaded, changedFiles, texts);
         return new ModUnits(catalog, UnitChanges.Between(modName, loaded.Catalog, catalog, edits))
         {
+            BeforeArmory = UnitsBefore(loaded, catalog, files, [.. runs.Select(run => run.Before)], standIns, texts, changed),
             SpecialtyMods = [.. edits.Where(edit => edit.Descriptor.StartsWith("UnitSpecialties", StringComparison.Ordinal)).Select(edit => edit.Mod).Where(mod => mod != "").Distinct()],
+            TraitMods = [.. edits.Where(edit => edit.Descriptor.StartsWith("WeaponTraits", StringComparison.Ordinal)).Select(edit => edit.Mod).Where(mod => mod != "").Distinct()],
+            EffectMods = edits.Where(edit => edit.Mod != "" && edit.Descriptor.StartsWith(GameAbilities.PackPrefix, StringComparison.Ordinal)).GroupBy(edit => edit.Descriptor.Split(' ')[0], StringComparer.Ordinal)
+                .ToDictionary(pack => pack.Key, pack => (IReadOnlyList<string>)[.. pack.Select(edit => edit.Mod).Distinct()], StringComparer.Ordinal),
             WeaponChanges = WeaponChanges.Between(modName, loaded.Catalog.Weapons ?? [], catalog.Weapons ?? [], edits),
         };
+    }
+
+    /// <summary>The units the open mod changes as the rules before its own Armory changes make them (<see cref="ModUnits.BeforeArmory"/>).</summary>
+    /// <param name="before">Each file's text then; null for one those changes are not run on.</param>
+    private static Dictionary<string, Unit> UnitsBefore(LoadedUnits loaded, UnitCatalog made, List<FileToRun> files, IReadOnlyList<string?> before,
+        Dictionary<FileEntry, ChangedFile> standIns, IReadOnlyList<(string Key, string Text)> texts, IReadOnlySet<string> changed)
+    {
+        var units = new Dictionary<string, Unit>(StringComparer.Ordinal);
+        if (changed.Count == 0) return units;
+        for (int at = 0; at < files.Count; at++)
+        {
+            if (before[at] is not string text) continue;
+            string path = standIns.GetValueOrDefault(files[at].Entry)?.Path ?? Path.Combine(files[at].Entry.Folder, files[at].Entry.Name);
+            // with no rule before them, the units are the source's, which are read already
+            IEnumerable<Unit> there = files[at].Armory is { Mod: 0, Rule: 0 } ? loaded.Catalog.Units.Where(unit => changed.Contains(unit.Descriptor))
+                : UnitLibrary.ReadSome(loaded, new ChangedFile(path, text), changed, made, texts);
+            // a FOB or a defense is in another file, on which those changes are not run
+            foreach (Unit unit in there)
+                if (string.Equals(unit.File, files[at].Entry.Name, StringComparison.OrdinalIgnoreCase)) units.TryAdd(unit.Descriptor, unit);
+        }
+        return units;
     }
 
     /// <summary>
@@ -471,20 +579,45 @@ public static class OpenModUnits
     /// or a mod's rules make it invalid.
     /// </summary>
     /// <param name="given">The file's text, for a stand-in; null to read the listed file.</param>
-    private static (string? Text, List<RuleEdit> Edits) RunMods(FileToRun file, string? given, RunSettings settings)
+    /// <returns>The text, the edits, and the text as it was before the open mod's own Armory changes, where those are run.</returns>
+    private static (string? Text, List<RuleEdit> Edits, string? Before) RunMods(FileToRun file, string? given, RunSettings settings)
     {
         string text;
         try { text = given ?? FileContent.Text(file.Entry); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (null, []); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (null, [], null); }
         var edits = new List<RuleEdit>();
-        foreach (ModRun mod in file.Mods)
+        string? before = null;
+        for (int at = 0; at < file.Mods.Count; at++)
         {
-            RunResult result = Run(text, mod.Rules, file.OtherFiles, settings);
-            if (result.Text is null || result.ParseError != "") return (null, []);
-            text = result.Text;
-            edits.AddRange(RuleEdit.From(result, mod.ModName));
+            ModRun mod = file.Mods[at];
+            int? armory = file.Armory is ArmoryStart start && start.Mod == at ? start.Rule : null;
+            // a mod whose Armory changes run after its rule sets is run in two parts, to have the text between them
+            List<Rule?>[] parts = armory is int first and > 0 ? [mod.Rules[..first], [.. VariablesIn(mod.Rules[..first]), .. mod.Rules[first..]]] : [mod.Rules];
+            for (int part = 0; part < parts.Length; part++)
+            {
+                if (armory is not null && part == parts.Length - 1) before = text;
+                RunResult result = Run(text, parts[part], file.OtherFiles, settings);
+                if (result.Text is null || result.ParseError != "") return (null, [], null);
+                text = result.Text;
+                edits.AddRange(RuleEdit.From(result, mod.ModName, parts[part]));
+            }
         }
-        return (text, edits);
+        return (text, edits, before);
+    }
+
+    /// <summary>The variables set among some rules, for those run after them on their own: an Armory rule kept by hand can use one of a rule set's.</summary>
+    private static List<Rule?> VariablesIn(List<Rule?> rules)
+    {
+        var variables = new List<Rule?>();
+        bool groupOn = true;
+        foreach (Rule? rule in rules)
+        {
+            if (rule is null) continue;
+            if (rule.Kind == "Group") { groupOn = rule.Enabled; continue; }
+            if (rule.OutOfGroup) groupOn = true;
+            if (groupOn && rule.Kind == "Variable") variables.Add(rule);
+        }
+        return variables;
     }
 
     /// <summary>Runs one mod's rules on a text, with every edit logged.</summary>

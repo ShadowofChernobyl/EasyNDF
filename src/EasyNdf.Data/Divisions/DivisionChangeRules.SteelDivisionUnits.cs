@@ -40,7 +40,8 @@ public sealed partial class DivisionChangeRules
     /// are written whole (<see cref="SteelDivisionWholeUnitRules"/>), as rules made against the game's division would
     /// find nothing to change.
     /// </param>
-    private void SteelDivisionUnitRules(Division before, Division shown, bool whole = false)
+    /// <param name="notTheGames">The units taken out that the game's division does not have (<see cref="TakenOutOfOthers"/>).</param>
+    private void SteelDivisionUnitRules(Division before, Division shown, bool whole = false, IReadOnlyList<string>? notTheGames = null)
     {
         if (!Writes(game, DivisionDetail.Units)) return;
         if (whole)
@@ -49,14 +50,16 @@ public sealed partial class DivisionChangeRules
             return;
         }
         string division = shown.Descriptor;
-        var capped = new HashSet<string>(before.TransportCaps.Keys, StringComparer.Ordinal);
-        foreach (DivisionUnit gone in before.Units.Where(unit => !shown.Units.Any(each => each.Unit == unit.Unit)))
+        // one capped by a rule made editable is not capped a second time
+        var capped = new HashSet<string>(before.TransportCaps.Keys.Concat(cappedByHand[division]), StringComparer.Ordinal);
+        foreach ((string gone, bool isGames) in before.Units.Select(unit => unit.Unit).Where(unit => !shown.Units.Any(each => each.Unit == unit)).Select(unit => (unit, true)).Concat((notTheGames ?? []).Select(unit => (unit, false))))
         {
-            changeBeingWritten = "UnitOut:" + gone.Unit;
-            string title = Line(shown, gone.Unit, "Divisions.Rule.UnitTakenOut");
+            changeBeingWritten = "UnitOut:" + gone;
+            string title = Line(shown, gone, "Divisions.Rule.UnitTakenOut");
             Edit(RulesFile, SteelDivisionRulesDescriptor, title,
-                [Action(UnitRulePath(division, gone.Unit), ActionApplier.RemovePropertyOperator, "")], division);
-            Edit(DivisionsFile, division, title, [Action("PackList > [~/" + GamePackOf(division, gone.Unit) + "]", ActionApplier.RemovePropertyOperator, "")], division);
+                [Action(UnitRulePath(division, gone), ActionApplier.RemovePropertyOperator, "")], division);
+            // one another mod put in has the pack that mod's Armory made for it
+            Edit(DivisionsFile, division, title, [Action("PackList > [~/" + (isGames ? GamePackOf(division, gone) : OwnPackOf(division, gone)) + "]", ActionApplier.RemovePropertyOperator, "")], division);
         }
         foreach (DivisionUnit unit in shown.Units)
         {
@@ -68,7 +71,39 @@ public sealed partial class DivisionChangeRules
             else SteelDivisionChangedUnitRules(division, shown, was, unit);
             TransportCapRules(division, shown, unit, capped);
         }
+        SteelDivisionDeckRules(before, shown);
     }
+
+    /// <summary>
+    /// The cards of the division's ready-made deck the changes leave no room for, taken out of it: of a unit the division no
+    /// longer has, with no units in the card's phase or at its veterancy, or in a transport the unit no longer rides in.
+    /// The game's generator stops or crashes on one ("on tente d'ajouter un pack invalide pour les regles de la
+    /// division"), and the Armory has no battlegroups for Steel Division 2 to change by hand.
+    /// </summary>
+    private void SteelDivisionDeckRules(Division before, Division shown)
+    {
+        if (before.Battlegroup is not { Packs.Count: > 0 } deck) return;
+        int cards = deck.Packs.Sum(card => card.Quantity);
+        foreach (IGrouping<string, SteelDivisionCard> of in deck.Packs.GroupBy(card => card.Pack, StringComparer.Ordinal))
+        {
+            if (before.Units.FirstOrDefault(unit => GamePackOf(shown.Descriptor, unit.Unit) == of.Key) is not DivisionUnit was) continue;
+            string? change = shown.Units.FirstOrDefault(unit => unit.Unit == was.Unit) is not DivisionUnit now ? "UnitOut:" + was.Unit
+                : of.Where(card => NoRoomFor(card, was) is null).Select(card => NoRoomFor(card, now)).FirstOrDefault(each => each is not null) is string value ? "Unit:" + was.Unit + ":" + value : null;
+            if (change is null) continue;
+            changeBeingWritten = change;
+            int left = cards - of.Sum(card => card.Quantity);
+            Edit(DecksFile, deck.Descriptor, Line(shown, was.Unit, "Divisions.Rule.Battlegroup", ("from", cards), ("to", left)),
+                [Action("DeckPackList" + ActionApplier.PathSeparator + "[~/" + of.Key + "]", ActionApplier.RemovePropertyOperator, "")], shown.Descriptor);
+            cards = left;
+        }
+    }
+
+    /// <summary>The value of a unit that no longer allows one of its cards, named as its rule's change is ("Transports"); null when they all do.</summary>
+    private static string? NoRoomFor(SteelDivisionCard card, DivisionUnit unit) =>
+        PhasesOf(unit).ElementAtOrDefault(card.Phase) <= 0 ? "UnitsPerCard"
+        : VeterancyOf(unit).ElementAtOrDefault(card.Veterancy) <= 0 ? "Veterancy"
+        : card.Transport is string ride ? unit.Transports.Contains(ride) ? null : "Transports"
+        : unit.AvailableWithoutTransport ? null : "NoTransport";
 
     /// <summary>
     /// A division's units written whole, over what other rules make of them: its UnitRuleList and TransportRuleList in
@@ -200,6 +235,21 @@ public sealed partial class DivisionChangeRules
                     "LastIndex: TDeckTransportRule ( TransportDescriptor = ~/" + transport + " MaxNumber = " + Whole(highest) + " )")], division);
         }
     }
+
+    /// <summary>
+    /// The change a rule belongs with, by the change it keeps: a cap on a transport goes with the unit that brought the transport
+    /// in, as the unit is put in or is given others; every other rule with its own.
+    /// </summary>
+    /// <param name="change">What the rule keeps (<see cref="ChangeKey"/>).</param>
+    /// <param name="start">The division as the game has it; null when it is not known.</param>
+    public static string ChangeWith(string change, Division? start) => change.Split(':') is not ["Unit", string rider, "TransportCap", ..] ? change
+        : start?.Units.Any(each => each.Unit == rider) == true ? $"Unit:{rider}:Transports" : "UnitIn:" + rider;
+
+    /// <summary>The transports the mod's rules made editable cap, by their division.</summary>
+    private ILookup<string, string> cappedByHand = Array.Empty<string>().ToLookup(each => each);
+
+    private static ILookup<string, string> CappedByHand(Mod mod) => ArmoryPresets.RulesOf(mod).Where(rule => !ArmoryPresets.IsLocked(rule)).Select(rule => rule?[ArmoryKey]).OfType<System.Text.Json.Nodes.JsonObject>()
+        .Select(armory => (Division: (string?)armory[DivisionKey] ?? "", Change: ((string?)armory[ChangeKey] ?? "").Split(':'))).Where(each => each.Change is ["Unit", _, "TransportCap", _]).ToLookup(each => each.Division, each => each.Change[3]);
 
     /// <summary>
     /// The cap a transport the division does not cap yet is given: the highest the game gives it in any division, else

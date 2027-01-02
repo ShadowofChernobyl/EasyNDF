@@ -14,7 +14,7 @@ public static class FileNames
     };
 
     /// <summary>
-    /// A file name for a name: characters Windows does not allow become "_", and so do spaces and dots at the end.
+    /// A file name for a name: characters Windows does not allow become "_", and spaces and dots at the end go.
     /// The real name is always kept inside the file, so this only has to be safe and readable.
     /// </summary>
     public static string ForName(string name)
@@ -22,9 +22,12 @@ public static class FileNames
         var safe = new StringBuilder();
         foreach (char ch in name)
             safe.Append(ch < ' ' || "<>:\"/\\|?*".Contains(ch) ? '_' : ch);
-        string result = safe.ToString().TrimEnd(' ', '.');
+        string result = safe.ToString();
+        // cut first: cut after a space, a long name had one at its end again, which Windows leaves off a folder's name
         if (result.Length > 100) result = result[..100];
-        if (result == "" || DeviceNames.Contains(result)) result = "_" + result;
+        result = result.TrimEnd(' ', '.');
+        // a dot first marks the app's own folders and files among the mods': a mod's folder named so was passed over, with its files and pictures
+        if (result == "" || result[0] == '.' || DeviceNames.Contains(result)) result = "_" + result;
         return result;
     }
 

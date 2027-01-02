@@ -15,8 +15,10 @@ public static class ArmoryFiles
     private const string DivisionRules = "DivisionRules.ndf", CostMatrix = "DivisionCostMatrix.ndf", DecksFile = "Decks.ndf", CardsFile = "DeckPacks.ndf",
         Serializer = "DeckSerializer.ndf", Resistance = "DamageResistance.ndf", Ammunition = "Ammunition.ndf", Missiles = "AmmunitionMissiles.ndf";
 
+    private const string Interface = "Generated/UserInterface/";
+
     private static readonly string[] All =
-        [Decks + DivisionRules, Decks + CostMatrix, Decks + DecksFile, Decks + CardsFile, Decks + Serializer, Gfx + Resistance, Gfx + UnitChangeRules.LoadoutsFile, Gfx + Ammunition, Gfx + Missiles];
+        [Decks + DivisionRules, Decks + CostMatrix, Decks + DecksFile, Decks + CardsFile, Decks + Serializer, Gfx + Resistance, Gfx + UnitChangeRules.LoadoutsFile, Gfx + Ammunition, Gfx + Missiles, Gfx + OnOrder.OrdersFile, Interface + Weapons.WeaponTraitChangeRules.TraitsFile];
 
     /// <summary>Those the game's files do not have, by name.</summary>
     public static IReadOnlyList<string> MissingFrom(GameDataFiles files) => [.. All.Where(path => !files.Has(path)).Select(path => Path.GetFileName(path))];
@@ -37,8 +39,11 @@ public static class ArmoryFiles
         {
             if (values.FrontArmor is not null || values.SideArmor is not null || values.RearArmor is not null || values.TopArmor is not null) needed.Add(Resistance);
             if (values.LoadoutChanges.Count > 0) needed.UnionWith([UnitChangeRules.LoadoutsFile, Ammunition, Missiles]);
+            // a trait's effect comes with orders: a transport that can't be told to unload is none
+            if (values.ChangesEffects) needed.Add(OnOrder.OrdersFile);
         }
         if (mod.WeaponEdits.Count > 0 || mod.Weapons.Count > 0) needed.UnionWith([Ammunition, Missiles]);
+        if (mod.WeaponTraits.Count > 0) needed.Add(Weapons.WeaponTraitChangeRules.TraitsFile);
         return needed;
     }
 }

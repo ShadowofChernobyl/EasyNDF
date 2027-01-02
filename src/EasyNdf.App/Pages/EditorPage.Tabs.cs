@@ -200,6 +200,7 @@ public partial class EditorPage
             SetTextSize(TextZoom.UsualSize, remember: true);
         };
         editor.PreviewKeyDown += KeyPressed;
+        EditorArrowKeys.KeepIn(editor);
         editor.TextChanged += (_, _) => TextEdited(v);
         // the descriptors are those of the file in use, which is the one typed in
         editor.TextChanged += (sender, e) => { if (v == view) DescriptorTextChanged(sender, e); };
@@ -494,7 +495,7 @@ public partial class EditorPage
                 Icon = DialogIcon.Warning,
             });
             if (reply.Choice == DialogChoice.Cancel || !openViews.Contains(v)) return;
-            if (reply.Choice == DialogChoice.Ok) await UseInFileList(v);
+            if (reply.Choice == DialogChoice.Ok && !await UseInFileList(v)) return;
         }
         CloseNow(v);
     }

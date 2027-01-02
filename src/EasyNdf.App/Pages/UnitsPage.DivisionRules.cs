@@ -23,6 +23,8 @@ public partial class UnitsPage
     /// <summary>
     /// Makes a division change, unless a file it is written into is not on the Files tab. The change is tried on a
     /// copy of the mod first, so a refused one changes nothing. A change that only takes things back needs no file.
+    /// The cards it leaves no place for in the division's Official Battlegroup go with it (<see cref="ChangeWithItsCards"/>),
+    /// or in every division's (<see cref="TakeOutCardsWithoutPlace"/>), and a notice says which.
     /// </summary>
     /// <param name="change">The change, made to the mod given: once on the copy, then on the open mod.</param>
     /// <param name="division">The division it changes, if one: refused, saying why, when the open mod cannot change it (<see cref="WhyNotThisModsDivision"/>).</param>
@@ -41,7 +43,15 @@ public partial class UnitsPage
         }
         // a game the Armory writes in part only takes some changes: the others would be saved and never written
         Mod tried = OpenMod.DeepCopy();
-        change(tried);
+        string cardsGone = "";
+        IReadOnlyList<CardsTakenOut> taken = [];
+        void Make(Mod mod)
+        {
+            if (division is null) change(mod);
+            else cardsGone = ChangeWithItsCards(mod, change, division);
+        }
+        Make(tried);
+        if (division is null && ChangesTabs(OpenMod, tried)) (taken, cardsGone) = TakeOutCardsWithoutPlace(OpenMod, tried);
         if (!UnitChangeRules.WritesEverythingOf(tried))
         {
             _ = MainView.Of(this).Messages.Tell(WhyNotWrittenForThisGame(tried), DialogIcon.Error);
@@ -53,15 +63,42 @@ public partial class UnitsPage
             _ = TellFilesGone(GoneFor(tried));
             return false;
         }
-        List<string> missing = FilesMissingFor(change);
+        List<string> missing = FilesMissingFor(tried);
         if (missing.Count > 0)
         {
             _ = MainView.Of(this).Messages.Tell(Texts.Count("Divisions.FilesMissing", missing.Count, ("files", string.Join(", ", missing))), DialogIcon.Error);
             return false;
         }
-        change(OpenMod);
-        SaveDivisionChanges();
+        onlyValuesChange = ChangesOnlyValues(OpenMod, tried);
+        try
+        {
+            Make(OpenMod);
+            // the cards found on the copy. Tuned for speed: looked for again, every battlegroup is gone through a second time
+            foreach (CardsTakenOut cards in taken) TakeOut(OpenMod, cards, MadeBefore(cards.Division.Descriptor));
+            SaveDivisionChanges();
+        }
+        finally { onlyValuesChange = false; }
+        if (cardsGone != "") Notices.Say(cardsGone, NoticeKind.Caution);
         return true;
+    }
+
+    /// <summary>
+    /// While a change to nothing but values of units and weapons is made: it is drawn once the units are read again with
+    /// it (<see cref="drawWaitsForUnits"/>), as nothing else shown changes.
+    /// </summary>
+    private bool onlyValuesChange;
+
+    /// <summary>Whether a change leaves every division, tab, nation, specialty, ability and weapon trait as it is, and adds and takes away no unit or weapon.</summary>
+    private static bool ChangesOnlyValues(Mod before, Mod after)
+    {
+        static IEnumerable<string> Rest(Mod mod) =>
+        [
+            .. mod.Divisions.Select(division => division.ToJson().ToJsonString()), .. mod.Tabs.Select(tab => tab.ToJson().ToJsonString()), string.Join("|", mod.TabOrder ?? []),
+            .. mod.Nations.Select(nation => nation.ToJson().ToJsonString()), .. mod.Specialties.Select(specialty => specialty.ToJson().ToJsonString()),
+            .. mod.Abilities.Select(ability => ability.ToJson().ToJsonString()), .. mod.EffectEdits.Select(edit => edit.ToJson().ToJsonString()), .. mod.WeaponTraits.Select(trait => trait.ToJson().ToJsonString()),
+            .. mod.Units.Select(unit => unit.Descriptor), .. mod.Weapons.Select(weapon => weapon.Descriptor),
+        ];
+        return Rest(before).SequenceEqual(Rest(after), StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -69,13 +106,21 @@ public partial class UnitsPage
     /// changes in the Armory presets, and UniteDescriptor.ndf for a generated division, whose units are made from it.
     /// UNITS.csv is not among them: it is the mod's own, and the export makes it when the Files tab has none.
     /// </summary>
-    private List<string> FilesMissingFor(Action<Mod> change)
+    /// <param name="trial">A copy of the open mod with the change made; working its rules out gives its new divisions their deck numbers.</param>
+    private List<string> FilesMissingFor(Mod trial)
     {
-        Mod trial = OpenMod.DeepCopy();
-        change(trial);
+        JsonArray rules = RulesOf(trial);
+        // Tuned for speed: with every file loaded that any of the rules writes, as nearly always, none is missing for
+        // those of the change, and which those are need not be worked out. Keep it that way when tidying.
+        if (FilesNotLoaded([.. rules]).Count == 0) return [];
         // copies, as working the rules out gives new divisions their deck numbers
         HashSet<string> before = [.. RulesOf(OpenMod.DeepCopy()).Select(rule => rule!.ToJsonString())];
-        List<JsonNode?> changed = [.. RulesOf(trial).Where(rule => !before.Contains(rule!.ToJsonString()))];
+        return FilesNotLoaded([.. rules.Where(rule => !before.Contains(rule!.ToJsonString()))]);
+    }
+
+    /// <summary>The files these rules write into, and those what they add is made from, that are not loaded on the Files tab for the source's game.</summary>
+    private List<string> FilesNotLoaded(IReadOnlyCollection<JsonNode?> changed)
+    {
         List<string> files = [.. changed
             .Select(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey])
             .OfType<string>()];
@@ -89,7 +134,7 @@ public partial class UnitsPage
         return [.. needed.Where(file => !entries.Any(entry => entry.Source is not null && entry.Game == Game && UnitReader.SameFile(file, entry.Name)))];
     }
 
-    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks, gameUnits?.Catalog.ArmorLevels);
+    private JsonArray RulesOf(Mod mod) => ArmoryPresets.RulesFor(mod, GameDivisions, Texts.Catalog, UnitNameOf, GameBattlegroupCards, GameUnits, GameWeapons, GameLoadouts, ShownTabs(), gameUnits?.Catalog.Looks, gameUnits?.Catalog.SteelDivisionLooks, gameUnits?.Catalog.ArmorLevels, gameUnits?.Catalog.Traits);
 
     /// <summary>
     /// The source's loadouts before the open mod's rules, which units' weapon changes are made on: without them, no
@@ -167,8 +212,9 @@ public partial class UnitsPage
         bool due = MadeBefore(mod);
         if (!due && GameStampNow is not null) LoadoutPlaces.Remember(mod, GameLoadouts);
         UpdateArmoryPresets(mod);
-        AppData.Current.Save(mod);
+        // before the save, which files the change for Undo with it
         if (!due && GameStampNow is string game) ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, game);
+        AppData.Current.Save(mod);
     }
 
     /// <summary>The game version the Armory shows (<see cref="ArmoryRulesMade.GameStamp"/>); null while a mod's folder is the source.</summary>
@@ -182,7 +228,7 @@ public partial class UnitsPage
     }
 
     private static void UpdateArmoryPresets(Mod mod, UnitCatalog game, Func<string, string> unitName, IReadOnlyDictionary<string, string>? shownTabs) =>
-        ArmoryPresets.Update(mod, game.Divisions, Texts.Catalog, unitName, ArmoryPartTexts.Name, game.BattlegroupCards, game.Units, game.Weapons ?? [], game.Loadouts, shownTabs, game.Looks, game.SteelDivisionLooks, game.ArmorLevels);
+        ArmoryPresets.Update(mod, game.Divisions, Texts.Catalog, unitName, ArmoryPartTexts.Name, game.BattlegroupCards, game.Units, game.Weapons ?? [], game.Loadouts, shownTabs, game.Looks, game.SteelDivisionLooks, game.ArmorLevels, game.Traits);
 
     /// <summary>
     /// A mod with division changes made before they were rules has no Armory preset yet, and one saved before the
@@ -195,7 +241,7 @@ public partial class UnitsPage
         // after the divisions are shown: saving tells every tab, this one too, which would draw it again meanwhile
         Dispatcher.BeginInvoke(() =>
         {
-            if (ArmoryPresetsNeedMaking()) SaveDivisionChanges();
+            if (ArmoryPresetsNeedMaking()) MainView.Of(this).History.WithoutStep(SaveDivisionChanges);
         });
     }
 
@@ -219,13 +265,14 @@ public partial class UnitsPage
 
     /// <summary>
     /// Before an export: the mods it runs looked over when they are due, as weapon changes made before a game update would
-    /// hit the weapons that stand in their places now. Mods that change no unit's weapons wait for the Armory. The game is
-    /// read for it when the Armory has not read it, once for a mod and game update.
+    /// hit the weapons that stand in their places now, as would numbers changed in the game's abilities, and a plane's speed or a
+    /// road speed set in 1.3.2 or before did nothing in the game. Mods that change none of them wait for the Armory. The game is read for it when the Armory has not read
+    /// it, once for a mod and game update.
     /// </summary>
     public async Task LookOverBeforeExport(IEnumerable<Mod> running)
     {
         foreach (IGrouping<Data.Game.GameTitle, Mod> ofGame in running.Where(mod => ArmoryPresets.HasAny(mod) && !lookedOver.Contains(mod.Name)
-                     && mod.Units.Cast<UnitValues>().Concat(mod.UnitEdits).Any(values => values.LoadoutChanges.Count > 0)).GroupBy(mod => mod.Game).ToList())
+                     && (mod.EffectEdits.Count > 0 || mod.Units.Cast<UnitValues>().Concat(mod.UnitEdits).Any(values => values.LoadoutChanges.Count > 0 || values.Speed is not null || values.RoadSpeed is not null))).GroupBy(mod => mod.Game).ToList())
         {
             LoadedUnits? game = gameUnits is { Source.Mod: null } shown && shown.Source.Game == ofGame.Key ? shown : null;
             if (game is null)
@@ -264,6 +311,8 @@ public partial class UnitsPage
     /// </summary>
     private async Task LookOver(Mod mod, LoadedUnits game, Func<string, string> unitName, Func<IReadOnlyDictionary<string, string>?> shownTabs)
     {
+        // never in the middle of an Undo that brought it here, which would not know of it
+        await System.Windows.Threading.Dispatcher.Yield();
         UnitCatalog catalog = game.Catalog;
         // the weapons it takes off are found by their whole text, which a game update can change
         HashSet<string> loadouts = [.. mod.Units.Cast<UnitValues>().Concat(mod.UnitEdits).Where(values => values.LoadoutChanges.Any(change => change.Kind == LoadoutChange.Remove))
@@ -292,7 +341,7 @@ public partial class UnitsPage
         // tried on a copy, so a mod nothing changes in is not saved
         Mod made = mod.DeepCopy();
         List<LoadoutPlaces.Followed> followed = LoadoutPlaces.Follow(made, catalog.Units, catalog.Loadouts, MountText);
-        bool otherwise = LoadoutPlaces.RefreshTexts(made, MountText) | LoadoutPlaces.Remember(made, catalog.Loadouts);
+        bool otherwise = LoadoutPlaces.RefreshTexts(made, MountText) | LoadoutPlaces.Remember(made, catalog.Loadouts) | EffectEdit.Follow(made, catalog.Abilities);
         UpdateArmoryPresets(made, catalog, unitName, shownTabs());
         static int Unnamed(Mod mod) => ArmoryPresets.RulesOf(mod).Count(rule => ((string?)rule?["Name"])?.Contains("Descriptor_", StringComparison.Ordinal) == true);
         LostChanges lost = LostChanges.Of(mod, catalog.Divisions, catalog.Units, catalog.Weapons ?? [], catalog.Loadouts);
@@ -301,15 +350,18 @@ public partial class UnitsPage
         if (followed.Count > 0)
             try { SessionLog.Write("Mods", $"{mod.Name}: weapon changes moved after a game update; backup {RemovedNamesFix.BackUp(mod)}"); }
             catch (Exception problem) when (problem is System.IO.IOException or UnauthorizedAccessException) { return; } // nothing is moved without a copy
-        ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, StampOf(game));
         if (!same || followed.Count > 0 || otherwise)
-        {
-            LoadoutPlaces.Follow(mod, catalog.Units, catalog.Loadouts, MountText);
-            LoadoutPlaces.RefreshTexts(mod, MountText);
-            LoadoutPlaces.Remember(mod, catalog.Loadouts);
-            UpdateArmoryPresets(mod, catalog, unitName, shownTabs());
-            AppData.Current.Save(mod);
-        }
+            MainView.Of(this).History.WithoutStep(() =>
+            {
+                ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, StampOf(game));
+                LoadoutPlaces.Follow(mod, catalog.Units, catalog.Loadouts, MountText);
+                LoadoutPlaces.RefreshTexts(mod, MountText);
+                LoadoutPlaces.Remember(mod, catalog.Loadouts);
+                EffectEdit.Follow(mod, catalog.Abilities);
+                UpdateArmoryPresets(mod, catalog, unitName, shownTabs());
+                AppData.Current.Save(mod);
+            });
+        else MainView.Of(this).History.WithoutStep(() => ArmoryRulesMade.Remember(mod.Name, MainView.AppVersion, StampOf(game)));
         if (followed.Count > 0) SayMoved(followed, game, unitName);
         else if (!same) Notices.Say(Texts.Get("Divisions.Rules.MadeAgain", ("mod", mod.Name), ("version", MainView.AppVersion)));
         if (!lost.IsEmpty) SayRemoved(mod, lost, game.Source.Game.Name);
@@ -437,7 +489,7 @@ public partial class UnitsPage
 
     /// <summary>Whether a mod has changes made in the Armory, which its Armory presets hold as rules.</summary>
     private static bool HasArmoryChanges(Mod mod) =>
-        mod.Divisions.Count > 0 || mod.Units.Count > 0 || mod.UnitEdits.Count > 0 || mod.WeaponEdits.Count > 0 || mod.Weapons.Count > 0 || mod.Tabs.Count > 0 || mod.TabOrder is not null;
+        mod.Divisions.Count > 0 || mod.Units.Count > 0 || mod.UnitEdits.Count > 0 || mod.WeaponEdits.Count > 0 || mod.Weapons.Count > 0 || mod.WeaponTraits.Count > 0 || mod.EffectEdits.Count > 0 || mod.Tabs.Count > 0 || mod.TabOrder is not null;
 
     /// <summary>
     /// The division marks (<see cref="DivisionMarks"/>) compare the division shown with the source's own, before any
@@ -472,8 +524,9 @@ public partial class UnitsPage
         return new HashSet<string>(chosenDivision.Units.Select(unit => unit.Unit).Where(unit => !entry.Added.Any(added => added.Unit == unit)), StringComparer.Ordinal);
     }
 
-    /// <summary>A unit's name as the Armory shows it, by its descriptor; the descriptor for a unit the source does not have.</summary>
-    private string UnitNameOf(string descriptor) => unitsByDescriptor.TryGetValue(descriptor, out Unit? unit) ? unit.Name : descriptor;
+    /// <summary>A unit's name as the Armory shows it, by its descriptor, one the open mod has just added too; the descriptor for a unit the source does not have.</summary>
+    private string UnitNameOf(string descriptor) => unitsByDescriptor.TryGetValue(descriptor, out Unit? unit) ? unit.Name
+        : OpenMod.Units.FirstOrDefault(each => each.Descriptor == descriptor)?.Name ?? descriptor;
 
     /// <summary>
     /// Whether the Armory has read a source's divisions: the Armory presets are made from them, so without them it
@@ -506,7 +559,7 @@ public partial class UnitsPage
         }
         // the Armory may have been changed, or put on another game, meanwhile
         if (!CanMakeEditableIn(mod)) return;
-        ArmoryPresets.MakeEditable(mod, GameDivisions, rule);
+        ArmoryPresets.MakeEditable(mod, GameDivisions, rule, GameUnits, gameUnits?.Catalog.ArmorLevels, GameWeapons, GameLoadouts);
         foreach ((JsonNode made, string text) in texts)
             if (!ArmoryPresets.IsLocked(made) && made["Params"] is JsonObject parameters) parameters["Text"] = text;
         SaveDivisionChanges(mod);
@@ -521,16 +574,24 @@ public partial class UnitsPage
         if (CanMakeEditableIn(mod) && ArmoryPresets.KeptWithoutRules(mod).Any()) SaveDivisionChanges(mod);
     }
 
-    /// <summary>
-    /// Rules of an Armory preset deleted on the Rules tab: the Armory takes their changes back (see
-    /// <see cref="ArmoryPresets.TakeBack"/>), and the presets are made again without them.
-    /// </summary>
+    /// <summary>What deleting rules of an Armory preset on the Rules tab takes back, and what goes with them; nothing is changed yet.</summary>
     /// <param name="mod">The mod the rules are in: the one open on the Mods tab, which need not be the one the Armory edits.</param>
-    public void TakeBack(IReadOnlyList<JsonNode?> rules, Mod mod)
+    public ArmoryTakeBack PlanTakeBack(IReadOnlyList<JsonNode?> rules, Mod mod) =>
+        new(mod, rules, each => new ArmoryOrigins(each, GameDivisions, GameUnits, GameWeapons, GameLoadouts, gameUnits?.Catalog.ArmorLevels), UpdateArmoryPresets);
+
+    /// <summary>The question before it.</summary>
+    /// <param name="others">How many rules of the user's own are deleted with them.</param>
+    internal TakeBackQuestion QuestionFor(ArmoryTakeBack plan, IReadOnlyList<JsonNode?> rules, int others, Mod mod) => new(plan, rules, others, mod, gameUnits!.Catalog);
+
+    /// <summary>The Armory takes the changes back that the rules deleted come from, and the presets are made again without them.</summary>
+    public void TakeBack(ArmoryTakeBack plan, Mod mod)
     {
         if (!CanMakeEditableIn(mod)) return;
-        ArmoryPresets.TakeBack(mod, GameDivisions, rules);
+        Mod before = mod.DeepCopy();
+        plan.Apply();
+        string cardsGone = TakeOutCardsWithoutPlace(before, mod, isShown: ReferenceEquals(mod, OpenMod)).Said;
         SaveDivisionChanges(mod);
+        if (cardsGone != "") Notices.Say(cardsGone, NoticeKind.Caution);
     }
 
     /// <summary>
@@ -539,16 +600,14 @@ public partial class UnitsPage
     /// </summary>
     public void ShowWhatRuleChanges(JsonNode rule)
     {
-        if ((string?)rule[DivisionChangeRules.ArmoryKey]?[WeaponChangeRules.WeaponKey] is string weapon)
-        {
-            ShowWeapon(weapon);
-            return;
-        }
-        if ((string?)rule[DivisionChangeRules.ArmoryKey]?[UnitChangeRules.UnitKey] is string added)
-        {
-            if (loaded?.Catalog.Units.FirstOrDefault(unit => unit.Descriptor == added) is Unit unit) ShowInUnits(unit);
-            return;
-        }
-        if ((string?)rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] is string division) ShowDivisionNamed(division);
+        if (ArmoryTakeBack.SubjectOf(rule) is ArmorySubject subject) Show(subject);
+    }
+
+    /// <summary>A unit, a weapon or a division shown in the Armory, as Show in Armory asks.</summary>
+    public void Show(ArmorySubject subject)
+    {
+        if (subject.Kind == ArmorySubjectKind.Weapon) ShowWeapon(subject.Name);
+        else if (subject.Kind == ArmorySubjectKind.Division) ShowDivisionNamed(subject.Name);
+        else if (loaded?.Catalog.Units.FirstOrDefault(unit => unit.Descriptor == subject.Name) is Unit unit) ShowInUnits(unit);
     }
 }

@@ -239,7 +239,7 @@ public partial class EditorPage : UserControl
     /// <summary>The line height for the text size: 17 pixels for 12, rounded.</summary>
     private double LineHeightForSize => Math.Round(textSize * 17 / 12, MidpointRounding.AwayFromZero);
 
-    private MessageOverlay Messages => MainView.Of(this).Messages;
+    private MessageOverlay Messages => MainView.Of(this).MessagesFor(this);
 
     // ---- opening a file ----
 
@@ -402,6 +402,7 @@ public partial class EditorPage : UserControl
     /// </summary>
     private async Task OpenFileOnItsOwn()
     {
+        if (MainView.Of(this).RefusedBesidePopup(this)) return;
         var dialog = new OpenFileDialog { Title = Texts.Get("Editor.OpenFile.Title"), Filter = Texts.Get("Files.NdfFiles") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         if (await MainView.Of(this).FilesTab.AddForEditor(dialog.FileName) is FileEntry row) await Open(row);
@@ -463,10 +464,12 @@ public partial class EditorPage : UserControl
     /// </summary>
     private async void UseClicked(object sender, RoutedEventArgs e) => await UseInFileList(view);
 
-    /// <summary>"Use in file list" for a file's text box, also when its tab is closed with edits.</summary>
-    private async Task UseInFileList(FileView of)
+    /// <summary>"Use in file list" for a file's text box, also when its tab is closed with edits. False when it is refused, as a popup is open in another window.</summary>
+    private async Task<bool> UseInFileList(FileView of)
     {
-        if (of.Shown is not { IsFile: true } open || Files is null) return;
+        // the file itself, also while its tab shows the export or the changed lines
+        if (of.Shown?.File is not ShownText open || Files is null) return true;
+        if (MainView.Of(this).RefusedBesidePopup(this)) return false;
         byte[] edited = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(TextToSave(open));
         open.Original = open.Document.Text;
         open.IsEdited = false;
@@ -486,6 +489,7 @@ public partial class EditorPage : UserControl
         else open.Entry = await AddFile(new FileToAdd(open.Name, "", open.Name, PackedBytes.Pack(edited), DateTime.Now));
         Show();
         if (of == view) Say(Texts.Get("Editor.Note.UsedInFileList", ("file", open.Name)));
+        return true;
     }
 
     /// <summary>Whether a text is being put in the editor, which is no edit: comparing a large one with its original takes a quarter second.</summary>

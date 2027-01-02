@@ -1,14 +1,16 @@
 using System.Text.Json.Nodes;
-using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Dialogs;
 using EasyNdf.App.Mods;
 using EasyNdf.App.Rules;
-using EasyNdf.Data;
-using EasyNdf.Data.Game;
 using EasyNdf.App.Text;
+using EasyNdf.Data.Divisions;
+using EasyNdf.Data.Game;
+using EasyNdf.Data;
 
 namespace EasyNdf.App.Pages;
 
@@ -108,8 +110,8 @@ public partial class RulesPage
     /// <summary>A key in the mod list: the arrows open the mod above or below; Space switches the open mod on or off.</summary>
     private bool ModListKey(Key key)
     {
-        IReadOnlyList<Mod> mods = ModStack.Ordered;
-        if (mods.Count == 0) return false;
+        IReadOnlyList<Mod> mods = [.. ModStack.Ordered.Where(Model.Shows)];
+        if (mods.Count == 0 || Model.HasNoMod) return false;
         int at = mods.ToList().IndexOf(Model.OpenMod);
         if (key == Key.Space)
         {
@@ -125,14 +127,14 @@ public partial class RulesPage
         }
         if (StepTo(key, at, mods.Count) is not int to) return false;
         if (to != at) Model.OpenModNamed(mods[to].Name);
-        BringLineIntoView(ModLines, to);
+        BringLineIntoView(ModLines, LineOf(ModLines, line => (line as ModLine)?.Mod == mods[to]));
         return true;
     }
 
     /// <summary>A key in the rule set list: the arrows open the rule set above or below; Enter hands the keyboard to its rules.</summary>
     private bool PresetListKey(Key key, bool shift)
     {
-        IReadOnlyList<ModPreset> presets = Model.Presets;
+        IReadOnlyList<ModPreset> presets = Model.ShownPresets;
         if (presets.Count == 0) return false;
         int at = Model.OpenPreset is ModPreset open ? presets.ToList().IndexOf(open) : -1;
         if (key == Key.Enter)
@@ -142,9 +144,12 @@ public partial class RulesPage
         }
         if (StepTo(key, at, presets.Count) is not int to) return false;
         PickPreset(presets[to], control: false, shift: shift);
-        BringLineIntoView(PresetLines, to);
+        BringLineIntoView(PresetLines, LineOf(PresetLines, line => (line as PresetLine)?.Preset == presets[to]));
         return true;
     }
+
+    /// <summary>The place of a line in a list whose groups' headings are lines too; -1 for one folded away.</summary>
+    private static int LineOf(System.Windows.Controls.ItemsControl list, Func<object, bool> isIt) => list.Items.Cast<object>().ToList().FindIndex(line => isIt(line));
 
     /// <summary>A key in the rule list: the arrows select the rule above or below; Enter opens it; Space switches the selected rules on or off.</summary>
     private bool RuleListKey(Key key, bool shift)
@@ -230,6 +235,13 @@ public partial class RulesPage
     /// <summary>A key the focused control did not take (see <see cref="MainView.HandleShortcut"/>).</summary>
     public void HandleShortcut(KeyEventArgs e)
     {
+        // Ctrl+F: the search box, from anywhere on the tab
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            SearchBar.FocusBox();
+            return;
+        }
         // Keys typed in a text box or a dropdown are theirs.
         if (Keyboard.FocusedElement is System.Windows.Controls.TextBox or System.Windows.Controls.ComboBox or System.Windows.Controls.ComboBoxItem) return;
         bool control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
@@ -249,6 +261,8 @@ public partial class RulesPage
             Model.FoldAllGroups(collapsed: IsCollapseAllKey(e));
             return;
         }
+        // where the search found nothing, nothing is selected to act on
+        if (activeList == KeyList.Mods && Model.HasNoMod || activeList is KeyList.Presets or KeyList.Armory && Model.ShownPreset is null) return;
         if (activeList == KeyList.Mods)
         {
             // the open mod moves up or down: the mods run in the list's order
@@ -271,8 +285,7 @@ public partial class RulesPage
             {
                 e.Handled = true;
                 int direction = e.Key == Key.Up ? -1 : +1;
-                if (keyGroup is string group && Model.PresetGroupExists(group)) Model.MovePresetGroup(group, direction);
-                else Model.MoveSelectedPresets(direction);
+                MovePresets(direction);
             }
             else if (control && e.Key == Key.A && activeList == KeyList.Presets) { e.Handled = true; Model.SelectAllPresets(); }
             else if (control && e.Key == Key.C) { e.Handled = true; CopyPresets(); }
@@ -297,13 +310,43 @@ public partial class RulesPage
         }
     }
 
+    /// <summary>
+    /// Moves the group whose heading was clicked last, else the selected rule sets, up or down: past the next one shown
+    /// while a search shows some of them.
+    /// </summary>
+    private void MovePresets(int direction)
+    {
+        if (keyGroup is string group && Model.PresetGroupExists(group)) MovePresetGroup(group, direction);
+        else if (Model.NarrowsRuleSets)
+        {
+            List<ModPreset> picked = [.. Model.ShownPresets.Where(Model.IsSelected)];
+            foreach (ModPreset preset in direction < 0 ? picked : Enumerable.Reverse(picked))
+                MoveAmongShown(PresetLines, line => (line as PresetLine)?.Preset == preset, direction, (line, target, spot) =>
+                {
+                    // one held at the end by another stays below or above it
+                    if (target is not PresetLine other || !picked.Contains(other.Preset)) DropRuleSet(line, target, spot);
+                });
+        }
+        else Model.MoveSelectedPresets(direction);
+    }
+
+    /// <summary>Moves a group of rule sets above or below another: the next one shown, while a search shows some of them.</summary>
+    private void MovePresetGroup(string name, int direction)
+    {
+        if (!Model.NarrowsRuleSets) { Model.MovePresetGroup(name, direction); return; }
+        List<PresetGroupLine> shown = [.. PresetLines.Items.OfType<PresetGroupLine>()];
+        int at = shown.FindIndex(line => line.Name == name), to = at + direction;
+        if (at >= 0 && to >= 0 && to < shown.Count) DropRuleSet(shown[at], shown[to], direction < 0 ? DropSpot.Before : DropSpot.After);
+    }
+
     // ---- acting on the selected rules ----
 
     /// <summary>Moves the selected rules up or down; with a group heading among them, whole groups move.</summary>
     private void MoveSelectedRules(int direction)
     {
         if (Model.SelectedRules.Count == 0) return;
-        if (Model.SelectionHasGroupHeading) Model.MoveSelectedGroups(direction);
+        if (Model.NarrowsRuleSets) Model.MoveSelectedAmongShown(direction);
+        else if (Model.SelectionHasGroupHeading) Model.MoveSelectedGroups(direction);
         else Model.MoveSelectedRules(direction);
     }
 
@@ -335,9 +378,10 @@ public partial class RulesPage
     }
 
     /// <summary>
-    /// Deleting rules the Armory made takes its changes back: it asks first, saying so, then the Armory gives those
-    /// values back as the game has them (a new division is deleted whole), and its rules go with them. A group heading
-    /// of an Armory preset stands for every rule under it. Other rules selected with them are deleted as usual.
+    /// Deleting rules the Armory made takes back the changes they come from: it asks first, saying which and what goes with
+    /// them, then the Armory gives those values back as the game has them (a new division is deleted whole), and its rules
+    /// go with them. A group heading of an Armory preset stands for every rule under it. Other rules selected with them are
+    /// deleted as usual.
     /// </summary>
     private async Task<bool> TakeBackArmoryRules(IReadOnlyList<int> picked)
     {
@@ -349,11 +393,49 @@ public partial class RulesPage
             await Messages.Tell(view.UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
             return false;
         }
-        if (!await Messages.Confirm(Texts.Get("Rules.Locked.DeleteAsk"), Texts.Get("Common.Menu.Delete"), DialogIcon.Warning)) return false;
+        if (await AskTakeBack(armoryRules, otherRules.Count(rule => (string?)rule?["Kind"] != "Group")) is not ArmoryTakeBack plan) return false;
         List<int> places = [.. otherRules.Select(rule => Model.Rules.IndexOf(rule)).Where(place => place >= 0).Order()];
         if (places.Count > 0) Model.DeleteRules(places);
-        view.UnitsTab.TakeBack(armoryRules, Model.OpenMod);
+        view.UnitsTab.TakeBack(plan, Model.OpenMod);
         return true;
+    }
+
+    /// <summary>
+    /// The question before rules the Armory made are deleted (<see cref="TakeBackQuestion"/>), with Show in Armory at its
+    /// left. Returns what deleting them takes back; null when the user doesn't want it, or they can't go alone.
+    /// </summary>
+    /// <param name="rules">The rules, all of them the Armory's.</param>
+    /// <param name="others">How many rules of the user's own are deleted with them.</param>
+    private async Task<ArmoryTakeBack?> AskTakeBack(IReadOnlyList<JsonNode?> rules, int others)
+    {
+        MainView view = MainView.Of(this);
+        ArmoryTakeBack plan = view.UnitsTab.PlanTakeBack(rules, Model.OpenMod);
+        TakeBackQuestion question = view.UnitsTab.QuestionFor(plan, rules, others, Model.OpenMod);
+        ArmorySubject? shown = null;
+        question.ShowThis = subject =>
+        {
+            shown = subject;
+            Messages.Close(DialogChoice.Cancel);
+        };
+        Button? show = null;
+        if (question.Shows is ArmorySubject subject)
+        {
+            show = new Button { Content = Texts.Get("Rules.Locked.ShowInArmory"), ToolTip = Texts.Get("Rules.Locked.ShowInArmory.Tip"), HorizontalAlignment = HorizontalAlignment.Left };
+            show.Click += (_, _) => question.ShowThis(subject);
+        }
+        DialogAnswer answer = await Messages.Ask(question.Text, new DialogOptions
+        {
+            Icon = DialogIcon.Warning, Then = question.Then, BesideButtons = show, ShiftSkips = true, InfoOnly = !question.CanDelete,
+            Extra = question.Rows.Count > 0 ? FoldingList.Make(question.Rows, Texts.Get("Rules.TakeBack.List")) : null,
+            Ok = Texts.Get(question.CanDelete ? "Common.Menu.Delete" : "Common.Cancel"), OkTip = question.CanDelete ? null : Texts.Get("Common.Message.Cancel.Tip"),
+        });
+        if (shown is not null)
+        {
+            view.ShowTab(view.UnitsTabItem);
+            view.UnitsTab.Show(shown);
+            return null;
+        }
+        return question.CanDelete && answer.Choice == DialogChoice.Ok ? plan : null;
     }
 
     /// <summary>
@@ -500,8 +582,8 @@ public partial class RulesPage
             Model.Refresh();
             Menus.Show(owner,
             [
-                new MenuChoice(Texts.Get("Common.Menu.MoveUp"), () => Model.MovePresetGroup(heading.Name, -1), Key: "Ctrl+Up"),
-                new MenuChoice(Texts.Get("Common.Menu.MoveDown"), () => Model.MovePresetGroup(heading.Name, +1), Key: "Ctrl+Down"),
+                new MenuChoice(Texts.Get("Common.Menu.MoveUp"), () => MovePresetGroup(heading.Name, -1), Key: "Ctrl+Up"),
+                new MenuChoice(Texts.Get("Common.Menu.MoveDown"), () => MovePresetGroup(heading.Name, +1), Key: "Ctrl+Down"),
                 new MenuChoice(Texts.Get(heading.IsFolded ? "Rules.Menu.UnfoldGroup" : "Rules.Menu.FoldGroup"), () => Model.FoldPresetGroup(heading.Name, !heading.IsFolded)),
                 new MenuChoice(Texts.Get("Rules.Menu.RenameGroup"), () => RenamePresetGroup(heading.Name)),
                 new MenuChoice(Texts.Get("Rules.Menu.DeleteGroup"), () => Model.DeletePresetGroup(heading.Name), Tip: Texts.Get("Rules.Menu.DeleteGroup.Tip")),
@@ -525,8 +607,8 @@ public partial class RulesPage
             new MenuChoice(count > 1 ? Texts.Get("Common.Menu.DeleteSeveral", ("what", several)) : Texts.Get("Common.Menu.Delete"), () => DeletePresetClicked(this, e), Key: "Delete"),
             Menus.Line,
             // up or down among those of its group: the rule sets run in the list's order
-            new MenuChoice(Texts.Get("Common.Menu.MoveUp"), () => Model.MoveSelectedPresets(-1), IsEnabled: !preset.IsArmoryPreset, Key: "Ctrl+Up"),
-            new MenuChoice(Texts.Get("Common.Menu.MoveDown"), () => Model.MoveSelectedPresets(+1), IsEnabled: !preset.IsArmoryPreset, Key: "Ctrl+Down"),
+            new MenuChoice(Texts.Get("Common.Menu.MoveUp"), () => MovePresets(-1), IsEnabled: !preset.IsArmoryPreset, Key: "Ctrl+Up"),
+            new MenuChoice(Texts.Get("Common.Menu.MoveDown"), () => MovePresets(+1), IsEnabled: !preset.IsArmoryPreset, Key: "Ctrl+Down"),
             // the groups to move it to, its own ticked; a new one; or none
             MenuChoice.Submenu(Texts.Get("Rules.Menu.MoveToGroup"),
             [
@@ -548,6 +630,9 @@ public partial class RulesPage
     /// <summary>Ctrl+Shift+] expands every group again.</summary>
     internal static bool IsExpandAllKey(KeyEventArgs e) =>
         e.Key == Key.OemCloseBrackets && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift);
+
+    /// <summary>Alt held at a click on a folder's arrow: every folder of the list opens or closes with it, as with the keys above.</summary>
+    internal static bool IsForEveryFolder => Keyboard.Modifiers == ModifierKeys.Alt;
 
     /// <summary>"Expand all" and "Collapse all" in the rule list's menu, when the preset has groups.</summary>
     private IEnumerable<MenuChoice?> FoldChoices()
@@ -583,7 +668,7 @@ public partial class RulesPage
             onMod =
             [
                 new MenuChoice(Texts.Get(group.IsOn ? "Rules.Menu.ModOff" : "Rules.Menu.ModOn"), () => { ModStack.ChangeGroup(group.Name, group with { IsOn = !group.IsOn }); ShowMods(); }),
-                new MenuChoice(Texts.Get(group.IsFolded ? "Rules.Menu.UnfoldGroup" : "Rules.Menu.FoldGroup"), () => { ModStack.ChangeGroup(group.Name, group with { IsFolded = !group.IsFolded }); ShowMods(); }),
+                new MenuChoice(Texts.Get(heading.IsFolded ? "Rules.Menu.UnfoldGroup" : "Rules.Menu.FoldGroup"), () => FoldModGroup(heading)),
                 new MenuChoice(Texts.Get("Rules.Menu.MoveModUp"), () => { ModStack.MoveGroup(group.Name, -1); ShowMods(); }, IsEnabled: groups[0].Name != group.Name),
                 new MenuChoice(Texts.Get("Rules.Menu.MoveModDown"), () => { ModStack.MoveGroup(group.Name, +1); ShowMods(); }, IsEnabled: groups[^1].Name != group.Name),
                 Menus.Line,

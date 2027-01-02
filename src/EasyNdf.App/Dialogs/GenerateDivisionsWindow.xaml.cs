@@ -127,6 +127,7 @@ public partial class GenerateDivisionsWindow : UserControl
         OffReason.SetText(GoButton, null);
         GoButton.Content = Texts.Get("Divisions.Generate.Go");
         GoButton.ToolTip = Texts.Get("Divisions.Generate.Go.Tip");
+        (GoButton.Parent as UIElement)?.InvalidateMeasure();
         game = title;
         economies = incomes;
         ShowNames(true);
@@ -161,6 +162,7 @@ public partial class GenerateDivisionsWindow : UserControl
         OffReason.SetText(GoButton, null);
         GoButton.Content = Texts.Get("Divisions.Generate.Done");
         GoButton.ToolTip = Texts.Get("Divisions.Generate.Done.Tip");
+        (GoButton.Parent as UIElement)?.InvalidateMeasure();
         game = title;
         economies = incomes;
         ShowNames(false);

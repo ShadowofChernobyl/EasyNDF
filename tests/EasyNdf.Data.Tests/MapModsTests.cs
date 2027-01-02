@@ -96,6 +96,27 @@ public class MapModsTests
     }
 
     [Fact]
+    public void Map_mods_made_for_an_older_version_come_last_with_the_reason()
+    {
+        using var temp = new TemporaryFolder();
+        string local = Path.Combine(temp.Path, "local"), workshop = Path.Combine(temp.Path, "workshop");
+        string poland = Mod(workshop, "1", "Poland", "Scenarios,Maps", 212400, maps: 1);
+        Directory.CreateDirectory(Path.Combine(poland, "GameData"));
+        File.WriteAllText(Path.Combine(poland, "GameData", "Dico.ndf"), "");
+        Mod(workshop, "2", "Highway", "Scenarios,Maps", 135139, maps: 1);
+        Mod(workshop, "3", "OldHashes", "Maps", 212400, "GFX/Unit=old");
+        Mod(workshop, "4", "Helbe", "Maps", 135139, maps: 1);                               // an old copy of the local one
+        Mod(workshop, "5", "Galactic", "Gameplay,Maps", 217301, "GFX/Weapon=aaa");          // shares GFX/Weapon with MyMod: not a matter of age
+        Mod(workshop, "6", "Units", "Gameplay", 135139, "GFX/Unit=old");                    // not a map mod
+        Mod(local, "Helbe", "Helbe", "Maps", 217301, maps: 2);
+
+        List<MapMod> found = MapMods.FindWithOld(Game, [(local, false), (workshop, true)], "MyMod", new ModConfig("MyMod", [], 217301, new Dictionary<string, string> { ["GFX/Weapon"] = "aaa" }));
+
+        Assert.Equal([("Helbe", MapAge.Current, 217301), ("Highway", MapAge.NotLoaded, 135139), ("OldHashes", MapAge.NotLoaded, 212400), ("Poland", MapAge.StopsTheGame, 212400)],
+            found.Select(map => (map.Name, map.Age, map.ModGenVersion)));
+    }
+
+    [Fact]
     public void The_workshop_folder_is_beside_the_games_common_folder()
     {
         string? folder = MapMods.WorkshopFolder(Path.Combine("E:", "Steam", "steamapps", "common", "WARNO", "WARNO.exe"));

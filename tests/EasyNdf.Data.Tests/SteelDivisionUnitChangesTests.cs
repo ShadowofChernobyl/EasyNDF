@@ -297,7 +297,7 @@ public class SteelDivisionUnitChangesTests
     /// <summary>What the Armory shows of a unit's values.</summary>
     private static string Describe(Unit unit) =>
         string.Join(" ", unit.Descriptor, unit.Side, unit.Nation, unit.Role, unit.Cost, unit.Strength, unit.Armor, unit.Speed, unit.RoadSpeed,
-            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel);
+            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel, unit.Autonomy);
 
     /// <summary>The lines of a text that hold a property, trimmed, their spaces in a row as one: "Maxspeed = ((70) * Metre)".</summary>
     private static List<string> Lines(string text, string property) =>
@@ -320,6 +320,7 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal(30, game.ArmorLevels!["Blindage"]);
         Unit plane = game.Units.Single(unit => unit.Descriptor == Plane);
         Assert.Equal((500.0, true, 2000.0), (plane.Speed, plane.SpeedIsInFlight, plane.Fuel));
+        Assert.Equal(("Maxspeed", "Speed"), (UnitChanges.FileNameOf(UnitField.Speed, GameTitle.SteelDivision2, tank), UnitChanges.FileNameOf(UnitField.Speed, GameTitle.SteelDivision2, plane)));
     }
 
     [Fact]
@@ -376,7 +377,9 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal(["Maxspeed = ((71) * Metre)"], Lines(written, "Maxspeed"));
         Assert.Equal(["VitesseCombat = ((71) * Metre)"], Lines(written, "VitesseCombat"));
         Assert.Equal(["MaxAcceleration = ((15) * Metre)"], Lines(written, "MaxAcceleration"));
+        // the road speed on the card, and what makes the tank drive it: 40 is 0.312 of 71 and four fifths of it more
         Assert.Equal(["RealRoadSpeed = 40"], Lines(written, "RealRoadSpeed"));
+        Assert.Equal(["SpeedBonusOnRoad = 0.806"], Lines(written, "SpeedBonusOnRoad"));
         Assert.Equal(["PorteeVision = ((11002.5) * Metre)", "PorteeVision = ((10000) * Metre)"], Lines(written, "PorteeVision"));
         Assert.Equal(["OpticalStrength = 80", "OpticalStrength = 0"], Lines(written, "OpticalStrength"));
         Assert.Equal(["UnitConcealmentBonus = 2.75"], Lines(written, "UnitConcealmentBonus"));
@@ -394,6 +397,28 @@ public class SteelDivisionUnitChangesTests
         Assert.Equal(Describe(game.Units.Single(unit => unit.Descriptor == Plane)), Describe(exported.Units.Single(unit => unit.Descriptor == Plane)));
     }
 
+    [Theory]
+    // 30 km/h, 30 on roads: 0.312 of the files' 60 and four fifths of it more. A lower speed needs more of it, a higher one takes the road speed along
+    [InlineData(25.0, "RealRoadSpeed = 30", "SpeedBonusOnRoad = 0.923")]
+    [InlineData(40.0, "RealRoadSpeed = 40", "SpeedBonusOnRoad = 0.603")]
+    public void A_new_speed_alone_keeps_the_road_speed_until_it_passes_it(double speed, string card, string bonus)
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        UnitCatalog game = Read(zip);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        var edit = new UnitEdit { Descriptor = Tank, Speed = speed };
+        mod.UnitEdits.Add(edit);
+
+        string written = RunOnUnits(UnitChangeRules.For(mod, game.Units, new TextCatalog()), Units);
+
+        Assert.Equal([card], Lines(written, "RealRoadSpeed"));
+        Assert.Equal([bonus], Lines(written, "SpeedBonusOnRoad"));
+        UnitCatalog exported = Read(zip, [new ChangedFile("C:/Mod/GameData/Generated/Gameplay/Gfx/UniteDescriptor.ndf", written)]);
+        Assert.Equal(Describe(edit.Apply(game.Units.Single(unit => unit.Descriptor == Tank))), Describe(exported.Units.Single(unit => unit.Descriptor == Tank)));
+    }
+
     [Fact]
     public void A_planes_speed_and_fuel_are_written_where_a_plane_has_them()
     {
@@ -402,13 +427,14 @@ public class SteelDivisionUnitChangesTests
         GameFileWriters.BaseZip(zip, Files());
         UnitCatalog game = Read(zip);
         var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
-        var edit = new UnitEdit { Descriptor = Plane, Speed = 550, Fuel = 2500 };
+        var edit = new UnitEdit { Descriptor = Plane, Speed = 550, Fuel = 2500, Autonomy = 240 };
         mod.UnitEdits.Add(edit);
 
         string written = RunOnUnits(UnitChangeRules.For(mod, game.Units, new TextCatalog()), Units);
 
         Assert.Equal(["Speed = ((1100) * Metre)"], Lines(written, "Speed"));
         Assert.Equal(["FuelCapacity = 2500.0"], Lines(written, "FuelCapacity"));
+        Assert.Equal(["FuelMoveDuration = 240.0"], Lines(written, "FuelMoveDuration"));
         // the tank's speed is its own
         Assert.Equal(["Maxspeed = ((60) * Metre)"], Lines(written, "Maxspeed"));
         UnitCatalog exported = Read(zip, [new ChangedFile("C:/Mod/GameData/Generated/Gameplay/Gfx/UniteDescriptor.ndf", written)]);
@@ -784,7 +810,7 @@ public class SteelDivisionUnitChangesTests
         // everything else is left as the game wrote it, line for line
         List<string> changedLines = [.. unitText.Split('\n').Zip(written.Split('\n')).Where(pair => pair.First != pair.Second).Select(pair => pair.First.Trim())];
         Assert.Equal(unitText.Split('\n').Length, written.Split('\n').Length);
-        Assert.All(changedLines, line => Assert.Matches("^(MotherCountry|CountryTexture|\\(~/Resource_CommandPoints|MaxDamages|MaxHPForHUD|ArmorDescriptorFront|PlatingValue|Maxspeed|VitesseCombat|RealRoadSpeed|OpticalStrength|PorteeVision|UnitConcealmentBonus)", line));
+        Assert.All(changedLines, line => Assert.Matches("^(MotherCountry|CountryTexture|\\(~/Resource_CommandPoints|MaxDamages|MaxHPForHUD|ArmorDescriptorFront|PlatingValue|Maxspeed|VitesseCombat|RealRoadSpeed|SpeedBonusOnRoad|OpticalStrength|PorteeVision|UnitConcealmentBonus)", line));
         UnitCatalog exported = Read(zip, [new ChangedFile("C:/Mod/GameData/Generated/Gameplay/Gfx/UniteDescriptor.ndf", written)]);
         Assert.Equal(Describe(edit.Apply(before)), Describe(exported.Units.Single()));
     }

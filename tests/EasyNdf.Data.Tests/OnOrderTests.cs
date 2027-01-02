@@ -264,14 +264,15 @@ public class OnOrderTests
     [Fact]
     public void TheOrdersOfEachListAreRead()
     {
-        Dictionary<string, SpecialOrders> orders = OnOrder.ReadOrders("""
+        Dictionary<string, IReadOnlyList<string>> orders = OnOrder.ReadOrders("""
             Descriptor_OrderAvailability_A is [EOrderType/Stop, EOrderType/Move]
             Descriptor_OrderAvailability_B is [EOrderType/ShootDefensiveSmoke, EOrderType/UnloadAtPosition, EOrderType/UnloadFromTransport]
             Descriptor_OrderAvailability_C is [EOrderType/Sell]
             """);
-        Assert.Equal(2, orders.Count);
-        Assert.Equal(SpecialOrders.Smoke | SpecialOrders.UnloadAtPosition | SpecialOrders.Unload, orders["Descriptor_OrderAvailability_B"]);
-        Assert.Equal(SpecialOrders.Sell, orders["Descriptor_OrderAvailability_C"]);
+        Assert.Equal(["Stop", "Move"], orders["Descriptor_OrderAvailability_A"]);
+        Assert.Equal(SpecialOrders.None, OnOrder.SpecialIn(orders["Descriptor_OrderAvailability_A"]));
+        Assert.Equal(SpecialOrders.Smoke | SpecialOrders.UnloadAtPosition | SpecialOrders.Unload, OnOrder.SpecialIn(orders["Descriptor_OrderAvailability_B"]));
+        Assert.Equal(SpecialOrders.Sell, OnOrder.SpecialIn(orders["Descriptor_OrderAvailability_C"]));
     }
 
     [Fact]

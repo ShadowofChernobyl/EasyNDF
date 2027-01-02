@@ -10,20 +10,28 @@ public static class SpecialtyEffects
     /// <summary>The mod's specialties that change values or give abilities, by code name; empty when none does.</summary>
     public static IReadOnlyDictionary<string, ModSpecialty> Of(Mod mod)
     {
-        // an ability written as two (effects on targets, and on the unit itself) is given as both
-        var second = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (ModAbility ability in mod.Abilities)
-            if (ability.SelfAbilityName is string self) second[ability.AbilityName] = self;
-        ModSpecialty WithSecond(ModSpecialty specialty)
+        ModSpecialty Whole(ModSpecialty specialty)
         {
-            if (!specialty.Abilities.Any(second.ContainsKey)) return specialty;
+            List<string> abilities = [.. WithSecond(mod, specialty.Abilities)];
+            if (abilities.Count == specialty.Abilities.Count) return specialty;
             ModSpecialty copy = specialty.Copy();
-            copy.Abilities = [.. specialty.Abilities.SelectMany(name => second.TryGetValue(name, out string? self) ? [name, self] : (string[])[name])];
+            copy.Abilities = abilities;
             return copy;
         }
         return mod.Specialties.Where(specialty => !specialty.Removed && (specialty.Values.Count > 0 || specialty.Abilities.Count > 0))
-            .GroupBy(specialty => specialty.Name).ToDictionary(group => group.Key, group => WithSecond(group.Last()), StringComparer.Ordinal);
+            .GroupBy(specialty => specialty.Name).ToDictionary(group => group.Key, group => Whole(group.Last()), StringComparer.Ordinal);
     }
+
+    /// <summary>Abilities with the second one of each that is written as two: its effects on targets, and those on the unit itself.</summary>
+    internal static IEnumerable<string> WithSecond(Mod mod, IEnumerable<string> abilities) =>
+        abilities.SelectMany(name => mod.Abilities.FirstOrDefault(ability => ability.AbilityName == name)?.SelfAbilityName is string self ? (string[])[name, self] : [name]);
+
+    /// <summary>Those of some specialties a unit has, by name: the ones its list names, and the ones its weapons bring (<see cref="UnitEffects"/>).</summary>
+    /// <param name="values">The mod's values for the unit.</param>
+    /// <param name="start">The unit they start from.</param>
+    /// <param name="effects">The specialties that change something, by name.</param>
+    internal static IEnumerable<string> On(UnitValues values, Unit start, IReadOnlyDictionary<string, ModSpecialty> effects) =>
+        (values.Specialties ?? start.Specialties).Where(effects.ContainsKey).Concat(effects.Keys.Where(name => name.StartsWith(UnitEffects.OfWeapon, StringComparison.Ordinal))).Distinct();
 
     /// <summary>A value with the changes applied: those that set it first (the last wins), then those that add, then those that multiply.</summary>
     public static double Apply(double start, IEnumerable<SpecialtyValue> changes)
@@ -49,7 +57,8 @@ public static class SpecialtyEffects
         IReadOnlyDictionary<string, int>? armorLevels = null) where T : UnitValues
     {
         if (effects.Count == 0) return values;
-        List<SpecialtyValue> changes = [.. (values.Specialties ?? start.Specialties).Distinct().Where(effects.ContainsKey).SelectMany(name => effects[name].Values)];
+        start = values.WithTraits(start);
+        List<SpecialtyValue> changes = [.. On(values, start, effects).SelectMany(name => effects[name].Values)];
         T? given = null;
         foreach (IGrouping<string, SpecialtyValue> field in changes.GroupBy(change => change.Field))
         {
@@ -83,7 +92,9 @@ public static class SpecialtyEffects
         ModUnit given = Given(values, plain, effects, each => each.Copy(), armorLevels);
         foreach (EditableStat stat in EditableStat.All)
         {
-            if (given.Given(stat.Field) is not null || stat.Read(plain) is not double own || stat.Read(inherited) == own) continue;
+            // its road speed is what its own speed leaves it
+            double? kept = stat.Field == UnitField.RoadSpeed ? given.RoadSpeedOn(plain) : stat.Read(plain);
+            if (given.Given(stat.Field) is not null || kept is not double own || stat.Read(inherited) == own) continue;
             if (ReferenceEquals(given, values)) given = values.Copy();
             given.Give(stat.Field, own);
         }

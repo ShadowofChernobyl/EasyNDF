@@ -331,23 +331,46 @@ public sealed class PanePair : Grid
     /// </summary>
     internal static bool GrowsWithWindow => AppData.Current.Settings["panesScale"]?.GetValue<bool>() == true;
 
+    /// <summary>
+    /// The second pane's share while it keeps its size in pixels, against the main one's 1: it takes the room first, up to
+    /// that size. In a window with too little room for both it gives way, down to its least size, and it has its size
+    /// back once there is room. As a plain size in pixels it ran past the window's edge, with its scroll bar and ▥ and ▤.
+    /// </summary>
+    private const double TakesRoomFirst = 1000;
+
     /// <summary>Sizes the two panes by their shares, or the second one by its size in pixels; each keeps its least size.</summary>
     private void ShowShare()
     {
         if (!GrowsWithWindow)
         {
-            var fixedSize = new GridLength(Math.Max(Beside ? SmallestBeside : SmallestBelow, SizeNow * PartNow));
-            if (Beside && ColumnDefinitions.Count > 2) { ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star); ColumnDefinitions[2].Width = fixedSize; }
-            else if (!Beside && RowDefinitions.Count > 2) { RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star); RowDefinitions[2].Height = fixedSize; }
+            SizePanes(new GridLength(1, GridUnitType.Star), new GridLength(TakesRoomFirst, GridUnitType.Star),
+                largest: Math.Max(Beside ? SmallestBeside : SmallestBelow, SizeNow * PartNow));
             return;
         }
         if (ShareNow is not double wholeShare) return;
         // a pane widened while partly folded can be wider than the room once whole again
         double share = Math.Min(wholeShare * PartNow, 0.95);
-        var mainSize = new GridLength(1 - share, GridUnitType.Star);
-        var secondSize = new GridLength(share, GridUnitType.Star);
-        if (Beside && ColumnDefinitions.Count > 2) { ColumnDefinitions[0].Width = mainSize; ColumnDefinitions[2].Width = secondSize; }
-        else if (!Beside && RowDefinitions.Count > 2) { RowDefinitions[0].Height = mainSize; RowDefinitions[2].Height = secondSize; }
+        SizePanes(new GridLength(1 - share, GridUnitType.Star), new GridLength(share, GridUnitType.Star), largest: double.PositiveInfinity);
+    }
+
+    /// <summary>Gives the two panes their sizes, beside or below.</summary>
+    /// <param name="mainSize">The main pane's.</param>
+    /// <param name="secondSize">The second pane's.</param>
+    /// <param name="largest">The largest the second pane gets, in pixels.</param>
+    private void SizePanes(GridLength mainSize, GridLength secondSize, double largest)
+    {
+        if (Beside && ColumnDefinitions.Count > 2)
+        {
+            ColumnDefinitions[0].Width = mainSize;
+            ColumnDefinitions[2].Width = secondSize;
+            ColumnDefinitions[2].MaxWidth = largest;
+        }
+        else if (!Beside && RowDefinitions.Count > 2)
+        {
+            RowDefinitions[0].Height = mainSize;
+            RowDefinitions[2].Height = secondSize;
+            RowDefinitions[2].MaxHeight = largest;
+        }
     }
 
     /// <summary>Raised after the second pane is folded away or brought back.</summary>
@@ -529,14 +552,15 @@ public sealed class PanePair : Grid
     /// <summary>
     /// Sets the second pane's whole width beside, in pixels, as dragging its bar would: when a part of it comes back
     /// (the Units tab's Division pane), the room is taken from the main pane, not from the part already showing. The
-    /// main pane keeps its least width.
+    /// main pane keeps its least width: in a window too small for the width it is kept, and shown once there is room.
     /// </summary>
     public void SetWholeSecondWidth(double width)
     {
         if (!Beside || isFolded || Room <= 0) return;
         double largest = (Room - MainKeepsBeside) / PartNow;
         double whole = Math.Clamp(width, SmallestBeside, Math.Max(SmallestBeside, largest));
-        SizeNow = whole;
+        // the width that fits in a small window would stay once the window is large again
+        SizeNow = Math.Max(SmallestBeside, width);
         ShareNow = Math.Clamp(whole / Room, 0.05, 0.95);
         ShowShare();
         KeepState();

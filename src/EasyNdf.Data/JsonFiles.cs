@@ -86,7 +86,16 @@ public static class JsonFiles
     /// Parses JSON text. A byte order mark at the start is ignored, as the HTML app ignores it.
     /// Throws <see cref="JsonException"/> when the text is not JSON.
     /// </summary>
-    public static JsonNode? Parse(string text) => JsonNode.Parse(text.TrimStart('﻿'));
+    public static JsonNode? Parse(string text) => JsonNode.Parse(text.TrimStart('﻿'), null, NamesOnce);
+
+    /// <summary><see cref="Parse(string)"/>, from a file's bytes (UTF-8, without its mark).</summary>
+    internal static JsonNode? Parse(ReadOnlySpan<byte> utf8) => JsonNode.Parse(utf8, null, NamesOnce);
+
+    /// <summary>
+    /// A name given twice in one object, as a line doubled by hand leaves, is refused as the text is read. .NET otherwise
+    /// throws only when something looks into that object, wherever that is: one such mod file kept the app from starting.
+    /// </summary>
+    private static readonly JsonDocumentOptions NamesOnce = new() { AllowDuplicateProperties = false };
 
     /// <summary>Reads and parses a file, or returns null when it is missing or is not JSON.</summary>
     public static JsonNode? TryRead(string path)
@@ -127,7 +136,16 @@ public static class JsonFiles
     /// old file for a moment, which Windows refuses as "access denied": the move is tried again for about a second
     /// before giving up. A read-only old file is made writable first: the app's own files are its to replace.
     /// </summary>
-    private static void PutInPlace(string temporary, string path)
+    private static void PutInPlace(string temporary, string path) => OnceFree(path, () => File.Move(temporary, path, overwrite: true));
+
+    /// <summary>Deletes a file of the app's, with the same patience and the same care for a read-only one as a save.</summary>
+    internal static void Delete(string path) => OnceFree(path, () => File.Delete(path));
+
+    /// <summary>Whether a change to a file failed because a program has it open: Windows says it is in use, a part of it is locked, or it is mapped into memory.</summary>
+    public static bool IsHeld(Exception problem) => problem is IOException && (problem.HResult & 0xFFFF) is 32 or 33 or 1224;
+
+    /// <summary>Changes a file, tried again for about a second while another program holds it.</summary>
+    private static void OnceFree(string path, Action change)
     {
         for (int attempt = 1; ; attempt++)
         {
@@ -135,14 +153,33 @@ public static class JsonFiles
             {
                 if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
                     File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-                File.Move(temporary, path, overwrite: true);
+                change();
                 return;
             }
-            catch (Exception error) when (attempt < 10 && error is IOException or UnauthorizedAccessException)
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
+                if (attempt >= 10)
+                {
+                    // "access denied" doesn't say that another program has the file open: the user is told when it does
+                    if (error is UnauthorizedAccessException && WhyHeld(path) is IOException held) throw held;
+                    throw;
+                }
                 Thread.Sleep(100);
             }
         }
+    }
+
+    /// <summary>Windows' own words for a file another program has open; null when none has.</summary>
+    private static IOException? WhyHeld(string path)
+    {
+        try
+        {
+            using var alone = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            return null;
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (IOException held) { return held; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>

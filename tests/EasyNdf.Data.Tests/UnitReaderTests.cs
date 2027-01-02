@@ -32,7 +32,7 @@ public class UnitReaderTests
                 ),
                 TVisibilityModuleDescriptor( UnitConcealmentBonus = 1.0 ),
                 TGenericMovementModuleDescriptor( MaxSpeedInKmph = 65 ),
-                TFuelModuleDescriptor( FuelCapacity = 1900 ),
+                TFuelModuleDescriptor( FuelCapacity = 1900 FuelMoveDuration = 575.0 ),
                 TScannerConfigurationDescriptor
                 (
                     VisionRangesGRU = MAP [ ( EVisionRange/Standard, 3500.0 ), ( EVisionRange/LowAltitude, 4947.0 ) ]
@@ -296,8 +296,8 @@ public class UnitReaderTests
 
         UnitCatalog catalog = ReadMadeUp(temp, files, GameTitle.Warno, texts);
 
-        Assert.Equal(new Weapons.WeaponTrait("KE", "Kinetic", "GameData:/Assets/2D/Interface/Common/traits/KE.png"), catalog.Traits!["KE"]);
-        Assert.Equal(new Weapons.WeaponTrait("F&F", "F&F", null), catalog.Traits["F&F"]);
+        Assert.Equal(new Weapons.WeaponTrait("KE", "Kinetic", "GameData:/Assets/2D/Interface/Common/traits/KE.png") { Texture = "Texture_Trait_Icon_KE", HasNoDescriptionLine = true }, catalog.Traits!["KE"]);
+        Assert.Equal(new Weapons.WeaponTrait("F&F", "F&F", null) { Texture = "Texture_Trait_Icon_fireAndForget", HasNoDescriptionLine = true }, catalog.Traits["F&F"]);
     }
 
     [Fact]
@@ -331,7 +331,7 @@ public class UnitReaderTests
         Assert.Equal("M1 TANK", tank.Name);
         Assert.Equal(("NATO", "US", "Tanks", "armor", null), (tank.Side, tank.Nation, tank.Factory, tank.Role, tank.RoleName));
         Assert.Equal((275.0, 10.0, 65.0, 75.0), (tank.Cost, tank.Strength, tank.Speed, tank.RoadSpeed));
-        Assert.Equal((2473.0, 3500.0, 1.0, 1900.0), (tank.Optics, tank.Vision, tank.Stealth, tank.Fuel));
+        Assert.Equal((2473.0, 3500.0, 1.0, 1900.0, 575.0), (tank.Optics, tank.Vision, tank.Stealth, tank.Fuel, tank.Autonomy));
         Assert.Equal(-0.15, tank.Ecm);
         Assert.Equal(new UnitArmor(18, 8, 5, 3), tank.Armor);
         Assert.Equal(["_smoke_launcher", "leader"], tank.Specialties);
@@ -632,6 +632,52 @@ public class UnitReaderTests
         Assert.Equal(65.0, tank.Game!.Speed);
         Assert.Equal(80.0, changed.Units[0].Speed);
         Assert.Null(changes.Of(changed.Units[1]));
+    }
+
+    [Fact]
+    public void A_division_says_which_rules_change_it_and_whether_a_mod_adds_it()
+    {
+        static EasyNdf.Data.Divisions.Division Named(string descriptor, string name) => new() { Descriptor = descriptor, Name = name };
+        const string first = "Descriptor_Deck_Division_US_3rd_Arm_multi", added = "Descriptor_Deck_Division_RFA_1_Gebirgs_multi";
+        var tank = new Unit { Descriptor = "Descriptor_Unit_Tank", Name = "Tank" };
+        var game = new UnitCatalog(GameTitle.Warno, [tank], new Dictionary<string, string>(), [], [Named(first, "3RD ARMORED"), Named("Descriptor_Deck_Division_Other", "OTHER")]);
+        var changed = game with { Units = [new Unit { Descriptor = tank.Descriptor, Name = tank.Name, Divisions = ["3RD ARMORED", "1. GEBIRGS"] }], Divisions = [.. game.Divisions, Named(added, "1. GEBIRGS")] };
+        RuleEdit[] edits =
+        [
+            new("New division", added, "", "Other mod"), new("3RD ARMORED · Tank: added, 1 × 8", first + "_Rule > TDeckUniteRule", "UnitRuleList", "My mod"), new("1. GEBIRGS · Tank: added, 2 × 4", added + "_Rule", "UnitRuleList", "Other mod"),
+            new("Faster tanks", "Descriptor_Unit_Tank", "MaxSpeedInKmph", "My mod"),
+        ];
+
+        UnitChanges changes = UnitChanges.Between("My mod", game, changed, edits);
+
+        // each division its own rules, not those of every division
+        Assert.Equal([new RuleOfMod("My mod", "3RD ARMORED · Tank: added, 1 × 8")], changes.OfDivision("3RD ARMORED")!.Rules);
+        Assert.False(changes.OfDivision("3RD ARMORED")!.IsNew);
+        Assert.Equal(["New division", "1. GEBIRGS · Tank: added, 2 × 4"], changes.OfDivision("1. GEBIRGS")!.Rules.Select(rule => rule.Rule));
+        Assert.True(changes.OfDivision("1. GEBIRGS")!.IsNew);
+        Assert.Null(changes.OfDivision("OTHER"));
+        Assert.True(changes.Of(changed.Units[0])!.Changed(UnitField.Divisions));
+        Assert.Equal(changes.OfDivision("1. GEBIRGS"), changes.WithAdded("My mod", ["Descriptor_Unit_New"]).OfDivision("1. GEBIRGS"));
+    }
+
+    [Fact]
+    public void Each_unit_and_division_one_rule_adds_is_the_mods()
+    {
+        EasyNdf.Engine.Rules.Rule add = new()
+        {
+            Name = "Two units", Kind = "Add",
+            Params = new() { ["Text"] = "export Descriptor_Unit_One is TEntityDescriptor ( A = 1 )\nexport Descriptor_Unit_Two is TEntityDescriptor\n(\n    A = 2\n)\nDescriptor_Deck_Division_New_multi is TDeckDivisionDescriptor ( A = 3 )" },
+        };
+        var engine = new EasyNdf.Engine.NdfEngine();
+        engine.Load("export Descriptor_Unit_Own is TEntityDescriptor ( A = 1 )");
+        RuleEdit[] edits = [.. RuleEdit.From(engine.Run([add, add], new EasyNdf.Engine.Rules.RunOptions { LogLimit = int.MaxValue }), "Other mod", [add, add])];
+
+        // the second run of the rule adds nothing: its names are taken
+        Assert.Equal(["Descriptor_Unit_One", "Descriptor_Unit_Two", "Descriptor_Deck_Division_New_multi", "Descriptor_Unit_One"], edits.Select(edit => edit.Descriptor));
+        var game = new UnitCatalog(GameTitle.Warno, [], new Dictionary<string, string>(), [], []);
+        var changed = game with { Units = [new Unit { Descriptor = "Descriptor_Unit_Two", Name = "Two" }, new Unit { Descriptor = "Descriptor_Unit_Armory", Name = "Armory" }] };
+        UnitChanges changes = UnitChanges.Between("My mod", game, changed, edits);
+        Assert.Equal(["Other mod", null], changed.Units.Select(unit => changes.Of(unit)!.AddedBy));
     }
 
     [Fact]

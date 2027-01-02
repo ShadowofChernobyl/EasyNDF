@@ -113,6 +113,8 @@
 
     <!-- the window never scrolls: both lists stretch down to its bottom, their buttons under them -->
     <DockPanel>
+        <!-- one search and filter for the three lists -->
+        <rules:ModsSearchBar x:Name="SearchBar" DockPanel.Dock="Top" Margin="0,0,0,8" />
         <!--
           .cols: the mods, the open mod's presets and the open preset's rules, 14 pixels apart, sharing the width in
           proportion (at first 270, 310 and the rest). A grip in each gap moves the line between two columns
@@ -155,6 +157,8 @@
                                 AutomationProperties.Name="{t:Text Rules.Mods}" GotKeyboardFocus="ListGotKeyboardFocus" KeyDown="ListKeyDown"
                                 DragOver="ModFilesDraggedOver" Drop="ModFilesDropped" MouseRightButtonUp="ModListRightClicked">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <StackPanel>
+                        <TextBlock x:Name="NoMods" Text="{t:Text Rules.Search.NoMods}" Foreground="{DynamicResource muted}" Padding="4,2" Visibility="Collapsed" />
                         <ItemsControl x:Name="ModLines" Focusable="False">
                             <ItemsControl.ItemTemplateSelector>
                                 <pages:ListLineTemplates>
@@ -260,6 +264,7 @@
                                 </pages:ListLineTemplates>
                             </ItemsControl.ItemTemplateSelector>
                         </ItemsControl>
+                        </StackPanel>
                     </ScrollViewer>
                 </controls:Bevel>
             </DockPanel>
@@ -295,8 +300,8 @@
                                     </DockPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
-                                    <!-- a part with no changes is dim: it opens with no rules -->
-                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                    <!-- a part with no changes is dim: it opens with no rules; so is one the search found nothing in -->
+                                    <DataTrigger Binding="{Binding IsDim}" Value="True">
                                         <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource muted}" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
@@ -315,7 +320,7 @@
                                 Focusable="True" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{t:Text Rules.Presets}" GotKeyboardFocus="ListGotKeyboardFocus" KeyDown="ListKeyDown">
                     <controls:WholeRows><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                         <StackPanel>
-                            <TextBlock x:Name="NoPresets" Text="{t:Text Rules.NoPresetsInThis}" Foreground="{DynamicResource muted}" Padding="4,2" />
+                            <TextBlock x:Name="NoPresets" Foreground="{DynamicResource muted}" Padding="4,2" />
                             <ItemsControl x:Name="PresetLines" Focusable="False">
                                 <ItemsControl.ItemTemplateSelector>
                                 <pages:ListLineTemplates>
@@ -469,12 +474,21 @@
                                                 </Grid>
                                             </Border>
                                             <TextBlock x:Name="Count" DockPanel.Dock="Right" Foreground="{DynamicResource muted}" FontSize="11" VerticalAlignment="Center"
-                                                       Margin="4,0,0,0" Visibility="Collapsed" Text="{Binding HiddenText}" />
+                                                       Margin="4,0,0,0" Visibility="Collapsed" Text="{Binding CountText}" />
+                                            <!-- a rule found by what it holds: the piece that holds the words searched for, up to about half the line (see FitPieces) -->
+                                            <TextBlock x:Name="Piece" DockPanel.Dock="Right" Foreground="{DynamicResource muted}" FontFamily="{DynamicResource mono}" FontSize="11" VerticalAlignment="Center"
+                                                       Margin="12,0,2,0" MaxWidth="{DynamicResource piece-width}" TextTrimming="CharacterEllipsis" Visibility="Collapsed" Text="{Binding Piece}" />
                                             <TextBlock x:Name="Name" Style="{StaticResource LineName}" Text="{Binding Name}" />
                                         </DockPanel>
                                     </Border>
                                     </controls:Bevel>
                                     <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding ShowsCount}" Value="True">
+                                            <Setter TargetName="Count" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasPiece}" Value="True">
+                                            <Setter TargetName="Piece" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
                                         <!-- li.in: a rule under a group's heading, 18 pixels in -->
                                         <DataTrigger Binding="{Binding IsInGroup}" Value="True">
                                             <Setter TargetName="Line" Property="Padding" Value="18,2,4,2" />
@@ -494,7 +508,6 @@
                                         <DataTrigger Binding="{Binding IsFolded}" Value="True">
                                             <Setter TargetName="Fold" Property="Content" Value="&#x25B8;" />
                                             <Setter TargetName="Fold" Property="ToolTip" Value="{t:Text Rules.Unfold.Tip}" />
-                                            <Setter TargetName="Count" Property="Visibility" Value="Visible" />
                                         </DataTrigger>
                                         <!-- cut, waiting for a paste to move it: faded, as Windows Explorer fades a file cut -->
                                         <DataTrigger Binding="{Binding IsCut}" Value="True">

@@ -155,7 +155,7 @@ public partial class UnitsPage : IDivisionEditing
     /// </summary>
     private void AddToDivision(Division division, IReadOnlyList<Unit> units)
     {
-        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters), division: division.Descriptor);
+        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters, MadeBefore(division.Descriptor)), division: division.Descriptor);
     }
 
     /// <summary>
@@ -177,12 +177,14 @@ public partial class UnitsPage : IDivisionEditing
 
     /// <summary>
     /// "+": asks for a name, then makes a new division in the mod with no units, in the fixed state a new division
-    /// starts in (<see cref="NewDivisionStart"/>). Its nation is that of the division shown; with All units, the one
-    /// nation ticked in the filter, if one is; else the first division's. It can be changed in the Division pane.
+    /// starts in (<see cref="NewDivisionStart"/>). Its nation is that of the division shown; with All units, or a division
+    /// the ticked nations leave out of the list, the one nation ticked, if one is, as the new one would be left out too; else
+    /// the first division's. It can be changed in the Division pane.
     /// </summary>
     private async void NewDivisionClicked(object sender, RoutedEventArgs e)
     {
-        (string Country, string Side)? nation = chosenDivision is Division shown ? (shown.Country, shown.Side) : NationTicked();
+        (string Country, string Side)? nation = chosenDivision is Division shown && filter.Passes(shown) ? (shown.Country, shown.Side) : NationTicked();
+        if (nation is null && chosenDivision is Division hidden) nation = (hidden.Country, hidden.Side);
         // the frame its files are made from: a game division of its nation (none of its values are kept)
         Division? start = GameDivisions.Where(division => division.IsForMultiplayer)
             .FirstOrDefault(division => nation is null || division.Country == nation.Value.Country)
@@ -217,7 +219,7 @@ public partial class UnitsPage : IDivisionEditing
         if (filter.Nations.Count != 1) return null;
         string country = filter.Nations.First();
         Unit? any = loaded?.Catalog.Units.FirstOrDefault(unit => unit.Nation == country);
-        return any is null ? null : (country, any.Side);
+        return any is null ? null : (SteelDivisionDivisions.CountryOf(country, GameDivisions), any.Side);
     }
 
     /// <summary>A new division in the mod with some units, of the first one's nation, saved and shown.</summary>
@@ -247,7 +249,7 @@ public partial class UnitsPage : IDivisionEditing
     /// <summary>Adds units to a division, saved in the mod.</summary>
     private void AddUnits(Division division, IReadOnlyList<Unit> units)
     {
-        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters), division: division.Descriptor);
+        ChangeDivisions(mod => DivisionChanges.AddUnits(mod, GameDivisions, division.Descriptor, units.Select(unit => unit.Descriptor), Rosters, MadeBefore(division.Descriptor)), division: division.Descriptor);
     }
 
     /// <summary>A unit's cards, units per card or veterancy as changed in the table, saved in the mod.</summary>
@@ -260,6 +262,23 @@ public partial class UnitsPage : IDivisionEditing
 
     /// <inheritdoc/>
     public bool ChangeRule(DivisionUnit rule) => KeepRule(rule);
+
+    /// <inheritdoc/>
+    public bool ChangeRules(IReadOnlyList<DivisionUnit> rules) => chosenDivision is Division division && ChangeRules(division, rules);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<DivisionEntry> SelectedWith(DivisionEntry clicked) =>
+        selection.All.Count > 1 && selection.IsSelected(clicked.Unit) ? EntriesOf(clicked.Unit, selection.All) : [clicked];
+
+    /// <summary>Some units as the division shown has them, those it has, the one clicked first.</summary>
+    private List<DivisionEntry> EntriesOf(Unit clicked, IReadOnlyList<Unit> units)
+    {
+        if (chosenDivision is not Division division) return [];
+        var rules = new Dictionary<string, DivisionUnit>(StringComparer.Ordinal);
+        foreach (DivisionUnit rule in division.Units) rules.TryAdd(rule.Unit, rule);
+        return [.. units.Where(unit => !ReferenceEquals(unit, clicked)).Prepend(clicked)
+            .Select(unit => rules.TryGetValue(unit.Descriptor, out DivisionUnit? rule) ? new DivisionEntry(rule, unit) : null).OfType<DivisionEntry>()];
+    }
 
     /// <summary>
     /// "Give Every Unit All Its Transports", for a freedom deck: every unit of the division that can ride in a transport
@@ -290,11 +309,11 @@ public partial class UnitsPage : IDivisionEditing
         ChangeRules(division, changed);
     }
 
-    /// <summary>Several units' lines of a division changed at once, saved in the mod as one change.</summary>
-    private void ChangeRules(Division division, List<DivisionUnit> changed)
+    /// <summary>Several units' lines of a division changed at once, saved in the mod as one change. Returns whether it was saved.</summary>
+    private bool ChangeRules(Division division, IReadOnlyList<DivisionUnit> changed)
     {
-        if (changed.Count == 0) return;
-        ChangeDivisions(mod =>
+        if (changed.Count == 0) return false;
+        return ChangeDivisions(mod =>
         {
             foreach (DivisionUnit rule in changed) DivisionChanges.SetRule(mod, GameDivisions, division.Descriptor, rule, Rosters);
         }, division: division.Descriptor);
@@ -302,6 +321,9 @@ public partial class UnitsPage : IDivisionEditing
 
     /// <inheritdoc/>
     public IReadOnlyList<Unit> TransportsFor(Unit unit) => loaded is null ? [] : Transports.ValidFor(unit, loaded.Catalog);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Unit> InGameOrder(IReadOnlySet<Unit> units) => loaded is null ? [] : [.. loaded.Catalog.Units.Where(units.Contains)];
 
     /// <summary>
     /// "Remove from Division" and the Delete key: asks first, the button that removes them taking the keyboard, so Enter
@@ -312,7 +334,9 @@ public partial class UnitsPage : IDivisionEditing
         string question = units.Count == 1
             ? Texts.Get("Divisions.Remove.Ask", ("unit", units[0].Name), ("division", division.Name))
             : Texts.Get("Divisions.Remove.AskMany", ("count", Texts.Number(units.Count)), ("division", division.Name));
-        if (await MainView.Of(this).Messages.Confirm(question, Texts.Get("Divisions.Remove.Ok"), DialogIcon.Question)) RemoveFromDivision(division, units);
+        bool remove = await MainView.Of(this).Messages.Confirm(question, Texts.Get("Divisions.Remove.Ok"), DialogIcon.Question);
+        GiveKeysToUnits();
+        if (remove) RemoveFromDivision(division, units);
     }
 
     /// <summary>
@@ -335,12 +359,12 @@ public partial class UnitsPage : IDivisionEditing
             List<Unit> inDivision = [.. selection.All.Where(InChosenDivision)];
             if (inDivision.Count == 0) return;
             e.Handled = true;
-            _ = AskToRemoveFromDivision(division, inDivision);
+            _ = KeyboardHelp.AskFromList(() => AskToRemoveFromDivision(division, inDivision));
             return;
         }
         if (part != Data.ArmoryPart.Units || selection.All.Count == 0) return;
         e.Handled = true;
-        _ = DeleteUnits([.. selection.All]);
+        _ = KeyboardHelp.AskFromList(() => DeleteUnits([.. selection.All]));
     }
 
     /// <inheritdoc/>
@@ -354,7 +378,7 @@ public partial class UnitsPage : IDivisionEditing
     {
         bool removed = ChangeDivisions(mod =>
         {
-            foreach (Unit unit in units) DivisionChanges.RemoveUnit(mod, GameDivisions, division.Descriptor, unit.Descriptor, Rosters);
+            foreach (Unit unit in units) DivisionChanges.RemoveUnit(mod, GameDivisions, division.Descriptor, unit.Descriptor, Rosters, MadeBefore(division.Descriptor));
         }, division: division.Descriptor);
         if (removed) selection.Selected = null;
     }
@@ -378,7 +402,7 @@ public partial class UnitsPage : IDivisionEditing
     private void DuplicateAs(Division division, string name)
     {
         string descriptor = "";
-        if (!ChangeDivisions(mod => descriptor = DivisionChanges.Duplicate(mod, GameDivisions, division.Descriptor, name), division: division.Descriptor)) return;
+        if (!ChangeDivisions(mod => descriptor = DivisionChanges.Duplicate(mod, GameDivisions, division.Descriptor, name, division, DivisionCopies), division: division.Descriptor)) return;
         ShowDivisionNamed(descriptor);
     }
 

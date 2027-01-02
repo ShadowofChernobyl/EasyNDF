@@ -72,6 +72,9 @@ public static class AbilityEffects
     /// <summary>The effect kind of a name; null for none.</summary>
     public static Kind? Of(string name) => Values.Concat(Others).FirstOrDefault(kind => kind.Name == name);
 
+    /// <summary>The effect kind of one of the game's types; null for one the app has no name for.</summary>
+    public static Kind? OfType(string type) => Values.Concat(Others).FirstOrDefault(kind => kind.Class == type);
+
     /// <summary>The damage types a damage effect takes: the game's EDamageType.</summary>
     public static IReadOnlyList<string> DamageTypes { get; } = ["Suppress", "Physical", "Stun"];
 
@@ -92,8 +95,7 @@ public static class AbilityEffects
     public static string Text(AbilityEffect effect)
     {
         Kind kind = Of(effect.Kind) ?? throw new ArgumentException("No effect " + effect.Kind, nameof(effect));
-        // a field the game keeps whole takes no decimal point, or generation stops
-        string amount = Number(effect.Amount ?? 0, kind.Field is string field && WholeFields.Contains(field));
+        string amount = AmountText(kind.Field ?? "", effect.Amount ?? 0);
         string body = kind.Takes switch
         {
             Takes.Value => ValueBody(kind, effect, amount),
@@ -117,7 +119,7 @@ public static class AbilityEffects
     private static string ValueBody(Kind kind, AbilityEffect effect, string amount)
     {
         string field = kind.GruField is string gru && effect.How is AbilityEffect.Set or AbilityEffect.Add ? gru : kind.Field!;
-        if (field != kind.Field) amount = Number(effect.Amount ?? 0, false);
+        if (field != kind.Field) amount = AmountText(field, effect.Amount ?? 0);
         return (kind.Extra is null ? "" : kind.Extra + " ") + "ModifierType = ~/" + ModifierType(effect.How) + " " + field + " = " + amount;
     }
 
@@ -140,6 +142,7 @@ public static class AbilityEffects
     /// <summary>Whether a value kind takes whole numbers only.</summary>
     public static bool IsWhole(Kind kind) => kind.Field is string field && WholeFields.Contains(field);
 
-    private static string Number(double value, bool whole) =>
-        whole ? ((long)Math.Round(value)).ToString(CultureInfo.InvariantCulture) : value.ToString("0.####", CultureInfo.InvariantCulture);
+    /// <summary>An effect's number as the game writes it in a property: a field the game keeps whole takes no decimal point, or generation stops.</summary>
+    public static string AmountText(string field, double amount) =>
+        WholeFields.Contains(field) ? ((long)Math.Round(amount)).ToString(CultureInfo.InvariantCulture) : amount.ToString("0.####", CultureInfo.InvariantCulture);
 }

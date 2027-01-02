@@ -1378,6 +1378,42 @@
         </Setter>
     </Style>
 
+    <!-- as PopupRadio, for choices that add up: a tick box, the choice, and its Tag (how many it lists) dimmed at the right -->
+    <Style x:Key="PopupTick" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusOutline}" />
+        <Setter Property="Foreground" Value="{DynamicResource ink}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="9,2,10,2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <Grid Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <controls:Bevel TopLeft="{DynamicResource lo}" BottomRight="{DynamicResource hi}" Background="{DynamicResource well}" />
+                                <!-- the tick of every tick box (Tick) -->
+                                <Path x:Name="Mark" Width="8" Height="8" Fill="{DynamicResource accent}" Visibility="Collapsed"
+                                      Data="M 0.96,3.68 L 0,4.96 L 3.2,8 L 8,1.44 L 6.88,0.32 L 3.04,5.44 Z" />
+                            </Grid>
+                            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding Tag}" Foreground="{DynamicResource muted}" FontSize="12" Margin="16,0,0,0"
+                                       VerticalAlignment="Center" />
+                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource hover}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!--
       #ctx: the right-click menu. A raised box on the panel colour with 3 pixels of padding, 12rem to 24rem wide; each
       item 4 by 14 pixels in, on the hover colour under the mouse; disabled items dim; a faint line between groups.

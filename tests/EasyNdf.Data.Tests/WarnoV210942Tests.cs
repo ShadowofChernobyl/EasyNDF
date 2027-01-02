@@ -206,6 +206,46 @@ public class WarnoV210942Tests
         Assert.DoesNotContain(rules, rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == "Ammunition.ndf");
     }
 
+    /// <summary>A weapon is changed in every unit that carries it: 70 rules with one name didn't say which unit each is for.</summary>
+    [Fact]
+    public void Each_rule_for_a_weapon_s_picture_and_traits_names_its_unit()
+    {
+        UnitCatalog catalog = Read();
+        var mod = new Mod { Name = "My mod", Game = GameTitle.Warno };
+        mod.WeaponEdits.Add(new WeaponEdit { Descriptor = Ammunition, Traits = ["MOTION"] });
+        Dictionary<string, Loadout> twice = new(catalog.Loadouts) { ["WeaponDescriptor_Other"] = catalog.Loadouts[Loadout] };
+
+        JsonArray rules = WeaponChangeRules.For(mod, catalog.Weapons, new TextCatalog(), loadout => loadout == Loadout ? "Tank" : "Other Tank", twice);
+
+        string weapon = catalog.Weapons.Single(each => each.Descriptor == Ammunition).Name;
+        Assert.Equal([weapon + ": Tank", weapon + ": Other Tank"], rules.Where(rule => (string?)rule!["Kind"] == "Edit").Select(rule => (string?)rule!["Name"]));
+    }
+
+    /// <summary>WARNO has four units called PT-76B, whose rules were still alike. Only a name that units of different loadouts share gets the descriptor.</summary>
+    [Fact]
+    public void Rules_for_units_of_the_same_name_have_their_descriptors_too()
+    {
+        UnitCatalog catalog = Read();
+        string weapon = catalog.Weapons.Single(each => each.Descriptor == Ammunition).Name;
+        string[] three = ["WeaponDescriptor_A", "WeaponDescriptor_B", "WeaponDescriptor_C"];
+        var texts = new TextCatalog();
+        texts.AddEnglish("""{"Weapons.Rule.Loadout":"given to {units}"}""", "units.json");
+        List<string> Named(Mod mod) =>
+        [
+            .. WeaponChangeRules.For(mod, catalog.Weapons, texts, loadout => loadout == three[2] ? "Tank" : "PT-76B", three.ToDictionary(each => each, _ => catalog.Loadouts[Loadout]),
+                    loadoutUnits: loadout => loadout.Replace("WeaponDescriptor_", "PT76B_", StringComparison.Ordinal))
+                .Where(rule => (string?)rule![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey] == "WeaponDescriptor.ndf").Select(rule => (string)rule!["Name"]!).Distinct(),
+        ];
+
+        Assert.Equal([$"{weapon}: PT-76B (PT76B_A)", $"{weapon}: PT-76B (PT76B_B)", $"{weapon}: Tank"],
+            Named(new Mod { Name = "My mod", Game = GameTitle.Warno, WeaponEdits = [new WeaponEdit { Descriptor = Ammunition, Traits = ["MOTION"] }] }));
+        // a copy given to them: its two rules for one unit, which takes it and shows it, stay alike
+        Assert.Equal(["Mine: given to PT-76B (PT76B_A)", "Mine: given to PT-76B (PT76B_B)", "Mine: given to Tank"],
+            Named(new Mod { Name = "My mod", Game = GameTitle.Warno, Weapons = [new ModWeapon { Descriptor = "Ammo_EZ_Mine", Name = "Mine", MadeFrom = Ammunition, Traits = ["HEAT"], Loadouts = [.. three] }] }));
+        Assert.Equal(["Mine: given to PT-76B"],
+            Named(new Mod { Name = "My mod", Game = GameTitle.Warno, Weapons = [new ModWeapon { Descriptor = "Ammo_EZ_Mine", Name = "Mine", MadeFrom = Ammunition, Traits = ["HEAT"], Loadouts = [three[0]] }] }));
+    }
+
     [Fact]
     public void Rules_made_for_UniteDescriptor_ndf_run_on_TacticalUnits_ndf()
     {

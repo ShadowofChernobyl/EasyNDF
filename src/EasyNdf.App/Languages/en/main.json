@@ -178,6 +178,7 @@
   "Main.PopOut.Close.Tip": "Close: {tab} returns to the main window",
   "Main.PopOut.Tour": "Not while the tutorial runs.",
   "Main.RuleOpen": "Finish the open rule first.",
+  "Main.PopupOpen": "Close the open popup first.",
   "Main.BundledMod.Title": "{mod}: Update Available",
   "Main.BundledMod.Ask": "Updating replaces old rule sets & Armory changes with the new ones",
   "Main.BundledMod.Update": "Update",

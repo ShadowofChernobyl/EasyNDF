@@ -82,14 +82,35 @@ public sealed record WeaponChoice(string Field, bool IsSwitch)
             (string family, int level) = SteelDivisionAmmunition.DamageOf(written);
             return changed with { DamageFamily = family, DamageLevel = level };
         }
-        if (Field == WeaponFileValues.DamageFamily) return changed with { DamageFamily = FamilyName(written) };
+        if (Field == WeaponFileValues.DamageFamily)
+        {
+            // its sort goes by its kind of damage, as the reader has it
+            WeaponKind Sort(string family) => WeaponKinds.Of(weapon.Name, family, weapon.File, weapon.Missile);
+            string family = FamilyName(written);
+            return changed with { DamageFamily = family, Kind = weapon.Kind == Sort(weapon.DamageFamily) ? Sort(family) : weapon.Kind };
+        }
         if (Field == WeaponFileValues.HasDeploymentTime) return changed with { MustDeploy = written == On };
         // the partner of each goes with it, as generation stops on one without the other (WeaponLimits)
         if (Field == "CanShootOnPosition")
             return written != On ? changed.WithoutFileValue(SalvosOnPosition) : changed.FileNumber(SalvosOnPosition) is > 0 ? changed : changed.WithFileValue(SalvosOnPosition, "1");
         if (Field == "TirReflexe" && written == Off && changed.FileValue(NoReflexOnPriority) == On) return changed.WithFileValue(NoReflexOnPriority, Off);
-        if (Field == "MissileDescriptor") return changed with { Missile = written == "nil" ? null : written };
+        if (Field == "MissileDescriptor")
+        {
+            WeaponKind Sort(string? missile) => WeaponKinds.Of(weapon.Name, weapon.DamageFamily, weapon.File, missile);
+            string? missile = written == "nil" ? null : written[(written.LastIndexOf('/') + 1)..];
+            return changed with { Missile = missile, Kind = weapon.Kind == Sort(weapon.Missile) ? Sort(missile) : weapon.Kind };
+        }
         return changed;
+    }
+
+    /// <summary>What a choice is set to on some weapons, as the file writes it, in order; on and off for a switch.</summary>
+    public IReadOnlyList<string> Used(IEnumerable<Weapon> weapons)
+    {
+        if (IsSwitch) return [On, Off];
+        var values = new SortedSet<string>(NumbersInOrder.Instance);
+        foreach (Weapon each in weapons)
+            if (Read(each) is string written) values.Add(written);
+        return [.. values];
     }
 
     /// <summary>
@@ -103,9 +124,7 @@ public sealed record WeaponChoice(string Field, bool IsSwitch)
     public IReadOnlyList<string> Offered(Weapon weapon, IEnumerable<Weapon> weapons, IReadOnlyDictionary<string, int>? levels)
     {
         if (IsSwitch) return [On, Off];
-        var values = new SortedSet<string>(NumbersInOrder.Instance);
-        foreach (Weapon each in weapons)
-            if (Read(each) is string written) values.Add(written);
+        var values = new SortedSet<string>(Used(weapons), NumbersInOrder.Instance);
         if (Read(weapon) is string own) values.Add(own);
         if (Field != WeaponFileValues.DamageFamily) return [.. values];
         return [.. values.Where(family => family == Read(weapon) || ArmorLevels.Allows(levels, family, weapon.DamageLevel))];

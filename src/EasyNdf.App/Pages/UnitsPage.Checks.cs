@@ -229,14 +229,7 @@ public partial class UnitsPage
     internal void OpenNewUnitNow() => OpenNewUnitWindow();
 
     /// <summary>Duplicates a unit under a name, as Duplicate Unit… does once the name is typed.</summary>
-    internal void DuplicateUnitNow(Unit unit, string name)
-    {
-        ModUnit copy = OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)?.Copy() ?? new ModUnit { MadeFrom = unit.Descriptor, IsDuplicate = true };
-        copy.Name = name;
-        copy.Descriptor = ModUnit.NewDescriptor(name, unit.Nation, TakenUnitDescriptors(), AppData.Current.NamePrefix, ModUnit.KindOf(copy.MadeFrom));
-        copy.Prefix = UnitValues.Kept(AppData.Current.NamePrefix);
-        MakeUnit(copy, []);
-    }
+    internal void DuplicateUnitNow(Unit unit, string name) => DuplicateUnitAs(unit, name);
 
     /// <summary>Deletes a unit the mod adds, as Delete Unit does once the question is answered.</summary>
     internal void DeleteUnitNow(Unit unit) => ChangeDivisions(mod => ModUnit.RemoveFrom(mod, unit.Descriptor));

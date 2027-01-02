@@ -93,8 +93,12 @@ public static class UnitReader
         "WeaponTextures.ndf",
         // the unit specialties and their pictures: a mod's new specialties are named there
         UnitSpecialtyReader.File, UnitSpecialtyReader.TexturesFile,
+        // the weapon traits and their icons, likewise: those another mod makes, and the open mod's whose rules were made editable
+        WeaponTraitChangeRules.TraitsFile, WeaponTraitChangeRules.TexturesFile,
         // the squads' looks: the soldiers of a mod's new squad hold their weapons in the 3D viewer
         WeaponLooks.InfantryFile,
+        // what the specialties' abilities do, when and to whom
+        AbilityChangeRules.AbilitiesFile, AbilityChangeRules.EffectsFile, AbilityChangeRules.ConditionsFile,
         // the order of the Armory's tabs, as the game's armory screen lists them
         "UISpecificShowRoomArmoryComponent.ndf",
     ];
@@ -141,7 +145,8 @@ public static class UnitReader
         IReadOnlyDictionary<string, string> flags = knownFlags ?? ReadFlagSources(files);
         Dictionary<string, int> deckNumbers = ReadDeckNumbers(files);
         Dictionary<string, int> armorLevels = ReadArmorLevels(files);
-        Dictionary<string, SpecialOrders> orders = game == GameTitle.Warno ? OnOrder.ReadOrders(files.Read("Generated/Gameplay/Gfx/OrderAvailability_Tactic.ndf") ?? "") : [];
+        Dictionary<string, IReadOnlyList<string>> orders = game == GameTitle.Warno ? OnOrder.ReadOrders(files.Read("Generated/Gameplay/Gfx/OrderAvailability_Tactic.ndf") ?? "") : [];
+        GameTraits? traits = game == GameTitle.Warno ? new GameTraits() : null;
 
         var units = new List<Unit>();
         // each unit's weapon set, for a Steel Division 2 defence's bunker (the units file is read first)
@@ -152,17 +157,46 @@ public static class UnitReader
             foreach (Declaration declaration in Declarations(files, path, IsUnitName, problems, mustExist))
             {
                 if (declaration.Value is not ObjectValue unit) continue;
-                Unit read = ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales, unitWeaponSets, orders);
+                Unit read = ReadUnit(declaration.Name, file, unit, texts, weaponSets, ammunition, divisions, pictures, deckNumbers, scales, unitWeaponSets, orders, traits);
                 units.Add(read);
                 if (read.WeaponSet is string set) unitWeaponSets[read.Descriptor] = set;
             }
         }
+        traits?.Learn(units);
         return new UnitCatalog(game, units, flags, problems, allDivisions, battlegroupCards, armorLevels, Weapon.WithUsersAmong(ammunition.Values, units), loadouts,
             WeaponTraitReader.Read(files, texts), weaponPictures, ReadTabOrder(files))
         {
             Specialties = UnitSpecialtyReader.Read(files, texts),
+            Abilities = game == GameTitle.Warno ? GameAbilities.Read(files) : [],
             MissingFiles = game == GameTitle.Warno ? ArmoryFiles.MissingFrom(files) : [],
         };
+    }
+
+    /// <summary>
+    /// Some units as the files have them, without reading the rest: the weapons they carry are those of their loadouts in units
+    /// read whole, and their divisions, pictures and deck numbers are left out.
+    /// </summary>
+    /// <param name="names">The units, by descriptor.</param>
+    /// <param name="whole">The units read whole, from these files or later ones.</param>
+    internal static List<Unit> ReadSome(GameDataFiles files, GameTitle game, GameTexts texts, IReadOnlySet<string> names, UnitCatalog whole)
+    {
+        var some = new List<Unit>();
+        Scales scales = ReadScales(files);
+        Dictionary<string, IReadOnlyList<string>> orders = game == GameTitle.Warno ? OnOrder.ReadOrders(files.Read("Generated/Gameplay/Gfx/OrderAvailability_Tactic.ndf") ?? "") : [];
+        GameTraits? traits = whole.Units.Select(unit => unit.Build?.Traits).FirstOrDefault(known => known is not null);
+        var weapons = new Dictionary<string, Weapon>(StringComparer.Ordinal);
+        foreach (Weapon weapon in whole.Weapons ?? []) weapons.TryAdd(weapon.Descriptor, weapon);
+        foreach ((string fileRead, _) in UnitFilesRead)
+        {
+            (string path, string file) = WhereIs(files, fileRead);
+            foreach (Declaration declaration in Declarations(files, path, names.Contains, [], mustExist: false))
+            {
+                if (declaration.Value is not ObjectValue unit) continue;
+                Unit read = ReadUnit(declaration.Name, file, unit, texts, [], [], [], [], [], scales, new Dictionary<string, string>(), orders, traits);
+                some.Add(read.WeaponSet is string set && whole.Loadouts?.GetValueOrDefault(set) is Loadout loadout ? read.WithLoadout(set, LoadoutRules.WeaponsOf(loadout, weapons)) : read);
+            }
+        }
+        return some;
     }
 
     // ---- one unit ----
@@ -171,7 +205,7 @@ public static class UnitReader
         string descriptor, string file, ObjectValue unit, GameTexts texts,
         Dictionary<string, List<(string Ammunition, int Count)>> weaponSets, Dictionary<string, Weapon> ammunition,
         Dictionary<string, List<string>> divisions, Dictionary<string, string> pictures, Dictionary<string, int> deckNumbers, Scales scales,
-        IReadOnlyDictionary<string, string> unitWeaponSets, IReadOnlyDictionary<string, SpecialOrders> orders)
+        IReadOnlyDictionary<string, string> unitWeaponSets, IReadOnlyDictionary<string, IReadOnlyList<string>> orders, GameTraits? traits)
     {
         // what transports go by: the unit's tags; as a transport, the tags it carries and its seats; the seats it takes in one
         var fields = new UnitFields(unit);
@@ -220,6 +254,7 @@ public static class UnitReader
             SpeedScale = speed.Scale,
             SpeedIsInFlight = speed.IsInFlight,
             RoadSpeed = Number(fields.Find("DisplayRoadSpeedInKmph")) ?? Number(fields.Find("RealRoadSpeed")),
+            RoadFactor = Number(fields.Find("SpeedBonusFactorOnRoad")) ?? 1 + Number(fields.Find("SpeedBonusOnRoad")),
             AccelerationGru = Number(fields.Find("MaxAccelerationGRU")),
             DecelerationGru = Number(fields.Find("MaxDecelerationGRU")),
             Optics = opticsInFlight ? NumberFor(optics, "LowAltitude") : NumberFor(optics, "Standard") ?? Number(fields.Find("OpticalStrength")),
@@ -228,6 +263,7 @@ public static class UnitReader
             MetresScale = metresScale,
             Stealth = Number(fields.Find("UnitConcealmentBonus")),
             Fuel = Number(fields.Find("FuelCapacity")),
+            Autonomy = Number(fields.Find("FuelMoveDuration")),
             Supply = Number(fields.Find("SupplyCapacity")),
             ForwardDeploy = Number(fields.Find("DeploymentShiftGRU")),
             Ecm = Number(fields.Find("HitRollECM")),
@@ -237,7 +273,7 @@ public static class UnitReader
                     .Select(name => name.StartsWith(SpecialtyAbilities.Prefix, StringComparison.Ordinal) ? name[SpecialtyAbilities.Prefix.Length..] : name)]
                 : null,
             OrderList = orderList,
-            SpecialOrders = orderList is null ? default : orders.GetValueOrDefault(orderList),
+            SpecialOrders = orderList is not null && orders.TryGetValue(orderList, out IReadOnlyList<string>? taken) ? OnOrder.SpecialIn(taken) : default,
             WeaponSet = weaponSet,
             Weapons = (weaponSet ?? bunkerSet) is string carried && weaponSets.TryGetValue(carried, out var mounts)
                 ? mounts.Select(mount => WeaponOf(mount.Ammunition, mount.Count, ammunition)).ToList()
@@ -255,7 +291,30 @@ public static class UnitReader
             // a way written as an object (TRotateAroundAttackStrategyDescriptor ( ... )) by its type
             AttackStrategies = fields.Find("AttackStrategiesDescriptorsSortedByPriority") is ListValue strategies
                 ? [.. ItemsOf(strategies).Select(way => way is ObjectValue written ? written.TypeName : Text(way)).OfType<string>()] : null,
+            Build = traits is null ? null : BuildOf(fields, traits, orderList is null ? null : orders.GetValueOrDefault(orderList)),
         };
+    }
+
+    /// <summary>What of a WARNO unit the game's traits rest on (<see cref="GameTraits"/>).</summary>
+    private static UnitBuild BuildOf(UnitFields fields, GameTraits traits, IReadOnlyList<string>? orders)
+    {
+        string? Named(string field) => fields.Find(field) is ScalarValue value ? value.Text.Trim('\'', '"') : null;
+        string? paths = Named("PathfindType");
+        UnitSort sort = fields.ModuleOf("TInfantrySquadModuleDescriptor") is not null ? UnitSort.Squad
+            : fields.ModuleOf("TAirplaneModuleDescriptor") is not null ? UnitSort.Plane
+            : fields.ModuleOf("THelicopterMovementModuleDescriptor") is not null ? UnitSort.Helicopter
+            : fields.ModuleOf("TLandMovementModuleDescriptor") is null ? UnitSort.Other
+            : paths?.EndsWith("/Infantry", StringComparison.Ordinal) == true ? UnitSort.Gun : UnitSort.Vehicle;
+        Dictionary<string, string>? modules = null;
+        foreach (string type in GameTraits.ModulesKept)
+            if (fields.ModuleOf(type) is ObjectValue module) (modules ??= new(StringComparer.Ordinal))[type] = traits.Shared(GameTraits.TextOf(module));
+        var build = new UnitBuild(sort, traits)
+        {
+            Levels = Named("ExperienceLevelsPackDescriptor"), Terrain = Named("TerrainSpeedFactors"), Paths = paths, InfoPanel = Named("InfoPanelConfigurationToken"),
+            ReactiveArmor = string.Equals(Named("ExplosiveReactiveArmor"), "true", StringComparison.OrdinalIgnoreCase), Orders = orders ?? [],
+            SeesRadars = NumberFor(fields.Find("OpticalStrengths"), "AntiRadar"),
+        };
+        return modules is null ? build : build with { Modules = modules };
     }
 
     /// <summary>How the unit names its 3D model (see <see cref="UnitLook"/>); null when it names none.</summary>
@@ -440,14 +499,16 @@ public static class UnitReader
     private sealed record Speeds(double? Shown, double? Scale, bool IsInFlight);
 
     /// <summary>
-    /// A unit's speed: WARNO's MaxSpeedInKmph as it is; Steel Division 2's Maxspeed (a land unit) or its
-    /// TAirplaneMovementModuleDescriptor's Speed (a plane), divided by its kind's fake factor (SpeedFakefactorType,
-    /// Vehicle or Infantry; a plane's is Air), as the game shows it. When the factor is not known, the files' number,
-    /// with no scale.
+    /// A unit's speed: WARNO's MaxSpeedInKmph as it is, for a plane its SpeedInKmph, which it flies at and its card in the
+    /// game shows (its MaxSpeedInKmph, the same number in the game's files, does neither); Steel Division 2's Maxspeed (a
+    /// land unit) or its TAirplaneMovementModuleDescriptor's Speed (a plane), divided by its kind's fake factor
+    /// (SpeedFakefactorType, Vehicle or Infantry; a plane's is Air), as the game shows it. When the factor is not known,
+    /// the files' number, with no scale.
     /// </summary>
     private static Speeds SpeedOf(UnitFields unit, Scales scales)
     {
-        if (Number(unit.Find("MaxSpeedInKmph")) is double kilometresPerHour) return new Speeds(kilometresPerHour, 1, false);
+        NdfValue? inFlight = unit.Find("SpeedInKmph");
+        if ((Number(inFlight) ?? Number(unit.Find("MaxSpeedInKmph"))) is double kilometresPerHour) return new Speeds(kilometresPerHour, 1, inFlight is not null);
         double? landSpeed = Number(unit.Find("Maxspeed"));
         ObjectValue? flight = landSpeed is null ? unit.ModuleOf("TAirplaneMovementModuleDescriptor") : null;
         double? speed = landSpeed ?? (flight is null ? null : Number(Own(flight, "Speed")));
@@ -628,6 +689,7 @@ public static class UnitReader
                 Bone = Number(Own(turret, "YulBoneOrdinal")) is double bone ? (int)bone : null,
                 Master = Number(Own(turret, "MasterTurretYulBoneOrdinal")) is double master ? (int)master : null,
                 TagText = Own(turret, "Tag") is ScalarValue tag ? tag.Text : null,
+                HasTargetPosition = Own(turret, LoadoutRules.TargetPositionProperty) is not null,
             });
         }
         int mountsInTurrets = turrets.Sum(turret => turret.Mounts.Count);
@@ -757,6 +819,7 @@ public static class UnitReader
             Missile = missile,
             MustDeploy = Text(Own(ammunition, "HasDeploymentTime")) == "True",
             FileValues = WeaponFileValues.Read(ammunition, scales.InMetres, mount),
+            OnEveryMount = mount is null ? [] : [.. Weapon.EveryMountSays.Where(property => Own(mount, property) is ScalarValue).Select(property => (property, ((ScalarValue)Own(mount, property)!).Text))],
         };
     }
 

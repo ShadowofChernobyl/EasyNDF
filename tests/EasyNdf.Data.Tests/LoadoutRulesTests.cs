@@ -621,9 +621,10 @@ public class LoadoutRulesTests
         LoadoutChange first = new(LoadoutChange.Add, 2, 0, "Ammo_HMG_M2HB", "", Number: 20), second = first with { Mount = 1, Ammunition = "Ammo_Autocanon_M230" };
         List<LoadoutChange> changes = [new(LoadoutChange.NewTurret, 2, 0, MountText: turret), first, second];
 
-        LoadoutRules.TakeBack(changes, first);
+        var tank = new Loadout("WeaponDescriptor_Tank_US", [], []);
+        LoadoutRules.TakeBack(changes, first, tank, (_, _) => null);
         Assert.Equal([LoadoutChange.NewTurret, LoadoutChange.Add], changes.Select(change => change.Kind));
-        LoadoutRules.TakeBack(changes, second);
+        LoadoutRules.TakeBack(changes, second, tank, (_, _) => null);
         Assert.Empty(changes);
     }
 

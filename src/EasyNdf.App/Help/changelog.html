@@ -1,4 +1,157 @@
 <p>What changed in each version, newest first.</p>
+<h2>1.3.3</h2>
+<h3 data-area="general">General</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>When a mod's file can't be read, a popup at the start names the mod, the mistake and its line. Open Folder shows the file, Try Again reads it again.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>The Editor and Help, each in a window of its own, can be used while a popup is open in another window.</li>
+  <li>Alt and a click on a folder's arrow opens or closes every folder: on the Mods and Files tabs, in the Details pane, and the unit types in the Armory.</li>
+  <li>Starting EasyNDF while it is already open shows the open window. A second one could overwrite your changes.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>One mistake in a mod file, such as a line that is there twice, kept EasyNDF from starting.</li>
+  <li>After an update, the first Undo brought back rules made by the earlier version.</li>
+  <li>A second click on a button with a menu or panel closed it and opened it again.</li>
+  <li>Ctrl+Up and Ctrl+Down in a popup moved to the buttons behind it.</li>
+  <li>While a right-click menu was open, nothing could be scrolled. Scrolling now closes the menu.</li>
+  <li>The loading bar flickered while EasyNDF started.</li>
+  <li>Some buttons lost their last letters, such as Done and Generate for generated divisions.</li>
+  <li>Translations: about 3,700 corrections in German, French, Russian, Chinese and Japanese.</li>
+  <li>Tutorial: in German, French and Russian it got stuck at the number 1.5.</li>
+  <li>Enter on a popup's Cancel button or × kept the changes, as Done does.</li>
+  <li>A setting of the wrong kind in the settings file kept EasyNDF from starting.</li>
+  <li>In a smaller window, the Details, Unit and Weapon panes were cut off at the edge.</li>
+</ul>
+<h3 data-area="armory">Armory</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Weapon Traits (WARNO): click a weapon's trait icons to tick its traits. Each one also gives the weapon its effect: Motion fires on the move.</li>
+  <li>Weapon traits of your own, with an icon, a name, and effects on the weapon, its units and units near each hit. You can also change and delete WARNO's own.</li>
+  <li>A weapon can have a fourth trait icon.</li>
+  <li>Right-click a specialty or a weapon trait for Icon Only or Effect Only.</li>
+  <li>Autonomy beside Fuel: how many seconds a full tank lasts. Its tooltip shows the distance.</li>
+  <li>Edit Specialty and Edit Trait show what WARNO's own do and what your mods' rules add to them, each effect in a tooltip. You can also change the numbers of WARNO's abilities: Resolute with 40% less suppression, not 20%.</li>
+  <li>Select several units in a division: Specialties… and Transports… on the right-click menu, and a card's truck and veterancy marks, change all of them.</li>
+  <li>Select several weapons with Ctrl+Click, Shift+Click or Ctrl+A: Weapon Traits… on the right-click menu changes all of them.</li>
+  <li>The Armory remembers its filters, such as the nations you ticked, for the next start. Remember filters in Settings switches that off.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Specialties (WARNO): ticking one also gives the unit its effect: Transport makes it a transport. Ticks from before 1.3.3 stay Icon Only until you change them.</li>
+  <li>A weapon you swap in brings the number of salvos WARNO's units carry of it. A weapon you add gets the same number.</li>
+  <li>Edit Ability: click an effect to change its number.</li>
+  <li>Duplicate Unit on Divisions and Battlegroups puts the copy into that division, with the same cards, and you stay there.</li>
+  <li>Cards and Veterancy: − and + at a veterancy level now always take away or add one unit. A field you clear becomes 0.</li>
+  <li>The nations you tick also filter the list of divisions.</li>
+  <li>Large mods: changes to battlegroup cards, units and weapons, and Undo, take half the time or less.</li>
+  <li>When you change a division or move a unit to another tab, cards that no longer fit are taken out of the Official Battlegroup, and a notice says which. They stopped the mod generation before.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A plane's new speed did nothing in the game.</li>
+  <li>Road Speed only changed the number on the card, not how fast the unit drives.</li>
+  <li>A new Speed also made a unit faster on roads, although its card didn't say so.</li>
+  <li>Copying a unit with a 3D model of your own stopped the mod generation.</li>
+  <li>After Make Editable, copies of a changed unit or weapon lost the changes, and copies of a new weapon weren't exported.</li>
+  <li>A copied weapon given to a unit with other weapon changes wasn't exported, or showed the old weapon's icons, picture and caliber.</li>
+  <li>Units with weapon changes of their own kept WARNO's picture and icons on weapons your mod had changed.</li>
+  <li>The Weapons tab left out units your mod adds or gives other weapons.</li>
+  <li>The Specialties popup stayed at the left after Edit Specialty closed.</li>
+  <li>After an Armory popup closed, Ctrl+A, Delete and the arrow keys did nothing until the next click.</li>
+  <li>A copied division showed the units, numbers and card slots that another mod gives the original, but they were never exported, and Remove from Division did nothing to those units. It now shows what is exported, and a new copy keeps everything you see.</li>
+  <li>Remove from Division did nothing to a unit that another mod puts into the division.</li>
+  <li>The tooltip of a unit's division listed every rule of the other mods and filled the screen.</li>
+  <li>Units and divisions that another mod adds were said to be added by the open mod.</li>
+  <li>Steel Division 2: a new unit with a transport of its own was left out of its division after the next change.</li>
+  <li>A smoke grenade added to a squad had no Smoke Pos button, so the squad couldn't throw it. Smoke launchers added to a vehicle as a weapon had no Smoke button.</li>
+  <li>Two mods that put the same unit into a division, or one that changed a unit the other had put in, stopped the game.</li>
+  <li>Signature units that another mod had put into the division were missing from the export.</li>
+  <li>Battlegroups: cards set back to the game's stayed as another mod had them.</li>
+  <li>Steel Division 2: German divisions were listed under SS instead of Germany, and a new one had no flag in the game.</li>
+  <li>Steel Division 2: the export warned that changed units of a DLC division are left out, though it writes them.</li>
+  <li>Two mods that both filled the same spare tab, or gave the same unit a look of its own, stopped mod generation.</li>
+  <li>A new division with units of a tab made by the mod crashed the game while it generated the mod.</li>
+  <li>Units with changed weapons showed no weapons when the mod's own rules changed units after the Armory.</li>
+  <li>Steel Division 2: a machine gun added to a turret that had only guns stopped the generation of the mod.</li>
+  <li>Steel Division 2: a weapon put in another's place showed the power of the old one in the game.</li>
+  <li>Steel Division 2: units could be added to 38 more divisions that belong to a DLC, which stopped the generation.</li>
+  <li>Steel Division 2: weapon values the game refuses, such as a reload shorter than the time between shots, weren't caught.</li>
+  <li>Steel Division 2: taking a unit or a transport out of a division broke the game's ready-made deck of it, and the generation with it.</li>
+  <li>Steel Division 2: taking the only weapon off a squad's slot left the slot empty, which the game refuses.</li>
+  <li>Steel Division 2: a mod with many generated divisions took minutes to export; 15 of them now take 17 seconds.</li>
+  <li>A weapon put in the place of one without a caliber, such as a flamethrower, showed no caliber in the game.</li>
+</ul>
+<h3 data-area="export">Export</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Map Mods also lists map mods made for an older WARNO, in gray and with the reason.</li>
+  <li>The Generate window names your other mods that also have ID 0, because WARNO may load the wrong one.</li>
+  <li>Export stops for a unit with more than 32 moving parts, and for a specialty or trait icon that WARNO doesn't have.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>A mod with generated divisions couldn't be exported alone after it was exported together with another mod.</li>
+</ul>
+<h3 data-area="files">Files</h3>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Details said "Preview only, nothing was saved" after an export.</li>
+  <li>In French and Chinese, Add Files didn't show .ndf and .zip files.</li>
+</ul>
+<h3 data-area="help">Help</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>Sections on Weapon Traits and on the Mods tab's search.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Three sentences named buttons that are gone.</li>
+</ul>
+<h3 data-area="mods">Mods</h3>
+<h4 data-kind="added">Added</h4>
+<ul>
+  <li>A search over mods, rule sets and rules (Ctrl+F). { } also searches inside the rules.</li>
+  <li>A filter beside it: file, rule type, on or off, and what a rule did in the last run.</li>
+  <li>After an import, a list of files that are damaged or missing in the mod file. Click one to choose it again.</li>
+</ul>
+<h4 data-kind="changed">Changed</h4>
+<ul>
+  <li>Deleting an Armory rule takes back the change it comes from. The question before it says which change that is and what goes with it.</li>
+  <li>Weapon rules are named after their unit, as in "AA R60M Vympel: MiG-21bis [AA]". They all had the same name before.</li>
+  <li>Large mods: opening a mod, a rule set or a rule takes half the time or less.</li>
+  <li>A damaged file in a mod package no longer stops its import. The rest comes in.</li>
+  <li>Back Up All Mods names the mods it leaves out because their files can't be read.</li>
+  <li>The rule popup goes back to the center when the condition or action popup beside it closes.</li>
+</ul>
+<h4 data-kind="fixed">Fixed</h4>
+<ul>
+  <li>Some Armory rules came back right after you deleted them.</li>
+  <li>After you deleted the rule of your own specialty, WARNO closed when its Armory was opened.</li>
+  <li>Undo skipped changes to groups of rule sets and to the run order, and lost them.</li>
+  <li>Rules you cut and pasted were sometimes copied, or wrote a second file of the mod.</li>
+  <li>Import with Replace could lose both mods when the drive was full.</li>
+  <li>Deleting or replacing a mod whose file was open in another program showed a general error. Now it names the program and offers Try Again.</li>
+  <li>A mod that couldn't be deleted was switched off and moved to the end.</li>
+  <li>Import with Keep Both failed when the same file also had a mod with the new name.</li>
+  <li>Make Editable on a copied weapon changed what other units carry.</li>
+  <li>Updating the WARNO Tactical Overhaul that comes with EasyNDF left out its specialties, abilities, nations and traits.</li>
+  <li>A rule set's number of rules counted its folders too.</li>
+  <li>A rule's link in Mod Conflicts didn't show the rule when its group was folded.</li>
+  <li>Show in Armory from the Mods tab's own window opened the wrong tab.</li>
+  <li>In German, a duplicated rule set applied to no file.</li>
+  <li>A mod file made by hand with a rule's switch written as text kept EasyNDF from starting once it was imported.</li>
+  <li>A change that could not be saved, as with a full disk, was lost without a word. EasyNDF now says so and tries again.</li>
+  <li>Restoring a backup put the mods in another order than they had.</li>
+  <li>A rule pasted while another was open was overwritten by Cancel.</li>
+  <li>A rule changed after Ctrl+X was pasted as it had been before the change.</li>
+  <li>Shift+click and Ctrl+A in the Rule Sets list also selected rule sets in folded groups.</li>
+  <li>Files and pictures of a mod whose name starts with a dot were not found.</li>
+  <li>Export Mod left neither the old nor the new file when the disk was full.</li>
+</ul>
 <h2>1.3.2</h2>
 <h3 data-area="general">General</h3>
 <h4 data-kind="fixed">Fixed</h4>

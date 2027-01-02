@@ -32,4 +32,18 @@ public sealed class RulesNamingTests
                     && rule?.ToJsonString().Contains(name, StringComparison.Ordinal) == true), found.GetValueOrDefault(name));
         }
     }
+
+    [Theory]
+    [InlineData("unnamed Look( BlackHoleKey = 'V44X_US' )", true)]
+    [InlineData("V44X_US", true)]
+    [InlineData("V44X_US_2 V44X_US", true)]
+    // a part of a longer name is another name
+    [InlineData("unnamed Look( BlackHoleKey = 'V44X_US_2' )", false)]
+    [InlineData("EZ_V44X_US", false)]
+    [InlineData("", false)]
+    public void A_rule_names_only_what_stands_in_it_as_a_word(string text, bool names)
+    {
+        Assert.Equal(names, RulesNaming.Names(new JsonObject { ["Name"] = "Rule", ["Params"] = new JsonObject { ["NdfText"] = text } }, "V44X_US"));
+        Assert.Equal(names, RulesNaming.Names(new JsonObject { ["Conditions"] = new JsonArray(null, new JsonObject { ["Value"] = text, ["Number"] = 3 }) }, "V44X_US"));
+    }
 }

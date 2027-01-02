@@ -98,11 +98,11 @@ public partial class MainView
     /// <summary>About what a mod's Armory changes take: its divisions, units, unit and weapon changes and weapons.</summary>
     private static long ArmoryChangeBytes(Mod mod)
     {
-        string counts = $"{mod.Divisions.Count} {mod.Units.Count} {mod.UnitEdits.Count} {mod.WeaponEdits.Count} {mod.Weapons.Count}";
+        string counts = $"{mod.Divisions.Count} {mod.Units.Count} {mod.UnitEdits.Count} {mod.WeaponEdits.Count} {mod.Weapons.Count} {mod.WeaponTraits.Count}";
         if (armoryChangeSizes.TryGetValue(mod, out Tuple<string, long>? known) && known.Item1 == counts) return known.Item2;
         long characters = mod.Divisions.Sum(each => CharactersIn(each.ToJson())) + mod.Units.Sum(each => CharactersIn(each.ToJson()))
             + mod.UnitEdits.Sum(each => CharactersIn(each.ToJson())) + mod.WeaponEdits.Sum(each => CharactersIn(each.ToJson()))
-            + mod.Weapons.Sum(each => CharactersIn(each.ToJson()));
+            + mod.Weapons.Sum(each => CharactersIn(each.ToJson())) + mod.WeaponTraits.Sum(each => CharactersIn(each.ToJson()));
         long bytes = (long)(characters * RuleBytesPerCharacter);
         armoryChangeSizes.AddOrUpdate(mod, Tuple.Create(counts, bytes));
         return bytes;

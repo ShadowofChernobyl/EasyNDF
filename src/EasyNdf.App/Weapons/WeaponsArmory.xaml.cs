@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -14,7 +15,7 @@ namespace EasyNdf.App.Weapons;
 
 /// <summary>
 /// The Armory's Weapons sub-tab (see WeaponsArmory.xaml): the source's weapons, filtered, as cards or a table, and the
-/// one selected in the Weapon pane; or Compare, weapons side by side (WeaponsArmory.Compare.cs). Cards and Table each
+/// one selected (the one clicked last, with several selected as on Units) in the Weapon pane; or Compare, weapons side by side (WeaponsArmory.Compare.cs). Cards and Table each
 /// keep their own zoom (WeaponsArmory.Zoom.cs). The Armory tab gives it the units it has read (<see cref="Show"/>), as the open mod
 /// makes them; the weapons are their ammunition.
 /// </summary>
@@ -26,8 +27,10 @@ public partial class WeaponsArmory : UserControl
     private GameTitle game = GameTitle.Warno;
     private Dictionary<string, Unit> unitsByDescriptor = new(StringComparer.Ordinal);
     private List<Weapon> shown = [];
-    private string? selected;
     private WeaponView view;
+
+    /// <summary>The weapons selected, by descriptor, so they stay selected as the weapons are read again; the one clicked last is the Weapon pane's.</summary>
+    private readonly Selection<string> selection = new(StringComparer.Ordinal);
 
     /// <summary>The cards or the table, whichever was shown last: what Compare gives way to when it has nothing left to show.</summary>
     private WeaponView listView = WeaponView.Cards;
@@ -46,8 +49,8 @@ public partial class WeaponsArmory : UserControl
         Texts.LanguageChanged += () => Panes.SecondTitle = Texts.Get("Weapons.Pane.Title");
         // "All Damage Types" is put in the list in code: before a source is read nothing else would change it
         Texts.LanguageChanged += FillDamageChoice;
-        Table.WeaponClicked += Select;
-        Table.WeaponRightClicked += OpenWeaponMenu;
+        Table.WeaponClicked += Clicked;
+        Table.WeaponRightClicked += RightClicked;
         // the cards or the table, as last used. Compare is not come back to: the weapons compared are not kept, and it
         // would open with nothing in it (where it was remembered before this, the cards are shown)
         view = (string?)AppData.Current.State["weaponView"] == nameof(WeaponView.Table) ? WeaponView.Table : WeaponView.Cards;
@@ -68,19 +71,20 @@ public partial class WeaponsArmory : UserControl
     }
 
     /// <summary>
-    /// A key in the Cards or Table view, as on the Units sub-tab: the arrows select the weapon beside, above or below,
-    /// Home and End the first and last, Enter or Space the first when none is, and the menu key opens its menu. The
-    /// views make only the cards in sight, so the keys move through the weapons shown, not through cards.
+    /// A key in the Cards or Table view, as on the Units sub-tab: the arrows select the weapon beside, above or below
+    /// (Shift with them selects those between), Home and End the first and last, Enter picks the weapon alone, Space adds
+    /// it to those selected or takes it away, and the menu key opens its menu. The views make only the cards in sight, so
+    /// the keys move through the weapons shown, not through cards.
     /// </summary>
     private void WeaponListKeys(object sender, KeyEventArgs e)
     {
         // a heading of the table keeps its own keys
-        if (!ReferenceEquals(e.OriginalSource, sender) || Keyboard.Modifiers != ModifierKeys.None) return;
+        if (!ReferenceEquals(e.OriginalSource, sender) || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift)) return;
         IReadOnlyList<Weapon> weapons = view == WeaponView.Table ? Table.WeaponsInOrder : shown;
         if (weapons.Count == 0) return;
         int at = -1;
         for (int index = 0; index < weapons.Count && at < 0; index++)
-            if (weapons[index].Descriptor == selected) at = index;
+            if (weapons[index].Descriptor == selection.Selected) at = index;
         int across = view == WeaponView.Table ? 1 : Math.Max(1, cardColumns);
         int? to = e.Key switch
         {
@@ -98,9 +102,18 @@ public partial class WeaponsArmory : UserControl
         // a step past the first or last row stays where it is
         if (at >= 0 && (wanted < 0 || wanted >= weapons.Count)) return;
         Weapon weapon = weapons[Math.Max(0, wanted)];
-        Select(weapon);
+        // the menu of those selected; the first weapon is selected for it when none is
+        if (e.Key == Key.Apps)
+        {
+            if (at < 0) Select(weapon);
+            OpenMenu(weapon, (FrameworkElement)sender);
+            return;
+        }
+        if (at >= 0 && e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) selection.Toggle(weapon.Descriptor);
+        else if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key is not (Key.Enter or Key.Space)) selection.SelectRange([.. weapons.Select(each => each.Descriptor)], weapon.Descriptor);
+        else selection.Selected = weapon.Descriptor;
+        ShowSelected();
         ScrollToSelected();
-        if (e.Key == Key.Apps) OpenWeaponMenu(weapon, (FrameworkElement)sender);
     }
 
     /// <summary>
@@ -113,7 +126,6 @@ public partial class WeaponsArmory : UserControl
     public void Show(UnitCatalog units, string sourceName, IWeaponActions weaponActions, IReadOnlySet<string> vanillaWeapons)
     {
         filter.VanillaWeapons = vanillaWeapons;
-        bool otherGame = catalog is not null && catalog.Game != units.Game;
         catalog = units;
         game = units.Game;
         actions = weaponActions;
@@ -122,11 +134,10 @@ public partial class WeaponsArmory : UserControl
         unitsByDescriptor = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (Unit unit in units.Units) unitsByDescriptor.TryAdd(unit.Descriptor, unit);
         TraitIcon.Known = units.Traits ?? new Dictionary<string, WeaponTrait>();
-        if (otherGame)
+        if (filtersOf != game)
         {
-            filter.Side = "";
-            filter.Nations.Clear();
-            filter.DamageFamily = "";
+            filtersOf = game;
+            SetFiltersOf(game);
         }
         TitleText.Text = Texts.Get("Weapons.Title", ("source", sourceName));
         SavedInText.Text = weaponActions.SavedInLine;
@@ -168,6 +179,39 @@ public partial class WeaponsArmory : UserControl
         EmptyText.Text = text;
         EmptyText.Visibility = Visibility.Visible;
         CountText.Text = "";
+    }
+
+    /// <summary>The game the filters are of: they stay as they are while its weapons are shown.</summary>
+    private GameTitle? filtersOf;
+
+    /// <summary>
+    /// The filters for a game's weapons, shown for the first time or in another's place: those kept for it
+    /// (<see cref="KeptFilters"/>), or none. A nation or kind of damage it no longer has is left out, as it would hide
+    /// every weapon; one of a mod's that is on counts.
+    /// </summary>
+    private void SetFiltersOf(GameTitle shownGame)
+    {
+        JsonObject kept = KeptFilters.Of(shownGame, KeptFilters.Weapons) ?? [];
+        HashSet<string> nations = KeptFilters.NationsKnown(unitsByDescriptor.Values, shownGame);
+        string side = KeptFilters.Text(kept, "side"), damage = KeptFilters.Text(kept, "damage");
+        filter.Side = UnitNames.SidesOf(shownGame).Contains(side) ? side : "";
+        filter.Nations.Clear();
+        filter.Nations.UnionWith(KeptFilters.Texts(kept, "nations").Where(nations.Contains));
+        filter.DamageFamily = AllWeapons.Any(weapon => weapon.DamageFamily == damage) ? damage : "";
+        filter.Category = Enum.TryParse(KeptFilters.Text(kept, "type"), out WeaponCategory type) ? type : null;
+        OnlyInUse.IsChecked = filter.OnlyInUse = KeptFilters.Flag(kept, "onlyInUse");
+        OnlyModded.IsChecked = filter.OnlyModded = KeptFilters.Flag(kept, "onlyModded");
+    }
+
+    /// <summary>Keeps the filters as they are now, for the next start.</summary>
+    public void KeepFilters()
+    {
+        if (catalog is null) return;
+        KeptFilters.Keep(game, KeptFilters.Weapons, new JsonObject
+        {
+            ["side"] = filter.Side, ["nations"] = KeptFilters.Array(filter.Nations), ["damage"] = filter.DamageFamily, ["type"] = filter.Category?.ToString() ?? "",
+            ["onlyInUse"] = filter.OnlyInUse, ["onlyModded"] = filter.OnlyModded,
+        });
     }
 
     /// <summary>The weapons of the units shown; none before any are read.</summary>
@@ -279,7 +323,7 @@ public partial class WeaponsArmory : UserControl
     /// <summary>A nation's row: its tick, name and count; a click ticks or unticks it.</summary>
     private Bevel NationRow(string nation, int count)
     {
-        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Margin = new Thickness(0, 0, 6, 0) };
+        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Focusable = false, Margin = new Thickness(0, 0, 6, 0) };
         var countText = new TextBlock { Text = Texts.Number(count), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         DockPanel.SetDock(countText, Dock.Right);
@@ -354,19 +398,24 @@ public partial class WeaponsArmory : UserControl
     private void ShowAll(bool keepPane = false)
     {
         if (catalog is null) return;
+        // as on the Units sub-tab: a nation that is gone goes with its tick
+        if (filter.Nations.Count > 0) filter.Nations.IntersectWith(KeptFilters.NationsKnown(catalog.Units, game));
         FillNationList();
         FillKindTabs();
         shown = filter.Apply(AllWeapons, unitsByDescriptor);
         bool scrollToSelected = false;
         if (selectWhenShown is not null && AllWeapons.FirstOrDefault(weapon => weapon.Descriptor == selectWhenShown) is Weapon wanted)
         {
-            selected = selectWhenShown;
+            selection.Selected = selectWhenShown;
             selectWhenShown = null;
             if (revealWanted && !shown.Contains(wanted)) ShowOnly(wanted);
             scrollToSelected = revealWanted;
             revealWanted = false;
         }
-        if (selected is not null && !AllWeapons.Any(weapon => weapon.Descriptor == selected)) selected = null;
+        KeepFilters();
+        string? inPane = selection.Selected;
+        LetGoOfWeaponsGone();
+        if (selection.Selected != inPane) keepPane = false;
         CardsButton.IsChecked = view == WeaponView.Cards;
         TableButton.IsChecked = view == WeaponView.Table;
         CompareButton.IsChecked = view == WeaponView.Compare;
@@ -386,13 +435,25 @@ public partial class WeaponsArmory : UserControl
         Table.Visibility = view == WeaponView.Table && shown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = Texts.Get("Weapons.NoneShown");
-        if (view == WeaponView.Table) Table.Show(shown, selected);
+        if (view == WeaponView.Table) Table.Show(shown, selection.IsSelected);
         else ShowCards();
         CountText.Text = Texts.CountWide("Weapons.Shown", shown.Count);
         FootnoteText.Text = Texts.Get(view == WeaponView.Table ? "Weapons.Footnote.Table" : "Weapons.Footnote");
         if (!keepPane || PaneContent.Content is null) ShowPane();
         // once the list is laid out, so its rows' places are known
         if (scrollToSelected) Dispatcher.BeginInvoke(ScrollToSelected, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Lets go of the weapons selected that are no longer read (a copy taken out of the mod) and, with several selected,
+    /// of those the filters hide, so their menu never acts on any out of sight.
+    /// </summary>
+    private void LetGoOfWeaponsGone()
+    {
+        if (selection.All.Count == 0) return;
+        HashSet<string> read = [.. AllWeapons.Select(weapon => weapon.Descriptor)];
+        if (!selection.All.All(read.Contains)) selection.Renew(descriptor => read.Contains(descriptor) ? descriptor : null);
+        if (selection.All.Count > 1) selection.KeepOnly([.. shown.Select(weapon => weapon.Descriptor)]);
     }
 
     /// <summary>
@@ -423,7 +484,7 @@ public partial class WeaponsArmory : UserControl
     /// <summary>The weapon selected brought into view: its row of cards, or its row of the table.</summary>
     private void ScrollToSelected()
     {
-        if (selected is null) return;
+        if (selection.Selected is not string selected) return;
         if (view == WeaponView.Table)
         {
             Table.BringIntoView(selected);
@@ -440,7 +501,7 @@ public partial class WeaponsArmory : UserControl
     /// </summary>
     private void ShowCards()
     {
-        WeaponCardRowView.Selected = selected;
+        WeaponCardRowView.IsSelected = selection.IsSelected;
         cardColumns = WeaponCardRowView.ColumnsFor(CardsRoom());
         var rows = new List<WeaponCardRow>();
         for (int start = 0; start < shown.Count; start += cardColumns)
@@ -458,24 +519,61 @@ public partial class WeaponsArmory : UserControl
         ShowCards();
     }
 
-    /// <summary>A click on a card selects its weapon.</summary>
+    /// <summary>A click on a card selects its weapon (see <see cref="Clicked"/>).</summary>
     private void CardsClicked(object sender, MouseButtonEventArgs e)
     {
         if (CardAt(e.OriginalSource) is not { Weapon: Weapon weapon }) return;
         // the list takes the keys, so the arrow keys go on from the card clicked
         CardsList.Focus();
-        Select(weapon);
+        Clicked(weapon);
     }
 
-    /// <summary>A right-click on a card selects its weapon and opens its menu.</summary>
+    /// <summary>A right-click on a card opens its weapon's menu (see <see cref="RightClicked"/>).</summary>
     private void CardsRightClicked(object sender, MouseButtonEventArgs e)
     {
         if (CardAt(e.OriginalSource) is not { Weapon: Weapon weapon } card) return;
         e.Handled = true;
+        RightClicked(weapon, card);
+    }
+
+    /// <summary>
+    /// A click on a weapon's card or row, as on a unit's: it alone is selected; Ctrl+Click adds it to those selected, or
+    /// takes it away; Shift+Click selects every weapon from the one clicked last to it.
+    /// </summary>
+    private void Clicked(Weapon weapon)
+    {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) selection.Toggle(weapon.Descriptor);
+        else if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) selection.SelectRange(InOrder(), weapon.Descriptor);
+        else selection.Selected = weapon.Descriptor;
+        ShowSelected();
+    }
+
+    /// <summary>
+    /// A right-click on a weapon's card or row: its menu, and it is selected. On one of several selected, all of them stay
+    /// selected, and the menu is for them all.
+    /// </summary>
+    private void RightClicked(Weapon weapon, FrameworkElement at)
+    {
         // the menu first: selecting builds the Weapon pane, which takes a while for a weapon many units carry, and a menu
         // opened after it showed in the screen's corner until the pane was done
-        OpenWeaponMenu(weapon, card);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => Select(weapon));
+        OpenMenu(weapon, at);
+        if (!IsOneOfSeveral(weapon)) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => Select(weapon));
+    }
+
+    /// <summary>Whether a weapon is one of several selected.</summary>
+    private bool IsOneOfSeveral(Weapon weapon) => selection.All.Count > 1 && selection.IsSelected(weapon.Descriptor);
+
+    /// <summary>The weapons shown, by descriptor, in the order they are on screen, for Shift+Click and Ctrl+A.</summary>
+    private IReadOnlyList<string> InOrder() => [.. (view == WeaponView.Table ? Table.WeaponsInOrder : shown).Select(weapon => weapon.Descriptor)];
+
+    /// <summary>Ctrl+A on the sub-tab: selects every weapon shown, the one clicked last staying in the Weapon pane. Nothing on Compare.</summary>
+    /// <returns>Whether there was anything to select.</returns>
+    public bool SelectAllShown()
+    {
+        if (catalog is null || view == WeaponView.Compare || shown.Count == 0) return false;
+        selection.SelectAll(InOrder());
+        ShowSelected();
+        return true;
     }
 
     /// <summary>The card an element clicked is on; null for none.</summary>
@@ -487,22 +585,28 @@ public partial class WeaponsArmory : UserControl
         return null;
     }
 
-    /// <summary>Selects a weapon: its card or row shows selected, and the Weapon pane shows it.</summary>
+    /// <summary>Selects a weapon alone: its card or row shows selected, and the Weapon pane shows it.</summary>
     private void Select(Weapon weapon)
     {
-        selected = weapon.Descriptor;
+        selection.Selected = weapon.Descriptor;
+        ShowSelected();
+    }
+
+    /// <summary>Shows which weapons are selected now, and the one clicked last in the Weapon pane.</summary>
+    private void ShowSelected()
+    {
         // only the cards or rows on screen are drawn again, in place: making the list again moved it under the mouse
-        if (view == WeaponView.Table) Table.ShowSelected(selected);
-        else ShowSelectedCard();
+        if (view == WeaponView.Table) Table.ShowSelected(selection.IsSelected);
+        else ShowSelectedCards();
         ShowPane();
     }
 
-    /// <summary>The cards on screen drawn again, the one selected sunk; the list itself stays as it is.</summary>
-    private void ShowSelectedCard()
+    /// <summary>The cards on screen drawn again, those selected sunk; the list itself stays as it is.</summary>
+    private void ShowSelectedCards()
     {
-        WeaponCardRowView.Selected = selected;
+        WeaponCardRowView.IsSelected = selection.IsSelected;
         foreach (WeaponCard card in VisualsIn<WeaponCard>(CardsList))
-            if (card.Weapon is Weapon shownWeapon) card.Show(shownWeapon, shownWeapon.Descriptor == selected);
+            if (card.Weapon is Weapon shownWeapon) card.Show(shownWeapon, selection.IsSelected(shownWeapon.Descriptor));
     }
 
     /// <summary>Every element of a type drawn inside another.</summary>
@@ -519,18 +623,22 @@ public partial class WeaponsArmory : UserControl
     private void ShowPane()
     {
         if (actions is null) return;
-        Weapon? weapon = selected is null ? null : AllWeapons.FirstOrDefault(each => each.Descriptor == selected);
+        Weapon? weapon = selection.Selected is not string selected ? null : AllWeapons.FirstOrDefault(each => each.Descriptor == selected);
         PaneContent.Content = WeaponPane.Build(weapon, unitsByDescriptor, actions, Compare);
     }
 
-    /// <summary>The Delete key, outside a box: the weapon selected is deleted, or its changes taken back, once asked.</summary>
+    /// <summary>The weapons selected, in the weapons' order.</summary>
+    private List<Weapon> SelectedWeapons() => [.. AllWeapons.Where(weapon => selection.IsSelected(weapon.Descriptor))];
+
+    /// <summary>The Delete key, outside a box: the weapons selected are deleted, or their changes taken back, once asked.</summary>
     private void DeleteKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Delete || !KeyboardHelp.NoneOrShift() || actions is null || view == WeaponView.Compare) return;
         if (Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
-        if (selected is null || AllWeapons.FirstOrDefault(weapon => weapon.Descriptor == selected) is not Weapon weapon) return;
+        List<Weapon> weapons = SelectedWeapons();
+        if (weapons.Count == 0) return;
         e.Handled = true;
-        _ = actions.DeleteWeapon(weapon);
+        _ = KeyboardHelp.AskFromList(() => actions.DeleteWeapons(weapons));
     }
 
     /// <summary>A weapon just made, by descriptor, to select once the weapons shown have it.</summary>
@@ -562,7 +670,7 @@ public partial class WeaponsArmory : UserControl
     internal IReadOnlyList<Weapon> ShownNow => shown;
 
     /// <summary>The weapon selected now; null for none.</summary>
-    internal Weapon? SelectedWeaponNow => AllWeapons.FirstOrDefault(weapon => weapon.Descriptor == selected);
+    internal Weapon? SelectedWeaponNow => AllWeapons.FirstOrDefault(weapon => weapon.Descriptor == selection.Selected);
 
     /// <summary>Selects a weapon, as a click on it does.</summary>
     internal void SelectNow(Weapon weapon) => Select(weapon);

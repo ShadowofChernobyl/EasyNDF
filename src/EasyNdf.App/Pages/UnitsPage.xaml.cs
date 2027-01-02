@@ -274,8 +274,7 @@ public partial class UnitsPage : UserControl
         }
         ShowPartButtons();
         ResetFilters();
-        // a division chosen last time shows all its categories
-        if (chosenDivision is not null) filter.Factory = "";
+        SetKeptFilters();
         compared.Clear();
         pinned = null;
         selection.Selected = null;
@@ -367,6 +366,8 @@ public partial class UnitsPage : UserControl
             };
             SideChoices.Children.Add(button);
         }
+        // set off from the buttons, which are not there before a source is chosen
+        RoleChoice.Margin = new Thickness(6, 0, 0, 0);
     }
 
     /// <summary>All roles, then each role the units have, A to Z by name.</summary>
@@ -483,7 +484,7 @@ public partial class UnitsPage : UserControl
     /// <summary>A nation's row: its tick, name and count; a click ticks or unticks it.</summary>
     private Bevel NationRow(string nation, int count)
     {
-        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Margin = new Thickness(0, 0, 6, 0) };
+        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Focusable = false, Margin = new Thickness(0, 0, 6, 0) };
         var countText = new TextBlock { Text = Texts.Number(count), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         DockPanel.SetDock(countText, Dock.Right);
@@ -603,6 +604,8 @@ public partial class UnitsPage : UserControl
     {
         if (loaded is null) return;
         if (!onlyPartChanged) ShownThingsChanged();
+        // a nation deleted or taken back with Undo, or of a mod switched off, goes with its tick
+        if (filter.Nations.Count > 0) filter.Nations.IntersectWith(NationsKnown());
         KeepADivisionChosen();
         UseDivisionMarks();
         // on the Divisions sub-tab, and on Units with a division chosen, only the division's units: the filters narrow them further
@@ -629,6 +632,7 @@ public partial class UnitsPage : UserControl
         TableList.Visibility = view == UnitView.Table && !battlegroup ? Visibility.Visible : Visibility.Collapsed;
         BattlegroupScroller.Visibility = battlegroup ? Visibility.Visible : Visibility.Collapsed;
         filter.InADivision = UnitsInADivision();
+        KeepFilters();
         shown = filter.Apply(loaded.Catalog.Units);
         // the battlegroup's cards are not filtered, so the unit selected there stays selected
         if (!battlegroup) selection.KeepOnly(shown);

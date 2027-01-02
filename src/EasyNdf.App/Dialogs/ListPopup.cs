@@ -32,28 +32,37 @@ internal static class ListPopup
     public static async Task Show(MessageOverlay messages, DialogIcon icon, string title, string text, IReadOnlyList<PopupLine> lines)
     {
         Action? open = null;
-        var rows = new StackPanel();
-        foreach (PopupLine line in lines.Take(MostLines)) rows.Children.Add(Row(line, line == lines[^1], () =>
+        Bevel? list = lines.Count == 0 ? null : List(lines, clicked =>
         {
-            open = line.Open;
+            open = clicked;
             messages.Close(DialogChoice.Ok);
-        }));
-        if (lines.Count > MostLines) rows.Children.Add(Row(new PopupLine(Texts.Get("Files.Run.DeckNames.More", ("count", Texts.Number(lines.Count - MostLines)))), true, () => { }));
+        });
+        await messages.Ask(text, new DialogOptions { Icon = icon, Title = title, Extra = list, InfoOnly = true, Ok = Texts.Get("Files.Run.RemovedNames.Close") });
+        open?.Invoke();
+    }
+
+    /// <summary>The lines in their sunken box, which scrolls, for a popup with other buttons than Close.</summary>
+    /// <param name="clicked">Given what a line clicked opens.</param>
+    /// <param name="nameWidth">The room for the lines' names.</param>
+    public static Bevel List(IReadOnlyList<PopupLine> lines, Action<Action> clicked, double nameWidth = 190)
+    {
+        var rows = new StackPanel();
+        foreach (PopupLine line in lines.Take(MostLines)) rows.Children.Add(Row(line, line == lines[^1], clicked, nameWidth));
+        if (lines.Count > MostLines) rows.Children.Add(Row(new PopupLine(Texts.Get("Files.Run.DeckNames.More", ("count", Texts.Number(lines.Count - MostLines)))), true, clicked, nameWidth));
         var well = new Bevel { Child = new ScrollViewer { Content = rows, MaxHeight = 312, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }, Margin = new Thickness(0, 0, 0, 10) };
         well.SetResourceReference(Bevel.TopLeftProperty, "lo");
         well.SetResourceReference(Bevel.BottomRightProperty, "hi");
         well.SetResourceReference(Bevel.BackgroundProperty, "well");
-        await messages.Ask(text, new DialogOptions { Icon = icon, Title = title, Extra = lines.Count > 0 ? well : null, InfoOnly = true, Ok = Texts.Get("Files.Run.RemovedNames.Close") });
-        open?.Invoke();
+        return well;
     }
 
-    private static Border Row(PopupLine line, bool isLast, Action open)
+    private static Border Row(PopupLine line, bool isLast, Action<Action> clicked, double nameWidth)
     {
         var cells = new Grid { VerticalAlignment = VerticalAlignment.Center };
         if (line.What == "" && line.Kind == "") cells.Children.Add(Cell(line.Name, line.IsBad ? "warn" : "ink", wraps: true));
         else
         {
-            foreach (GridLength width in new[] { new GridLength(190), new GridLength(line.Kind == "" ? 0 : 110), new GridLength(1, GridUnitType.Star) }) cells.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            foreach (GridLength width in new[] { new GridLength(nameWidth), new GridLength(line.Kind == "" ? 0 : 110), new GridLength(1, GridUnitType.Star) }) cells.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
             string color = line.IsBad ? "warn" : "ink";
             FrameworkElement[] made = [Cell(line.Name, "ink"), Cell(line.Kind, "muted"), line.End == "" ? Cell(line.What, color) : WithEnd(Cell(line.What, color), Cell(line.End, color))];
             for (int at = 0; at < made.Length; at++)
@@ -69,19 +78,19 @@ internal static class ListPopup
             row.ToolTip = tip;
             foreach (TextBlock cell in cells.Children.OfType<TextBlock>()) cell.ToolTip = null;
         }
-        if (line.Open is null) return row;
+        if (line.Open is not Action open) return row;
         row.Cursor = Cursors.Hand;
         row.Focusable = true;
         row.SetResourceReference(FrameworkElement.FocusVisualStyleProperty, "KeyboardFocusOutline");
         System.Windows.Automation.AutomationProperties.SetName(row, string.Join(", ", new[] { line.Name, line.Kind, line.What, line.End }.Where(part => part != "")));
         row.MouseEnter += (_, _) => row.SetResourceReference(Border.BackgroundProperty, "sel");
         row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
-        row.MouseLeftButtonUp += (_, e) => { e.Handled = true; open(); };
+        row.MouseLeftButtonUp += (_, e) => { e.Handled = true; clicked(open); };
         row.KeyDown += (_, e) =>
         {
             if (e.Key is not (Key.Enter or Key.Space)) return;
             e.Handled = true;
-            open();
+            clicked(open);
         };
         return row;
     }

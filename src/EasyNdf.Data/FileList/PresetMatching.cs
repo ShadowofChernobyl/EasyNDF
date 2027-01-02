@@ -77,6 +77,26 @@ public static class PresetMatching
         }
     }
 
+    /// <summary>Every whole name a preset name holds: its runs of the characters a file name is made of. <see cref="Fit"/> finds no other name in it.</summary>
+    internal static IEnumerable<string> WholeNamesIn(string presetName)
+    {
+        for (int at = 0; at < presetName.Length; at++)
+        {
+            if (!IsNameCharacter(presetName[at])) continue;
+            int start = at;
+            while (at < presetName.Length && IsNameCharacter(presetName[at])) at++;
+            yield return presetName[start..at];
+        }
+    }
+
+    /// <summary>Whether a file's name is made only of the characters <see cref="WholeNamesIn"/> looks for, so it is one whole name wherever it stands.</summary>
+    internal static bool IsOneWholeName(string fileName)
+    {
+        foreach (char c in fileName)
+            if (!IsNameCharacter(c)) return false;
+        return fileName.Length > 0;
+    }
+
     /// <summary>The characters a file or folder name is made of, as the HTML app's <c>[\w.-]</c>.</summary>
     private static bool IsNameCharacter(char c) => c is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_' or '.' or '-';
 }

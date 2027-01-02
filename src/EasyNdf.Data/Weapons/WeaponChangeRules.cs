@@ -22,6 +22,18 @@ public sealed class WeaponChangeRules
     /// <summary>The key, under <see cref="DivisionChangeRules.ArmoryKey"/>, of the weapon a rule is for, by its ammunition's descriptor.</summary>
     public const string WeaponKey = "Weapon";
 
+    /// <summary>
+    /// The key, under <see cref="DivisionChangeRules.ArmoryKey"/>, of the weapon a rule made editable adds, as the Armory had
+    /// it (<see cref="ModWeapon"/>): the units that mount it are still given its name, picture and traits (<see cref="WeaponsOf"/>).
+    /// </summary>
+    public const string MadeWeaponKey = "MadeWeapon";
+
+    /// <summary>The key, under <see cref="DivisionChangeRules.ArmoryKey"/>, of the traits whose effect a weapon's rule writes, by token (<see cref="TraitEffects"/>).</summary>
+    public const string TraitsKey = "Traits";
+
+    /// <summary>The key, under the Armory's, of the traits whose effect a weapon's rules leave out, by token; and of the picture and traits they show it with.</summary>
+    private const string TraitsTakenKey = "TraitsTaken", ShownKey = "Shown";
+
     /// <summary>The file the units' loadouts are in, which a copy's Replace rules change.</summary>
     public const string LoadoutsFile = "WeaponDescriptor.ndf";
 
@@ -119,54 +131,96 @@ public sealed class WeaponChangeRules
     /// The game's loadouts by descriptor: from WARNO v210942 on, a weapon's picture and traits are changed in the mounted
     /// weapons that fire it there (<see cref="Weapon.ShownOnMount"/>). Without them, those changes are not written.
     /// </param>
+    /// <param name="levels">How many levels each kind of damage has: a trait never gives a weapon a kind without its level.</param>
+    /// <param name="loadoutUnits">The descriptors of the units with a loadout, which tell the rules of units called the same apart (<see cref="TellApart"/>); null to leave those alike.</param>
     public static JsonArray For(Mod mod, IReadOnlyList<Weapon> game, TextCatalog texts, Func<string, string> loadoutName,
-        IReadOnlyDictionary<string, Loadout>? loadouts = null)
+        IReadOnlyDictionary<string, Loadout>? loadouts = null, IReadOnlyDictionary<string, int>? levels = null, Func<string, string>? loadoutUnits = null)
     {
         var byDescriptor = new Dictionary<string, Weapon>(StringComparer.Ordinal);
         foreach (Weapon weapon in game) byDescriptor.TryAdd(weapon.Descriptor, weapon);
         var writer = new WeaponChangeRules(texts, mod.Game) { loadouts = loadouts ?? new Dictionary<string, Loadout>() };
-        foreach (WeaponEdit edit in mod.WeaponEdits)
+        // what the weapons' traits do to them, written as their values
+        TraitEffects? effects = TraitEffects.For(mod, game, levels);
+        // the copies given to units in place of a game's weapon, by that weapon
+        ILookup<string?, ModWeapon> inItsPlace = mod.Weapons.Where(copy => copy.Loadouts.Count > 0).ToLookup(copy => GameWeaponOf(copy, mod, byDescriptor)?.Descriptor, copy => effects?.Of(copy) ?? copy);
+        foreach (WeaponEdit given in mod.WeaponEdits.Concat(effects?.ChangedByTraitAlone().Select(weapon => new WeaponEdit { Descriptor = weapon.Descriptor }) ?? []))
         {
-            if (edit.ChangesNothing || !byDescriptor.TryGetValue(edit.Descriptor, out Weapon? gameWeapon)) continue;
+            if (!byDescriptor.TryGetValue(given.Descriptor, out Weapon? gameWeapon)) continue;
+            WeaponEdit edit = effects?.Of(given, gameWeapon) ?? given;
+            if (edit.ChangesNothing) continue;
             bool onMounts = gameWeapon.ShownOnMount && (edit.Picture is not null || edit.Traits is not null);
             // what the Armory cannot write for the mod's game is left out, never written WARNO's way
             bool onAmmunition = writer.ValueActions(edit, gameWeapon).Count > 0;
             bool onMissile = writer.MissileActions(edit, gameWeapon).Count > 0;
             if (!onAmmunition && !onMounts && !onMissile) continue;
             writer.Group(gameWeapon.Name);
+            int first = writer.rules.Count;
             if (onAmmunition) writer.EditRule(edit, gameWeapon);
-            if (onMounts) writer.MountRules(edit.Descriptor, edit.Descriptor, edit.Picture, edit.Traits, EditRuleName(gameWeapon, texts), EditChange);
+            if (onMounts) writer.MountRules(edit.Descriptor, edit.Descriptor, edit.Picture, edit.Traits, loadout => gameWeapon.Name + ": " + loadoutName(loadout), EditChange, inItsPlace: inItsPlace[edit.Descriptor]);
             if (onMissile) writer.MissileRule(edit, gameWeapon);
+            writer.TellApart(first, loadoutUnits);
+            // a trait the weapon can't have is only its icon
+            List<string> working = [.. (effects?.Given(edit.Descriptor) ?? []).Where(trait => effects!.Works(trait, edit.Descriptor))];
+            if (writer.rules.Count > first) KeepForByHand((JsonObject)writer.rules[first]![ArmoryKey]!, working, effects?.Taken(edit.Descriptor) ?? [], onMounts ? edit : null);
         }
         if (!AddsWeapons(mod.Game)) return writer.rules;
         // a copy may be made from an earlier copy, which is made by then
         var made = new HashSet<string>(byDescriptor.Keys, StringComparer.Ordinal);
-        foreach (ModWeapon weapon in mod.Weapons)
+        Dictionary<string, HashSet<string>> ownLoadouts = WeaponsInOwnLoadouts(mod, writer.loadouts);
+        foreach (ModWeapon added in mod.Weapons)
         {
-            if (!made.Contains(weapon.MadeFrom)) continue;
+            if (!made.Contains(added.MadeFrom)) continue;
+            ModWeapon weapon = effects?.Of(added) ?? added;
             made.Add(weapon.Descriptor);
             string madeFromName = byDescriptor.TryGetValue(weapon.MadeFrom, out Weapon? original) ? original.Name
                 : mod.Weapons.FirstOrDefault(each => each.Descriptor == weapon.MadeFrom)?.Name ?? weapon.MadeFrom;
             writer.Group(weapon.Name);
+            int first = writer.rules.Count;
             Weapon? gameWeapon = GameWeaponOf(weapon, mod, byDescriptor);
-            writer.CloneRule(weapon, madeFromName, gameWeapon, AsCopied(weapon, mod, byDescriptor));
+            writer.CloneRule(weapon, madeFromName, gameWeapon, effects?.With(weapon.MadeFrom) ?? AsCopied(weapon, mod, byDescriptor));
             foreach (string loadout in weapon.Loadouts)
             {
+                // a unit's own loadout has the copy already where the unit was given the weapon (LoadoutRules.WithCopies)
+                if (ownLoadouts.TryGetValue(loadout, out HashSet<string>? mounted))
+                {
+                    if (!mounted.Contains(weapon.MadeFrom)) continue;
+                    mounted.Add(weapon.Descriptor);
+                }
                 writer.LoadoutRule(weapon, loadout, loadoutName(loadout));
                 // from WARNO v210942 on, the copy's own picture and traits are its mounted weapons'
                 if (gameWeapon?.ShownOnMount == true && (weapon.Picture is not null || weapon.Traits is not null))
                     writer.MountRules(weapon.MadeFrom, weapon.Descriptor, weapon.Picture, weapon.Traits,
-                        weapon.Name + ": " + texts.Get("Weapons.Rule.Loadout", ("units", loadoutName(loadout))), NewChange, loadout);
+                        _ => weapon.Name + ": " + texts.Get("Weapons.Rule.Loadout", ("units", loadoutName(loadout))), NewChange, loadout);
             }
+            writer.TellApart(first, loadoutUnits);
         }
         return writer.rules;
+    }
+
+    /// <summary>The weapons left as they were in the loadouts of their own the mod gives units, by the loadout: without those taken off, swapped in or added.</summary>
+    private static Dictionary<string, HashSet<string>> WeaponsInOwnLoadouts(Mod mod, IReadOnlyDictionary<string, Loadout> loadouts)
+    {
+        var found = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach ((string unit, Units.UnitValues values) in mod.UnitEdits.Select(edit => (edit.Descriptor, (Units.UnitValues)edit)).Concat(mod.Units.Select(unit => (unit.Descriptor, (Units.UnitValues)unit))))
+            if (values.LoadoutChanges.Count > 0 && values.LoadoutFrom is string from && loadouts.TryGetValue(from, out Loadout? loadout))
+                found[LoadoutRules.OwnLoadoutName(unit, values.NamePrefix)] =
+                    [.. loadout.Mounts.Where(mount => !values.LoadoutChanges.Any(change => change.Kind is LoadoutChange.Remove or LoadoutChange.Swap && change.Turret == mount.Turret && change.Mount == mount.Index)).Select(mount => mount.Ammunition)];
+        return found;
+    }
+
+    /// <summary>The weapons the mod adds: the Armory's, and those whose rules were made editable, while the rule that adds them is there.</summary>
+    public static IReadOnlyList<ModWeapon> WeaponsOf(Mod mod)
+    {
+        List<ModWeapon> byHand = [.. (ArmoryPresets.Of(mod, ArmoryPart.Weapons)?.Rules ?? [])
+            .Select(rule => rule?[ArmoryKey]?[MadeWeaponKey]).OfType<JsonObject>().Select(ModWeapon.FromJson)];
+        return byHand.Count == 0 ? mod.Weapons : [.. mod.Weapons, .. byHand];
     }
 
     /// <summary>The weapon a copy is made of as it is by then: the game's with the mod's change to it, or an earlier copy; null when it is not found.</summary>
     private static Weapon? AsCopied(ModWeapon copy, Mod mod, Dictionary<string, Weapon> game, int depth = 0)
     {
         if (game.TryGetValue(copy.MadeFrom, out Weapon? original)) return WeaponEdit.Of(mod, copy.MadeFrom)?.Apply(original) ?? original;
-        return depth < mod.Weapons.Count && mod.Weapons.FirstOrDefault(each => each.Descriptor == copy.MadeFrom) is ModWeapon earlier
+        return depth < mod.Weapons.Count && WeaponsOf(mod).FirstOrDefault(each => each.Descriptor == copy.MadeFrom) is ModWeapon earlier
             && AsCopied(earlier, mod, game, depth + 1) is Weapon from ? earlier.Apply(from) : null;
     }
 
@@ -188,12 +242,13 @@ public sealed class WeaponChangeRules
     {
         var byDescriptor = new Dictionary<string, Weapon>(StringComparer.Ordinal);
         foreach (Weapon weapon in game) byDescriptor.TryAdd(weapon.Descriptor, weapon);
+        IReadOnlyList<ModWeapon> weapons = WeaponsOf(mod);
         return descriptor =>
         {
             string from = descriptor;
-            for (int step = 0; step <= mod.Weapons.Count && !byDescriptor.ContainsKey(from); step++)
+            for (int step = 0; step <= weapons.Count && !byDescriptor.ContainsKey(from); step++)
             {
-                if (mod.Weapons.FirstOrDefault(each => each.Descriptor == from) is not ModWeapon added) return null;
+                if (weapons.FirstOrDefault(each => each.Descriptor == from) is not ModWeapon added) return null;
                 from = added.MadeFrom;
             }
             return byDescriptor.TryGetValue(from, out Weapon? root) ? root : null;
@@ -212,27 +267,44 @@ public sealed class WeaponChangeRules
     {
         var byDescriptor = new Dictionary<string, Weapon>(StringComparer.Ordinal);
         foreach (Weapon weapon in game) byDescriptor.TryAdd(weapon.Descriptor, weapon);
+        IReadOnlyList<ModWeapon> weapons = WeaponsOf(mod);
+        Dictionary<string, (string? Picture, IReadOnlyList<string>? Traits)> shown = ShownBy(mod);
         return descriptor =>
         {
-            if (byDescriptor.TryGetValue(descriptor, out Weapon? weapon))
-            {
-                WeaponEdit? edit = mod.WeaponEdits.FirstOrDefault(each => each.Descriptor == descriptor);
-                return weapon.MountValues(edit?.Picture, edit?.Traits);
-            }
-            if (mod.Weapons.FirstOrDefault(each => each.Descriptor == descriptor) is not ModWeapon added) return [];
-            // the nearest picture and traits up the copies it is made from, then the game's weapon's
+            if (byDescriptor.TryGetValue(descriptor, out Weapon? weapon)) return weapon.MountValues(shown.GetValueOrDefault(descriptor).Picture, shown.GetValueOrDefault(descriptor).Traits);
+            if (weapons.FirstOrDefault(each => each.Descriptor == descriptor) is not ModWeapon added) return [];
+            // the nearest picture and traits up the copies it is made from, then the game's weapon's as the mod changes it
             string? picture = added.Picture;
             IReadOnlyList<string>? traits = added.Traits;
             string from = added.MadeFrom;
-            for (int step = 0; step <= mod.Weapons.Count && !byDescriptor.ContainsKey(from); step++)
+            for (int step = 0; step <= weapons.Count && !byDescriptor.ContainsKey(from); step++)
             {
-                ModWeapon? earlier = mod.Weapons.FirstOrDefault(each => each.Descriptor == from);
+                ModWeapon? earlier = weapons.FirstOrDefault(each => each.Descriptor == from);
                 if (earlier is null) return [];
                 picture ??= earlier.Picture;
                 traits ??= earlier.Traits;
                 from = earlier.MadeFrom;
             }
-            return byDescriptor.TryGetValue(from, out Weapon? root) ? root.MountValues(picture, traits) : [];
+            return byDescriptor.TryGetValue(from, out Weapon? root) ? root.MountValues(picture ?? shown.GetValueOrDefault(from).Picture, traits ?? shown.GetValueOrDefault(from).Traits) : [];
+        };
+    }
+
+    /// <summary>
+    /// The picture and traits the mod gives a weapon of the game's that is shown on its mounts, as its mounted weapons are
+    /// given them, by the weapon's descriptor: for a unit's own loadout, which the rules of the weapons do not reach.
+    /// </summary>
+    /// <inheritdoc cref="MountValuesFor"/>
+    public static Func<string, IReadOnlyList<(string Property, string Value)>> MountChangesFor(Mod mod, IReadOnlyList<Weapon> game)
+    {
+        HashSet<string> onMounts = [.. game.Where(weapon => weapon.ShownOnMount).Select(weapon => weapon.Descriptor)];
+        Dictionary<string, (string? Picture, IReadOnlyList<string>? Traits)> shown = ShownBy(mod);
+        return descriptor =>
+        {
+            if (!onMounts.Contains(descriptor) || !shown.TryGetValue(descriptor, out (string? Picture, IReadOnlyList<string>? Traits) with)) return [];
+            var values = new List<(string, string)>();
+            if (with.Picture is not null) values.Add((Weapon.PictureProperty, "\"" + with.Picture + "\""));
+            if (with.Traits is not null) values.Add((Weapon.TraitsProperty, Weapon.TraitsText(with.Traits)));
+            return values;
         };
     }
 
@@ -245,29 +317,51 @@ public sealed class WeaponChangeRules
     /// <param name="weapon">The weapon the rules are for, by descriptor (a copy's own, for a copy).</param>
     /// <param name="picture">Its picture's texture; null to leave it.</param>
     /// <param name="traits">Its traits; null to leave them.</param>
-    /// <param name="name">The rules' name.</param>
+    /// <param name="name">A rule's name, by the loadout it changes: there are as many as units carry the weapon, up to 70, so each names its unit.</param>
     /// <param name="change">What the Armory keeps of the rules (<see cref="NewChange"/>, <see cref="EditChange"/>).</param>
     /// <param name="onlyLoadout">The one loadout to change, or null for every loadout.</param>
-    private void MountRules(string ammunition, string weapon, string? picture, IReadOnlyList<string>? traits, string name, string change, string? onlyLoadout = null)
+    /// <param name="inItsPlace">
+    /// The copies units were given in the weapon's place: where one has a picture or traits of its own, those are the
+    /// mounted weapon's, and the weapon's are not written there. They were, before the copy's, and came after them once
+    /// the weapon's rules were made editable.
+    /// </param>
+    private void MountRules(string ammunition, string weapon, string? picture, IReadOnlyList<string>? traits, Func<string, string> name, string change, string? onlyLoadout = null, IEnumerable<ModWeapon>? inItsPlace = null)
     {
         foreach ((string descriptor, Loadout loadout) in loadouts)
         {
             if (onlyLoadout is not null && descriptor != onlyLoadout) continue;
+            List<ModWeapon> copies = [.. (inItsPlace ?? []).Where(copy => copy.Loadouts.Contains(descriptor))];
+            bool withPicture = picture is not null && copies.All(copy => copy.Picture is null), withTraits = traits is not null && copies.All(copy => copy.Traits is null);
             var actions = new JsonArray();
             foreach (LoadoutMount mount in loadout.Turrets.SelectMany(turret => turret.Mounts).Where(mount => mount.Ammunition == ammunition))
             {
-                if (picture is not null) actions.Add(Action(LoadoutRules.MountPropertyPath(mount, Weapon.PictureProperty), SetValue, "\"" + picture + "\""));
-                if (traits is not null) actions.Add(Action(LoadoutRules.MountPropertyPath(mount, Weapon.TraitsProperty), SetList, Weapon.TraitsText(traits)));
+                if (withPicture) actions.Add(Action(LoadoutRules.MountPropertyPath(mount, Weapon.PictureProperty), SetValue, "\"" + picture + "\""));
+                if (withTraits) actions.Add(Action(LoadoutRules.MountPropertyPath(mount, Weapon.TraitsProperty), SetList, Weapon.TraitsText(traits!)));
             }
             if (actions.Count == 0) continue;
             Rule(new JsonObject
             {
-                ["Name"] = name,
+                ["Name"] = name(descriptor),
                 ["Kind"] = "Edit",
                 ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, descriptor)),
                 ["Actions"] = actions,
             }, LoadoutsFile, weapon, "Edit", change);
         }
+    }
+
+    /// <summary>
+    /// The rules of one weapon for units of the same name get the units' descriptors after it: "Canon AP 76mm D56T: PT-76B
+    /// (PT76B_CMD_POL)". A weapon has a rule for each unit that carries it, and WARNO has four units called PT-76B.
+    /// </summary>
+    /// <param name="first">Where the weapon's rules start.</param>
+    /// <param name="loadoutUnits">The descriptors of the units with a loadout.</param>
+    private void TellApart(int first, Func<string, string>? loadoutUnits)
+    {
+        if (loadoutUnits is null) return;
+        static string LoadoutOf(JsonObject rule) => (string)rule["Conditions"]![0]!["Value"]!;
+        foreach (IGrouping<string, JsonObject> alike in rules.Skip(first).Cast<JsonObject>().Where(rule => (string?)rule[ArmoryKey]![FileKey] == LoadoutsFile).GroupBy(rule => (string)rule["Name"]!))
+            if (alike.DistinctBy(LoadoutOf).Skip(1).Any())
+                foreach (JsonObject rule in alike) rule["Name"] = $"{alike.Key} ({loadoutUnits(LoadoutOf(rule))})";
     }
 
     /// <summary>
@@ -277,10 +371,11 @@ public sealed class WeaponChangeRules
     private static Weapon? GameWeaponOf(ModWeapon copy, Mod mod, IReadOnlyDictionary<string, Weapon> game)
     {
         string from = copy.MadeFrom;
-        for (int step = 0; step <= mod.Weapons.Count; step++)
+        IReadOnlyList<ModWeapon> weapons = WeaponsOf(mod);
+        for (int step = 0; step <= weapons.Count; step++)
         {
             if (game.TryGetValue(from, out Weapon? weapon)) return weapon;
-            from = mod.Weapons.FirstOrDefault(each => each.Descriptor == from)?.MadeFrom ?? "";
+            from = weapons.FirstOrDefault(each => each.Descriptor == from)?.MadeFrom ?? "";
         }
         return null;
     }
@@ -300,6 +395,58 @@ public sealed class WeaponChangeRules
         ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, edit.Descriptor)),
         ["Actions"] = ValueActions(edit, gameWeapon),
     }, gameWeapon.File, edit.Descriptor, "Edit", EditChange);
+
+    // ---- rules made editable ----
+
+    /// <summary>
+    /// Keeps in the first rule of a change to a weapon what the Armory still has to know once the rules are made editable and
+    /// the change itself is gone: the traits whose effect they write and leave out, or the traits would work on the weapon a
+    /// second time, and what it is shown with, for the units' own loadouts, which the weapon's rules do not reach.
+    /// </summary>
+    /// <param name="shown">The change, when it gives the weapon another picture or other traits; null otherwise.</param>
+    private static void KeepForByHand(JsonObject armory, IReadOnlyList<string> given, IReadOnlyList<string> taken, WeaponEdit? shown)
+    {
+        static JsonArray Listed(IEnumerable<string> names) => new([.. names.Select(name => (JsonNode)name)]);
+        if (given.Count > 0) armory[TraitsKey] = Listed(given);
+        if (taken.Count > 0) armory[TraitsTakenKey] = Listed(taken);
+        if (shown is null) return;
+        var kept = new JsonObject();
+        if (shown.Picture is not null) kept["Picture"] = shown.Picture;
+        if (shown.Traits is not null) kept[TraitsKey] = Listed(shown.Traits);
+        armory[ShownKey] = kept;
+    }
+
+    /// <summary>What the Armory keeps in the weapons' rules made editable, with the weapon each is for.</summary>
+    private static IEnumerable<(string Weapon, JsonObject Armory)> RulesByHand(Mod mod) => (ArmoryPresets.Of(mod, ArmoryPart.Weapons)?.Rules ?? [])
+        .Where(rule => !ArmoryPresets.IsLocked(rule)).Select(rule => rule?[ArmoryKey]).OfType<JsonObject>().Where(armory => armory[WeaponKey] is not null)
+        .Select(armory => ((string)armory[WeaponKey]!, armory));
+
+    /// <summary>The traits the weapons' rules made editable show them with, by the weapon.</summary>
+    internal static IEnumerable<(string Weapon, IReadOnlyList<string> Traits)> TraitsShownByHand(Mod mod) =>
+        RulesByHand(mod).Where(each => each.Armory[ShownKey]?[TraitsKey] is JsonArray).Select(each => (each.Weapon, (IReadOnlyList<string>)[.. ((JsonArray)each.Armory[ShownKey]![TraitsKey]!).Select(trait => (string?)trait ?? "")]));
+
+    private static ILookup<string, string> ListedByHand(Mod mod, string key) => RulesByHand(mod).Where(each => each.Armory[key] is JsonArray)
+        .SelectMany(each => ((JsonArray)each.Armory[key]!).Select(trait => (each.Weapon, Trait: (string?)trait ?? ""))).ToLookup(each => each.Weapon, each => each.Trait);
+
+    /// <summary>The traits whose effect the weapons' rules made editable write, by the weapon.</summary>
+    internal static ILookup<string, string> TraitsInRulesByHand(Mod mod) => ListedByHand(mod, TraitsKey);
+
+    /// <summary>The traits whose effect the weapons' rules made editable leave out, by the weapon.</summary>
+    internal static ILookup<string, string> TraitsTakenByHand(Mod mod) => ListedByHand(mod, TraitsTakenKey);
+
+    /// <summary>
+    /// The picture and traits the mod shows the game's weapons with, by the weapon; null for one it leaves. Those of the rules
+    /// made editable win, as they run after the Armory's.
+    /// </summary>
+    private static Dictionary<string, (string? Picture, IReadOnlyList<string>? Traits)> ShownBy(Mod mod)
+    {
+        var shown = new Dictionary<string, (string? Picture, IReadOnlyList<string>? Traits)>(StringComparer.Ordinal);
+        foreach (WeaponEdit edit in mod.WeaponEdits.Where(edit => edit.Picture is not null || edit.Traits is not null)) shown.TryAdd(edit.Descriptor, (edit.Picture, edit.Traits));
+        foreach ((string weapon, JsonObject armory) in RulesByHand(mod))
+            if (armory[ShownKey] is JsonObject kept)
+                shown[weapon] = ((string?)kept["Picture"], kept[TraitsKey] is JsonArray traits ? [.. traits.Select(trait => (string?)trait ?? "")] : null);
+        return shown;
+    }
 
     /// <summary>
     /// A change to the speed or acceleration of one of the game's weapons that keeps them in its missile
@@ -385,7 +532,8 @@ public sealed class WeaponChangeRules
                 // a value its ammunition does not have is added to it: the arc of a shell made an artillery one
                 actions.Add(Action(stat.Target, before is not null && stat.Read(before) is null && !stat.Target.Contains(ActionApplier.PathSeparator) ? "Add Property" : SetValue, stat.Written(value)));
         foreach (WeaponChoice choice in WeaponChoice.All)
-            if (values.Chosen(choice.Field) is string written) actions.Add(Action(choice.Field, before is not null && choice.Read(before) is null && WeaponPartners.Adds(values, choice.Field) ? "Add Property" : SetValue, written));
+            if (values.Chosen(choice.Field) is string written) actions.Add(Action(choice.Field, before is not null && choice.Read(before) is null && (values.IsPutIn(choice.Field) || WeaponPartners.Adds(values, choice.Field)) ? "Add Property" : SetValue, written));
+        foreach (string field in values.TakenOut) actions.Add(Action(field, ActionApplier.RemovePropertyOperator, ""));
         if (before is null) return actions;
         // the values that go with a switch, as the weapon has them once it is changed (WeaponChoice.Set)
         Weapon after = values.Over(before);

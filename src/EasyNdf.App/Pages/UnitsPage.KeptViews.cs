@@ -38,8 +38,8 @@ public partial class UnitsPage
 
     /// <summary>
     /// Shows everything again after a filter changed (a type tab, the side, a nation, the role, the search, Only
-    /// modded): as <see cref="ShowAll()"/>, but the division list and the Unit pane, which no filter changes, are kept
-    /// when they were up to date.
+    /// modded): as <see cref="ShowAll()"/>, but the Unit pane, which no filter changes, and the division list, which only
+    /// the side and the nations do, are kept when they were up to date.
     /// </summary>
     /// <remarks>Tuned for speed: drawing them again took about half of a type tab's click (some 50 ms).</remarks>
     private void ShowFiltered()

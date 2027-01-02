@@ -15,6 +15,7 @@ namespace EasyNdf.App.Units;
 /// them) or a picture of the user's own (Picture…, or dropped on it). The code name follows the name until it is typed
 /// over. Create or Done keeps it in Specialties, while what is missing is said at their left; Cancel or Esc
 /// closes it without, asking first when something was changed. A click outside does nothing. Nothing reaches the mod until Done in Specialties.
+/// For one of WARNO's own, its lists start with what WARNO gives by itself, marked Game.
 /// </summary>
 public sealed class SpecialtyPopup
 {
@@ -25,7 +26,7 @@ public sealed class SpecialtyPopup
     private const double FrameSize = 64, IconSize = 48;
 
     /// <summary>The pictures an icon can be made from.</summary>
-    private static readonly string[] PictureTypes = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"];
+    internal static readonly string[] PictureTypes = [".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff"];
 
     /// <summary>A game specialty's icon offered: its name, its texture and its picture.</summary>
     public sealed record GameIcon(string Title, string Texture, string PictureSource);
@@ -43,7 +44,35 @@ public sealed class SpecialtyPopup
     {
         /// <summary>All the mod's abilities, those kept by hand after the others.</summary>
         public IEnumerable<ModAbility> All => Own().Concat(Kept);
+
+        /// <summary>WARNO's own abilities, with the numbers changed in them; null where they are not known.</summary>
+        public GameAbilityEdits? Game { get; init; }
+
+        /// <summary>Edit Ability for one of WARNO's.</summary>
+        public Action<string>? OpenGame { get; init; }
+
+        /// <summary>The tooltip of a line for one of WARNO's abilities; null for one of the mod's.</summary>
+        internal ToolTip? TipOf(string ability, string title) => Game?.Of(ability) is GameAbilityParts parts ? EffectTip.Of(title, parts, Game.Now(ability)!, Game.RulesOf(ability)) : null;
+
+        /// <summary>Whether Edit… works for an ability, why not when it doesn't, and what it does: one of the mod's own, or one of WARNO's with a number to change.</summary>
+        internal (bool IsOn, string Tip) EditOf(string ability) =>
+            Own().Any(own => own.AbilityName == ability) || Game?.Of(ability)?.HasNumbers == true ? (true, Texts.Get("Units.Ability.Edit.Tip"))
+            // one kept by hand is the mod's too, changed on the Mods tab: the reason for a game one would be wrong
+            : Kept.Any(kept => kept.AbilityName == ability) ? (false, "") : (false, Texts.Get("Units.Ability.NoNumber.Tip"));
+
+        /// <summary>Why an ability that is none the mod being edited made can't be deleted; null for one of the mod's kept by hand, which the Mods tab has.</summary>
+        internal string? WhyNotDelete(string ability) => Kept.Any(kept => kept.AbilityName == ability) ? null : Texts.Get("Units.Ability.NotOwn.Delete.Tip", ("mod", ModName));
+
+        /// <summary>Opens Edit Ability for an ability <see cref="EditOf"/> says it works for.</summary>
+        internal void Edit(string ability)
+        {
+            if (Own().FirstOrDefault(own => own.AbilityName == ability) is ModAbility own) Open(own);
+            else if (Game?.Of(ability)?.HasNumbers == true) OpenGame?.Invoke(ability);
+        }
     }
+
+    /// <summary>What WARNO gives the units with the specialty by itself; nothing for one of the mod's own.</summary>
+    private readonly GameGives gives;
 
     private readonly ModSpecialty? editing;
 
@@ -81,8 +110,10 @@ public sealed class SpecialtyPopup
     private readonly Button editAbility = new(), deleteAbility = new();
     private readonly AbilityHost? host;
 
-    /// <summary>The game's abilities it gives, as shown in their list, and the one selected; -1 for none.</summary>
+    /// <summary>The abilities the mod makes it give, as shown in their list after those WARNO gives.</summary>
     private readonly List<string> abilities;
+
+    /// <summary>The line selected in the abilities' list, WARNO's counted first; -1 for none.</summary>
     private int abilityAt = -1;
 
     /// <summary>Whether the code name was typed over, so it no longer follows the name.</summary>
@@ -102,10 +133,13 @@ public sealed class SpecialtyPopup
     /// <param name="delete">Delete…, for a specialty being changed; null for a new one.</param>
     /// <param name="host">The mod's own abilities, and New, Edit and Delete Ability; null to offer the game's only.</param>
     /// <param name="gameTexts">For a game specialty: its name, description and longer text as the game has them, so they are kept in every language while unchanged.</param>
+    /// <param name="gives">For a game specialty: what WARNO gives its units by itself.</param>
     public SpecialtyPopup(ModSpecialty? editing, IReadOnlySet<string> takenNames, IReadOnlyList<GameIcon> gameIcons,
-        Func<ModSpecialty, string?, string?> keep, Action back, Action<ModSpecialty>? delete, AbilityHost? host = null, (string Title, string Description, string More)? gameTexts = null)
+        Func<ModSpecialty, string?, string?> keep, Action back, Action<ModSpecialty>? delete, AbilityHost? host = null, (string Title, string Description, string More)? gameTexts = null, GameGives? gives = null)
     {
         this.host = host;
+        this.gives = gives ?? GameGives.Nothing;
+        editsAsOpened = host?.Game?.Edits ?? [];
         this.gameTexts = gameTexts;
         this.editing = editing;
         this.takenNames = takenNames;
@@ -280,14 +314,14 @@ public sealed class SpecialtyPopup
         iconGrid.Child = well;
     }
 
-    private static TextBox TextArea() => new()
+    internal static TextBox TextArea() => new()
     {
         AcceptsReturn = false, TextWrapping = TextWrapping.Wrap, Height = 78, VerticalContentAlignment = VerticalAlignment.Top,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
     };
 
     /// <summary>A text's name above its box, the box the pop-up's width, and how many characters under it.</summary>
-    private static StackPanel TextField(TextBox box, string text, string name, string hint, string tip, double gapAbove)
+    internal static StackPanel TextField(TextBox box, string text, string name, string hint, string tip, double gapAbove)
     {
         var label = new TextBlock { Text = Texts.Get(name), Margin = new Thickness(0, gapAbove, 0, 3) };
         label.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -379,7 +413,7 @@ public sealed class SpecialtyPopup
             editAbility.Margin = new Thickness(6, 0, 0, 0);
             editAbility.Click += (_, _) =>
             {
-                if (SelectedOwn() is ModAbility own) host.Open(own);
+                if (SelectedAbility is string selected) host.Edit(selected);
             };
             deleteAbility.Content = Texts.Get("Units.Ability.Delete");
             deleteAbility.Margin = new Thickness(6, 0, 0, 0);
@@ -397,9 +431,11 @@ public sealed class SpecialtyPopup
     }
 
     /// <summary>A sunken list three rows high, scrolling past that.</summary>
-    private static Bevel SunkenList(StackPanel rows)
+    /// <param name="rows">Its rows.</param>
+    /// <param name="height">How high it is.</param>
+    internal static Bevel SunkenList(StackPanel rows, double height = 66)
     {
-        var list = new Bevel { Child = new ScrollViewer { Content = rows, Height = 66, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(2) } };
+        var list = new Bevel { Child = new ScrollViewer { Content = rows, Height = height, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(2) } };
         list.SetResourceReference(Bevel.TopLeftProperty, "lo");
         list.SetResourceReference(Bevel.BottomRightProperty, "hi");
         list.SetResourceReference(Bevel.BackgroundProperty, "well");
@@ -407,7 +443,7 @@ public sealed class SpecialtyPopup
     }
 
     /// <summary>A row of a sunken list, selected when <paramref name="selected"/>; a click selects it.</summary>
-    private static Border ListRow(UIElement content, bool selected, Action select)
+    internal static Border ListRow(UIElement content, bool selected, Action select)
     {
         var line = new Border { Child = content, Padding = new Thickness(4, 2, 4, 2), Background = Brushes.Transparent };
         if (selected) line.SetResourceReference(Border.BackgroundProperty, "sel");
@@ -415,8 +451,36 @@ public sealed class SpecialtyPopup
         return line;
     }
 
+    /// <summary>A line of a list that has WARNO's own in it: what, how much in a column of its own, and "Game" at the right edge of WARNO's.</summary>
+    /// <param name="name">What it is.</param>
+    /// <param name="amount">How much of it, or which; null for an ability.</param>
+    /// <param name="isGame">Whether WARNO gives it by itself.</param>
+    /// <param name="marks">Whether any line of the list has the mark, for which the others leave room.</param>
+    internal static Grid GameLine(TextBlock name, string? amount, bool isGame, bool marks)
+    {
+        var line = new Grid();
+        line.ColumnDefinitions.Add(new ColumnDefinition());
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        line.Children.Add(name);
+        if (amount is not null)
+        {
+            var much = new TextBlock { Text = amount, Margin = new Thickness(10, 0, 0, 0) };
+            much.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
+            Grid.SetColumn(much, 1);
+            line.Children.Add(much);
+        }
+        if (!marks) return line;
+        var mark = new TextBlock { Text = isGame ? Texts.Get("Units.Specialties.Game") : "", FontSize = 11, MinWidth = 32, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        mark.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        Grid.SetColumn(mark, 2);
+        line.Children.Add(mark);
+        return line;
+    }
+
     /// <summary>"None" in an empty list.</summary>
-    private static TextBlock NoneRow()
+    internal static TextBlock NoneRow()
     {
         var none = new TextBlock { Text = Texts.Get("Units.Specialty.Values.None"), Margin = new Thickness(4, 2, 4, 2) };
         none.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -427,54 +491,76 @@ public sealed class SpecialtyPopup
 
     private void AddAbility()
     {
-        if (abilities.Contains(AbilityChosen)) return;
+        if (!addAbility.IsEnabled) return;
         abilities.Add(AbilityChosen);
-        abilityAt = abilities.Count - 1;
+        abilityAt = AbilitiesListed - 1;
         ShowAbilities();
         ((FrameworkElement)abilityRows.Children[abilityAt]).BringIntoView();
     }
 
     private void RemoveAbility()
     {
-        if (abilityAt < 0 || abilityAt >= abilities.Count) return;
-        abilities.RemoveAt(abilityAt);
-        abilityAt = Math.Min(abilityAt, abilities.Count - 1);
+        if (!removeAbility.IsEnabled) return;
+        abilities.RemoveAt(abilityAt - gives.Abilities.Count);
+        abilityAt = Math.Min(abilityAt, AbilitiesListed - 1);
         ShowAbilities();
     }
 
-    /// <summary>The abilities in their list; "None" when there are none. + is off for one it gives already.</summary>
+    /// <summary>How many lines the abilities' list has: WARNO's, then those the mod makes it give.</summary>
+    private int AbilitiesListed => gives.Abilities.Count + abilities.Count;
+
+    /// <summary>The ability selected in the list; null for none.</summary>
+    private string? SelectedAbility => abilityAt < 0 || abilityAt >= AbilitiesListed ? null
+        : abilityAt < gives.Abilities.Count ? gives.Abilities[abilityAt].Ability : abilities[abilityAt - gives.Abilities.Count];
+
+    /// <summary>The abilities in their list, those WARNO gives first; "None" when there are none. + is off for one it gives already.</summary>
     private void ShowAbilities()
     {
         abilityRows.Children.Clear();
-        for (int index = 0; index < abilities.Count; index++)
+        bool marks = gives.Abilities.Count > 0;
+        for (int index = 0; index < AbilitiesListed; index++)
         {
             int at = index;
-            var name = new TextBlock { Text = AbilityLabel(abilities[index]), TextTrimming = TextTrimming.CharacterEllipsis };
-            abilityRows.Children.Add(ListRow(name, index == abilityAt, () =>
+            bool isGame = index < gives.Abilities.Count;
+            string ability = isGame ? gives.Abilities[index].Ability : abilities[index - gives.Abilities.Count];
+            string title = isGame ? LabelFor(ability, gives.Abilities[index].OnInfantry) : AbilityLabel(ability);
+            var name = new TextBlock { Text = title };
+            if (host?.Game?.IsChanged(ability) == true && ModMarks.AreShown) name.Inlines.Add(ModMarks.Star());
+            Border row = ListRow(GameLine(name, null, isGame, marks), index == abilityAt, () =>
             {
                 abilityAt = at;
                 ShowAbilities();
-            }));
+            });
+            row.ToolTip = host?.TipOf(ability, title);
+            abilityRows.Children.Add(row);
         }
-        if (abilities.Count == 0) abilityRows.Children.Add(NoneRow());
-        removeAbility.IsEnabled = abilityAt >= 0 && abilityAt < abilities.Count;
-        addAbility.IsEnabled = abilityChoice.SelectedItem is ComboBoxItem { IsEnabled: true } && !abilities.Contains(AbilityChosen);
+        if (AbilitiesListed == 0) abilityRows.Children.Add(NoneRow());
+        // what WARNO gives by itself is not the mod's to take off
+        removeAbility.IsEnabled = abilityAt >= gives.Abilities.Count && abilityAt < AbilitiesListed;
+        bool byGame = abilityChoice.SelectedItem is ComboBoxItem && gives.Abilities.Any(given => given.Ability == AbilityChosen);
+        addAbility.IsEnabled = abilityChoice.SelectedItem is ComboBoxItem { IsEnabled: true } && !byGame && !abilities.Contains(AbilityChosen);
+        addAbility.ToolTip = Texts.Get(byGame ? "Units.Ability.Given.Tip" : "Units.Specialty.Ability.Add.Tip");
         if (host is null) return;
-        // Edit and Delete only for an ability the mod being edited made; a game ability says why not
+        string? selected = SelectedAbility;
+        (bool canEdit, string editTip) = selected is null ? (false, Texts.Get("Units.Ability.SelectFirst")) : host.EditOf(selected);
+        (editAbility.IsEnabled, editAbility.ToolTip) = (canEdit, editTip == "" ? null : editTip);
+        // only an ability the mod being edited made can be deleted
         bool own = SelectedOwn() is not null;
-        // one kept by hand is the mod's too, changed on the Mods tab: the reason for a game one would be wrong
-        string? why = abilityAt < 0 || abilityAt >= abilities.Count ? Texts.Get("Units.Ability.SelectFirst")
-            : host.Kept.Any(kept => kept.AbilityName == abilities[abilityAt]) ? null : Texts.Get("Units.Ability.NotOwn.Tip", ("mod", host.ModName));
-        editAbility.IsEnabled = deleteAbility.IsEnabled = own;
-        editAbility.ToolTip = own ? Texts.Get("Units.Ability.Edit.Tip") : why;
-        deleteAbility.ToolTip = own ? Texts.Get("Units.Ability.Delete.Tip") : why;
+        deleteAbility.IsEnabled = own;
+        deleteAbility.ToolTip = own ? Texts.Get("Units.Ability.Delete.Tip") : selected is null ? Texts.Get("Units.Ability.SelectFirst") : host.WhyNotDelete(selected);
     }
 
     /// <summary>The ability selected in the list when it is one of the mod's own; null otherwise.</summary>
     private ModAbility? SelectedOwn() =>
-        abilityAt >= 0 && abilityAt < abilities.Count && host is not null
-            ? host.Own().FirstOrDefault(ability => ability.AbilityName == abilities[abilityAt])
-            : null;
+        SelectedAbility is string selected && host is not null ? host.Own().FirstOrDefault(ability => ability.AbilityName == selected) : null;
+
+    /// <summary>An ability's name in the list of those WARNO gives, with the units that get it where only some do and it does not say so itself: "IFV (vehicles)".</summary>
+    private static string LabelFor(string ability, bool? onInfantry)
+    {
+        string name = GameAbilityLabel(ability);
+        return onInfantry is not bool infantry || name.Contains('(') || name.Contains('（') ? name
+            : Texts.Get(infantry ? "Units.Ability.OnInfantry" : "Units.Ability.OnVehicles", ("ability", name));
+    }
 
     /// <summary>The game's abilities, then under a heading the mod's own.</summary>
     private void FillAbilityChoice()
@@ -505,9 +591,9 @@ public sealed class SpecialtyPopup
         if (added is not null && !abilities.Contains(added))
         {
             abilities.Add(added);
-            abilityAt = abilities.Count - 1;
+            abilityAt = AbilitiesListed - 1;
         }
-        abilityAt = Math.Min(abilityAt, abilities.Count - 1);
+        abilityAt = Math.Min(abilityAt, AbilitiesListed - 1);
         FillAbilityChoice();
         ShowAbilities();
     }
@@ -517,7 +603,7 @@ public sealed class SpecialtyPopup
         host?.All.FirstOrDefault(own => own.AbilityName == ability)?.Title ?? GameAbilityLabel(ability);
 
     /// <summary>A game ability's name in the app's language.</summary>
-    private static string GameAbilityLabel(string ability) => ability switch
+    internal static string GameAbilityLabel(string ability) => ability switch
     {
         "Choc" => Texts.Get("Units.Ability.Choc"),
         "resolute" => Texts.Get("Units.Ability.resolute"),
@@ -571,7 +657,7 @@ public sealed class SpecialtyPopup
         values.Add(new SpecialtyValue(FieldChosen, HowChosen, amount));
         valueAt = values.Count - 1;
         ShowValues();
-        ((FrameworkElement)valueRows.Children[valueAt]).BringIntoView();
+        ((FrameworkElement)valueRows.Children[gives.Values.Count + valueAt]).BringIntoView();
     }
 
     private void RemoveValue()
@@ -582,35 +668,29 @@ public sealed class SpecialtyPopup
         ShowValues();
     }
 
-    /// <summary>The changes in the list: "Cost   +10", "Speed   ×0.9"; "None" when there are none.</summary>
+    /// <summary>What WARNO gives, then the changes, in the list: "Strength   +1   Game", "Cost   +10", "Speed   ×0.9"; "None" when there is nothing.</summary>
     private void ShowValues()
     {
         valueRows.Children.Clear();
+        bool marks = gives.Values.Count > 0;
+        foreach ((string name, string amount) in gives.Values) valueRows.Children.Add(ListRow(GameLine(new TextBlock { Text = name }, amount, isGame: true, marks), false, () => { }));
         for (int index = 0; index < values.Count; index++)
         {
             SpecialtyValue value = values[index];
-            var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var amount = new TextBlock { Text = AmountText(value) };
-            amount.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
-            Grid.SetColumn(amount, 1);
-            row.Children.Add(new TextBlock { Text = StatLabel(value.Field), TextTrimming = TextTrimming.CharacterEllipsis });
-            row.Children.Add(amount);
             int at = index;
-            valueRows.Children.Add(ListRow(row, index == valueAt, () =>
+            valueRows.Children.Add(ListRow(GameLine(new TextBlock { Text = StatLabel(value.Field) }, AmountText(value), isGame: false, marks), index == valueAt, () =>
             {
                 valueAt = at;
                 ShowValues();
             }));
         }
-        if (values.Count == 0) valueRows.Children.Add(NoneRow());
+        if (valueRows.Children.Count == 0) valueRows.Children.Add(NoneRow());
         removeValue.IsEnabled = valueAt >= 0 && valueAt < values.Count;
         ShowAddable();
     }
 
     /// <summary>The change as the list shows it: "+10", "−5", "×0.9", "= 50", a percentage with "%".</summary>
-    private static string AmountText(SpecialtyValue value)
+    internal static string AmountText(SpecialtyValue value)
     {
         bool percent = EditableStat.Of(value.Field)?.IsPercent == true && value.How != SpecialtyValue.Multiply;
         double shown = percent ? value.Amount * 100 : value.Amount;
@@ -623,7 +703,7 @@ public sealed class SpecialtyPopup
         };
     }
 
-    private static string HowLabel(string how) => Texts.Get(how switch
+    internal static string HowLabel(string how) => Texts.Get(how switch
     {
         SpecialtyValue.Multiply => "Units.Specialty.How.Multiply",
         SpecialtyValue.Add => "Units.Specialty.How.Add",
@@ -631,7 +711,7 @@ public sealed class SpecialtyPopup
     });
 
     /// <summary>A value's name, as the Unit pane shows it.</summary>
-    private static string StatLabel(string field) => Texts.Get(field switch
+    internal static string StatLabel(string field) => Texts.Get(field switch
     {
         UnitField.Cost => "Units.Stat.Cost",
         UnitField.Strength => "Units.Stat.Strength",
@@ -646,6 +726,7 @@ public sealed class SpecialtyPopup
         UnitField.RearArmor => "Units.Stat.RearArmor",
         UnitField.TopArmor => "Units.Stat.TopArmor",
         UnitField.Fuel => "Units.Pane.Fuel",
+        UnitField.Autonomy => "Units.Pane.Autonomy",
         UnitField.Supply => "Units.Pane.Supply",
         UnitField.Vision => "Units.Pane.Vision",
         _ => "Units.Pane.ForwardDeploy",
@@ -676,7 +757,7 @@ public sealed class SpecialtyPopup
     }
 
     /// <summary>The picture file dropped, when it is one picture an icon can be made from; null otherwise.</summary>
-    private static string? DroppedPicture(DragEventArgs e) =>
+    internal static string? DroppedPicture(DragEventArgs e) =>
         e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files && PictureTypes.Contains(Path.GetExtension(files[0]).ToLowerInvariant()) ? files[0] : null;
 
     /// <summary>Picture…: a picture of the user's own, kept when the specialty is.</summary>
@@ -763,14 +844,26 @@ public sealed class SpecialtyPopup
 
     private static string Text(ModSpecialty specialty) => specialty.ToJson().ToJsonString();
 
+    /// <summary>The numbers changed in WARNO's abilities when it opened.</summary>
+    private IReadOnlyList<EffectEdit> editsAsOpened;
+
     /// <summary>Whether something was changed since it opened.</summary>
-    public bool IsChanged => chosenPicture is not null || Text(Current()) != asOpened;
+    public bool IsChanged => IsSpecialtyChanged || host?.Game?.AreThe(editsAsOpened) == false;
+
+    /// <summary>Whether something of the specialty itself was, rather than a number of one of WARNO's abilities.</summary>
+    public bool IsSpecialtyChanged => chosenPicture is not null || Text(Current()) != asOpened;
 
     /// <summary>Cancel or Esc: closes it without its changes, asking first when there are any, as the rule popup does.</summary>
     public async Task Cancel()
     {
         if (await MayDiscard()) back();
     }
+
+    /// <summary>Takes back the numbers of WARNO's abilities changed since it opened, as it closes without its changes.</summary>
+    public void Discard() => host?.Game?.Reset(editsAsOpened);
+
+    /// <summary>Numbers of abilities the list beside it has let go of meanwhile (Restore of another specialty): Cancel here does not bring them back.</summary>
+    public void NumbersLetGo(IReadOnlyCollection<string> abilities) => editsAsOpened = host?.Game?.Without(editsAsOpened, abilities) ?? [];
 
     /// <summary>Whether its changes, if any, may be thrown away: asked when there are some.</summary>
     public async Task<bool> MayDiscard() =>

@@ -74,6 +74,31 @@ public static class DivisionNames
     /// </summary>
     public static double HoldingAUnit(int unitsPerCard, double share) => IsEmptyPack(unitsPerCard, share) ? LeastShare(unitsPerCard) : share;
 
+    /// <summary>
+    /// The share nearest to one now, to two decimals, at which a card holds more units, or fewer: with 9 units per card,
+    /// 0.34 makes 3 units, 0.39 is the nearest that makes 4, and 0.27 the nearest that makes 2. 1 when no higher one
+    /// makes more; 0, the level not offered, when no lower one still makes a unit.
+    /// </summary>
+    /// <param name="unitsPerCard">The units per card; in Steel Division 2 those of each phase, where one of them changing is enough.</param>
+    /// <param name="share">The share now, from 0 to 1.</param>
+    /// <param name="up">Whether to look for more units, or for fewer.</param>
+    public static double NextShare(IReadOnlyList<int> unitsPerCard, double share, bool up)
+    {
+        static int Rounded(int perCard, double at) => (int)Math.Round(perCard * at, MidpointRounding.AwayFromZero);
+        bool IsEmpty(double at) => unitsPerCard.All(perCard => Rounded(perCard, at) == 0);
+        int Held(int perCard, double at) => perCard == 0 || IsEmpty(at) ? 0 : UnitsAt(perCard, at);
+        int from = up ? (int)Math.Floor(share * 100 + 1e-6) + 1 : (int)Math.Ceiling(share * 100 - 1e-6) - 1;
+        for (int hundredths = from; hundredths is > 0 and < 100; hundredths += up ? 1 : -1)
+        {
+            double at = hundredths / 100.0;
+            // the game keeps the share less exactly, so 0.35 of 10 could be 3 units there instead of 4: not one of those
+            if (unitsPerCard.Any(perCard => Rounded(perCard, at) != Rounded(perCard, (float)at))) continue;
+            if (!up && IsEmpty(at)) return 0;
+            if (unitsPerCard.Any(perCard => up ? Held(perCard, at) > Held(perCard, share) : Held(perCard, at) < Held(perCard, share))) return at;
+        }
+        return up ? 1 : 0;
+    }
+
     /// <summary>The units in one card: "4"; in Steel Division 2, by phase, "6 / 12 / 0".</summary>
     public static string UnitsPerCard(DivisionUnit unit) =>
         unit.UnitsPerCard is int perCard ? Texts.Number(perCard) : string.Join(" / ", unit.UnitsPerCardByPhase.Select(count => Texts.Number(count)));

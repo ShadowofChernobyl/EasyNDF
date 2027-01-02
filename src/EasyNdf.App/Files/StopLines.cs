@@ -50,8 +50,9 @@ public static class StopLines
     /// <summary>All of what is wrong, what it does, and where: its own name in the file, or the names of all those counted.</summary>
     private static string TipOf(FileRunner.Stop stop, string problem, List<FileRunner.Stop>? several = null)
     {
+        string name = stop.Look?.Name ?? stop.About;
         string where = several is null
-            ? stop.Row is null || stop.About == stop.Row.Name ? stop.About : Texts.Get("Files.Run.Stop.Where", ("name", stop.About), ("file", stop.Row.Name))
+            ? stop.Row is null || name == stop.Row.Name ? name : Texts.Get("Files.Run.Stop.Where", ("name", name), ("file", stop.Row.Name))
             : string.Join(", ", several.Take(NamesInTip).Select(each => StopNames.Of(each.About))) + (several.Count > NamesInTip ? ", …" : "");
         return problem + "\n" + (stop.Effect ?? Texts.Get("Editor.Value.GenerationFails")) + "\n" + where;
     }
@@ -63,7 +64,7 @@ public static class StopLines
     private static Func<FileRunner.Stop, Action?> Opener(IReadOnlyList<FileRunner.Stop> stops, RulesPage rules, Action<FileEntry> showFile)
     {
         // Tuned for speed: all the names are looked for in the mods' rules at once (RulesNaming)
-        List<string> names = [.. stops.SelectMany(stop => new[] { stop.Name?.Name ?? stop.Wrong, stop.About }).Where(name => name != "").Distinct()];
+        List<string> names = [.. stops.SelectMany(stop => new[] { stop.Name?.Name ?? stop.Wrong, stop.Look?.Name ?? "", stop.About }).Where(name => name != "").Distinct()];
         List<(Mod Mod, Dictionary<string, JsonNode> Rules)> running = [.. ModStack.Running.Select(mod => (mod, RulesNaming.LastWith(mod, names)))];
         Action? RuleWith(string name)
         {
@@ -75,6 +76,7 @@ public static class StopLines
         return stop =>
         {
             if (stop is { Value: { Rule: >= 0 } value, Row: { LastRun: { } run } written }) return () => rules.OpenRuleOfRun(run, value.Rule, written);
+            if (stop.Look is var (look, type)) return RuleOfRunNaming(stop, rules, look) ?? RuleOfRun(stop, rules, about: type) ?? RuleWith(look) ?? (stop.Row is FileEntry its ? () => showFile(its) : null);
             return (stop.Name is { } missing ? RuleWith(missing.Name) : stop.Wrong != "" ? RuleOfRun(stop, rules, stop.Wrong) ?? RuleWith(stop.Wrong) : null)
                 ?? RuleOfRun(stop, rules) ?? RuleWith(stop.About) ?? (stop.Row is FileEntry row ? () => showFile(row) : null);
         };
@@ -82,13 +84,35 @@ public static class StopLines
 
     /// <summary>The last rule of the run that changed what a problem is about.</summary>
     /// <param name="written">Given, the last that wrote this there.</param>
-    private static Action? RuleOfRun(FileRunner.Stop stop, RulesPage rules, string written = "")
+    /// <param name="about">What the log calls it, where that is not what the problem is about.</param>
+    private static Action? RuleOfRun(FileRunner.Stop stop, RulesPage rules, string written = "", string? about = null)
     {
         if (stop.Name is not null || stop.Row is not { LastRun: { } run } row) return null;
-        int last = RunValueError.LastRuleOf(run.Result.Logs, stop.About, written);
+        about ??= stop.About;
+        int last = RunValueError.LastRuleOf(run.Result.Logs, about, written);
         // a division's units are in a list of its own
-        if (last < 0) last = RunValueError.LastRuleOf(run.Result.Logs, stop.About + "_Rule", written);
+        if (last < 0) last = RunValueError.LastRuleOf(run.Result.Logs, about + "_Rule", written);
         return last < 0 ? null : () => rules.OpenRuleOfRun(run, last, row);
+    }
+
+    /// <summary>
+    /// The last rule of the run on the problem's file that names something: the one that makes it, or the last that changes it
+    /// by its name. For what the run's log can't tell from others of its class.
+    /// </summary>
+    private static Action? RuleOfRunNaming(FileRunner.Stop stop, RulesPage rules, string name)
+    {
+        if (stop.Row is not { LastRun: { } run } row) return null;
+        foreach (RuleSource source in run.RuleSources.Reverse())
+        {
+            if (ModStack.Running.FirstOrDefault(mod => mod.Name == source.Mod)?.Presets.FirstOrDefault(each => each.Name == source.RuleSet) is not ModPreset ruleSet) continue;
+            JsonArray its = ruleSet.RulesToRead();
+            for (int at = Math.Min(source.Count, its.Count) - 1; at >= 0; at--)
+            {
+                int place = source.First + at;
+                if (run.Result.Stats[place] is { Enabled: true, OffByGroup: false, Kind: not "Group" } && RulesNaming.Names(its[at], name)) return () => rules.OpenRuleOfRun(run, place, row);
+            }
+        }
+        return null;
     }
 
     private static string KindOf(MissingKind kind) => Texts.Get(kind switch

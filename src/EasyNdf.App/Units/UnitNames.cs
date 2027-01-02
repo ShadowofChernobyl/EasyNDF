@@ -24,6 +24,8 @@ public static partial class UnitNames
         ["CZ"] = "Units.Nation.CZ", ["SA"] = "Units.Nation.SA", ["NZ"] = "Units.Nation.NZ", ["YUG"] = "Units.Nation.YUG",
         ["GRE"] = "Units.Nation.GRE", ["BRZ"] = "Units.Nation.BRZ", ["EST"] = "Units.Nation.EST", ["BUL"] = "Units.Nation.BUL",
         ["ITA"] = "Units.Nation.ITA", ["ROU"] = "Units.Nation.ROU", ["GER"] = "Units.Nation.GER", ["HON"] = "Units.Nation.HON",
+        // as its German divisions are named
+        ["SS"] = "Units.Nation.GER",
         ["FIN"] = "Units.Nation.FIN", ["RSI"] = "Units.Nation.RSI", ["CRO"] = "Units.Nation.CRO", ["LIT"] = "Units.Nation.LIT",
     };
 

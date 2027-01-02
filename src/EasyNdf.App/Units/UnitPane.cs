@@ -27,7 +27,7 @@ public static class UnitPane
     public static FrameworkElement Build(Unit? unit, IUnitActions actions)
     {
         if (unit is null) return Muted(Texts.Get("Units.Pane.ClickAUnit"), new Thickness(10));
-        return new WideOrStacked(Stacked(unit, actions), Wide(unit, actions));
+        return new WideOrStacked(() => Stacked(unit, actions), () => Wide(unit, actions));
     }
 
     /// <summary>
@@ -191,31 +191,27 @@ public static class UnitPane
 
     /// <summary>
     /// Shows the wide layout or the stacked one, by the width the pane gives (never by the content's own size, so it
-    /// cannot flip back and forth). Both are built, and the one not shown is hidden.
+    /// cannot flip back and forth). Each is built when it is first shown, and hidden while the other shows. Tuned for
+    /// speed: both built for every unit selected took twice the time for one that is seldom seen. Keep it that way when tidying.
     /// </summary>
-    internal sealed class WideOrStacked : Grid
+    /// <param name="buildStacked">Builds the stacked layout of the unit.</param>
+    /// <param name="buildWide">Builds its wide one.</param>
+    internal sealed class WideOrStacked(Func<FrameworkElement> buildStacked, Func<FrameworkElement> buildWide) : Grid
     {
-        private readonly FrameworkElement stacked, wide;
-
-        /// <summary>Holds the two layouts of the same unit.</summary>
-        public WideOrStacked(FrameworkElement stacked, FrameworkElement wide)
-        {
-            this.stacked = stacked;
-            this.wide = wide;
-            Children.Add(stacked);
-            Children.Add(wide);
-        }
+        private FrameworkElement? stacked, wide;
 
         /// <summary>Whether the wide layout is the one shown.</summary>
-        internal bool IsWide => wide.Visibility == Visibility.Visible;
+        internal bool IsWide => wide?.Visibility == Visibility.Visible;
 
         /// <summary>Chooses the layout for the width given, then measures as a grid does.</summary>
         protected override Size MeasureOverride(Size available)
         {
             bool showWide = available.Width >= WidestStacked;
-            // both start shown, so each is set; setting the value it already has asks for no other measure
-            wide.Visibility = showWide ? Visibility.Visible : Visibility.Collapsed;
-            stacked.Visibility = showWide ? Visibility.Collapsed : Visibility.Visible;
+            if (showWide && wide is null) Children.Add(wide = buildWide());
+            else if (!showWide && stacked is null) Children.Add(stacked = buildStacked());
+            // setting the value it already has asks for no other measure
+            if (wide is not null) wide.Visibility = showWide ? Visibility.Visible : Visibility.Collapsed;
+            if (stacked is not null) stacked.Visibility = showWide ? Visibility.Collapsed : Visibility.Visible;
             return base.MeasureOverride(available);
         }
     }
@@ -235,7 +231,7 @@ public static class UnitPane
             column.Children.Add(new FoldSection("specialties", Texts.Get("Units.Pane.Specialties"), Texts.Number(unit.Specialties.Count),
                 Tags(unit.Specialties.Select(SpecialtyName), "", AddedTags(unit, UnitField.Specialties, each => each.Specialties.Select(SpecialtyName))), FoldsKey));
         IReadOnlyList<string> divisions = actions.DivisionsOf(unit);
-        var added = new Dictionary<string, string>(AddedTags(unit, UnitField.Divisions, each => each.Divisions), StringComparer.Ordinal);
+        Dictionary<string, string> added = AddedDivisions(unit);
         foreach ((string name, string tip) in actions.DivisionsByMod(unit)) added.TryAdd(name, tip);
         FrameworkElement tags = Tags(divisions, Texts.Get("Units.Pane.InNoDivision"), added, actions.CanShowDivisions ? actions.ShowDivisionCalled : null);
         IReadOnlyList<string> generated = actions.GeneratedDecksOf(unit);
@@ -359,6 +355,17 @@ public static class UnitPane
         return added;
     }
 
+    /// <summary>The divisions a mod puts the unit in, each with what its tooltip says (<see cref="ModMarks.DivisionTip"/>).</summary>
+    private static Dictionary<string, string> AddedDivisions(Unit unit)
+    {
+        var added = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (ModMarks.Changes.Of(unit) is not UnitChange change || !change.Changed(UnitField.Divisions)) return added;
+        HashSet<string> before = [.. change.Game?.Divisions ?? []];
+        foreach (string division in unit.Divisions)
+            if (!before.Contains(division)) added[division] = ModMarks.DivisionTip(change, unit, division);
+        return added;
+    }
+
     /// <summary>The name, 14 pixels and bold, and under it the nation, side, factory and role, dim.</summary>
     private static DockPanel Title(Unit unit, IUnitActions actions)
     {
@@ -448,31 +455,7 @@ public static class UnitPane
     /// </summary>
     private static FoldSection StatsSection(Unit unit, IUnitActions actions)
     {
-        string KilometresPerHour(double? speed) => Texts.Get("Units.KilometresPerHour", ("speed", UnitNumbers.Of(speed)));
-        string Metres(double? distance) => Texts.Get("Units.Metres", ("distance", UnitNumbers.Of(distance)));
-        // each value with its field, and how to write it, so the game's value is written the same way
-        var pairs = new List<(string Name, string Field, Func<Unit, string> Write)>();
-        void Add(string key, string field, Func<Unit, double?> read, Func<double?, string>? write = null)
-        {
-            if (read(unit) is null) return;
-            pairs.Add((Texts.Get(key), field, each => read(each) is null ? "" : write is null ? UnitNumbers.Of(read(each)) : write(read(each))));
-        }
-        Add("Units.Stat.Cost", UnitField.Cost, each => each.Cost);
-        Add("Units.Stat.Strength", UnitField.Strength, each => each.Strength);
-        // squads only: other units have none
-        Add("Units.Stat.Soldiers", UnitField.Soldiers, each => each.Soldiers);
-        Add("Units.Stat.Speed", UnitField.Speed, each => each.Speed, unit.SpeedScale is not null ? KilometresPerHour : null);
-        Add("Units.Stat.RoadSpeed", UnitField.RoadSpeed, each => each.RoadSpeed, KilometresPerHour);
-        Add("Units.Stat.Optics", UnitField.Optics, each => each.Optics);
-        Add("Units.Stat.Stealth", UnitField.Stealth, each => each.Stealth);
-        Add("Units.Pane.Fuel", UnitField.Fuel, each => each.Fuel);
-        // supply units only: others carry none
-        Add("Units.Pane.Supply", UnitField.Supply, each => each.Supply);
-        // aircraft, and any other unit the game or a mod gives ECM; 0 on every other unit says nothing
-        if (unit.Flies || unit.Ecm is not (0 or null)) Add("Units.Stat.Ecm", UnitField.Ecm, each => each.Ecm, UnitNumbers.Percent);
-        Add("Units.Pane.Vision", UnitField.Vision, each => each.Vision, unit.MetresScale is not null ? Metres : null);
-        // units that may deploy outside the deployment zones only; in metres, as the game shows the number
-        Add("Units.Pane.ForwardDeploy", UnitField.ForwardDeploy, each => each.ForwardDeploy, distance => Metres(distance is double exact ? Math.Round(exact) : null));
+        List<(string Name, string Field, Func<Unit, string> Write)> pairs = Stats(unit);
         if (pairs.Count % 2 == 1) pairs.Add(("", "", _ => ""));
 
         bool canChange = actions.CanChangeUnit(unit);
@@ -491,11 +474,14 @@ public static class UnitPane
             Bevel name = Cell(pairs[at].Name, row, column, isName: true, lastRow);
             var nameText = (TextBlock)name.Child;
             nameText.TextTrimming = TextTrimming.CharacterEllipsis;
-            AddFileName(nameText, UnitChanges.FileNameOf(pairs[at].Field, actions.Game));
-            if (ModMarks.ShowFileNames && UnitChanges.FileNameOf(pairs[at].Field, actions.Game) is string property) nameText.ToolTip = property;
+            AddFileName(nameText, UnitChanges.FileNameOf(pairs[at].Field, actions.Game, unit));
+            if (ModMarks.ShowFileNames && UnitChanges.FileNameOf(pairs[at].Field, actions.Game, unit) is string property) nameText.ToolTip = property;
             grid.Children.Add(name);
             Bevel value = Cell("", row, column + 1, isName: false, lastRow);
-            ModMarks.Show((TextBlock)value.Child, unit, pairs[at].Field, pairs[at].Write(unit), pairs[at].Write);
+            var valueText = (TextBlock)value.Child;
+            ModMarks.Show(valueText, unit, pairs[at].Field, pairs[at].Write(unit), pairs[at].Write);
+            if (pairs[at].Field == UnitField.Autonomy && DistanceIn(unit, unit.Autonomy) is string distance)
+                foreach (TextBlock text in new[] { nameText, valueText }) text.ToolTip = text.ToolTip is string more ? distance + "\n" + more : distance;
             if (canChange && EditableStat.Of(pairs[at].Field) is EditableStat stat && stat.Read(unit) is not null)
             {
                 MakeChangeable(value, unit, stat, actions);
@@ -509,6 +495,65 @@ public static class UnitPane
         return new FoldSection("stats", Texts.Get("Units.Compare.Stats"), "", contents, FoldsKey);
     }
 
+    /// <summary>The stats the pane shows of a unit, in its order: each with its name, its field, and how it is written, so the game's value is written the same way.</summary>
+    private static List<(string Name, string Field, Func<Unit, string> Write)> Stats(Unit unit)
+    {
+        string KilometresPerHour(double? speed) => Texts.Get("Units.KilometresPerHour", ("speed", UnitNumbers.Of(speed)));
+        string Metres(double? distance) => Texts.Get("Units.Metres", ("distance", UnitNumbers.Of(distance)));
+        // each value with its field, and how to write it, so the game's value is written the same way
+        var pairs = new List<(string Name, string Field, Func<Unit, string> Write)>();
+        void Add(string key, string field, Func<Unit, double?> read, Func<double?, string>? write = null)
+        {
+            if (read(unit) is null) return;
+            pairs.Add((Texts.Get(key), field, each => read(each) is null ? "" : write is null ? UnitNumbers.Of(read(each)) : write(read(each))));
+        }
+        Add("Units.Stat.Cost", UnitField.Cost, each => each.Cost);
+        Add("Units.Stat.Strength", UnitField.Strength, each => each.Strength);
+        // squads only: other units have none
+        Add("Units.Stat.Soldiers", UnitField.Soldiers, each => each.Soldiers);
+        Add("Units.Stat.Speed", UnitField.Speed, each => each.Speed, unit.SpeedScale is not null ? KilometresPerHour : null);
+        Add("Units.Stat.RoadSpeed", UnitField.RoadSpeed, each => each.RoadSpeed, KilometresPerHour);
+        Add("Units.Stat.Optics", UnitField.Optics, each => each.Optics);
+        Add("Units.Stat.Stealth", UnitField.Stealth, each => each.Stealth);
+        Add("Units.Pane.Fuel", UnitField.Fuel, each => each.Fuel);
+        Add("Units.Pane.Autonomy", UnitField.Autonomy, each => each.Autonomy, seconds => UnitNumbers.Seconds(seconds, narrow: false));
+        // supply units only: others carry none
+        Add("Units.Pane.Supply", UnitField.Supply, each => each.Supply);
+        // aircraft, and any other unit the game or a mod gives ECM; 0 on every other unit says nothing
+        if (unit.Flies || unit.Ecm is not (0 or null)) Add("Units.Stat.Ecm", UnitField.Ecm, each => each.Ecm, UnitNumbers.Percent);
+        Add("Units.Pane.Vision", UnitField.Vision, each => each.Vision, unit.MetresScale is not null ? Metres : null);
+        // units that may deploy outside the deployment zones only; in metres, as the game shows the number
+        Add("Units.Pane.ForwardDeploy", UnitField.ForwardDeploy, each => each.ForwardDeploy, distance => Metres(distance is double exact ? Math.Round(exact) : null));
+        return pairs;
+    }
+
+    /// <summary>What a change makes another of a unit's values, in the pane's order.</summary>
+    /// <param name="was">The unit as it is.</param>
+    /// <param name="will">The unit as it is then.</param>
+    internal static IReadOnlyList<ValueChange> Differences(Unit was, Unit will)
+    {
+        var found = new List<ValueChange>();
+        string unit = Texts.Get("Units.Pane.Title"), stats = Texts.Get("Units.Compare.Stats"), armor = Texts.Get("Units.Pane.Armor");
+        void Compare(string name, string part, string one, string other, string? label = null)
+        {
+            if (one != other) found.Add(new(name, part, one == "" ? UnitNumbers.None : one, other == "" ? UnitNumbers.None : other) { Label = label ?? name });
+        }
+        Compare(Texts.Get("Units.Pane.Name"), unit, was.Name, will.Name);
+        Compare(Texts.Get("Units.Pane.Nation"), unit, UnitNames.Nation(was.Nation), UnitNames.Nation(will.Nation));
+        Compare(Texts.Get("Units.Pane.Role"), unit, UnitNames.RoleOf(was), UnitNames.RoleOf(will));
+        Compare(Texts.Get("Units.Tabs.Field.Tab"), unit, UnitNames.Factory(was.Factory), UnitNames.Factory(will.Factory));
+        foreach ((string name, _, Func<Unit, string> write) in Stats(was).Concat(Stats(will)).DistinctBy(pair => pair.Field)) Compare(name, stats, write(was), write(will));
+        foreach ((string key, string label, Func<UnitArmor, int?> read) in new (string, string, Func<UnitArmor, int?>)[]
+        {
+            ("Units.Pane.Front", "Units.Stat.FrontArmor", sides => sides.Front), ("Units.Pane.Sides", "Units.Stat.SideArmor", sides => sides.Sides),
+            ("Units.Pane.Rear", "Units.Stat.RearArmor", sides => sides.Rear), ("Units.Pane.Top", "Units.Stat.TopArmor", sides => sides.Top),
+        })
+            Compare(Texts.Get(key), armor, read(was.Armor)?.ToString(Texts.Catalog.Culture) ?? "", read(will.Armor)?.ToString(Texts.Catalog.Culture) ?? "", Texts.Get(label));
+        if (!was.Specialties.SequenceEqual(will.Specialties, StringComparer.Ordinal)) found.Add(new(Texts.Get("Units.Pane.Specialties"), unit));
+        if (!(was.Abilities ?? []).SequenceEqual(will.Abilities ?? [], StringComparer.Ordinal)) found.Add(new(Texts.Get("Units.Specialty.Abilities"), unit));
+        return found;
+    }
+
     /// <summary>
     /// A stat made changeable with a click: a box with its value, outlined in the caution colour while what is typed
     /// is not a value the game takes (for an armour side, a level its armour family allows).
@@ -517,8 +562,18 @@ public static class UnitPane
     {
         if (stat.Read(unit) is not double value) return;
         string typedNow = (stat.IsPercent ? Math.Round(value * 100, 8) : value).ToString("0.##########", Texts.Catalog.Culture);
-        ClickToChange.WithBox(cell, typedNow, typed => stat.ValueOf(typed, unit, actions.ArmorLevels, Texts.Catalog.Culture, actions.Game) is not null,
-            typed => actions.ChangeUnit(unit, stat.Field, typed), StatTip(unit, stat, actions));
+        double? Read(string typed) => stat.ValueOf(typed, unit, actions.ArmorLevels, Texts.Catalog.Culture, actions.Game);
+        ClickToChange.WithBox(cell, typedNow, typed => Read(typed) is not null, typed => actions.ChangeUnit(unit, stat.Field, typed),
+            StatTip(unit, stat, actions), stat.Field == UnitField.Autonomy ? typed => DistanceIn(unit, Read(typed)) : null);
+    }
+
+    /// <summary>How far some seconds take the unit, as its card in WARNO shows it for a full tank: "30 km off roads and 43 km on roads, …"; null for a plane, and Steel Division 2.</summary>
+    private static string? DistanceIn(Unit unit, double? seconds)
+    {
+        if (seconds is not double given || unit.KilometersIn(given) is not (int offRoads, var onRoads)) return null;
+        return onRoads is int roads
+            ? Texts.Get("Units.Pane.Autonomy.Roads.Tip", ("off", UnitNumbers.Of(offRoads, 0)), ("on", UnitNumbers.Of(roads, 0)))
+            : Texts.Get("Units.Pane.Autonomy.Tank.Tip", ("distance", UnitNumbers.Of(offRoads, 0)));
     }
 
     /// <summary>What a stat's box takes: a whole number, a number, or for an armour side the levels its family allows.</summary>
@@ -526,6 +581,7 @@ public static class UnitPane
     {
         if (stat.FamilyOf(unit) is string family && ArmorLevels.RangeOf(actions.ArmorLevels, family) is (int lowest, int highest))
             return Texts.Get("Units.Pane.Stat.Armor.Tip", ("family", UnitNames.ArmorFamily(family)), ("lowest", lowest), ("highest", highest));
+        if (stat.Field == UnitField.Autonomy) return Texts.Get("Units.Pane.Stat.Seconds.Tip");
         if (stat.IsOneOrMore) return Texts.Get("Units.Pane.Stat.OneOrMore.Tip");
         if (stat.Range is (double least, double most))
             return stat.IsPercent

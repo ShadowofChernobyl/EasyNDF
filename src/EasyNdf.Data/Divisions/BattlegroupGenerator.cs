@@ -121,7 +121,17 @@ public static class BattlegroupGenerator
     /// A unit's raw number on a measure, from its weapons and stats; only how it compares with the others of its
     /// category counts (<see cref="Mark"/>).
     /// </summary>
-    private static double Raw(Unit unit, BattlegroupMeasure measure) => measure switch
+    private static double Raw(Unit unit, BattlegroupMeasure measure) => Measured.GetValue(unit, each => [.. AllMeasures.Select(one => WorkedOut(each, one))])[(int)measure];
+
+    /// <summary>
+    /// Each unit's raw numbers, kept as long as the unit is: a unit changed is another object. Tuned for speed: decks of
+    /// every unit asked for them some 100,000 times after each change in the Armory. Keep it that way when tidying.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Unit, double[]> Measured = [];
+
+    private static readonly BattlegroupMeasure[] AllMeasures = Enum.GetValues<BattlegroupMeasure>();
+
+    private static double WorkedOut(Unit unit, BattlegroupMeasure measure) => measure switch
     {
         BattlegroupMeasure.AgainstArmour => unit.Weapons.Where(IsAntiArmour).Select(weapon => weapon.DamageLevel * Math.Sqrt(weapon.Range ?? 0)).DefaultIfEmpty(0).Max(),
         BattlegroupMeasure.AgainstInfantry => unit.Weapons.Where(weapon => !IsAntiAir(weapon)).Sum(InfantryFire),

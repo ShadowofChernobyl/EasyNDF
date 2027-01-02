@@ -32,6 +32,8 @@ public partial class App : Application
         Controls.OffReason.Register();
         Controls.TextAreaScroll.Register();
         Controls.TabKeys.Register();
+        Controls.PopupToggle.Register();
+        KeyboardHelp.CancelTakesEnter();
         // tooltips open 25% sooner than WPF's 1000 ms
         System.Windows.Controls.ToolTipService.InitialShowDelayProperty.OverrideMetadata(typeof(DependencyObject), new FrameworkPropertyMetadata(750));
         // each tooltip waits its full delay, even right after another one closed (WPF opens the next at once otherwise)
@@ -55,7 +57,11 @@ public partial class App : Application
         MainWindow = new MainWindow(frameAt >= 0 && frameAt + 1 < e.Args.Length ? e.Args[frameAt + 1] : "");
         // the start-up form's bar: the window is built, and showing it is the last step; the form closes once it is drawn
         StartForm.Progress(0.79, 0.98);
-        MainWindow.ContentRendered += (_, _) => StartForm.Close();
+        MainWindow.ContentRendered += (_, _) =>
+        {
+            StartForm.Close();
+            Windowing.OpenCopy.WindowIsThere(MainWindow);
+        };
         MainWindow.Show();
         // Windows' file and folder dialogs open in the middle of the app's screen, not where one was last left
         if (!RunsTests) Windowing.FileDialogPlacement.Start();

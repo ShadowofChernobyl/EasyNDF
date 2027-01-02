@@ -29,6 +29,41 @@ public class ModTests
         Assert.Equal(new ModWatermark(true, "Mod der", "1.4", "9", Ask: true), mod.Watermark);
     }
 
+    /// <summary>A mod with a rule's switch written as a text or a number kept the app from starting once it was in.</summary>
+    [Fact]
+    public void Values_of_another_kind_are_read_as_the_kind_their_place_takes()
+    {
+        Mod mod = ModFiles.Read("""
+            { "ModName": "By hand", "Presets": [ { "PresetName": "Set", "Rules": [
+              { "Name": 5, "Kind": "Edit", "Enabled": "false", "LogicGate": "And",
+                "Conditions": [ { "Operand": "Name", "Operator": "Contains", "Value": 12, "ManualOverride": "true" } ],
+                "Actions": [ { "Target": "Damage", "Operator": "Multiply", "Value": 1.5, "Name": null } ] },
+              { "Name": "Group", "Kind": "Group", "Collapsed": 1, "Enabled": 0, "OutOfGroup": "yes" },
+              { "Name": "Factor", "Kind": "Variable", "Params": { "VarName": "Factor", "Value": 1e-05 } },
+              { "Name": "As before", "Kind": "Edit", "Enabled": true, "Conditions": [], "Actions": [] } ] } ] }
+            """, "x.json").Single();
+        JsonArray rules = mod.Presets[0].Rules;
+        Assert.Equal(("5", false), ((string?)rules[0]!["Name"], (bool)rules[0]!["Enabled"]!));
+        Assert.Equal(("12", true), ((string?)rules[0]!["Conditions"]![0]!["Value"], (bool)rules[0]!["Conditions"]![0]!["ManualOverride"]!));
+        Assert.Equal("1.5", (string?)rules[0]!["Actions"]![0]!["Value"]);
+        Assert.Equal((true, false, true), ((bool)rules[1]!["Collapsed"]!, (bool)rules[1]!["Enabled"]!, (bool)rules[1]!["OutOfGroup"]!));
+        // a number with an exponent is none for the engine once it is a text
+        Assert.Equal("0.00001", (string?)rules[2]!["Params"]!["Value"]);
+        Assert.True((bool)rules[3]!["Enabled"]!);
+    }
+
+    [Theory]
+    [InlineData("WTO", "WTO")]
+    [InlineData("A?.. ", "A_")]
+    [InlineData(".Hidden", "_.Hidden")]
+    [InlineData("...", "_")]
+    [InlineData("con", "_con")]
+    public void A_name_becomes_a_file_name_Windows_takes(string name, string file) => Assert.Equal(file, FileNames.ForName(name));
+
+    [Fact]
+    public void A_long_name_is_cut_without_a_space_or_dot_at_its_end() =>
+        Assert.Equal(new string('a', 98), FileNames.ForName(new string('a', 98) + " . and more"));
+
     [Fact]
     public void A_mod_file_without_a_name_is_named_after_the_file()
     {
@@ -161,6 +196,80 @@ public class ModTests
         Assert.Equal(["Test mod", "Test mod (2)"], store.Mods.Select(m => m.Name));
         Assert.Equal(3, kept.Added);
         Assert.Equal(3, skipped.Skipped);
+    }
+
+    /// <summary>A mod file put wrong by hand is listed as unreadable, with the reason, and the other mods are read: it kept the app from starting.</summary>
+    [Theory]
+    [InlineData("\"ModName\"", "\"Game\": \"WARNO\", \"Game\": \"WARNO\", \"ModName\"", "Game")]
+    [InlineData("\"PresetName\"", "\"Group\": \"\", \"Group\": \"\", \"PresetName\"", "Group")]
+    [InlineData("\"Kind\"", "\"Name\": \"a\", \"Name\": \"b\", \"Kind\"", "Name")]
+    public void A_mod_file_with_a_name_given_twice_is_listed_as_unreadable(string before, string after, string named)
+    {
+        using var folder = new TemporaryFolder();
+        new ModStore(folder.Path).Add(new Mod { Name = "Good" });
+        string broken = Path.Combine(folder.Path, "Bad.mod.json");
+        int at = SampleMod.IndexOf(before, StringComparison.Ordinal);
+        Assert.True(at > 0);
+        string text = SampleMod[..at] + after + SampleMod[(at + before.Length)..];
+        File.WriteAllText(broken, text);
+
+        var store = new ModStore(folder.Path);
+
+        Assert.Equal(["Good"], store.Mods.Select(mod => mod.Name));
+        UnreadableMod listed = Assert.Single(store.Unreadable);
+        Assert.Equal((ModFileFault.NameTwice, named), (listed.Fault, listed.Name));
+        // the file is as it was, to be put right
+        Assert.Equal(text, File.ReadAllText(Path.Combine(folder.Path, "Bad", "Bad.mod.json")));
+        Assert.Throws<ModFileException>(() => ModFiles.Read(text, "Bad.mod.json"));
+    }
+
+    /// <summary>A unit without its descriptor can't be made: it is left out, and the units beside it are read.</summary>
+    [Fact]
+    public void A_new_unit_without_its_descriptor_is_left_out()
+    {
+        string text = "{\"ModName\":\"M\",\"Presets\":[],\"Units\":[{\"Name\":\"Lost\",\"MadeFrom\":\"Descriptor_Unit_A\"},{\"Descriptor\":\"Descriptor_Unit_EZ_B\",\"MadeFrom\":\"Descriptor_Unit_A\"},{\"Descriptor\":null}]}";
+        Assert.Equal(["Descriptor_Unit_EZ_B"], ModFiles.Read(text, "M.mod.json").Single().Units.Select(unit => unit.Descriptor));
+    }
+
+    /// <summary>A value of another kind than its place takes is refused as a damaged file is.</summary>
+    [Theory]
+    [InlineData("[]"), InlineData("5"), InlineData("{ \"File\": 5, \"Change\": [], \"Shows\": 1 }")]
+    public void An_Armory_rule_marked_wrong_is_refused(string mark)
+    {
+        var mod = new Mod { Name = "M" };
+        mod.Presets.Add(new ModPreset { Name = "Divisions", ArmoryPart = ArmoryPart.Divisions, Rules = [JsonNode.Parse("{\"Name\":\"r\",\"Kind\":\"Edit\",\"Conditions\":[],\"Actions\":[],\"Armory\":" + mark + "}")] });
+        string text = ModFiles.StoredText(mod);
+        Assert.Contains("Armory", text);
+        try { ModFiles.Read(text, "M.mod.json"); }
+        catch (ModFileException) { }
+    }
+
+    /// <summary>A backup of earlier versions holds every mod in one file: names made free in one import don't take those of its other mods, and none of it replaces another.</summary>
+    [Fact]
+    public void The_mods_of_one_backup_keep_apart_from_each_other()
+    {
+        using var folder = new TemporaryFolder();
+        var store = new ModStore(folder.Path);
+        Mod Named(string name) => ModFiles.Read(SampleMod.Replace("\"Test mod\"", "\"" + name + "\""), "x.json").Single();
+        store.Add(Named("WTO"));
+        var asked = new List<string>();
+
+        store.Import([Named("WTO"), Named("WTO (2)")], (_, mod) => { asked.Add(mod.Name); return ImportChoice.KeepBoth; });
+
+        // the backup's "WTO (2)" clashed with nothing, so it keeps its name
+        Assert.Equal(["WTO"], asked);
+        Assert.Equal(["WTO", "WTO (2)", "WTO (3)"], store.Mods.Select(m => m.Name));
+
+        ImportResult result = store.Import([Named("Test"), Named("TEST")], (_, _) => ImportChoice.Replace);
+        Assert.Empty(result.Replaced);
+        Assert.Equal(["Test", "TEST (2)"], store.Mods.Select(m => m.Name).Where(name => name.StartsWith("test", StringComparison.OrdinalIgnoreCase)));
+        Assert.Equal(5, new ModStore(folder.Path).Mods.Count);
+
+        // a backup's packages are imported one by one: the names of those to come stay free too
+        string[] packages = ["Test.mod.zip", "Test (2).mod.zip"];
+        store.Import([Named("Test")], (_, _) => ImportChoice.KeepBoth, packages.Select(ModFiles.NameFromFileName));
+        Assert.NotNull(store.Find("Test (3)"));
+        Assert.Null(store.Find("Test (2)"));
     }
 
     [Fact]

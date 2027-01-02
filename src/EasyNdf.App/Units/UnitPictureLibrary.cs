@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Units;
 
 namespace EasyNdf.App.Units;
@@ -70,7 +71,9 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
     /// A nation's flag's source, such as "GameData:/.../Flags/US.png": a mod's own for a nation it adds or gives a new
     /// flag, else the game's; null when neither has one.
     /// </summary>
-    public string? FlagSourceOf(string nation) => modFlags.GetValueOrDefault(nation) ?? flagSources.GetValueOrDefault(nation);
+    public string? FlagSourceOf(string nation) => modFlags.GetValueOrDefault(nation) ?? flagSources.GetValueOrDefault(nation)
+        // Steel Division 2's German divisions, whose nation its units name otherwise
+        ?? (nation == SteelDivisionDivisions.GermanDivisions ? FlagSourceOf(SteelDivisionDivisions.GermanUnits) : null);
 
     /// <summary>The flags the mods shown give their nations, by nation code.</summary>
     private IReadOnlyDictionary<string, string> modFlags = new Dictionary<string, string>();
@@ -81,10 +84,10 @@ public sealed class UnitPictureLibrary(UnitPictureStore store, IReadOnlyDictiona
     /// </summary>
     public bool UseModPictures(ModPictureSources mods)
     {
-        if (mods.SameAs(modPictures)) return false;
+        if (mods.SameAs(modPictures) && !modPictures.FindsOneMissed()) return false;
         // a picture a mod now finds in another file (a nation's flag chosen again) is read again
         foreach (var key in kept.Keys.Where(key => key.Item1.StartsWith("GameData:/", StringComparison.OrdinalIgnoreCase)
-                     && mods.FileFor(key.Item1["GameData:/".Length..]) != modPictures.FileFor(key.Item1["GameData:/".Length..])).ToList())
+                     && !mods.HasSameFileFor(key.Item1["GameData:/".Length..], modPictures)).ToList())
         {
             kept.Remove(key);
             lastUsed.Remove(key);

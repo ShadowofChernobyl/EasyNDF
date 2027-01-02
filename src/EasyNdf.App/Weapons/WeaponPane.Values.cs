@@ -84,6 +84,32 @@ public static partial class WeaponPane
         return null;
     }
 
+    /// <summary>The sections' values a trait can change, each section by its title: all but the picture and the traits themselves.</summary>
+    public static IEnumerable<(string Section, IReadOnlyList<string> Fields)> ChangeableValues =>
+        ValueSections.Select(section => (Texts.Get(section.TitleKey), (IReadOnlyList<string>)[.. section.Values.Where(value => value.Shape is not (Shape.Picture or Shape.Traits) && value.Field != "AffecteParNombre").Select(value => value.Field)]));
+
+    /// <summary>A value's name where its section is not seen: with the section after it when the name alone is not clear, "Ground (Range)".</summary>
+    public static string ValueLabel(string field)
+    {
+        foreach (ValueSection section in ValueSections)
+            if (section.Values.FirstOrDefault(value => value.Field == field) is PaneValue value)
+                return WeaponFieldNames.WithSection.Contains(field) ? Texts.Get("Main.Change.Field.InSection", ("name", Texts.Get(value.NameKey)), ("section", Texts.Get(section.TitleKey))) : Texts.Get(value.NameKey);
+        return field;
+    }
+
+    /// <summary>A value's name without its section's: "Ground, minimum".</summary>
+    public static string ValueName(string field) => ValueSections.SelectMany(section => section.Values).FirstOrDefault(value => value.Field == field) is PaneValue value ? Texts.Get(value.NameKey) : field;
+
+    /// <summary>What a change makes another of a weapon's values, in the pane's order.</summary>
+    /// <param name="was">The weapon as it is.</param>
+    /// <param name="will">The weapon as it is then.</param>
+    internal static IReadOnlyList<Units.ValueChange> Differences(Weapon was, Weapon will) =>
+        [.. ValueSections.SelectMany(section => section.Values.Select(value => (section, value, Was: value.Write(was), Will: value.Write(will)))).Where(each => each.Was != each.Will)
+            .Select(each => new Units.ValueChange(Texts.Get(each.value.NameKey), Texts.Get(each.section.TitleKey), each.Was, each.Will) { Label = ValueLabel(each.value.Field) })];
+
+    /// <summary>What a switch or choice is set to, as the pane shows it: "Yes", "AP MISSILE", "Fire Incendie", "none".</summary>
+    public static string ChoiceText(string field, string written) => WeaponChoice.Of(field)?.IsSwitch == true ? SwitchName(written) : ChoiceName(field, written);
+
     /// <summary>The sections of values, in the pane's order; Used By and Files follow them.</summary>
     private static readonly ValueSection[] ValueSections =
     [
@@ -513,47 +539,12 @@ public static partial class WeaponPane
         return true;
     }
 
-    /// <summary>
-    /// The traits, changed with a click on their value: a list of the game's traits opens under it, those the weapon
-    /// has ticked. Ticking one adds it after the others, as the game lists them; the traits are changed once the list
-    /// closes, so ticking several makes one change.
-    /// </summary>
+    /// <summary>The traits, changed with a click on their value, as with one on their icons under the weapon's name: Weapon Traits opens.</summary>
     private static bool MakeTraitsChangeable(Bevel cell, Weapon weapon, IWeaponActions actions)
     {
-        // the game's traits by name, and any the weapon has that the game does not describe
-        List<string> offered = [.. TraitIcon.Known.Values.OrderBy(trait => trait.Name, StringComparer.CurrentCultureIgnoreCase).Select(trait => trait.Token)];
-        offered.AddRange(weapon.Traits.Where(token => !TraitIcon.Known.ContainsKey(token)));
-        if (offered.Count == 0) return false;
-        OnClick(cell, () =>
-        {
-            List<string> ticked = [.. weapon.Traits];
-            var menu = new ContextMenu { PlacementTarget = cell, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-            foreach (string token in offered)
-            {
-                // the app's menus draw no ticks or icons, so the item draws its own: a tick, the game's icon, the name
-                var tick = new TextBlock { Width = 16, Text = ticked.Contains(token) ? "✓" : "" };
-                tick.SetResourceReference(TextBlock.ForegroundProperty, "accent");
-                var header = new StackPanel { Orientation = Orientation.Horizontal, Children = { tick } };
-                if (TraitIcon.For(token, 12) is TraitIcon icon)
-                {
-                    icon.Margin = new Thickness(0, 0, 6, 0);
-                    header.Children.Add(icon);
-                }
-                header.Children.Add(new TextBlock { Text = TraitIcon.Known.GetValueOrDefault(token)?.Name ?? token });
-                var item = new MenuItem { Header = header, StaysOpenOnClick = true, ToolTip = token };
-                item.Click += (_, _) =>
-                {
-                    if (!ticked.Remove(token)) ticked.Add(token);
-                    tick.Text = ticked.Contains(token) ? "✓" : "";
-                };
-                menu.Items.Add(item);
-            }
-            menu.Closed += (_, _) =>
-            {
-                if (!ticked.SequenceEqual(weapon.Traits, StringComparer.Ordinal)) menu.Dispatcher.BeginInvoke(() => actions.ChangeTraits(weapon, ticked));
-            };
-            menu.IsOpen = true;
-        });
+        if (TraitIcon.Known.Count == 0) return false;
+        OnClick(cell, () => actions.OpenTraits([weapon], null, cell));
+        if (cell.Child is TextBlock text) text.ToolTip ??= Texts.Get("Weapons.Traits.Open.Tip");
         return true;
     }
 
@@ -566,7 +557,8 @@ public static partial class WeaponPane
         cell.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            clicked();
+            // a click on it while its menu is open closes the menu
+            if (!Controls.PopupToggle.ClosedBy(cell, e)) clicked();
         };
         // Tab reaches the cell, Enter or Space changes it as a click does
         Units.KeyPick.Make(cell, clicked);
@@ -580,7 +572,7 @@ public static partial class WeaponPane
     private static string ValueTip(Weapon weapon, WeaponStat stat, IWeaponActions actions)
     {
         string tip = KindTip(weapon, stat, actions);
-        if (actions.Game == Data.Game.GameTitle.SteelDivision2 || stat.ShownTimes != 1 || stat.LimitsNow(weapon) is not NumberLimits limits) return tip;
+        if (stat.ShownTimes != 1 || stat.LimitsNow(weapon, actions.Game) is not NumberLimits limits) return tip;
         var parts = new List<string>();
         void Say(string text, double? number)
         {

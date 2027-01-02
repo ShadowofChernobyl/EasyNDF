@@ -20,6 +20,31 @@ public class OtherStoreTests
     }
 
     [Fact]
+    public void Settings_of_another_kind_are_taken_over_or_give_the_default()
+    {
+        using var folder = new TemporaryFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "settings.json"),
+            """{ "logCap": "750", "decimals": "many", "uiScale": 125, "undoSteps": "80", "tooltips": "false", "wrapRows": 1, "theme": ["x"], "cols": "all", "stamp": null, "panesAuto": "true", "edZoom": "14", "bevel": 1, "own": 5 }""");
+
+        JsonObject loaded = new SettingsStore(folder.Path).LoadSettings();
+
+        Assert.Equal(750, loaded["logCap"]!.GetValue<int>());
+        Assert.Equal(2, loaded["decimals"]!.GetValue<int>());
+        Assert.Equal("125", loaded["uiScale"]!.GetValue<string>());
+        Assert.Equal("80", loaded["undoSteps"]!.GetValue<string>());
+        Assert.False(loaded["tooltips"]!.GetValue<bool>());
+        Assert.False(loaded["wrapRows"]!.GetValue<bool>());
+        Assert.Equal("steam", loaded["theme"]!.GetValue<string>());
+        Assert.IsType<JsonObject>(loaded["cols"]);
+        Assert.Null(loaded["stamp"]);
+        Assert.Equal(5, loaded["own"]!.GetValue<int>());
+        // those without a default, which are read as a switch or a number all the same
+        Assert.True(loaded["panesAuto"]!.GetValue<bool>());
+        Assert.Equal(14, loaded["edZoom"]!.GetValue<double>());
+        Assert.False(loaded.ContainsKey("bevel"));
+    }
+
+    [Fact]
     public void A_theme_file_round_trips_in_the_export_format()
     {
         using var folder = new TemporaryFolder();

@@ -19,6 +19,9 @@ public sealed record Battlegroup
     /// <summary>Its cards, in the order the game shows them.</summary>
     public IReadOnlyList<BattlegroupCard> Cards { get; init; } = [];
 
+    /// <summary>Steel Division 2's: the cards of its ready-made deck, which the Armory doesn't show. Empty for WARNO's.</summary>
+    public IReadOnlyList<SteelDivisionCard> Packs { get; init; } = [];
+
     /// <summary>
     /// For a generated battlegroup, why each card was chosen, in the order of <see cref="Cards"/>
     /// (<see cref="BattlegroupGenerator"/>); null for any other.
@@ -40,6 +43,14 @@ public sealed record Battlegroup
     }
 }
 
+/// <summary>A card of a Steel Division 2 ready-made deck: a pack of its division's (TDeckPackDescription).</summary>
+/// <param name="Pack">The pack's descriptor: "Descriptor_Deck_Pack_TOE_GR_14_Inf_multi_StuG_40".</param>
+/// <param name="Quantity">How many of it.</param>
+/// <param name="Transport">The transport it comes in; null for none.</param>
+/// <param name="Phase">The phase it comes in: 0 for the first (A).</param>
+/// <param name="Veterancy">Its veterancy level: 0 for the lowest.</param>
+public sealed record SteelDivisionCard(string Pack, int Quantity, string? Transport, int Phase, int Veterancy);
+
 /// <summary>
 /// One card of a battlegroup: a unit, at a veterancy level, in a transport or on foot. In the game's files it is a
 /// pack of DeckPacks.ndf, which the deck names.
@@ -60,6 +71,6 @@ public sealed record BattlegroupCard(string Unit, int Veterancy, string? Transpo
     public string PackName => "Descriptor_Deck_Pack_" + CoreName(Unit) + (Transport is null ? "" : "_" + CoreName(Transport)) + "_" + Veterancy + "_" + Number;
 
     /// <summary>A unit's descriptor without "Descriptor_Unit_": "Rifles_US".</summary>
-    private static string CoreName(string unit) =>
+    internal static string CoreName(string unit) =>
         unit.StartsWith("Descriptor_Unit_", StringComparison.Ordinal) ? unit["Descriptor_Unit_".Length..] : unit;
 }

@@ -1,5 +1,8 @@
 using System.Text.Json.Nodes;
 using EasyNdf.Data.Divisions;
+using EasyNdf.Data.Game;
+using EasyNdf.Data.Languages;
+using EasyNdf.Data.Units;
 using Xunit;
 
 namespace EasyNdf.Data.Tests;
@@ -110,6 +113,51 @@ public class TabChangeRulesTests
         Assert.Equal("LastIndex: (Factory/Support, [3, 4, 5])", Value(rows.Single(rule => (string?)rule["Actions"]![0]!["Target"] == "MatrixCostName_One")));
         Assert.Equal("LastIndex: (Factory/Support, [1, 1])", Value(rows.Single(rule => (string?)rule["Actions"]![0]!["Target"] == "MatrixCostName_Two")));
         Assert.Equal([3, 4, 5], ModTab.FromJson(tab.ToJson()).SlotsFor!["Descriptor_Deck_Division_One"]);
+    }
+
+    [Fact]
+    public void ANewDivisionHasTheRowInTheCostsItIsMadeWith()
+    {
+        Division[] game = [DivisionWith("US", "MatrixCostName_US", ["Tank"], [], "Tanks")];
+        var mod = new Mod();
+        mod.Tabs.Add(new ModTab { Factory = "Support", Slots = [1, 1, 2, 3] });
+        string made = DivisionChanges.AddNew(mod, game, "Mortars", game[0], ["Mortar"], GameTitle.Warno), other = DivisionChanges.AddNew(mod, game, "Guns", game[0], ["Gun"], GameTitle.Warno);
+        DivisionChanges.AddNew(mod, game, "Tanks Only", game[0], ["Tank"], GameTitle.Warno);
+        mod.Tabs[0].SlotsFor = new() { [other] = [4, 5] };
+
+        JsonArray rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit, null, unit => TabOf.GetValueOrDefault(unit));
+
+        // added whole: no rule can put a row in afterwards, and the game crashes while it generates a mod without it
+        List<string> costs = [.. For(rules, "DivisionCostMatrix.ndf").Select(rule => (string)rule["Params"]!["Text"]!)];
+        Assert.Equal(3, costs.Count);
+        Assert.Contains("(Factory/Support, [1, 1, 2, 3]),", costs[0], StringComparison.Ordinal);
+        Assert.Contains("(Factory/Support, [4, 5]),", costs[1], StringComparison.Ordinal);
+        // none for a tab none of its units is in, as the Armory shows it
+        Assert.DoesNotContain("Factory/Support", costs[2], StringComparison.Ordinal);
+        Assert.NotEqual(made, other);
+    }
+
+    /// <summary>The tab's own rules reach the game's divisions only: without its row the game crashes while it generates the mod.</summary>
+    [Fact]
+    public void ANewDivisionKeepsTheRowOnceTheTabsRulesAreEditable()
+    {
+        Division[] game = [DivisionWith("US", "MatrixCostName_US", ["Tank"], [], "Tanks")];
+        var mod = new Mod { Name = "Test" };
+        mod.Tabs.Add(new ModTab { Factory = "Support", Label = "SUP", Slots = [1, 1, 2, 3] });
+        mod.UnitEdits.Add(new UnitEdit { Descriptor = "Mortar", Factory = "Support" });
+        DivisionChanges.AddNew(mod, game, "Mortars", game[0], ["Mortar"], GameTitle.Warno);
+        DivisionChanges.AddNew(mod, game, "Tanks Only", game[0], ["Tank"], GameTitle.Warno);
+        void Update() => ArmoryPresets.Update(mod, game, new TextCatalog(), unit => unit, part => part.ToString());
+        string[] Costs() => [.. ArmoryPresets.RulesOf(mod).OfType<JsonObject>().Where(rule => (string?)rule["Armory"]?["File"] == "DivisionCostMatrix.ndf" && (string?)rule["Kind"] == "Add").Select(rule => (string)rule["Params"]!["Text"]!)];
+        Update();
+        string[] before = Costs();
+        Assert.Contains("(Factory/Support, [1, 1, 2, 3]),", before[0], StringComparison.Ordinal);
+
+        ArmoryPresets.MakeEditable(mod, game, ArmoryPresets.RulesOf(mod).First(rule => (string?)rule?["Armory"]?["Change"] == "Tab:Support")!);
+        Update();
+
+        Assert.Empty(mod.Tabs);
+        Assert.Equal(before, Costs());
     }
 
     [Fact]

@@ -222,6 +222,8 @@ public partial class GenerateWindow : Window
         Say("");
         Say(Texts.Get("Generate.Generated", ("mod", mod.Name), ("time", Elapsed())), "ok");
         if (launch && !await Launch()) return;
+        await NameModsWithSameId();
+        if (stopped) return;
         Finish(Texts.Get("Generate.Done", ("time", Elapsed())), "ok");
     }
 
@@ -554,6 +556,35 @@ public partial class GenerateWindow : Window
         HashSet<string> offered = new(await Task.Run(() => MapMods.For(mod).Select(map => map.Name)), StringComparer.OrdinalIgnoreCase);
         foreach (string map in maps.Where(map => !offered.Contains(map))) Say(Texts.Get("Generate.MapLeftOut", ("map", map), ("mod", mod.Name)), "caution");
         return [.. maps.Where(offered.Contains)];
+    }
+
+    /// <summary>
+    /// The last line, only when other generated mods have ID 0 too: it names them, as WARNO may load one of them instead
+    /// (<see cref="SameIdMods"/>). Open Mod Folder then stands beside Copy Output.
+    /// </summary>
+    private async Task NameModsWithSameId()
+    {
+        if (mod.IsSteelDivision2) return;
+        List<string> others = await Task.Run(() => SameIdMods.Beside(MapMods.LocalFolder(mod.GameName), mod.Name));
+        if (stopped || others.Count == 0) return;
+        Say(Texts.Count("Generate.SameId", others.Count, ("names", Names(others)), ("game", mod.GameName)), "caution");
+        ModFolderButton.ToolTip = Texts.Get("Generate.ModFolder.Tip", ("game", mod.GameName));
+        ModFolderButton.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>"A", "A and B", "A, B and C"; of more, the first three and how many more there are.</summary>
+    private static string Names(List<string> names)
+    {
+        const int most = 3;
+        if (names.Count > most) return Texts.Get("Files.Conflicts.NamesAndMore", ("names", string.Join(", ", names.Take(most))), ("count", Texts.Number(names.Count - most)));
+        return names.Count == 1 ? names[0] : Texts.Get("Files.Run.Pictures.Both", ("first", string.Join(", ", names.SkipLast(1))), ("second", names[^1]));
+    }
+
+    /// <summary>Open Mod Folder: the generated mods' folder in File Explorer.</summary>
+    private void ModFolderClicked(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(MapMods.LocalFolder(mod.GameName)) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
     /// <summary>The game's processes that are running, by the name of its .exe.</summary>

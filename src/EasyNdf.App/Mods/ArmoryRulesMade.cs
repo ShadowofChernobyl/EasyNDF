@@ -49,6 +49,19 @@ public static class ArmoryRulesMade
         AppData.Current.SaveState();
     }
 
+    /// <summary>What is kept for a mod, for <see cref="PutBack"/>; null for none.</summary>
+    internal static string? Of(string mod) => Made(AppData.Current.State, mod);
+
+    /// <summary>Keeps for a mod what was kept as it was filed (<see cref="Of"/>): Undo and Redo put its rules back as they were then. The caller saves the state.</summary>
+    internal static void PutBack(string mod, string? made)
+    {
+        JsonObject state = AppData.Current.State;
+        if (Made(state, mod) == made) return;
+        if (state[Key] is not JsonObject versions) state[Key] = versions = [];
+        if (made is null) versions.Remove(mod);
+        else versions[mod] = made;
+    }
+
     /// <summary>Lets go of a mod's version: a mod of its name came in from a file.</summary>
     public static void Forget(string mod)
     {

@@ -78,7 +78,8 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         return new FileEntry { Name = name, Folder = GameDataFolder, Source = path, Game = GameTitle.Warno, On = true };
     }
 
-    private static string Start(Mod mod, RunSettings settings) => mod.Name + "\n" + GameTitle.Warno.Id + "\n" + settings + "\n";
+    /// <summary>The mod, its place among those that run (it is the only one), the game and the settings.</summary>
+    private static string Start(Mod mod, RunSettings settings) => mod.Name + "\n0\n" + GameTitle.Warno.Id + "\n" + settings + "\n" + mod.ArmoryFirst + "\n";
 
     private static string Line(FileEntry entry, Mod mod, params JsonNode[] rules) =>
         entry.Source + "|" + "|" + mod.Name + "|" + new JsonArray([.. rules.Select(rule => rule.DeepClone())]).ToJsonString() + "\n";
@@ -107,6 +108,19 @@ public sealed class OpenModUnitsInputsTests : IDisposable
         string inputs = OpenModUnits.InputsText([ammunition, divisions], mod, GameTitle.Warno, settings);
 
         Assert.Equal(Start(mod, settings) + Line(ammunition, mod, (JsonObject)mod.Presets[0].Rules[0]!), inputs);
+    }
+
+    [Fact]
+    public void Whether_the_Armory_runs_before_the_rule_sets_counts()
+    {
+        // a rule of its own rule sets for every division changes a division the Armory adds only when it runs after
+        Mod mod = MakeMod("Inputs test, order");
+        var settings = RunSettings.From(AppData.Current.Settings);
+        string after = OpenModUnits.InputsText([], mod, GameTitle.Warno, settings);
+
+        mod.ArmoryFirst = !mod.ArmoryFirst;
+
+        Assert.NotEqual(after, OpenModUnits.InputsText([], mod, GameTitle.Warno, settings));
     }
 
     [Fact]

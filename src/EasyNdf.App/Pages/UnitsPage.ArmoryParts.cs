@@ -87,7 +87,7 @@ public partial class UnitsPage
     /// chosen): the first one the list shows; null when there is none.
     /// </summary>
     private Division? FirstListedDivision() =>
-        divisions.Where(division => filter.Side == "" || division.Side == filter.Side).OrderBy(division => IsNewInMod(division) ? 0 : 1).FirstOrDefault()
+        divisions.Where(filter.Passes).OrderBy(division => IsNewInMod(division) ? 0 : 1).FirstOrDefault()
         ?? divisions.FirstOrDefault();
 
     /// <summary>Divisions and Battlegroups always show a division: one chosen anew when the one shown went.</summary>
@@ -159,7 +159,12 @@ public partial class UnitsPage
 
     private UnitDivisions DivisionsOfUnits()
     {
-        if (unitDivisions is { } kept && ReferenceEquals(kept.From, divisions)) return kept.Made;
+        if (unitDivisions is { } kept && (ReferenceEquals(kept.From, divisions) || onlyCardsChange))
+        {
+            // a battlegroup's cards change no division's units
+            unitDivisions = (divisions, kept.Made);
+            return kept.Made;
+        }
         var generatedNames = new HashSet<string>(StringComparer.Ordinal);
         if (ShowsOpenMod)
             foreach (Data.Divisions.ModDivision deck in OpenMod.Divisions.Where(each => each.Generation is not null && !each.IsRemoved))

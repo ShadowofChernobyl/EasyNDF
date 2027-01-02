@@ -75,7 +75,8 @@ public sealed class ModChangesSwitch : StackPanel
         view.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            OpenList();
+            // a click on it while its list is open closes the list
+            if (!PopupToggle.ClosedBy(this, e)) OpenList();
         };
         view.KeyDown += (_, e) =>
         {

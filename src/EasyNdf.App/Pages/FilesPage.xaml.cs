@@ -1502,8 +1502,8 @@ public partial class FilesPage : UserControl
         catch (System.ComponentModel.Win32Exception) { }
     }
 
-    /// <summary>"Open the folder after export" for a .zip: its folder in File Explorer, the .zip selected.</summary>
-    private static void ShowInExplorer(string file)
+    /// <summary>A file's folder in File Explorer, the file selected: a .zip, for "Open the folder after export", or a mod's file.</summary>
+    internal static void ShowInExplorer(string file)
     {
         try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""); }
         catch (System.ComponentModel.Win32Exception) { }
@@ -1653,6 +1653,8 @@ public partial class FilesPage : UserControl
         MainView view = MainView.Of(this);
         if (view.RefusedForOpenRule()) return;
         view.ShowTab(view.RulesTabItem);
+        // a search there may have found nothing in it
+        view.RulesTab.EndSearch();
         view.RulesTab.Model.OpenArmoryPart(part);
     }
 
@@ -1707,7 +1709,7 @@ public partial class FilesPage : UserControl
         if (sender is not FrameworkElement { DataContext: FolderRow folder }) return;
         bool twice = lastFolderClick is { } last && last.Folder == folder.Path && DateTime.UtcNow - last.At < TimeSpan.FromMilliseconds(500);
         lastFolderClick = twice ? null : (folder.Path, DateTime.UtcNow);
-        if (!twice) Model.ToggleFolder(folder);
+        if (!twice) ToggleFolder(folder);
     }
 
     /// <summary>The folder clicked last and when, to tell a double-click from two clicks.</summary>
@@ -1715,7 +1717,15 @@ public partial class FilesPage : UserControl
 
     private void FolderToggleClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: FolderRow folder }) Model.ToggleFolder(folder);
+        if (sender is FrameworkElement { DataContext: FolderRow folder }) ToggleFolder(folder);
+    }
+
+    /// <summary>Opens a folder or closes it; with Alt held, every folder.</summary>
+    private void ToggleFolder(FolderRow folder)
+    {
+        if (!RulesPage.IsForEveryFolder) Model.ToggleFolder(folder);
+        else if (folder.IsOpen) Model.CloseAllFolders();
+        else Model.OpenAllFolders();
     }
 
     private void FolderOnClicked(object sender, RoutedEventArgs e)
@@ -1769,8 +1779,8 @@ public partial class FilesPage : UserControl
         (VisualTreeHelper.GetParent(button) as UIElement)?.InvalidateMeasure();
     }
 
-    /// <summary>The row and run Details last showed, so it is drawn again only when one of them changes.</summary>
-    private (FileEntry? Row, RunRecord? Run)? detailsShown;
+    /// <summary>The row and run Details last showed, and whether the run had written its file by then, so it is drawn again only when one of them changes.</summary>
+    private (FileEntry? Row, RunRecord? Run, bool Wrote)? detailsShown;
 
     /// <summary>The Details pane's heading before a row is chosen, and while it is folded.</summary>
     private void ShowPaneTitles()
@@ -1784,7 +1794,8 @@ public partial class FilesPage : UserControl
     {
         FileEntry? row = Model.DetailsRow;
         if (detailsShown is null && row is null) return; // nothing chosen yet: Details keeps its first words
-        (FileEntry? Row, RunRecord? Run) now = (row, row?.LastRun);
+        // an export writes its files once the rules of all have run, when Details may already show the run
+        (FileEntry? Row, RunRecord? Run, bool Wrote) now = (row, row?.LastRun, row?.LastRun?.Wrote == true);
         if (detailsShown == now) return;
         detailsShown = now;
         if (DetailsArea.Content is not DetailsPanel panel) DetailsArea.Content = panel = new DetailsPanel();

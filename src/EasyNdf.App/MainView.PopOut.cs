@@ -16,7 +16,9 @@ namespace EasyNdf.App;
 /// The app's windows, questions and notifications (the layer <c>Overlays</c>) are shown in whichever of the app's
 /// windows is in use, so a question asked from a page appears over that page. While one of them is open, the app's
 /// other windows take no clicks or keys, as the pages under it take none; a viewer (the 3D viewer, the License and
-/// change log) holds back nothing but the window it is in.
+/// change log) holds back nothing but the window it is in. The File Editor's and Help's own windows stay in use beside
+/// any of them (<see cref="BesidePopup"/>): they change no mod, and what would change the file list, the mods or the tabs
+/// under the popup is refused there (<see cref="RefusedBesidePopup"/>).
 /// </remarks>
 public partial class MainView
 {
@@ -104,6 +106,13 @@ public partial class MainView
             if (FocusManager.GetFocusedElement(main) is TabItem focused && focused != tab) FocusManager.SetFocusedElement(main, tab);
             if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
             main.Activate();
+            // the keys can go back to another tab's heading all the same, which chose its tab: Show in Armory, from the Mods
+            // tab's own window, brought up the tab shown before
+            if (Tabs.SelectedItem != tab)
+            {
+                Tabs.SelectedItem = tab;
+                tab.Focus();
+            }
         }
     }
 
@@ -125,6 +134,7 @@ public partial class MainView
         // the Editor in a window of its own catches up with the Files tab as its window comes into use, as it does in
         // the main window when its tab is chosen
         if (tab == EditorTabItem) window.Activated += (_, _) => EditorTab.Refresh();
+        if (tab == RulesTabItem) window.Activated += (_, _) => RulesTab.ShowLeftOutAgain();
         window.Show();
         SessionLog.Write("Tab", name + " opened in its own window");
         if (tab == EditorTabItem) EditorTab.Refresh();
@@ -156,11 +166,8 @@ public partial class MainView
     {
         if (!poppedOut.Remove(tab, out PopOutWindow? window)) return;
         if (ReferenceEquals(Overlays.Parent, window.OverlayHost)) HostOverlaysIn(Page);
-        if (ReferenceEquals(ReadingCover.Parent, window.OverlayHost))
-        {
-            window.OverlayHost.Children.Remove(ReadingCover);
-            Page.Children.Insert(Page.Children.IndexOf(RuleLayer) is >= 0 and int rules ? rules : Page.Children.IndexOf(Overlays), ReadingCover);
-        }
+        if (ReferenceEquals(Notifications.Parent, window.OverlayHost)) PlaceLightParts(Overlays);
+        if (ReferenceEquals(ReadingCover.Parent, window.OverlayHost)) PlaceReadingCoverIn(Page);
         window.TakePage();
         pagesOut.Remove(tab, out object? page);
         tab.Content = page;
@@ -168,6 +175,12 @@ public partial class MainView
         // the open rule comes back with the Mods tab
         if (tab == RulesTabItem) PlaceRuleLayer();
         if (closing) return;
+        // closed beside a popup open in another window: the tab under that popup stays the one shown
+        if (AnyHoldingOverlayOpen)
+        {
+            SessionLog.Write("Tab", (tab.Header as string ?? "") + " returned to the main window, under an open popup");
+            return;
+        }
         bool wasShown = Tabs.SelectedItem == tab;
         Tabs.SelectedItem = tab;
         // the main window's focus goes to the tab: left on another tab's heading, it chose that tab again when the
@@ -230,19 +243,25 @@ public partial class MainView
     /// <summary>
     /// One of the app's windows came into use. The overlays move into it, unless one of them is open in another window:
     /// then that window comes back to the front, as the owner of a question does. A viewer open in another window
-    /// stays there, and this window is used beside it.
+    /// stays there, and this window is used beside it; so are the File Editor's and Help's own windows beside any popup.
     /// </summary>
     /// <param name="host">Where that window shows the overlays: <c>Page</c> for the main window.</param>
     internal void WindowCameIntoUse(Panel host)
     {
-        if (ReferenceEquals(Overlays.Parent, host)) return;
-        if (AnyHoldingOverlayOpen)
+        if (ReferenceEquals(Overlays.Parent, host))
         {
-            Dispatcher.BeginInvoke(() => OverlayWindow?.Activate());
+            PlaceLightParts(Overlays);
             return;
         }
-        if (AnyOverlayOpen) return;
-        HostOverlaysIn(host);
+        if (AnyHoldingOverlayOpen)
+        {
+            if (StaysInUse(host)) PlaceLightParts(host);
+            else Dispatcher.BeginInvoke(() => OverlayWindow?.Activate());
+            return;
+        }
+        // beside a viewer open in another window, the ? popup still opens at its button here
+        if (AnyOverlayOpen) PlaceLightParts(host);
+        else HostOverlaysIn(host);
     }
 
     /// <summary>The main window came into use.</summary>
@@ -253,12 +272,13 @@ public partial class MainView
     /// app's windows and questions, it belongs to its page, not to the window in use.
     /// </summary>
     /// <param name="page">The page that reads.</param>
-    internal void PlaceReadingCoverFor(FrameworkElement page)
+    internal void PlaceReadingCoverFor(FrameworkElement page) => PlaceReadingCoverIn(Window.GetWindow(page) is PopOutWindow own ? own.OverlayHost : Page);
+
+    private void PlaceReadingCoverIn(Panel host)
     {
-        Panel host = Window.GetWindow(page) is PopOutWindow own ? own.OverlayHost : Page;
         if (ReferenceEquals(ReadingCover.Parent, host)) return;
         (ReadingCover.Parent as Panel)?.Children.Remove(ReadingCover);
-        // under the rule window and the app's windows and questions, when they are shown in the same window
+        // under the rule window and the app's windows and questions, when they are shown in the same window; both can be in another
         int overlays = host.Children.IndexOf(RuleLayer);
         if (overlays < 0) overlays = host.Children.IndexOf(Overlays);
         if (overlays >= 0) host.Children.Insert(overlays, ReadingCover);
@@ -272,13 +292,61 @@ public partial class MainView
         Notifications.CloseRecent();
         (Overlays.Parent as Panel)?.Children.Remove(Overlays);
         host.Children.Add(Overlays);
+        // over the window's own Filter popup, which stays open once the popup it was opened beside is closed
+        Panel.SetZIndex(Overlays, ReferenceEquals(host, Page) ? 0 : 3);
+        PlaceLightParts(Overlays);
     }
 
     /// <summary>
     /// Whether a window of the app takes no clicks or keys just now: one of the app's windows or questions is open in
-    /// another of them.
+    /// another of them, and it is not one that stays in use beside it.
     /// </summary>
-    internal bool IsHeldBack(Panel host) => !ReferenceEquals(Overlays.Parent, host) && AnyHoldingOverlayOpen;
+    internal bool IsHeldBack(Panel host) => !ReferenceEquals(Overlays.Parent, host) && AnyHoldingOverlayOpen && !StaysInUse(host);
+
+    // ---- the File Editor's and Help's own windows beside a popup ----
+
+    /// <summary>Whether a window stays in use while a popup is open in another: the File Editor's or Help's own, which change no mod.</summary>
+    private bool StaysInUse(Panel host) => poppedOut.Any(each => (each.Key == EditorTabItem || each.Key == HelpTabItem) && ReferenceEquals(each.Value.OverlayHost, host));
+
+    /// <summary>The File Editor's or Help's own window an element is in, while a popup is open in another window; null otherwise.</summary>
+    private PopOutWindow? BesidePopup(DependencyObject part) =>
+        AnyHoldingOverlayOpen && Window.GetWindow(part) is PopOutWindow own && !ReferenceEquals(Overlays.Parent, own.OverlayHost) && StaysInUse(own.OverlayHost) ? own : null;
+
+    /// <summary>Where a page asks its questions: over the window in use, or in the page's own window while a popup has the app's in another.</summary>
+    internal Dialogs.MessageOverlay MessagesFor(DependencyObject page) => BesidePopup(page)?.OwnMessages ?? Messages;
+
+    /// <summary>The Filter popup for the File Editor, as <see cref="MessagesFor"/>; the window's own for as long as that is open.</summary>
+    internal Dialogs.FilterWindow FiltersFor(DependencyObject page) =>
+        (BesidePopup(page) ?? (Window.GetWindow(page) is PopOutWindow { IsFiltering: true } own ? own : null))?.OwnFilters ?? Filters;
+
+    /// <summary>Whether a tab's own window asks a question of its own: keys and the mouse's Back and Forward then do nothing in it, as under the app's questions.</summary>
+    private bool AsksItself(TabItem? tab) => tab is not null && poppedOut.TryGetValue(tab, out PopOutWindow? own) && own.IsAsking;
+
+    /// <summary>
+    /// Whether something asked for in the File Editor's or Help's own window is refused, as a popup is open in another window
+    /// and it would change the file list, the mods or the tabs under it. Says so, in that window.
+    /// </summary>
+    internal bool RefusedBesidePopup(DependencyObject from)
+    {
+        if (BesidePopup(from) is null) return false;
+        Notices.Say(Texts.Get("Main.PopupOpen"), NoticeKind.Caution);
+        return true;
+    }
+
+    /// <summary>The ? popup and the notifications are over the window in use, also where that is beside an open popup: they stop nothing.</summary>
+    private void PlaceLightParts(Panel host)
+    {
+        if (ReferenceEquals(Notifications.Parent, host)) return;
+        HelpPopup.Close();
+        Notifications.CloseRecent();
+        foreach (UIElement part in new UIElement[] { HelpPopup, Notifications })
+        {
+            (VisualTreeHelper.GetParent(part) as Panel)?.Children.Remove(part);
+            // over that window's own question box and Filter popup
+            Panel.SetZIndex(part, ReferenceEquals(host, Overlays) ? 0 : 3);
+            host.Children.Add(part);
+        }
+    }
 
     /// <summary>Clicks and keys in the main window do nothing while a question is open in a tab's window.</summary>
     private void HoldBackWhileAskedElsewhere()

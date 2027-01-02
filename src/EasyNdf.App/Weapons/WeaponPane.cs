@@ -69,7 +69,7 @@ public static partial class WeaponPane
         // a copy of the mod's own is renamed here; the game's weapons keep the name made from their descriptor
         if (actions.IsCopy(weapon))
             ClickToChange.WithBox(nameCell, weapon.Name, typed => typed.Trim() != "", typed => actions.ChangeWeapon(weapon, WeaponField.Name, typed), Texts.Get("Weapons.Pane.Name.Tip"));
-        DockPanel title = MoreBeside.Title(new StackPanel { Children = { nameCell, What(weapon) } }, Texts.Get("Weapons.Compare.More.Tip"), () => Choices(weapon, actions, compare, openCopy));
+        DockPanel title = MoreBeside.Title(new StackPanel { Children = { nameCell, What(weapon, actions) } }, Texts.Get("Weapons.Compare.More.Tip"), () => Choices(weapon, actions, compare, openCopy));
         title.Margin = new Thickness(0, 8, 0, 0);
         // from 560 pixels wide, the picture beside the rest
         var head = new PictureBeside
@@ -110,25 +110,41 @@ public static partial class WeaponPane
     }
 
     /// <summary>
-    /// What the weapon is, dim: its kind, its traits by name with their pictures, and its descriptor in the code font:
-    /// "Gun · Kinetic [KE] · Ammo_Canon_AP_120_mm_L52_M68".
+    /// What the weapon is, dim, in three lines: its kind and its traits by name ("Gun · MOTION, Kinetic"), the traits' pictures,
+    /// and its descriptor in the code font. Where the traits can change, a click on the pictures opens Weapon Traits.
     /// </summary>
-    private static WrapPanel What(Weapon weapon)
+    private static StackPanel What(Weapon weapon, IWeaponActions actions)
     {
-        var line = new WrapPanel();
-        TextElement.SetFontSize(line, 12);
-        line.SetResourceReference(TextElement.ForegroundProperty, "muted");
-        line.Children.Add(new TextBlock { Text = WeaponNames.Kind(weapon) + " · " });
-        if (weapon.Traits.Count > 0)
-        {
-            line.Children.Add(new TextBlock { Text = TraitIcon.NamesOf(weapon) + " " });
-            StackPanel icons = TraitIcon.RowFor(weapon, 16);
-            if (icons.Children.Count > 0) line.Children.Add(icons);
-            line.Children.Add(new TextBlock { Text = " · " });
-        }
+        var lines = new StackPanel();
+        TextElement.SetFontSize(lines, 12);
+        lines.SetResourceReference(TextElement.ForegroundProperty, "muted");
+        var kind = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        string names = weapon.Traits.Count == 0 ? "" : " · " + TraitIcon.NamesOf(weapon);
+        WeaponMarks.Show(kind, weapon, WeaponField.Traits, WeaponNames.Kind(weapon) + names, each => each.Traits.Count == 0 ? UnitNumbers.None : TraitIcon.NamesOf(each));
+        lines.Children.Add(kind);
+        if (IconsLine(weapon, actions) is FrameworkElement icons) lines.Children.Add(icons);
         var descriptor = new TextBlock { Text = weapon.Descriptor, TextWrapping = TextWrapping.Wrap };
         descriptor.SetResourceReference(TextBlock.FontFamilyProperty, "mono");
-        line.Children.Add(descriptor);
+        lines.Children.Add(descriptor);
+        return lines;
+    }
+
+    /// <summary>The traits' pictures, which open Weapon Traits where the traits can change ("No traits…" for a weapon with none); null for nothing to show.</summary>
+    private static FrameworkElement? IconsLine(Weapon weapon, IWeaponActions actions)
+    {
+        StackPanel icons = TraitIcon.RowFor(weapon, 17);
+        bool canChange = TraitIcon.Known.Count > 0 && actions.CanChangeWeapon(weapon) && actions.WhyValueCannotChange(weapon, WeaponField.Traits) is null;
+        if (!canChange) return icons.Children.Count == 0 ? null : icons;
+        if (icons.Children.Count == 0) icons.Children.Add(new TextBlock { Text = Texts.Get("Weapons.Traits.None"), VerticalAlignment = VerticalAlignment.Center });
+        // one tooltip for them all: what a click does; the names stand above
+        foreach (FrameworkElement icon in icons.Children) icon.ToolTip = null;
+        var line = new Border { Child = icons, Padding = new Thickness(2), Margin = new Thickness(-2, 2, 0, 2), HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, ToolTip = Texts.Get("Weapons.Traits.Open.Tip") };
+        line.MouseEnter += (_, _) => line.SetResourceReference(Border.BackgroundProperty, "sel");
+        line.MouseLeave += (_, _) => line.Background = Brushes.Transparent;
+        void Open() => actions.OpenTraits([weapon], null, line);
+        line.MouseLeftButtonUp += (_, _) => Open();
+        KeyPick.Make(line, Open, "traits:" + weapon.Descriptor);
+        System.Windows.Automation.AutomationProperties.SetName(line, Texts.Get("Weapons.Traits.Title"));
         return line;
     }
 

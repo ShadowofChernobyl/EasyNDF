@@ -102,7 +102,7 @@ public static class DivisionMarks
             if (RuleNames(ArmoryPresets.RulesOf(mod), shown, wanted) is { Count: > 0 } theirs)
                 return Texts.Get("Units.Changed.ByRules.Tip", ("mod", mod.Name), ("rules", string.Join(", ", theirs)));
         List<string> withRuleSets = [.. others.Where(HasRuleSetForDivisions).Select(mod => mod.Name)];
-        if (AppData.Current.OpenMod is Mod open && (withRuleSets.Count == 0 || HasRuleSetForDivisions(open))) withRuleSets.Insert(0, modName);
+        if (withRuleSets.Count == 0 || (AppData.Current.Mods.FirstOrDefault(mod => mod.Name == modName) is Mod open && HasRuleSetForDivisions(open))) withRuleSets.Insert(0, modName);
         return Texts.Get("Units.Changed.By.Tip", ("mod", string.Join(" / ", withRuleSets)));
     }
 

@@ -33,12 +33,15 @@ public partial class MainWindow : Window
                 _ = AskBeforeClosing();
                 return;
             }
+            // "Close Anyway" gives up the changes to the open rule
+            View.RulesTab.Model.GiveUpRuleChanges();
             // the tabs in windows of their own come back first, each window keeping its place
             View.CloseTabWindows();
             // the Editor's open files and the window's place go into the state, saved here; the file list has a file of
             // its own (since the file list moved out of the state, nothing else saved these as the app closed)
             View.EditorTab.KeepOpenFile();
             WindowPlace.Keep(this);
+            View.RulesTab.Model.LeaveFoundMod();
             AppData.Current.SaveState();
             View.FilesTab.KeepSession();
             AppData.Current.SaveWhatWaits();
@@ -56,6 +59,8 @@ public partial class MainWindow : Window
             await View.EditorTab.ReopenLastFile();
             // opening the app is not a step Undo takes back
             View.History.Forget();
+            // one popup at a time: first the mods that are missing
+            if (!App.RunsTests) await View.TellOfUnreadableMods();
             if (!Dialogs.WelcomeWindow.WasSeen) View.Welcome.Open();
             else if (!App.RunsTests) View.ShowLatestChangesAfterUpdate();
         };

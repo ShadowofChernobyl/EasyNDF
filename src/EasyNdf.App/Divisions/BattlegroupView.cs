@@ -48,13 +48,43 @@ public static class BattlegroupView
         if (!hasPlace) return Muted(Texts.Get("Divisions.Battlegroup.None", ("division", division.Name)));
         IReadOnlyList<BattlegroupCard> cards = division.Battlegroup?.Cards ?? [];
 
+        var view = new StackPanel();
+        Fill(view, cards, division, units, game, selection, columns, editing, addClicked, folded, foldClicked, tried, whyChosen, tabOrder);
+        return view;
+    }
+
+    /// <summary>
+    /// Brings a view <see cref="Build"/> made up to date after a change to nothing but the battlegroup's cards: the
+    /// tiles of the cards that stay are kept as they are, and only the others, the headings and the line at the top are
+    /// made. Tuned for speed: made again whole, the view took half the time of adding or taking out a card. Keep it that
+    /// way when tidying.
+    /// </summary>
+    /// <returns>Whether it could; when not, nothing was changed, and the view is to be built again.</returns>
+    public static bool Update(StackPanel view, Division division, IReadOnlyDictionary<string, Unit> units, GameTitle game, UnitSelection selection, int columns,
+        IBattlegroupEditing editing, Action<FrameworkElement, string> addClicked, IReadOnlySet<string> folded, Action<string> foldClicked, IReadOnlyList<string>? tabOrder)
+    {
+        // a generated battlegroup's tiles say why each was chosen, and a card of an unknown unit has no tile
+        if (division.Battlegroup is not { Generated: null, Cards: var cards } || !cards.All(card => units.ContainsKey(card.Unit))) return false;
+        List<UniformGrid> rows = [.. view.Children.OfType<UniformGrid>()];
+        if (!rows.All(row => row.Tag is Row && row.Columns == columns && row.Children.Cast<UIElement>().Take(row.Children.Count - 1).All(tile => tile is Border { Tag: CardPlace }))) return false;
+        Fill(view, cards, division, units, game, selection, columns, editing, addClicked, folded, foldClicked, null, null, tabOrder);
+        return true;
+    }
+
+    /// <summary>Puts what the view shows into it: rows of tiles it has already are kept, and changed only where their cards did.</summary>
+    private static void Fill(StackPanel view, IReadOnlyList<BattlegroupCard> cards, Division division, IReadOnlyDictionary<string, Unit> units, GameTitle game, UnitSelection selection, int columns,
+        IBattlegroupEditing editing, Action<FrameworkElement, string> addClicked, IReadOnlySet<string> folded, Action<string> foldClicked,
+        IReadOnlySet<int>? tried, Func<GeneratedCard, string>? whyChosen, IReadOnlyList<string>? tabOrder)
+    {
         string? TypeOf(string unit) => units.TryGetValue(unit, out Unit? found) ? found.Factory : null;
         List<BattlegroupProblem> problems = BattlegroupCheck.Problems(cards, division, TypeOf);
         HashSet<int> outlined = [.. problems.SelectMany(problem => problem.Cards)];
-        var view = new StackPanel();
-        view.Children.Add(PointsLine(BattlegroupCheck.Points(cards, division, TypeOf), division.ActivationPoints, cards.Count));
-        if (cards.Count == 0) view.Children.Add(Muted(Texts.Get("Divisions.Battlegroup.Empty")));
-        if (problems.Count > 0) view.Children.Add(ProblemsBox(problems, units));
+        Dictionary<string, UniformGrid> rowsBefore = view.Children.OfType<UniformGrid>().ToDictionary(row => ((Row)row.Tag).Type, StringComparer.Ordinal);
+        // the parts in their order, top to bottom
+        var parts = new List<UIElement>();
+        parts.Add(PointsLine(BattlegroupCheck.Points(cards, division, TypeOf), division.ActivationPoints, cards.Count));
+        if (cards.Count == 0) parts.Add(Muted(Texts.Get("Divisions.Battlegroup.Empty")));
+        if (problems.Count > 0) parts.Add(ProblemsBox(problems, units));
         string firstSide = UnitNames.SidesOf(game)[0];
         // the rows in the order of the Armory's tabs (a mod's own order), then any other type
         IReadOnlyList<string> types = UnitNames.FactoriesOf(game, units.Values);
@@ -66,21 +96,47 @@ public static class BattlegroupView
             // a type the division has no room for, and no card of, has no row
             if (places.Count == 0 && room == 0) continue;
             bool isFolded = folded.Contains(type);
-            view.Children.Add(TypeHeading(type, places.Count, room, isFolded, foldClicked));
+            parts.Add(TypeHeading(type, places.Count, room, isFolded, foldClicked));
             if (isFolded) continue;
-            var tiles = new UniformGrid { Columns = columns, Margin = new Thickness(CardRowView.Gap / 2) };
-            foreach (int place in places)
+            if (!rowsBefore.TryGetValue(type, out UniformGrid? tiles))
             {
-                string? why = division.Battlegroup?.Generated is { } generated && place < generated.Count ? whyChosen?.Invoke(generated[place]) : null;
-                tiles.Children.Add(Card(cards[place], place, type, division, units, firstSide, selection, outlined.Contains(place), tried?.Contains(place) == true, why, editing));
+                // the + after the row's last card; dropped on, a card goes to the row's end
+                var end = new CardPlace(0, type, null);
+                tiles = new UniformGrid { Columns = columns, Margin = new Thickness(CardRowView.Gap / 2), Tag = new Row(type, end) };
+                tiles.Children.Add(AddTile(type, end, addClicked, editing, units.Values.FirstOrDefault()));
             }
-            // the + after the row's last card; dropped on, a card goes to the row's end
-            int end = places.Count > 0 ? places[^1] + 1 : cards.Count;
-            tiles.Children.Add(AddTile(type, end, addClicked, editing, units.Values.FirstOrDefault()));
-            view.Children.Add(tiles);
+            // the cards at the row's start and end that are as they were keep their tiles
+            List<CardPlace> before = [.. tiles.Children.OfType<Border>().Select(tile => tile.Tag).OfType<CardPlace>()];
+            int first = 0, last = 0;
+            while (first < before.Count && first < places.Count && before[first].Card == cards[places[first]]) first++;
+            while (last < before.Count - first && last < places.Count - first && before[^(last + 1)].Card == cards[places[^(last + 1)]]) last++;
+            tiles.Children.RemoveRange(first, before.Count - first - last);
+            for (int at = first; at < places.Count - last; at++)
+            {
+                int place = places[at];
+                string? why = division.Battlegroup?.Generated is { } generated && place < generated.Count ? whyChosen?.Invoke(generated[place]) : null;
+                tiles.Children.Insert(at, Card(cards[place], new CardPlace(place, type, cards[place]), division, units, firstSide, selection, why, editing));
+            }
+            for (int at = 0; at < places.Count; at++)
+            {
+                if (tiles.Children[at] is not Border { Tag: CardPlace card } outline) continue;
+                card.Place = places[at];
+                card.IsLast = places[at] == cards.Count - 1;
+                if (outlined.Contains(places[at])) outline.SetResourceReference(Border.BorderBrushProperty, "warn");
+                else if (tried?.Contains(places[at]) == true) outline.SetResourceReference(Border.BorderBrushProperty, "accent");
+                else outline.ClearValue(Border.BorderBrushProperty);
+            }
+            ((Row)tiles.Tag).End.Place = places.Count > 0 ? places[^1] + 1 : cards.Count;
+            parts.Add(tiles);
         }
-        return view;
+        // the rows kept stay in the view throughout: taken out and put back, they would be laid out and drawn again
+        foreach (UIElement gone in view.Children.Cast<UIElement>().Except(parts).ToList()) view.Children.Remove(gone);
+        for (int at = 0; at < parts.Count; at++)
+            if (at >= view.Children.Count || !ReferenceEquals(view.Children[at], parts[at])) view.Children.Insert(at, parts[at]);
     }
+
+    /// <summary>What a row of tiles is for: its type, and the place a card dropped on its + goes to.</summary>
+    private sealed record Row(string Type, CardPlace End);
 
     /// <summary>
     /// The line at the top: "Activation Points 31/50", the points in the warning colour when they are more than the
@@ -194,11 +250,11 @@ public static class BattlegroupView
 
     /// <summary>
     /// One card: its unit's tile with the units in the card (as the division gives them at its veterancy), its
-    /// veterancy and its transport; outlined in the warning colour when a problem is about it. A unit the source does
-    /// not have shows as its descriptor.
+    /// veterancy and its transport. A unit the source does not have shows as its descriptor.
     /// </summary>
-    private static FrameworkElement Card(BattlegroupCard card, int place, string type, Division division, IReadOnlyDictionary<string, Unit> units,
-        string firstSide, UnitSelection selection, bool outlined, bool isTried, string? why, IBattlegroupEditing editing)
+    /// <param name="at">Where it is, which changes as cards before it come and go: read when it is clicked, not before.</param>
+    private static FrameworkElement Card(BattlegroupCard card, CardPlace at, Division division, IReadOnlyDictionary<string, Unit> units,
+        string firstSide, UnitSelection selection, string? why, IBattlegroupEditing editing)
     {
         if (!units.TryGetValue(card.Unit, out Unit? unit)) return Muted(card.Unit);
         var tile = new UnitTile(unit, unit.Side == firstSide, selection);
@@ -215,29 +271,27 @@ public static class BattlegroupView
         if (division.Units.FirstOrDefault(each => each.Unit == card.Unit) is DivisionUnit rule)
         {
             if (DivisionNames.UnitsAtEachVeterancy(rule) is { Count: > 0 } counts)
-                tile.ShowVeterancyChoice(counts, card.Veterancy, level => editing.ChangeCard(place, card with { Veterancy = level }));
+                tile.ShowVeterancyChoice(counts, card.Veterancy, level => editing.ChangeCard(at.Place, card with { Veterancy = level }));
             if (rule.Transports.Count > 0)
                 tile.ShowTransports(card.Transport is not null, TransportTip(transport), button => CardTransportPopup.Open(button, unit, division.Name, rule, card.Transport, units,
-                    each => each.Side == firstSide, chosen => editing.ChangeCard(place, card with { Transport = chosen })));
+                    each => each.Side == firstSide, chosen => editing.ChangeCard(at.Place, card with { Transport = chosen })));
         }
-        tile.ShowTakeOut(Texts.Get("Divisions.Battlegroup.TakeOut.Tip"), () => editing.TakeOutCard(place));
+        tile.ShowTakeOut(Texts.Get("Divisions.Battlegroup.TakeOut.Tip"), () => editing.TakeOutCard(at.Place));
         var holder = new Grid { Children = { tile, DropMark() } };
-        var outline = new Border { Child = holder, Margin = new Thickness(CardRowView.Gap / 2 - 1), BorderThickness = new Thickness(1), Tag = new CardPlace(place, type) };
-        if (outlined) outline.SetResourceReference(Border.BorderBrushProperty, "warn");
-        else if (isTried) outline.SetResourceReference(Border.BorderBrushProperty, "accent");
+        var outline = new Border { Child = holder, Margin = new Thickness(CardRowView.Gap / 2 - 1), BorderThickness = new Thickness(1), Tag = at };
         outline.MouseRightButtonUp += (_, e) =>
         {
             e.Handled = true;
             selection.Selected = unit;
             Menus.Show(outline,
             [
-                new MenuChoice(Texts.Get("Divisions.Battlegroup.TakeOut"), () => editing.TakeOutCard(place), Tip: Texts.Get("Divisions.Battlegroup.TakeOut.Tip")),
+                new MenuChoice(Texts.Get("Divisions.Battlegroup.TakeOut"), () => editing.TakeOutCard(at.Place), Tip: Texts.Get("Divisions.Battlegroup.TakeOut.Tip")),
                 Menus.Line,
-                new MenuChoice(Texts.Get("Divisions.Battlegroup.MoveEarlier"), () => editing.MoveCard(place, place - 1), IsEnabled: place > 0),
-                new MenuChoice(Texts.Get("Divisions.Battlegroup.MoveLater"), () => editing.MoveCard(place, place + 1), IsEnabled: place < division.Battlegroup!.Cards.Count - 1),
+                new MenuChoice(Texts.Get("Divisions.Battlegroup.MoveEarlier"), () => editing.MoveCard(at.Place, at.Place - 1), IsEnabled: at.Place > 0),
+                new MenuChoice(Texts.Get("Divisions.Battlegroup.MoveLater"), () => editing.MoveCard(at.Place, at.Place + 1), IsEnabled: !at.IsLast),
             ]);
         };
-        MakeDraggable(outline, tile, place, type, editing);
+        MakeDraggable(outline, tile, at, editing);
         return outline;
     }
 
@@ -258,7 +312,19 @@ public static class BattlegroupView
         : Texts.Get("Divisions.Battlegroup.Transport.Tip", ("transport", transport));
 
     /// <summary>Where a card is in the battlegroup, and its row's type: what a drag carries, and what a drop is onto.</summary>
-    private sealed record CardPlace(int Place, string Type);
+    private sealed class CardPlace(int place, string type, BattlegroupCard? card)
+    {
+        /// <summary>Its place in the battlegroup, which changes as cards before it come and go.</summary>
+        public int Place { get; set; } = place;
+
+        /// <summary>Whether it is the battlegroup's last card.</summary>
+        public bool IsLast { get; set; }
+
+        public string Type { get; } = type;
+
+        /// <summary>The card shown there; null for the + at a row's end.</summary>
+        public BattlegroupCard? Card { get; } = card;
+    }
 
     /// <summary>The bar at a card's left that shows a card dropped there goes before it; hidden until a card is dragged over.</summary>
     private static Rectangle DropMark()
@@ -272,7 +338,7 @@ public static class BattlegroupView
     /// A card dragged within its row: pressed and moved a little, it is carried; over another card of the row, a bar
     /// shows it goes before that one; dropped, it is moved there. A card cannot leave its row, as its type is the row's.
     /// </summary>
-    private static void MakeDraggable(Border outline, UnitTile tile, int place, string type, IBattlegroupEditing editing)
+    private static void MakeDraggable(Border outline, UnitTile tile, CardPlace place, IBattlegroupEditing editing)
     {
         Point? pressedAt = null;
         // not on the ×, the veterancy strip or the transport button, whose presses are clicks of their own
@@ -284,20 +350,20 @@ public static class BattlegroupView
             Vector moved = e.GetPosition(outline) - start;
             if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             pressedAt = null;
-            DragDrop.DoDragDrop(outline, new DataObject(typeof(CardPlace), new CardPlace(place, type)), DragDropEffects.Move);
+            DragDrop.DoDragDrop(outline, new DataObject(typeof(CardPlace), new CardPlace(place.Place, place.Type, place.Card)), DragDropEffects.Move);
         };
-        AcceptDrops(outline, place, type, editing);
+        AcceptDrops(outline, place, editing);
     }
 
     /// <summary>
     /// Lets cards of a row be dropped on <paramref name="target"/>, which stands for a place in the battlegroup: a card
     /// dropped goes there, before the card that was there (the row's end, for its +).
     /// </summary>
-    private static void AcceptDrops(Border target, int place, string type, IBattlegroupEditing editing)
+    private static void AcceptDrops(Border target, CardPlace place, IBattlegroupEditing editing)
     {
         target.AllowDrop = true;
         Rectangle? mark = (target.Child as Grid)?.Children.OfType<Rectangle>().FirstOrDefault();
-        CardPlace? Dragged(DragEventArgs e) => e.Data.GetData(typeof(CardPlace)) is CardPlace dragged && dragged.Type == type ? dragged : null;
+        CardPlace? Dragged(DragEventArgs e) => e.Data.GetData(typeof(CardPlace)) is CardPlace dragged && dragged.Type == place.Type ? dragged : null;
         target.DragOver += (_, e) =>
         {
             e.Effects = Dragged(e) is not null ? DragDropEffects.Move : DragDropEffects.None;
@@ -311,7 +377,7 @@ public static class BattlegroupView
             if (Dragged(e) is not CardPlace dragged) return;
             e.Handled = true;
             // the cards after the one taken out move up one, so a place after it is one less
-            int to = dragged.Place < place ? place - 1 : place;
+            int to = dragged.Place < place.Place ? place.Place - 1 : place.Place;
             if (to != dragged.Place) editing.MoveCard(dragged.Place, to);
         };
     }
@@ -322,7 +388,7 @@ public static class BattlegroupView
     /// so a row with no card has a + as tall as the others' cards.
     /// </summary>
     /// <param name="sizedLike">A unit whose card, unseen, sizes the +; null for none, when it is 70 pixels high at least.</param>
-    private static Border AddTile(string type, int end, Action<FrameworkElement, string> addClicked, IBattlegroupEditing editing, Unit? sizedLike)
+    private static Border AddTile(string type, CardPlace end, Action<FrameworkElement, string> addClicked, IBattlegroupEditing editing, Unit? sizedLike)
     {
         var plus = new TextBlock { Text = "+", FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         plus.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -347,7 +413,7 @@ public static class BattlegroupView
             e.Handled = true;
             addClicked(tile, type);
         };
-        AcceptDrops(tile, end, type, editing);
+        AcceptDrops(tile, end, editing);
         return tile;
     }
 

@@ -49,8 +49,16 @@ internal static class BattlegroupReader
         string descriptor, ObjectValue deck, ListValue packs, Dictionary<string, BattlegroupCard> cards, GameTexts texts, List<string> problems)
     {
         var deckCards = new List<BattlegroupCard>();
+        var packsOfDivision = new List<SteelDivisionCard>();
         foreach (NdfValue pack in packs.Items)
         {
+            // Steel Division 2: a pack of the division's with how it is taken, each value left out where it is 0
+            if (pack is ObjectValue taken && Text(Own(taken, "DeckPack")) is string of)
+            {
+                int Whole(string property, int otherwise = 0) => (int)(Number(Own(taken, property)) ?? otherwise);
+                packsOfDivision.Add(new SteelDivisionCard(of, Whole("Quantity", 1), Text(Own(taken, "Transport")), Whole("AvailableFromPhase"), Whole("ExperienceLevel")));
+                continue;
+            }
             if (Text(pack) is not string name) continue;
             if (cards.TryGetValue(name, out BattlegroupCard? card)) deckCards.Add(card);
             else problems.Add("Decks.ndf, " + descriptor + ": " + name + " is not in DeckPacks.ndf");
@@ -62,6 +70,7 @@ internal static class BattlegroupReader
             NameToken = nameToken,
             Name = texts.Get(nameToken) ?? "",
             Cards = deckCards,
+            Packs = packsOfDivision,
         };
     }
 

@@ -53,7 +53,8 @@ public sealed partial class RulesModel
                 if (after)
                 {
                     joins = targetNode;
-                    if (JsonValues.IsTruthy(targetNode["Collapsed"])) targetNode = rules[LastOfBox(head, target)];
+                    // among rules a search found, a heading shows open though it is kept folded
+                    if (RulesFound() is null && JsonValues.IsTruthy(targetNode["Collapsed"])) targetNode = rules[LastOfBox(head, target)];
                 }
             }
             else joins = groupOf.GetValueOrDefault(targetNode);

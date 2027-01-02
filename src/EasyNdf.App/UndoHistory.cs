@@ -45,6 +45,9 @@ public sealed partial class UndoHistory
     /// <summary>Set while one action is being filed: what it changes until the app next rests is one step.</summary>
     private bool isInOneAction;
 
+    /// <summary>Set while the app changes the mods by itself (<see cref="WithoutStep"/>).</summary>
+    private bool isTheAppsOwn;
+
     /// <summary>Starts with nothing to undo, from the mods and the file list as they are.</summary>
     public UndoHistory(AppData data, FileListModel files)
     {
@@ -136,6 +139,9 @@ public sealed partial class UndoHistory
     public void Mark()
     {
         if (isPuttingBack || IsPaused) return;
+        // a change to a watermark is no step but part of the states that have the mod so: a deleted mod comes back with the one it had
+        foreach (FiledMod last in now.Mods)
+            if (data.ModStore.Find(last.Copy.Name) is Mod mod) last.Copy.Watermark = mod.Watermark;
         IReadOnlyList<string> modsNow = ModsPrintsNow();
         string foldersText = FoldersText(data);
         // most changes to the list are not the user's (a file read, a status shown): this check needs no copying
@@ -147,6 +153,15 @@ public sealed partial class UndoHistory
 
         // the mods are copied only now that they are filed: a click that changes nothing copies nothing
         List<FiledMod> filed = File(data.Mods, modsNow, now);
+        if (isTheAppsOwn)
+        {
+            // the states filed with a mod just as it was before have it as it is now: what was made again is the same for them
+            Dictionary<string, FiledMod> filedNow = filed.ToDictionary(mod => mod.Copy.Name);
+            Dictionary<string, FiledMod> madeAgain = now.Mods.Where(was => filedNow.TryGetValue(was.Copy.Name, out FiledMod? mod) && mod.Print != was.Print).ToDictionary(was => was.Print, was => filedNow[was.Copy.Name]);
+            now = new UndoState(filed, rows, rowsText, foldersText);
+            Replace(madeAgain);
+            return;
+        }
         // one action is one step, even when it saves in several parts
         if (!isInOneAction)
         {
@@ -161,6 +176,36 @@ public sealed partial class UndoHistory
         redoSteps.Clear();
         now = new UndoState(filed, rows, rowsText, foldersText);
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// A change the app makes to the mods by itself, such as the Armory rules of an earlier version made again: it is no
+    /// step but part of the states that have the mod so. As a step, Undo took it back first, which left the mod with the earlier
+    /// version's rules until the next change in the Armory, and one made after an Undo emptied Redo.
+    /// </summary>
+    public void WithoutStep(Action change)
+    {
+        // what the user did before it is a step of its own
+        marking.RunIfAsked();
+        Mark();
+        isTheAppsOwn = true;
+        try
+        {
+            change();
+            Mark();
+            // and which version made the rules, for every state that has a mod as it is now: one said to be older is looked over again each time it is put back
+            Replace(now.Mods.Where(mod => mod.RulesMade != Mods.ArmoryRulesMade.Of(mod.Copy.Name)).ToDictionary(mod => mod.Print, mod => mod with { RulesMade = Mods.ArmoryRulesMade.Of(mod.Copy.Name) }));
+        }
+        finally { isTheAppsOwn = false; }
+    }
+
+    /// <summary>Puts other filed mods in place of those of these fingerprints, in every state.</summary>
+    private void Replace(IReadOnlyDictionary<string, FiledMod> byPrint)
+    {
+        if (byPrint.Count == 0) return;
+        now = now.With(byPrint);
+        foreach (List<UndoState> steps in new[] { undoSteps, redoSteps })
+            for (int i = 0; i < steps.Count; i++) steps[i] = steps[i].With(byPrint);
     }
 
     /// <summary>Undo: puts back the state before the last change.</summary>
@@ -302,7 +347,7 @@ public sealed partial class UndoHistory
         {
             // Tuned for speed: the rules are packed first, and their fingerprints are those of the packed ones, so each
             // rule set is written out once, not twice, before the window opens. Keep it that way when tidying.
-            filed = [.. data.Mods.Select(mod => mod.DeepCopy(packRules: true)).Zip(data.Mods, (copy, mod) => new FiledMod(copy, PrintOf(mod, PrintsOf(copy))))];
+            filed = [.. data.Mods.Select(mod => mod.DeepCopy(packRules: true)).Zip(data.Mods, (copy, mod) => new FiledMod(copy, PrintOf(mod, PrintsOf(copy)), Mods.ArmoryRulesMade.Of(mod.Name)))];
             TakePrints([.. filed.Select(mod => mod.Print)], [.. filed.Select(mod => PrintsOf(mod.Copy))]);
         }
         else
@@ -343,9 +388,11 @@ public sealed partial class UndoHistory
             // the watermarks stay as they are now, as in the HTML app
             foreach (Mod mod in mods)
                 if (data.ModStore.Find(mod.Name) is Mod current) mod.Watermark = current.Watermark;
-            data.ModStore.Restore(mods);
+            foreach ((Mod mod, string problem) in data.ModStore.Restore(mods)) data.SaveOnceMore(mod, problem);
 
             PutFoldersBack(state.FoldersText);
+            // rules an earlier version made are due to be made again once more
+            foreach (FiledMod mod in state.Mods) Mods.ArmoryRulesMade.PutBack(mod.Copy.Name, mod.RulesMade);
             string? cameBack = data.Mods.Select(m => m.Name).FirstOrDefault(name => !hadMods.Contains(name));
             if (cameBack is not null) data.State["openMod"] = cameBack;
             else if (data.ModStore.Find((string?)data.State["openMod"] ?? "") is null) data.State["openMod"] = data.Mods[0].Name;
@@ -357,7 +404,7 @@ public sealed partial class UndoHistory
             printedMods = null;
             ruleSetPrints.Clear();
             // not as another mod opened: the rows keep the presets they had
-            data.TellModsChanged();
+            data.TellModsChanged(new ModsChange(PutBack: true));
         }
         finally
         {
@@ -420,18 +467,19 @@ public sealed partial class UndoHistory
         var shape = new List<object?>();
         foreach (Mod mod in mods)
         {
-            shape.AddRange([mod, mod.Name, mod.Game, mod.Presets, mod.Presets.Count]);
+            shape.AddRange([mod, mod.Name, mod.Game, mod.ArmoryFirst, mod.Presets, mod.Presets.Count, string.Join("|", mod.PresetGroups.Select(group => group.Name))]);
             foreach (ModPreset preset in mod.Presets)
                 // the version and count rather than the rules themselves: reading them would unpack every rule set put away
-                shape.AddRange([preset, preset.Name, preset.RulesVersion, preset.RuleCount, preset.AppliesTo, preset.AppliesTo?.Count]);
+                shape.AddRange([preset, preset.Name, preset.RulesVersion, preset.RuleCount, preset.AppliesTo, preset.AppliesTo?.Count, preset.Group]);
             shape.AddRange([mod.Divisions, mod.Divisions.Count, mod.Units, mod.Units.Count, mod.UnitEdits, mod.UnitEdits.Count,
-                mod.WeaponEdits, mod.WeaponEdits.Count, mod.Weapons, mod.Weapons.Count]);
+                mod.WeaponEdits, mod.WeaponEdits.Count, mod.Weapons, mod.Weapons.Count, mod.WeaponTraits, mod.WeaponTraits.Count,
+                mod.EffectEdits, mod.EffectEdits.Count]);
         }
         return shape;
     }
 
     /// <summary>
-    /// A fingerprint of a mod's name, game, presets, rules, division, unit and weapon changes, to tell whether it changed.
+    /// A fingerprint of a mod's name, game, presets, their groups, rules, division, unit and weapon changes, to tell whether it changed.
     /// Tuned for memory: each state's mods were compared by their whole text, held unpacked for the state now even with
     /// nothing to undo: some 90 MB for mods of 65 MB on disk. A fingerprint takes a few bytes, and no such text is ever
     /// put together. Keep it that way when tidying.
@@ -450,7 +498,19 @@ public sealed partial class UndoHistory
             Add("preset " + preset.Name + "\n");
             print.AppendData(ofRuleSets[i]);
             Add("\napplies to " + (preset.AppliesTo is null ? "-" : string.Join("|", preset.AppliesTo)) + "\n");
+            Add("in group " + (preset.Group is null ? "-" : "|" + preset.Group) + "\n");
         }
+        // the groups in their order, as rule sets run in it, but not which are folded: a fold is no step. What is left out
+        // here is no step either, and an Undo of an earlier change would take it along, for good
+        foreach (PresetGroup group in mod.PresetGroups) Add("group " + group.Name + "\n");
+        Add("armory first " + mod.ArmoryFirst + "\n");
+        Add("tab order " + (mod.TabOrder is null ? "-" : string.Join("|", mod.TabOrder)) + "\n");
+        foreach (Data.Divisions.ModTab tab in mod.Tabs) Add("tab " + tab.ToJson().ToJsonString() + "\n");
+        foreach (Data.Divisions.ModNation nation in mod.Nations) Add("nation " + nation.ToJson().ToJsonString() + "\n");
+        foreach (Data.Units.ModSpecialty specialty in mod.Specialties) Add("specialty " + specialty.ToJson().ToJsonString() + "\n");
+        foreach (Data.Units.ModAbility ability in mod.Abilities) Add("ability " + ability.ToJson().ToJsonString() + "\n");
+        foreach (Data.Units.EffectEdit edit in mod.EffectEdits) Add("effect edit " + edit.ToJson().ToJsonString() + "\n");
+        foreach (Data.Weapons.ModWeaponTrait trait in mod.WeaponTraits) Add("weapon trait " + trait.ToJson().ToJsonString() + "\n");
         foreach (Data.Divisions.ModDivision division in mod.Divisions) Add("division " + division.ToJson().ToJsonString() + "\n");
         foreach (Data.Units.ModUnit unit in mod.Units) Add("unit " + unit.ToJson().ToJsonString() + "\n");
         foreach (Data.Units.UnitEdit edit in mod.UnitEdits) Add("unit edit " + edit.ToJson().ToJsonString() + "\n");
@@ -514,7 +574,7 @@ public sealed partial class UndoHistory
             ModPreset?[]? same = null;
             if (earlier.TryGetValue(mods[i].Name, out FiledMod? was))
                 same = was.Print == prints[i] ? [.. was.Copy.Presets] : SameRules(mods[i], was.Copy);
-            filed.Add(new FiledMod(mods[i].DeepCopy(packRules: true, sameRulesAs: same), prints[i]));
+            filed.Add(new FiledMod(mods[i].DeepCopy(packRules: true, sameRulesAs: same), prints[i], Mods.ArmoryRulesMade.Of(mods[i].Name)));
         }
         return filed;
     }
@@ -531,8 +591,8 @@ public sealed partial class UndoHistory
         return [.. prints.Select(print => byPrint.GetValueOrDefault(Convert.ToHexString(print)))];
     }
 
-    /// <summary>A mod as filed: a copy with its rules packed, and its fingerprint (see <see cref="PrintOf"/>).</summary>
-    private sealed record FiledMod(Mod Copy, string Print);
+    /// <summary>A mod as filed: a copy with its rules packed, its fingerprint (see <see cref="PrintOf"/>), and which version of the app had made its Armory rules (<see cref="Mods.ArmoryRulesMade"/>).</summary>
+    private sealed record FiledMod(Mod Copy, string Print, string? RulesMade);
 
     /// <summary>One filed state: the mods (packed copies), the file rows, the mods' folders, and what compares them.</summary>
     private sealed class UndoState(IReadOnlyList<FiledMod> mods, IReadOnlyList<UndoRow> rows, string rowsText, string foldersText)
@@ -547,6 +607,10 @@ public sealed partial class UndoHistory
         public string RowsText => rowsText;
 
         public string FoldersText => foldersText;
+
+        /// <summary>This state with other mods in place of those of these fingerprints; itself when it has none of them.</summary>
+        public UndoState With(IReadOnlyDictionary<string, FiledMod> byPrint) => !mods.Any(mod => byPrint.ContainsKey(mod.Print)) ? this
+            : new UndoState([.. mods.Select(mod => byPrint.GetValueOrDefault(mod.Print) ?? mod)], rows, rowsText, foldersText);
     }
 
     /// <summary>

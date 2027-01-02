@@ -40,7 +40,7 @@ public static class SteelDivisionDivisions
         game.FirstOrDefault(division => division.Economy == economy && division.Phases.Count > 0 && division.Tags.Contains("DEFAULT"))?.Phases;
 
     /// <summary>
-    /// The units only DLC divisions give (<see cref="IsInDlc"/>): those some of the game's divisions have, every one of
+    /// The units only the divisions shown as a DLC's give (<see cref="DlcDivisions.PackOf"/>): those some of the game's divisions have, every one of
     /// them a DLC division. A generated division leaves them out until the game is known to take them in a division of
     /// the base game (chosen November 2026).
     /// </summary>
@@ -50,7 +50,7 @@ public static class SteelDivisionDivisions
         var inDlc = new HashSet<string>(StringComparer.Ordinal);
         foreach (Division division in game)
             foreach (DivisionUnit unit in division.Units)
-                (IsInDlc(division.Descriptor) ? inDlc : inBase).Add(unit.Unit);
+                (DlcDivisions.PackOf(division.Descriptor) is not null ? inDlc : inBase).Add(unit.Unit);
         inDlc.ExceptWith(inBase);
         return inDlc;
     }
@@ -81,6 +81,13 @@ public static class SteelDivisionDivisions
 
     /// <summary>The tags of the fronts Steel Division 2 lists its divisions by: "East" and "West".</summary>
     public static IReadOnlyList<string> Fronts { get; } = ["East", "West"];
+
+    /// <summary>What Steel Division 2 names Germany by: in its divisions (CountryId), and in its units (MotherCountry). Every other nation has one code for both.</summary>
+    public const string GermanDivisions = "SS", GermanUnits = "GER";
+
+    /// <summary>The code a division names its nation by, for a nation as units name theirs: another one for Steel Division 2's Germany alone.</summary>
+    public static string CountryOf(string unitNation, IEnumerable<Division> game) =>
+        unitNation == GermanUnits && game.Any(division => division.Country == GermanDivisions) ? GermanDivisions : unitNation;
 
     /// <summary>
     /// Each nation whose game divisions are all on one front, with that front's tag ("SOV" is "East", "US" "West");

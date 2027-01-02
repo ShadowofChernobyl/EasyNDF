@@ -122,4 +122,30 @@ public class RuleSetFilesTests
         // a rule set going by its name writes nothing more, so the file stays as other apps write it
         Assert.DoesNotContain("AppliesTo", ModFiles.ExportText(new Mod { Name = "Test", Presets = [RuleSet("WTO (Terrains.ndf)")] }));
     }
+
+    [Fact]
+    public void The_names_rule_sets_hold_leave_out_no_file_they_apply_to()
+    {
+        string[] names = ["Ammunition.ndf", "GDConstants.ndf", "TacticalUnits.ndf", "UniteDescriptor.ndf", "A B.ndf", "X-1_y.ndf", "Constants.ndf", "É.ndf", ""];
+        string[] folders = ["", "Gameplay/Gfx", "Gameplay/Constantes/Strategic", "Generated/Gameplay"];
+        string[] around = ["{0}", "WTO ({0})", "[WTO] Stats — {0}", "Strategic/{0}", "Gfx\\{0}", "My{0}", "{0}.bak", "({0}) and GDConstants.ndf", "no file"];
+        List<ModPreset> ruleSets = [.. names.SelectMany(name => around.Select(form => new ModPreset { Name = string.Format(form, name) })),
+            .. names.SelectMany(name => around.Select(form => new ModPreset { Name = "listed", AppliesTo = [string.Format(form, name)] }))];
+        int applied = 0;
+        foreach (ModPreset ruleSet in ruleSets)
+        {
+            HashSet<string> held = RuleSetFiles.NamesHeld([ruleSet]);
+            foreach (string name in names)
+                foreach (string folder in folders)
+                    foreach (bool byName in new[] { true, false })
+                        if (RuleSetFiles.For(name, folder, [ruleSet], byName).Count > 0)
+                        {
+                            applied++;
+                            Assert.True(RuleSetFiles.MayApply(held, name), ruleSet.Name + " / " + name);
+                        }
+        }
+        Assert.True(applied > 100);
+        // and nearly every other file is left out without going through the rule sets
+        Assert.False(RuleSetFiles.MayApply(RuleSetFiles.NamesHeld([new ModPreset { Name = "WTO (Ammunition.ndf)" }]), "Weapons.ndf"));
+    }
 }

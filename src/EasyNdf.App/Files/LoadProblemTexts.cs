@@ -31,6 +31,7 @@ public static class LoadProblemTexts
             LoadFault.UpgradesInCircle => Texts.Get("Files.Run.Stop.UpgradesInCircle", ("units", string.Join(", ", about.Split(' ').Select(StopNames.Of)))),
             LoadFault.NoLook => Texts.Get("Files.Run.Stop.NoLook", ("name", about)),
             LoadFault.TooManyWeaponsShown => Texts.Get("Files.Run.Stop.TooManyWeaponsShown", ("weapons", problem.Number), ("most", problem.Limit)),
+            LoadFault.TooManyParts => Texts.Get("Files.Run.Stop.TooManyParts", ("parts", problem.Number), ("most", problem.Limit)),
             LoadFault.UnknownSpecialty => Texts.Get("Files.Run.Stop.UnknownSpecialty", ("name", about)),
             LoadFault.UnknownTrait => Texts.Get("Files.Run.Stop.UnknownTrait", ("name", about)),
             LoadFault.LevelOutOfRange => IsArmor(about)
@@ -57,7 +58,15 @@ public static class LoadProblemTexts
     }
 
     /// <summary>What it is about: a unit, weapon, loadout or division, by its descriptor; its file for a name that is no descriptor's.</summary>
-    public static string About(LoadProblem problem) => problem.Fault is LoadFault.LookTwice or LoadFault.PictureTwice ? problem.File : problem.In;
+    public static string About(LoadProblem problem) => problem.Fault switch
+    {
+        LoadFault.LookTwice or LoadFault.PictureTwice => problem.File,
+        LoadFault.TooManyParts when problem.About != "" => problem.About,
+        _ => problem.In,
+    };
+
+    /// <summary>For a unit's look: the name it goes by in its file, and its class; null for anything else.</summary>
+    public static (string Name, string Class)? LookOf(LoadProblem problem) => problem.Fault == LoadFault.TooManyParts ? (problem.In, problem.Other) : null;
 
     /// <summary>The name a rule that caused it wrote: a trait, specialty, picture… that isn't there; "" for a problem with none.</summary>
     public static string WrongName(LoadProblem problem) => problem.Fault is LoadFault.NoLook or LoadFault.UnknownSpecialty or LoadFault.UnknownTrait or LoadFault.UnknownFamily

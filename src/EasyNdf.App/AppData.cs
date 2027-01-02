@@ -129,8 +129,8 @@ public sealed class AppData
             data.SaveState();
         }
         // there is always a mod to work in, as deleting mods keeps one: a Mods folder emptied by hand left none, and the
-        // app could not start
-        if (data.Mods.Count == 0) modStore.Add(new Mod { Name = ModStore.BlankModName, ArmoryFirst = true });
+        // app could not start. Beside a file of that name that can't be read it has another, so that mod keeps its name
+        if (data.Mods.Count == 0) modStore.Add(new Mod { Name = modStore.FreeName(ModStore.BlankModName), ArmoryFirst = true });
         data.Folders = folders;
         data.Themes = new ThemeStore(folders.Themes);
         data.Languages = new LanguageStore(folders.Languages);
@@ -156,13 +156,13 @@ public sealed class AppData
 
     /// <summary>
     /// What the app remembers of how it is laid out (<see cref="State"/>): pane sizes and folds, column widths, the
-    /// window, the view each list shows, the Armory's sub-tab and division, the File Editor's filter in use, the Help
-    /// page, the colour picker's colours. Not the mods on and their order, the open mod, export and game folders, the
+    /// window, the view each list shows, the Armory's sub-tab, division and filters, the File Editor's filter in use, the
+    /// Help page, the colour picker's colours. Not the mods on and their order, the open mod, export and game folders, the
     /// file open in the File Editor or the saved filters: those are the user's work.
     /// </summary>
     private static readonly string[] LookStateKeys =
     [
-        "sizes", "folds", "window", "cols", "unitColumns", "modsFolded", "helpPage", "armoryPart", "division",
+        "sizes", "folds", "window", "cols", "unitColumns", "modsFolded", "helpPage", "armoryPart", "division", Units.KeptFilters.StateKey,
         "weaponView", "unitView", "newUnitView", "addUnitsView", "addCardView", "transportsView", "dvFilter", "customColours",
     ];
 
@@ -284,13 +284,46 @@ public sealed class AppData
     /// <summary>Tells that a mod's folders changed (see <see cref="ModFoldersChanged"/>), for Undo to file the change.</summary>
     public void TellModFoldersChanged() => ModFoldersChanged?.Invoke();
 
+    /// <summary>
+    /// The mod the user opened last: another than <see cref="OpenMod"/> while the Mods tab's search shows one it found
+    /// (<see cref="OpenForNow"/>), into which the Armory's changes went when no mod was chosen there.
+    /// </summary>
+    public Mod ChosenMod => openBeforeFound is string name && ModStore.Find(name) is Mod before ? before : OpenMod;
+
+    private string? openBeforeFound;
+
     /// <summary>Opens another mod, and remembers it for the next start.</summary>
     public void Open(Mod mod)
     {
         SessionLog.Write("Mods", "Opened " + mod.Name);
+        openBeforeFound = null;
         State["openMod"] = mod.Name;
         // opening a mod that runs is choosing it for the Armory too, as before the Armory had a choice of its own
         if (ModStack.Runs(mod)) ModStack.ForgetArmoryChoice(mod.Game);
+        SaveState();
+        TellModsChanged(new ModsChange(OpenModChanged: true));
+    }
+
+    /// <summary>
+    /// Opens a mod the Mods tab's search found first, until the user picks one or ends the search: every tab shows it as
+    /// the open one, but it is no choice of theirs, so the mod chosen in the Armory stays chosen, and the next start opens
+    /// the one open before (<see cref="Rules.RulesModel.LeaveFoundMod"/>).
+    /// </summary>
+    public void OpenForNow(Mod mod)
+    {
+        SessionLog.Write("Mods", "Found " + mod.Name);
+        openBeforeFound ??= OpenMod.Name;
+        // the one open before again, as the search ends
+        if (openBeforeFound == mod.Name) openBeforeFound = null;
+        State["openMod"] = mod.Name;
+        TellModsChanged(new ModsChange(OpenModChanged: true));
+    }
+
+    /// <summary>The mod the search opened (<see cref="OpenForNow"/>) stays open as the search ends, though the user picked nothing in it; the one chosen in the Armory stays chosen.</summary>
+    public void KeepOpen()
+    {
+        if (openBeforeFound is null) return;
+        openBeforeFound = null;
         SaveState();
         TellModsChanged(new ModsChange(OpenModChanged: true));
     }
@@ -300,14 +333,31 @@ public sealed class AppData
     {
         SessionLog.Write("Mods", $"Saved {mod.Name}: {mod.Presets.Count} rule sets, {mod.Divisions.Count} divisions changed or new"
             + $" ({mod.Divisions.Sum(division => division.ToJson().ToJsonString().Length):N0} characters), {mod.Units.Count} new units,"
-            + $" {mod.UnitEdits.Count} unit changes, {mod.WeaponEdits.Count} weapon changes, {mod.Weapons.Count} new weapons");
-        Saving(() => ModStore.Save(mod));
-        savesLater.Remove(mod);
+            + $" {mod.UnitEdits.Count} unit changes, {mod.WeaponEdits.Count} weapon changes, {mod.Weapons.Count} new weapons, {mod.WeaponTraits.Count} weapon traits");
+        if (Saving(() => ModStore.Save(mod)) is string problem) SaveOnceMore(mod, problem);
+        else savesLater.RemoveWhere(each => each.Name == mod.Name);
         // only this mod changed: Undo works out its fingerprint alone (UndoHistory.ModsChanged)
         TellModsChanged(new ModsChange(Only: mod));
     }
 
-    /// <summary>The mods with a change that only alters what the Mods tab shows (a folded group), not yet saved.</summary>
+    /// <summary>Adds a mod and saves it, as <see cref="Save"/> does: one that can't be saved is there all the same.</summary>
+    public void Add(Mod mod)
+    {
+        if (Saving(() => ModStore.Add(mod)) is string problem) SaveOnceMore(mod, problem);
+    }
+
+    /// <summary>A mod could not be saved: it is once more as the app closes, and told now, as it was lost without a word.</summary>
+    internal void SaveOnceMore(Mod mod, string problem)
+    {
+        savesLater.Add(mod);
+        SessionLog.Write("Mods", $"Not saved: {mod.Name} ({problem})");
+        NotSaved?.Invoke(mod, problem);
+    }
+
+    /// <summary>Raised when a mod could not be saved, with the reason. Its changes stay, and are saved with its next one or as the app closes.</summary>
+    public event Action<Mod, string>? NotSaved;
+
+    /// <summary>The mods with a change that only alters what the Mods tab shows (a folded group), not yet saved, and those that could not be saved.</summary>
     private readonly HashSet<Mod> savesLater = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
@@ -316,11 +366,18 @@ public sealed class AppData
     /// </summary>
     public void SaveLater(Mod mod) => savesLater.Add(mod);
 
-    /// <summary>Saves the mods whose small changes wait (<see cref="SaveLater"/>); called as the app closes.</summary>
-    public void SaveWhatWaits()
+    /// <summary>
+    /// Saves the mods whose small changes wait (<see cref="SaveLater"/>), and those that could not be saved before; called
+    /// as the app closes. Returns why one still could not be, null when all are saved.
+    /// </summary>
+    public string? SaveWhatWaits()
     {
-        foreach (Mod mod in savesLater.Where(Mods.Contains).ToList()) Saving(() => ModStore.Save(mod));
-        savesLater.Clear();
+        string? problem = null;
+        foreach (Mod waiting in savesLater.ToList())
+            // by name: Undo puts copies in place of the mods
+            if (ModStore.Find(waiting.Name) is Mod mod && Saving(() => ModStore.Save(mod)) is string because) problem = because;
+            else savesLater.Remove(waiting);
+        return problem;
     }
 
     /// <summary>Saves the settings after a change.</summary>
@@ -354,13 +411,15 @@ public sealed class AppData
 
     /// <summary>
     /// A save that fails (the disk is full, the folder is read-only) does not stop the app; the next change tries again.
+    /// Returns why it failed, null when it did not.
     /// </summary>
-    private void Saving(Action save)
+    private string? Saving(Action save)
     {
         // after Clear all data, nothing more is written: the app is about to start again with nothing saved
-        if (isCleared) return;
+        if (isCleared) return null;
         try { save(); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return error.Message; }
+        return null;
     }
 }
 
@@ -369,4 +428,5 @@ public sealed class AppData
 /// <param name="PresetsAdded">Presets were pasted or imported: files with none may get one now.</param>
 /// <param name="Only">The one mod whose contents changed, when only one did; null when any may have.</param>
 /// <param name="OrderOnly">Only the Mods tab's order, groups or switches changed: no mod's contents.</param>
-public sealed record ModsChange(bool OpenModChanged = false, bool PresetsAdded = false, Mod? Only = null, bool OrderOnly = false);
+/// <param name="PutBack">Undo or Redo put an earlier state back.</param>
+public sealed record ModsChange(bool OpenModChanged = false, bool PresetsAdded = false, Mod? Only = null, bool OrderOnly = false, bool PutBack = false);

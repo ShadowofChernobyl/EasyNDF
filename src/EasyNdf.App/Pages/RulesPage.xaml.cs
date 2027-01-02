@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Windows;
@@ -8,6 +9,7 @@ using EasyNdf.App.Controls;
 using EasyNdf.App.Dialogs;
 using EasyNdf.App.Mods;
 using EasyNdf.App.Rules;
+using EasyNdf.App.Windowing;
 using EasyNdf.Data;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.FileList;
@@ -49,13 +51,25 @@ public partial class RulesPage : UserControl
         DataContext = Model;
         PrepareDrags();
         Model.PropertyChanged += (_, _) => Show();
-        AppData.Current.ModsChanged += _ => Model.Refresh();
+        AppData.Current.ModsChanged += Model.ModsChanged;
         // the rule lines' type names and summaries are written in the language in use
         Texts.LanguageChanged += Model.Refresh;
         // a Preview or export found which values two mods both change
         ModConflictList.Changed += ShowMods;
+        // and what each rule did, which the filter can ask about
+        ModConflictList.Changed += Model.LastRunsChanged;
+        SearchBar.Use(Model);
+        IsVisibleChanged += (_, _) => { if (IsVisible && listOfLeftOut is not null) ShowLeftOutAgain(); };
+        RuleBox.SizeChanged += (_, _) => FitPieces();
         SetUpColumnGrips();
         Show();
+    }
+
+    /// <summary>Ends a search, for what points at the whole lists.</summary>
+    internal void EndSearch()
+    {
+        Model.EndSearch();
+        Model.Refresh();
     }
 
     /// <summary>The message window of the main view this page is in.</summary>
@@ -71,27 +85,34 @@ public partial class RulesPage : UserControl
         ShowMods();
         ShowAppliesTo();
 
-        IReadOnlyList<ModPreset> presets = Model.Presets;
+        IReadOnlyList<ModPreset> presets = Model.ShownPresets;
         bool several = Model.SelectedPresets.Count > 1;
         ShowPresetLines(presets, several);
+        NoPresets.Text = Model.NarrowsRuleSets ? Texts.Get("Rules.Search.NoRuleSets") : RulesModel.NoPresetsText;
         NoPresets.Visibility = presets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ArmoryLines.ItemsSource = ArmoryPresets.Parts.Select(ArmoryLineOf).ToList();
 
         ShowRuleLines();
-        NoRules.Visibility = Model.Rules.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoRules.Visibility = Model.RuleRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        bool hasPreset = Model.OpenPreset is not null;
+        // what the search left out is not acted on: its buttons are off
+        bool hasPreset = Model.ShownPreset is not null;
         // an Armory preset is named after its part of the Armory
         RenamePresetButton.IsEnabled = hasPreset && !several && !Model.OpenPreset!.IsArmoryPreset;
         DuplicatePresetButton.IsEnabled = DeletePresetButton.IsEnabled = hasPreset;
+        RenameModButton.IsEnabled = ExportModButton.IsEnabled = WatermarkButton.IsEnabled = DeleteModButton.IsEnabled = !Model.HasNoMod;
+        foreach (Button button in new[] { RenameModButton, ExportModButton, WatermarkButton, DeleteModButton }) OffReason.SetText(button, Texts.Get("Rules.Search.NoMods"));
         // a dim button says why it is dim
-        string noRuleSet = Texts.Get("Rules.Preset.Off.NoneOpen");
+        string noRuleSet = Texts.Get(Model.NarrowsRuleSets ? "Rules.Search.NoRuleSets" : "Rules.Preset.Off.NoneOpen");
         OffReason.SetText(RenamePresetButton, !hasPreset ? noRuleSet
             : several ? Texts.Get("Rules.RenamePreset.Off.Several")
             : Texts.Get("Rules.RenamePreset.Off.Armory"));
         OffReason.SetText(DuplicatePresetButton, noRuleSet);
         OffReason.SetText(DeletePresetButton, noRuleSet);
     }
+
+    /// <summary>What a rule found by what it holds shows of it takes up to about half its line, so its name keeps the rest.</summary>
+    private void FitPieces() => Resources["piece-width"] = Math.Max(60, RuleBox.ActualWidth * 0.46);
 
     /// <summary>
     /// The rule lines, drawn again from the model's rows; the list stays where it was scrolled to, as it did while every
@@ -121,16 +142,19 @@ public partial class RulesPage : UserControl
         var wanted = new List<(ModPreset? Preset, PresetGroup? Group, int Hidden, Controls.GroupBoxPart Part)>();
         HashSet<string> groups = [.. Model.PresetGroups.Select(group => group.Name)];
         foreach (ModPreset preset in presets.Where(p => p.Group is null || !groups.Contains(p.Group))) wanted.Add((preset, null, 0, Controls.GroupBoxPart.None));
-        foreach (PresetGroup group in Model.PresetGroups)
+        foreach (PresetGroup kept in Model.PresetGroups)
         {
-            List<ModPreset> members = [.. presets.Where(p => p.Group == group.Name)];
+            List<ModPreset> members = [.. presets.Where(p => p.Group == kept.Name)];
+            // among rule sets found, groups with none are left out, and the others are open until folded there
+            if (Model.NarrowsRuleSets && members.Count == 0) continue;
+            PresetGroup group = Model.NarrowsRuleSets ? new PresetGroup { Name = kept.Name, IsFolded = Model.IsFoldedFound(RulesModel.RuleSetGroupKey(kept.Name)) } : kept;
             bool alone = group.IsFolded || members.Count == 0;
             wanted.Add((null, group, group.IsFolded ? members.Count : 0, alone ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top));
             if (!group.IsFolded)
                 wanted.AddRange(members.Select((member, i) => ((ModPreset?)member, (PresetGroup?)null, 0,
                     i == members.Count - 1 ? Controls.GroupBoxPart.Bottom : Controls.GroupBoxPart.Middle)));
         }
-        if (PresetLines.ItemsSource is not List<object> lines || lines.Count != wanted.Count
+        if (PresetLines.ItemsSource is not ObservableCollection<object> lines || lines.Count != wanted.Count
             || lines.Zip(wanted).Any(pair => pair.First switch
             {
                 PresetLine line => !ReferenceEquals(line.Preset, pair.Second.Preset) || line.Name != pair.Second.Preset!.Name || line.BoxPart != pair.Second.Part,
@@ -140,12 +164,29 @@ public partial class RulesPage : UserControl
                 _ => true,
             }))
         {
-            lines = [.. wanted.Select(entry => entry.Group is PresetGroup group
-                ? (object)new PresetGroupLine(group.Name, group.IsFolded, entry.Hidden, group.Name == keyGroup) { BoxPart = entry.Part }
-                : new PresetLine(entry.Preset!) { IsInGroup = entry.Preset!.Group is string name && groups.Contains(name), BoxPart = entry.Part })];
+            // the lines on screen are told their new rule sets, and only those too many or too few are taken away or made:
+            // made again for another mod, some 50 of them took most of the time of opening it. Tuned for speed: Keep it that way when tidying.
+            lines = PresetLines.ItemsSource as ObservableCollection<object> ?? [];
+            for (int at = 0; at < wanted.Count; at++)
+            {
+                (ModPreset? preset, PresetGroup? group, int hidden, Controls.GroupBoxPart part) = wanted[at];
+                if (preset is not null)
+                {
+                    bool isInGroup = preset.Group is string name && groups.Contains(name);
+                    if (at < lines.Count && lines[at] is PresetLine kept) kept.Take(preset, isInGroup, part);
+                    else Put(at, new PresetLine(preset, isInGroup, part));
+                }
+                else if (new PresetGroupLine(group!.Name, group.IsFolded, hidden, group.Name == keyGroup) { BoxPart = part } is var heading && (at >= lines.Count || !heading.Equals(lines[at]))) Put(at, heading);
+            }
+            while (lines.Count > wanted.Count) lines.RemoveAt(lines.Count - 1);
             PresetLines.ItemsSource = lines;
         }
-        foreach (PresetLine line in lines.OfType<PresetLine>()) line.Show(Model.IsSelected(line.Preset), several && ReferenceEquals(line.Preset, Model.OpenPreset), Model.IsCut(line.Preset));
+        void Put(int at, object line)
+        {
+            if (at < lines.Count) lines[at] = line;
+            else lines.Add(line);
+        }
+        foreach (PresetLine line in lines.OfType<PresetLine>()) line.Show(Model.IsSelected(line.Preset), several && ReferenceEquals(line.Preset, Model.OpenPreset), Model.IsCut(line.Preset), Model.FoundTextOf(line.Preset));
     }
 
     /// <summary>A group's heading in the preset list: its name, whether folded, and how many rule sets that hides.</summary>
@@ -180,8 +221,11 @@ public partial class RulesPage : UserControl
         /// <summary>Whether it is off: its name is dim, as its mods are.</summary>
         public bool IsOff => !Group.IsOn;
 
-        /// <summary>Whether its mods are folded away.</summary>
-        public bool IsFolded => Group.IsFolded;
+        /// <summary>Whether its mods are folded away: as kept, or, among mods a search found, for that search.</summary>
+        public bool IsFolded => FoldedFound ?? Group.IsFolded;
+
+        /// <summary>Whether it is folded among the mods a search found; null while no search is on.</summary>
+        public bool? FoldedFound { get; init; }
 
         /// <summary>Drawn as a rule group's heading is (RuleLine).</summary>
         public bool IsGroup => true;
@@ -194,22 +238,32 @@ public partial class RulesPage : UserControl
     }
 
     /// <summary>A line of the preset list: its name, whether it is selected, and how many rules it has.</summary>
-    public sealed class PresetLine(ModPreset preset) : System.ComponentModel.INotifyPropertyChanged
+    public sealed class PresetLine(ModPreset preset, bool isInGroup, Controls.GroupBoxPart boxPart) : System.ComponentModel.INotifyPropertyChanged
     {
         /// <summary>The preset the line shows.</summary>
-        public ModPreset Preset { get; } = preset;
+        public ModPreset Preset { get; private set; } = preset;
 
-        /// <summary>The preset's name, as it was when the line was made (a rename makes the lines again).</summary>
-        public string Name { get; } = preset.Name;
+        /// <summary>The preset's name, as it was when the line took it (a rename has it taken again).</summary>
+        public string Name { get; private set; } = preset.Name;
+
+        /// <summary>Shows another preset, or the same one renamed or moved, in this line.</summary>
+        public void Take(ModPreset shown, bool isUnderHeading, Controls.GroupBoxPart part)
+        {
+            if (ReferenceEquals(shown, Preset) && shown.Name == Name && isUnderHeading == IsInGroup && part == BoxPart) return;
+            (Preset, Name, IsInGroup, BoxPart) = (shown, shown.Name, isUnderHeading, part);
+            shownUseText = UseText;
+            // every value the line shows may be another
+            Raise("");
+        }
 
         /// <summary>Whether the line is selected.</summary>
         public bool IsSelected { get; private set; }
 
         /// <summary>Whether it is under a group's heading, a step further in.</summary>
-        public bool IsInGroup { get; init; }
+        public bool IsInGroup { get; private set; } = isInGroup;
 
         /// <summary>Which part of its group's box the line is; none for a rule set in no group.</summary>
-        public Controls.GroupBoxPart BoxPart { get; init; }
+        public Controls.GroupBoxPart BoxPart { get; private set; } = boxPart;
 
         /// <summary>Whether it is the open one while several are selected (then drawn in bold).</summary>
         public bool IsOpenAmongSeveral { get; private set; }
@@ -220,9 +274,13 @@ public partial class RulesPage : UserControl
         /// <inheritdoc/>
         public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
-        /// <summary>Sets whether the line is selected, open and cut, and shows its rule count again (rules may have been added).</summary>
-        public void Show(bool isSelected, bool isOpenAmongSeveral, bool isCut)
+        /// <summary>How many of its rules a search found, "3 of 12"; null while all of them show.</summary>
+        private string? foundText;
+
+        /// <summary>Sets whether the line is selected, open and cut, and shows its rule count again (rules may have been added), or how many were found.</summary>
+        public void Show(bool isSelected, bool isOpenAmongSeveral, bool isCut, string? found)
         {
+            foundText = found;
             if (isCut != IsCut) { IsCut = isCut; Raise(nameof(IsCut)); }
             if (isSelected != IsSelected) { IsSelected = isSelected; Raise(nameof(IsSelected)); }
             if (isOpenAmongSeveral != IsOpenAmongSeveral) { IsOpenAmongSeveral = isOpenAmongSeveral; Raise(nameof(IsOpenAmongSeveral)); }
@@ -241,8 +299,8 @@ public partial class RulesPage : UserControl
         /// </summary>
         public bool AppliesToNothing => RuleSetFiles.Named(Preset).Count == 0;
 
-        /// <summary>"12 rules"; "⚠ no file" when it applies to no file at all, as it then never runs.</summary>
-        public string UseText => AppliesToNothing ? Texts.Get("Rules.Preset.NoFile") : Texts.CountWide("Rules.RuleCount", Preset.RuleCount);
+        /// <summary>"12 rules", folders left out, or "3 of 12" of them found; "⚠ no file" when it applies to no file at all, as it then never runs.</summary>
+        public string UseText => AppliesToNothing ? Texts.Get("Rules.Preset.NoFile") : foundText ?? RulesModel.CountRules(Preset.RuleCountWithoutGroups);
 
         /// <summary>The tooltip of "⚠ no file".</summary>
         public string? UseTip => AppliesToNothing ? Texts.Get("Rules.AppliesTo.None.Tip") : null;
@@ -254,12 +312,21 @@ public partial class RulesPage : UserControl
     /// </summary>
     public sealed record ArmoryLine(ArmoryPart Part, ModPreset? Preset, bool IsSelected)
     {
+        /// <summary>How many of its rules a search found, "3 of 12"; null while all of them show.</summary>
+        public string? FoundText { get; init; }
+
+        /// <summary>Whether a search found nothing in it.</summary>
+        public bool IsLeftOut { get; init; }
+
+        /// <summary>Whether its name is dim: it has no rules, or none that a search found.</summary>
+        public bool IsDim => IsEmpty || IsLeftOut;
+
         /// <summary>The part's name, as its sub-tab in the Armory has it.</summary>
         public string Name => ArmoryPartTexts.Name(Part);
 
         /// <summary>How many rules its preset has, group headings left out; "None" when it has none.</summary>
         public string CountText => Preset is null ? Texts.Get("Rules.Armory.None")
-            : RulesModel.CountRules(Preset.RuleCountWithoutGroups);
+            : FoundText ?? RulesModel.CountRules(Preset.RuleCountWithoutGroups);
 
         /// <summary>Whether no change was made in the part: its name is dim, and it opens with no rules.</summary>
         public bool IsEmpty => Preset is null;
@@ -273,7 +340,7 @@ public partial class RulesPage : UserControl
     {
         ModPreset? preset = ArmoryPresets.Of(Model.OpenMod, part);
         bool isOpen = preset is not null ? Model.IsSelected(preset) : Model.OpenEmptyArmoryPart == part;
-        return new ArmoryLine(part, preset, isOpen);
+        return new ArmoryLine(part, preset, isOpen && !Model.HasNoMod) { FoundText = preset is null ? null : Model.FoundTextOf(preset), IsLeftOut = preset is not null && !Model.Shows(preset) };
     }
 
     // ---- dragging lines to move them ----
@@ -287,34 +354,14 @@ public partial class RulesPage : UserControl
                 if (each is ScrollViewer view) return view;
             return null;
         }
-        _ = new ListDrag(ModLines, () => Around(ModLines), line => line is ModLine or ModGroupLine, (dragged, target, spot) =>
-        {
-            ModStack.Drop(dragged is ModLine draggedMod ? draggedMod.Mod : ((ModGroupLine)dragged).Group, target switch
-            {
-                ModLine mod => mod.Mod,
-                ModGroupLine heading => heading.Group,
-                _ => null,
-            }, spot);
-            ShowMods();
-        }, (dragged, target, spot) => dragged is ModLine && target switch
+        _ = new ListDrag(ModLines, () => Around(ModLines), line => line is ModLine or ModGroupLine, DropMod, (dragged, target, spot) => dragged is ModLine && target switch
         {
             ModLine mod => mod.IsInGroup,
             ModGroupLine => spot == DropSpot.After,
             _ => false,
         }, line => line switch { ModLine mod => mod.Mod, ModGroupLine heading => "group:" + heading.Name, _ => null },
         line => line switch { ModGroupLine heading => heading.Name, ModLine { GroupName: string name } => name, _ => null });
-        _ = new ListDrag(PresetLines, () => Around(PresetLines), line => line is PresetLine or PresetGroupLine, (dragged, target, spot) =>
-        {
-            if (dragged is PresetLine preset)
-                Model.DropPresets(preset.Preset, (target as PresetLine)?.Preset, (target as PresetGroupLine)?.Name, spot);
-            else if (dragged is PresetGroupLine heading)
-                Model.DropPresetGroup(heading.Name, target switch
-                {
-                    PresetGroupLine other => other.Name,
-                    PresetLine { IsInGroup: true } member => member.Preset.Group,
-                    _ => null,
-                }, spot);
-        }, (dragged, target, spot) => dragged is PresetLine && target switch
+        _ = new ListDrag(PresetLines, () => Around(PresetLines), line => line is PresetLine or PresetGroupLine, DropRuleSet, (dragged, target, spot) => dragged is PresetLine && target switch
         {
             PresetLine preset => preset.IsInGroup,
             // above a heading: into the box above it, when there is one (rule sets in no group stay above every box)
@@ -329,6 +376,32 @@ public partial class RulesPage : UserControl
             (dragged, target, spot) => dragged is RuleRow { IsGroup: false } && target is RuleRow row && (row.IsGroup ? spot == DropSpot.After : row.IsInGroup),
             line => (line as RuleRow)?.Rule,
             line => (line as RuleRow)?.Heading);
+    }
+
+    /// <summary>A line of the mod list dropped beside another, or under the list.</summary>
+    private void DropMod(object dragged, object? target, DropSpot spot)
+    {
+        ModStack.Drop(dragged is ModLine draggedMod ? draggedMod.Mod : ((ModGroupLine)dragged).Group, target switch
+        {
+            ModLine mod => mod.Mod,
+            ModGroupLine heading => heading.Group,
+            _ => null,
+        }, spot);
+        ShowMods();
+    }
+
+    /// <summary>A line of the rule set list dropped beside another, or under the list.</summary>
+    private void DropRuleSet(object dragged, object? target, DropSpot spot)
+    {
+        if (dragged is PresetLine preset)
+            Model.DropPresets(preset.Preset, (target as PresetLine)?.Preset, (target as PresetGroupLine)?.Name, spot);
+        else if (dragged is PresetGroupLine heading)
+            Model.DropPresetGroup(heading.Name, target switch
+            {
+                PresetGroupLine other => other.Name,
+                PresetLine { IsInGroup: true } member => member.Preset.Group,
+                _ => null,
+            }, spot);
     }
 
     // ---- the mods ----
@@ -388,8 +461,11 @@ public partial class RulesPage : UserControl
         /// <summary>Whether the mod is on but runs on nothing, as no file on the Files tab is for its game: it is dimmed.</summary>
         public bool IsIdle => IsOn && HasNoFileOfItsGame;
 
-        /// <summary>The line's tooltip: the mod's name, and, while it runs on nothing, why.</summary>
-        public string LineTip => IsIdle ? Name + "\n" + Texts.Get("Rules.ModIdle.Tip", ("game", Mod.Game.Name)) : Name;
+        /// <summary>What a search found in it, "12 rules in 3 rule sets"; null for nothing to say.</summary>
+        public string? FoundText { get; init; }
+
+        /// <summary>The line's tooltip: the mod's name, what a search found in it, and, while it runs on nothing, why.</summary>
+        public string LineTip => string.Join("\n", new[] { Name, FoundText, IsIdle ? Texts.Get("Rules.ModIdle.Tip", ("game", Mod.Game.Name)) : null }.OfType<string>());
 
         /// <summary>Whether another mod that is on changes a value this one does: it is marked ⚠.</summary>
         public bool HasConflicts => Conflicts.Count > 0;
@@ -443,31 +519,78 @@ public partial class RulesPage : UserControl
         var lines = new List<object>();
         // each mod's group: the heading above it, until a mod below the group's box (ModStack.GroupsOf)
         Dictionary<Mod, ModGroup> groups = ModStack.GroupsOf(layout);
-        ModGroup? GroupAt(int i) => i < layout.Count && layout[i] is Mod each ? groups.GetValueOrDefault(each) : null;
-        for (int i = 0; i < layout.Count; i++)
+        // among mods a search found, groups with none are left out, and the others are open until folded there
+        bool narrows = Model.NarrowsMods;
+        bool IsFolded(ModGroup group) => narrows ? Model.IsFoldedFound(RulesModel.ModGroupKey(group.Name)) : group.IsFolded;
+        List<object> shown = [.. layout.Where(entry => entry is not Mod mod || Model.Shows(mod))];
+        ModGroup? GroupAt(int i) => i < shown.Count && shown[i] is Mod each ? groups.GetValueOrDefault(each) : null;
+        for (int i = 0; i < shown.Count; i++)
         {
-            if (layout[i] is ModGroup heading)
+            if (shown[i] is ModGroup heading)
             {
-                int members = groups.Values.Count(group => ReferenceEquals(group, heading));
-                lines.Add(new ModGroupLine(heading, heading.IsFolded ? members : 0)
+                int members = shown.OfType<Mod>().Count(mod => ReferenceEquals(groups.GetValueOrDefault(mod), heading));
+                if (narrows && members == 0) continue;
+                lines.Add(new ModGroupLine(heading, IsFolded(heading) ? members : 0)
                 {
-                    BoxPart = heading.IsFolded || members == 0 ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top,
+                    BoxPart = IsFolded(heading) || members == 0 ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top,
+                    FoldedFound = narrows ? IsFolded(heading) : null,
                 });
             }
-            else if (layout[i] is Mod mod && GroupAt(i) is var group && group?.IsFolded != true)
+            else if (shown[i] is Mod mod && GroupAt(i) is var group && (group is null || !IsFolded(group)))
                 lines.Add(new ModLine(mod, ReferenceEquals(mod, Model.OpenMod), ModStack.IsOn(mod), LettersOf(mod), ModConflictList.Of(mod),
                     fileGames.Count > 0 && !fileGames.Contains(mod.Game))
                 {
-                    IsInGroup = group is not null, GroupIsOff = group?.IsOn == false, GroupName = group?.Name,
+                    IsInGroup = group is not null, GroupIsOff = group?.IsOn == false, GroupName = group?.Name, FoundText = Model.FoundTextOf(mod),
                     BoxPart = group is null ? Controls.GroupBoxPart.None
                         : ReferenceEquals(GroupAt(i + 1), group) ? Controls.GroupBoxPart.Middle : Controls.GroupBoxPart.Bottom,
                 });
         }
-        ModLines.ItemsSource = lines;
+        ShowModLines(lines);
+        NoMods.Visibility = lines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         // "1 of 3 on": the mods that run, on and in a group that is on
         ModsLine.Text = Texts.Get("Rules.ModsOn", ("on", Texts.Number(ModStack.Running.Count)), ("all", Texts.Number(mods.Count)));
         RuleSetsModName.Text = Model.OpenMod.Name;
     }
+
+    /// <summary>What each line of the mod list showed when it was put there (<see cref="ToldBy"/>).</summary>
+    private List<string> modLinesTold = [];
+
+    /// <summary>A switch in the mod list was clicked: it shows the click by itself, so the lines are made again to show what came of it.</summary>
+    private bool modSwitchWasClicked;
+
+    /// <summary>
+    /// Puts lines into the mod list: those that show what the line in their place does are left as they are. Tuned for
+    /// speed: every click on the tab shows the mods again, and making all their lines again took up to 40 ms of it. Keep
+    /// it that way when tidying.
+    /// </summary>
+    private void ShowModLines(List<object> lines)
+    {
+        List<string> told = [.. lines.Select(ToldBy)];
+        if (!modSwitchWasClicked && ModLines.ItemsSource is ObservableCollection<object> shown && shown.Count == lines.Count)
+        {
+            for (int at = 0; at < lines.Count; at++)
+                if (told[at] != modLinesTold[at] || !IsForTheSame(shown[at], lines[at])) shown[at] = lines[at];
+        }
+        else ModLines.ItemsSource = new ObservableCollection<object>(lines);
+        modLinesTold = told;
+        modSwitchWasClicked = false;
+    }
+
+    /// <summary>Whether two lines stand for the same mod or group, with the same conflicts behind its mark.</summary>
+    private static bool IsForTheSame(object one, object other) => (one, other) switch
+    {
+        (ModLine a, ModLine b) => ReferenceEquals(a.Mod, b.Mod) && a.Conflicts.SequenceEqual(b.Conflicts) && a.Letters.SequenceEqual(b.Letters),
+        (ModGroupLine a, ModGroupLine b) => a.Equals(b),
+        _ => false,
+    };
+
+    /// <summary>All a line of the mod list shows, as text; the language too, as its tooltips are in it.</summary>
+    private static string ToldBy(object line) => Texts.Catalog.LanguageCode + "|" + line switch
+    {
+        ModLine mod => string.Join("|", mod.Name, mod.GameId, mod.LineTip, mod.IsSelected, mod.IsOn, mod.IsIdle, mod.IsInGroup, mod.GroupIsOff, mod.GroupName, mod.BoxPart, mod.Conflicts.Count),
+        ModGroupLine group => string.Join("|", group.Name, group.IsOn, group.IsFolded, group.Hidden, group.HiddenText, group.BoxPart),
+        _ => "",
+    };
 
     // ---- which files the open rule set applies to ----
 
@@ -480,10 +603,10 @@ public partial class RulesPage : UserControl
     {
         AppliesText.Inlines.Clear();
         AppliesText.ToolTip = null;
-        IReadOnlyList<string>? files = Model.OpenPreset is ModPreset ruleSet
+        IReadOnlyList<string>? files = Model.ShownPreset is ModPreset ruleSet
             ? ruleSet.IsArmoryPreset ? [.. DivisionChangeRules.FilesOf(ruleSet.Rules).Concat(ruleSet.Rules.Any(DivisionExtras.DeclaresMeshPack) ? [DivisionExtras.PackFile] : []).Order(StringComparer.OrdinalIgnoreCase)] : RuleSetFiles.Named(ruleSet)
             : null;
-        ChangeAppliesButton.Visibility = Model.OpenPreset is { IsArmoryPreset: false } ? Visibility.Visible : Visibility.Collapsed;
+        ChangeAppliesButton.Visibility = Model.ShownPreset is { IsArmoryPreset: false } ? Visibility.Visible : Visibility.Collapsed;
         if (files is null) return;
         if (files.Count == 0)
         {
@@ -557,13 +680,29 @@ public partial class RulesPage : UserControl
     {
         if (sender is not FrameworkElement { DataContext: ModGroupLine line }) return;
         e.Handled = true;
-        FoldModGroup(line);
+        if (IsForEveryFolder) FoldAllModGroups(!line.IsFolded);
+        else FoldModGroup(line);
+    }
+
+    /// <summary>Every group of mods folded or unfolded: Alt and a click on one's arrow.</summary>
+    private void FoldAllModGroups(bool folded)
+    {
+        List<string> names = [.. ModStack.Layout.OfType<ModGroup>().Select(group => group.Name)];
+        if (Model.NarrowsMods) foreach (string name in names) Model.FoldFound(RulesModel.ModGroupKey(name), folded);
+        else ModStack.FoldGroups(names, folded);
+        ShowMods();
     }
 
     private void FoldModGroup(ModGroupLine line)
     {
-        // Tuned for speed: only the fold is kept and the list drawn again (ModStack.FoldGroup)
-        ModStack.FoldGroup(line.Name, !line.IsFolded);
+        if (Model.NarrowsMods)
+        {
+            Model.FoldFound(RulesModel.ModGroupKey(line.Name), !line.IsFolded);
+            ShowMods();
+            return;
+        }
+        // Tuned for speed: only the fold is kept and the list drawn again (ModStack.FoldGroups)
+        ModStack.FoldGroups([line.Name], !line.IsFolded);
         ShowMods();
     }
 
@@ -573,6 +712,7 @@ public partial class RulesPage : UserControl
         if (sender is not CheckBox { DataContext: ModGroupLine line } box) return;
         e.Handled = true;
         SessionLog.Write("Mods", (box.IsChecked == true ? "Switched on group " : "Switched off group ") + line.Name);
+        modSwitchWasClicked = true;
         ModStack.ChangeGroup(line.Name, line.Group with { IsOn = box.IsChecked == true });
         ShowMods();
     }
@@ -602,7 +742,8 @@ public partial class RulesPage : UserControl
     {
         if (sender is not FrameworkElement { DataContext: PresetGroupLine line }) return;
         e.Handled = true;
-        Model.FoldPresetGroup(line.Name, !line.IsFolded);
+        if (IsForEveryFolder) Model.FoldAllPresetGroups(!line.IsFolded);
+        else Model.FoldPresetGroup(line.Name, !line.IsFolded);
     }
 
     /// <summary>Whether an element is in a button or a switch, whose own click acts.</summary>
@@ -705,6 +846,7 @@ public partial class RulesPage : UserControl
     {
         if (sender is not CheckBox { DataContext: ModLine line } box) return;
         e.Handled = true;
+        modSwitchWasClicked = true;
         ModStack.SetOn(line.Mod, box.IsChecked == true);
         ShowMods();
     }
@@ -715,7 +857,19 @@ public partial class RulesPage : UserControl
     /// </summary>
     private void MoveOpenMod(int by)
     {
-        if (ModStack.Move(Model.OpenMod, by)) ShowMods();
+        if (Model.NarrowsMods) MoveAmongShown(ModLines, line => (line as ModLine)?.Mod == Model.OpenMod, by, DropMod);
+        else if (ModStack.Move(Model.OpenMod, by)) ShowMods();
+    }
+
+    /// <summary>
+    /// A line moved up or down while a search shows some of a list: past the next line shown, as if dragged there. Past
+    /// the next line of all, which may not show, nothing would be seen to move.
+    /// </summary>
+    private static void MoveAmongShown(ItemsControl list, Func<object, bool> isIt, int by, Action<object, object?, DropSpot> drop)
+    {
+        List<object> lines = [.. list.Items.Cast<object>()];
+        int at = lines.FindIndex(line => isIt(line)), to = at + by;
+        if (at >= 0 && to >= 0 && to < lines.Count) drop(lines[at], lines[to], by < 0 ? DropSpot.Before : DropSpot.After);
     }
 
     /// <summary>A click on a mod's letter opens the mod, and that part of the Armory's preset.</summary>
@@ -727,10 +881,10 @@ public partial class RulesPage : UserControl
         Model.OpenArmoryPart(letter.Part);
     }
 
-    /// <summary>A mod file dragged over the list can be dropped there.</summary>
+    /// <summary>A mod file dragged over the list can be dropped there, unless a popup or question is open (<see cref="MainView.TakesNoMods"/>).</summary>
     private void ModFilesDraggedOver(object sender, DragEventArgs e)
     {
-        e.Effects = DroppedModFiles(e).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = !MainView.Of(this).TakesNoMods && DroppedModFiles(e).Count > 0 ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
@@ -739,7 +893,7 @@ public partial class RulesPage : UserControl
     {
         List<string> files = DroppedModFiles(e);
         e.Handled = true;
-        if (files.Count > 0) await ImportModFiles(files);
+        if (files.Count > 0 && !MainView.Of(this).TakesNoMods) await ImportModFiles(files);
     }
 
     /// <summary>The mod files, packages and backups being dragged or dropped.</summary>
@@ -808,7 +962,28 @@ public partial class RulesPage : UserControl
             _ => Texts.Get("Rules.Mod.DeleteAsk", ("mod", mod)),
         };
         // the button names what it does, so a quick Enter is not taken for "OK, read that"
-        if (await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) Model.DeleteMod();
+        if (await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) await DeleteOpenMod();
+    }
+
+    /// <summary>Deletes the open mod. While Windows won't delete its file, says what stops it, and tries again as often as asked to.</summary>
+    private async Task DeleteOpenMod()
+    {
+        while (Model.DeleteMod() is Exception problem)
+        {
+            if (!await TryModFileAgain(Model.OpenMod, problem, Texts.Get("Rules.Mod.NotDeleted"), Texts.Get("Rules.Mod.NotDeleted.Refused", ("mod", Model.OpenMod.Name)))) return;
+        }
+    }
+
+    /// <summary>Says what stops Windows from deleting or replacing a mod's file, naming the program that has it open; whether to try again.</summary>
+    /// <param name="refused">What to say when no program has it open: Windows doesn't allow it.</param>
+    private async Task<bool> TryModFileAgain(Mod mod, Exception problem, string title, string refused)
+    {
+        string file = AppData.Current.ModStore.PathOf(mod) ?? "";
+        string why = !JsonFiles.IsHeld(problem) ? refused
+            : await Task.Run(() => FileHolder.NameOf(file)) is string program ? Texts.Get("Rules.Mod.NotDeleted.HeldBy", ("program", program), ("mod", mod.Name))
+            : Texts.Get("Rules.Mod.NotDeleted.Held", ("mod", mod.Name));
+        DialogAnswer answer = await Messages.Ask(why, new DialogOptions { Icon = DialogIcon.Error, Title = title, MessageTip = file, Ok = Texts.Get("Rules.Mod.NotDeleted.TryAgain") });
+        return answer.Choice == DialogChoice.Ok;
     }
 
     /// <summary>"Import mod...": adds the mods in mod files or backups; a mod of a name already here asks what to do.</summary>
@@ -830,7 +1005,7 @@ public partial class RulesPage : UserControl
         if (ModPackage.IsPackage(path))
             return [new ModSource(name, folder, () => "", () => { using FileStream package = File.OpenRead(path); return ModPackage.Read(package, name); })];
         if (ModBackup.PackagesIn(path) is { Count: > 0 } packages)
-            return packages.Select(package => new ModSource(package, path, () => "", () => ModBackup.Read(path, package)));
+            return packages.Select(package => new ModSource(package, path, () => "", () => ModBackup.Read(path, package), IsOfBackup: true));
         return [new ModSource(name, folder, () => "", () => ModFiles.Read(File.ReadAllBytes(path), name))];
     }
 
@@ -935,7 +1110,8 @@ public partial class RulesPage : UserControl
 
     /// <summary>Where mods are imported from: a name to show, the folder shown under it, and how its text is read.</summary>
     /// <param name="ReadMods">For a package (.mod.zip): its mods, read with the files and pictures it carries; null for a mod file's text.</param>
-    private sealed record ModSource(string Name, string Folder, Func<string> Read, Func<List<Mod>>? ReadMods = null);
+    /// <param name="IsOfBackup">Whether it is one of the packages of a backup, the backup then its folder.</param>
+    private sealed record ModSource(string Name, string Folder, Func<string> Read, Func<List<Mod>>? ReadMods = null, bool IsOfBackup = false);
 
     /// <summary>
     /// The answers to "a mod of that name already exists" through one import: one given for all the rest, and whether
@@ -945,6 +1121,9 @@ public partial class RulesPage : UserControl
     {
         public ImportChoice? ForAll;
         public bool Cancelled;
+
+        /// <summary>The mods brought in of each backup so far: they keep its order, though its packages are read one at a time.</summary>
+        public readonly Dictionary<string, List<Mod>> OfBackup = [];
     }
 
     private async Task ImportMods(IEnumerable<ModSource> sources)
@@ -953,6 +1132,7 @@ public partial class RulesPage : UserControl
         var asking = new ImportAsking();
         using Work.Job job = Work.Start(Texts.Get("Main.Usage.Job.Importing"));
         var problems = new List<string>();
+        var leftOut = new List<LeftOutFile>();
         int added = 0, skipped = 0;
         Mod? last = null;
         int loading = 0;
@@ -963,7 +1143,7 @@ public partial class RulesPage : UserControl
                 ModSource path = files[at];
                 loading = Loading.Start(Texts.Get("Rules.Loading.Importing", ("file", path.Name)), path.Folder,
                     Texts.Get("Rules.Loading.Reading"), Texts.Get("Rules.Loading.Adding"), Texts.Get("Rules.Loading.Carried"), Texts.Get("Rules.Loading.Showing"));
-                (bool read, Mod? lastOfFile, int addedOfFile, int skippedOfFile) = await ImportModFile(path, loading, problems, asking, moreFiles: at < files.Count - 1);
+                (bool read, Mod? lastOfFile, int addedOfFile, int skippedOfFile) = await ImportModFile(path, loading, problems, leftOut, asking, later: [.. files.Skip(at + 1).Select(file => ModFiles.NameFromFileName(file.Name))]);
                 if (!read) continue;
                 added += addedOfFile;
                 skipped += skippedOfFile;
@@ -986,13 +1166,18 @@ public partial class RulesPage : UserControl
         if (skipped > 0) parts.Add(Texts.Get("Rules.Mod.ImportSkipped", ("count", skipped)));
         if (parts.Count > 0) Model.Say(Texts.Get("Rules.Mod.Imported", ("parts", string.Join(", ", parts))));
         if (problems.Count > 0) await Messages.Tell(Texts.Get("Rules.Mod.ImportFailed", ("problems", string.Join(", ", problems))), DialogIcon.Error);
+        // the import is done by then: nothing waits for the list
+        if (leftOut.Count > 0) _ = ShowLeftOut(leftOut);
     }
 
     /// <summary>
     /// Imports one mod file, the loading card's steps following along: hidden while a question is asked about a mod of
     /// a name already here.
     /// </summary>
-    private async Task<(bool Read, Mod? Last, int Added, int Skipped)> ImportModFile(ModSource path, int loading, List<string> problems, ImportAsking asking, bool moreFiles)
+    /// <param name="problems">Takes what went wrong.</param>
+    /// <param name="leftOut">Takes the files the mod file had none or damaged ones of.</param>
+    /// <param name="later">The mods of the import's files after this one, as those are named: a mod kept beside another doesn't take their names.</param>
+    private async Task<(bool Read, Mod? Last, int Added, int Skipped)> ImportModFile(ModSource path, int loading, List<string> problems, List<LeftOutFile> leftOut, ImportAsking asking, IReadOnlyList<string> later)
     {
         {
             List<Mod> incoming;
@@ -1025,7 +1210,7 @@ public partial class RulesPage : UserControl
                     {
                         Icon = DialogIcon.Warning, Ok = Texts.Get("Files.Duplicate.Replace"), Alternative = Texts.Get("Files.Duplicate.KeepBoth"), AlternativeIsDefault = true, Cancel = Texts.Get("Files.Duplicate.Skip"),
                         Stop = Texts.Get("Common.Cancel"),
-                        CheckText = at < clashes.Count - 1 || moreFiles ? Texts.Get("Rules.Mod.ImportSameForAll") : null,
+                        CheckText = at < clashes.Count - 1 || later.Count > 0 ? Texts.Get("Rules.Mod.ImportSameForAll") : null,
                     });
                 if (answer.Choice == DialogChoice.Stop)
                 {
@@ -1036,12 +1221,30 @@ public partial class RulesPage : UserControl
                 if (answer.IsChecked) asking.ForAll = choices[mod];
             }
             await Loading.StepThatHolds(loading, 1, showNow: false);
-            ImportResult result = AppData.Current.ModStore.Import(incoming, (_, mod) => choices[mod]);
+            // one that clashes only with another of this import (names of a backup that differ in case alone) was not asked about: both stay
+            ImportResult result = AppData.Current.ModStore.Import(incoming, (_, mod) => choices.GetValueOrDefault(mod, ImportChoice.KeepBoth), later);
+            // one in whose place Windows won't let the new mod go: says what stops it, and replaces it as often as asked to
+            for (int at = 0; at < result.Failed.Count; at++)
+            {
+                (Mod mod, Exception problem) = result.Failed[at];
+                Mod? old = choices.TryGetValue(mod, out ImportChoice choice) && choice == ImportChoice.Replace && (problem is UnauthorizedAccessException || JsonFiles.IsHeld(problem))
+                    ? AppData.Current.ModStore.Clashing(mod.Name) : null;
+                if (old is null)
+                {
+                    problems.Add(mod.Name + " (" + problem.Message + ")");
+                    continue;
+                }
+                Loading.Hide(loading);
+                if (await TryModFileAgain(old, problem, Texts.Get("Rules.Mod.NotReplaced"), Texts.Get("Rules.Mod.NotReplaced.Refused", ("mod", old.Name)))) result.Add(AppData.Current.ModStore.Import([mod], (_, _) => ImportChoice.Replace));
+            }
             // another version may have made their Armory rules
             foreach (Mod mod in incoming) ArmoryRulesMade.Forget(mod.Name);
             // the files the mods' File rules carry go into the app's store, where their rules find them
             List<Mod> kept = [.. incoming.Where(AppData.Current.Mods.Contains)];
             await Loading.StepThatHolds(loading, 2, showNow: kept.Any(mod => mod.CarriedFiles.Count > 0));
+            // what each mod file had, damaged or not, before its bytes are let go of
+            List<HashSet<string>> had = [.. kept.Select(mod => new HashSet<string>([.. mod.CarriedFiles.Keys, .. mod.CarriedPictures.Keys, .. mod.DamagedFiles], StringComparer.OrdinalIgnoreCase))];
+            int problemsBefore = problems.Count;
             // a backup's mods share its files: kept once
             var stored = new HashSet<object>(ReferenceEqualityComparer.Instance);
             foreach (Mod mod in kept)
@@ -1053,9 +1256,18 @@ public partial class RulesPage : UserControl
                 try { if (ModPictures.KeepCarried(mod)) AppData.Current.Save(mod); }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException) { problems.Add(path.Name + " (" + error.Message + ")"); }
             }
+            // files the disk had no room for, say, are not the mod file's to answer for
+            if (problems.Count == problemsBefore)
+                for (int at = 0; at < kept.Count; at++) leftOut.AddRange(LeftOutFile.In(kept[at], HasFile, HasPicture, had[at]));
             // on disk now, so their bytes are not held for as long as the app runs
             foreach (Mod mod in incoming) (mod.CarriedFiles, mod.CarriedPictures) = (new Dictionary<string, byte[]>(), new Dictionary<string, byte[]>());
-            ModStack.PlaceLast(kept);
+            List<Mod> together = kept;
+            if (path.IsOfBackup)
+            {
+                if (!asking.OfBackup.TryGetValue(path.Folder, out together!)) asking.OfBackup[path.Folder] = together = [];
+                together.AddRange(kept);
+            }
+            ModStack.PlaceLast(together);
             // each mod comes in switched on or off as it was when exported; on when its file doesn't say
             foreach (Mod mod in kept) ModStack.SetOn(mod, mod.WasOn ?? true);
             return (true, result.LastMod, result.Added, result.Skipped);
@@ -1077,12 +1289,19 @@ public partial class RulesPage : UserControl
             // written away from the window: a mod carrying files can be hundreds of megabytes
             await Task.Run(() =>
             {
-                if (ModPackage.IsPackage(path) || dialog.FilterIndex == 1 && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                // into a file beside it first, moved into its place once whole: a full disk cost the mod file that was there
+                string whole = path + ".part";
+                try
                 {
-                    using FileStream package = File.Create(path);
-                    ModPackage.Write(package, mod, on, AppData.Current.ModFileStore, ModPictures.Read);
+                    if (ModPackage.IsPackage(path) || dialog.FilterIndex == 1 && !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using FileStream package = File.Create(whole);
+                        ModBackup.WritePackage(package, mod, on, AppData.Current.ModFileStore, ModPictures.Read);
+                    }
+                    else File.WriteAllText(whole, ModFiles.ExportText(mod, on, AppData.Current.ModFileStore, ModPictures.Read));
+                    File.Move(whole, path, overwrite: true);
                 }
-                else File.WriteAllText(path, ModFiles.ExportText(mod, on, AppData.Current.ModFileStore, ModPictures.Read));
+                finally { File.Delete(whole); }
             });
             Model.Say(Texts.Get("Rules.Mod.Exported", ("mod", mod.Name), ("presets", RulesModel.WhatModHolds(mod))));
         }
@@ -1164,6 +1383,8 @@ public partial class RulesPage : UserControl
         if (used > 0) question += " " + Texts.Count(picked.Count == 1 ? "Rules.Preset.FilesUseIt" : "Rules.Preset.FilesUseThem", used);
         // an Armory preset holds the Armory's changes: deleting it takes them all back
         List<ModPreset> armory = [.. picked.Where(preset => preset.IsArmoryPreset && preset.Rules.Any(ArmoryPresets.IsLocked))];
+        List<JsonNode?> armoryRules = [.. armory.SelectMany(preset => preset.Rules).Where(ArmoryTakeBack.IsRule)];
+        ArmoryTakeBack? plan = null;
         if (armory.Count > 0)
         {
             if (!MainView.Of(this).UnitsTab.CanMakeEditableIn(Model.OpenMod))
@@ -1171,12 +1392,21 @@ public partial class RulesPage : UserControl
                 await Messages.Tell(MainView.Of(this).UnitsTab.ArmoryRulesBlockedReason ?? Texts.Get("Rules.Locked.ArmoryNotRead"), DialogIcon.Error);
                 return false;
             }
-            // deleting only the Battlegroups preset empties battlegroups; the divisions stay
-            bool onlyBattlegroups = armory.All(preset => preset.ArmoryPart == ArmoryPart.Battlegroups);
-            question += " " + Texts.Get(onlyBattlegroups ? "Rules.Locked.BattlegroupsDeleteAsk" : "Rules.Locked.PresetDeleteAsk");
+            // only the Armory's own rules: the same question as for deleting them one by one, with each change listed
+            if (armory.Count == picked.Count && armory.Sum(preset => preset.Rules.Count(rule => (string?)rule?["Kind"] != "Group")) == armoryRules.Count)
+            {
+                plan = await AskTakeBack(armoryRules, others: 0);
+                if (plan is null) return false;
+            }
+            else
+            {
+                // deleting only the Battlegroups preset empties battlegroups; the divisions stay
+                bool onlyBattlegroups = armory.All(preset => preset.ArmoryPart == ArmoryPart.Battlegroups);
+                question += " " + Texts.Get(onlyBattlegroups ? "Rules.Locked.BattlegroupsDeleteAsk" : "Rules.Locked.PresetDeleteAsk");
+            }
         }
-        if (!await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) return false;
-        if (armory.Count > 0) MainView.Of(this).UnitsTab.TakeBack([.. armory.SelectMany(preset => preset.Rules)], Model.OpenMod);
+        if (plan is null && !await Messages.Confirm(question, Texts.Get("Rules.Delete"), DialogIcon.Warning)) return false;
+        if (armory.Count > 0) MainView.Of(this).UnitsTab.TakeBack(plan ?? MainView.Of(this).UnitsTab.PlanTakeBack(armoryRules, Model.OpenMod), Model.OpenMod);
         Model.DeletePresets(picked);
         MainView.Of(this).UnitsTab.HandRulesDeleted(Model.OpenMod);
         return true;
@@ -1190,11 +1420,7 @@ public partial class RulesPage : UserControl
     {
         IReadOnlyList<ModPreset> picked = Model.SelectedPresets;
         if (picked.Count == 0) { Model.Say(Texts.Get("Rules.Preset.SelectToCopy"), NoticeKind.Caution); return false; }
-        // the presets as a mod file writes them, with every condition and action named, each marked as a preset
-        var asMod = new Mod { Name = Model.OpenMod.Name, Presets = [.. picked] };
-        var presets = (JsonArray)JsonNode.Parse(ModFiles.ExportText(asMod))!["Presets"]!;
-        foreach (JsonNode? preset in presets) preset!["DataTypeToString"] = "Preset";
-        if (!CopyToClipboard(presets.ToJsonString())) return false;
+        if (!CopyToClipboard(RulesModel.TextOf(Model.OpenMod, picked))) return false;
         Model.ForgetCut();
         if (say) Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.Count(picked.Count))));
         return true;
@@ -1397,6 +1623,7 @@ public partial class RulesPage : UserControl
     {
         SetActiveList(KeyList.Rules);
         RuleBox.Focus();
+        if (listOfLeftOut is not null) ShowLeftOutAgain();
     }
 
     private void RuleSwitchClicked(object sender, RoutedEventArgs e)
@@ -1408,10 +1635,12 @@ public partial class RulesPage : UserControl
         box.IsChecked = row.Index < Model.Rules.Count && !JsonValues.IsFalse(Model.Rules[row.Index]?["Enabled"]);
     }
 
-    /// <summary>A group heading's button folds or unfolds its rules.</summary>
+    /// <summary>A group heading's button folds or unfolds its rules; with Alt held, every group's.</summary>
     private void RuleButtonClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: RuleRow row }) Model.ToggleFold(row.Index);
+        if (sender is not FrameworkElement { DataContext: RuleRow row }) return;
+        if (IsForEveryFolder) Model.FoldAllGroups(collapsed: !row.IsFolded);
+        else Model.ToggleFold(row.Index);
     }
 
     /// <summary>"New rule ▾": the menu of rule types opens above the button.</summary>
@@ -1474,14 +1703,7 @@ public partial class RulesPage : UserControl
     {
         IReadOnlyList<int> picked = Model.SelectedRules;
         if (picked.Count == 0) { Model.Say(Texts.Get("Rules.Rule.SelectToCopy"), NoticeKind.Caution); return false; }
-        var rules = new JsonArray();
-        foreach (int place in picked)
-        {
-            var rule = (JsonObject)Model.Rules[place]!.DeepClone();
-            rule["DataTypeToString"] = "Rule";
-            rules.Add(rule);
-        }
-        if (!CopyToClipboard(rules.ToJsonString())) return false;
+        if (!CopyToClipboard(RulesModel.TextOf(picked.Select(place => Model.Rules[place])))) return false;
         Model.ForgetCut();
         if (say) Model.Say(Texts.Get("Rules.Copied", ("what", RulesModel.CountRules(picked.Count))));
         return true;

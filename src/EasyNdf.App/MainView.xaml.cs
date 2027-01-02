@@ -33,6 +33,8 @@ public partial class MainView : UserControl
         // the rule set list says how many listed files each rule set applies to
         RulesTab.FilesUsing = ruleSet => FilesTab.Model.Entries.Count(entry => Files.FileRunner.AppliesTo(ruleSet, entry));
         // a mod that is on whose game has no file on the Files tab is dimmed on the Mods tab
+        // what each rule did in the files' last runs, for the search's filter
+        RulesTab.Model.ListedFiles = () => FilesTab.Model.Entries;
         RulesTab.FileGames = () => FilesTab.Model.Entries.Select(entry => entry.Game).ToHashSet();
         FilesTab.Model.FilesChanged += RulesTab.FilesChanged;
         History = new UndoHistory(AppData.Current, FilesTab.Model);
@@ -42,6 +44,7 @@ public partial class MainView : UserControl
         FilesTab.Model.PropertyChanged += (_, _) => History.MarkSoon();
         AppData.Current.ModsChanged += History.ModsChanged;
         AppData.Current.ModFoldersChanged += History.MarkSoon;
+        AppData.Current.NotSaved += (_, problem) => Notices.Say(Texts.Get("Rules.Mod.NotSaved.Later", ("reason", problem)), NoticeKind.Problem);
         RulesTab.History = History;
         RuleWindow.Closed += RulesTab.RuleWindowClosed;
         RuleWindow.Rows = RowWindow;
@@ -96,7 +99,7 @@ public partial class MainView : UserControl
         // a file added, removed, switched on or off, or given another preset changes the values the Armory shows
         FilesTab.Model.PropertyChanged += (_, _) => UnitsTab.ModValuesMayHaveChanged();
         VersionTag.Click += (_, _) => ShowLatestChanges();
-        HelpTab.WelcomeRequested += Welcome.Open;
+        HelpTab.WelcomeRequested += () => { if (!RefusedBesidePopup(HelpTab)) Welcome.Open(); };
         // the window's size can put the Files and Editor tabs' second panes beside or below
         SizeChanged += (_, _) => Controls.PaneArrangement.WindowResized(WindowSize.Width, WindowSize.Height);
         SettingChanged += key => { if (key is "panesAuto" or "panesSide" or "") Controls.PaneArrangement.Update(); };
@@ -107,6 +110,7 @@ public partial class MainView : UserControl
         SettingChanged += key => { if (key is "treeShowsAll" or "") _ = EditorTab.RebuildTree(); };
         SettingChanged += key => { if (key is "uiScale" or "") { ApplyScale(); ScaleTabWindows(); } };
         SettingChanged += key => { if (key is "armoryMarks" or "armoryFileNames" or "") UnitsTab.MarksSettingChanged(); };
+        SettingChanged += key => { if (key is Units.KeptFilters.Setting or "") UnitsTab.FiltersSettingChanged(); };
         // the usage readout measures only while it is switched on (Settings, Debug)
         SettingChanged += key => { if (key is "usageReadout" or "usageEvery" or "") Readout.Apply(); };
         // the session log (Settings, Debug); every setting changed is a line in it
@@ -118,9 +122,10 @@ public partial class MainView : UserControl
         Readout.Apply();
         SessionLog.Apply();
         Controls.PaneArrangement.Changed += () => SettingsTab.Show();
-        HelpPopup.ShowPage += ShowHelpPage;
+        HelpPopup.ShowPage += id => ShowHelpPage(id, HelpPopup);
         PreviewMouseDown += CloseHelpPopupOnClickElsewhere;
         PreviewKeyDown += CloseHelpPopupOnEscape;
+        Controls.Menus.GoWhenScrolled();
         WatchTabsForPopOut();
         WatchMouseButtons();
         WatchRuleLayer();
@@ -175,10 +180,19 @@ public partial class MainView : UserControl
     /// Shows a page on the Help tab (the ? popup's See more, the HTML app's <c>qMore</c>): the Watermark window in the
     /// way closes first, as its × closes it. An open rule stays as it is, on the Mods tab.
     /// </summary>
-    public void ShowHelpPage(string id)
+    /// <param name="id">The page.</param>
+    /// <param name="from">What asks for it. From the File Editor's own window beside an open popup, that popup stays open, and Help is shown when it has a window of its own too.</param>
+    public void ShowHelpPage(string id, DependencyObject? from = null)
     {
-        Watermark.Cancel();
-        ModProperties.Cancel();
+        if (from is not null && BesidePopup(from) is not null)
+        {
+            if (!IsPoppedOut(HelpTabItem) && RefusedBesidePopup(from)) return;
+        }
+        else
+        {
+            Watermark.Cancel();
+            ModProperties.Cancel();
+        }
         ShowTab(HelpTabItem);
         HelpTab.Go(id);
     }
@@ -214,6 +228,8 @@ public partial class MainView : UserControl
         if (RowWindow.IsOpen || RuleWindow.IsOpen) return;
         HashSet<Data.ModPreset> inUse = [.. RulesTab.Model.SelectedPresets];
         if (RulesTab.Model.OpenPreset is Data.ModPreset open) inUse.Add(open);
+        // rules cut are found again by reference when they are pasted
+        if (RulesTab.Model.CutRulesFrom is Data.ModPreset cut) inUse.Add(cut);
         // Tuned for speed: on several cores, as the window waits for it. Keep it that way when tidying.
         Data.ModPreset[] unused = [.. AppData.Current.Mods.SelectMany(mod => mod.Presets).Where(preset => !preset.IsPacked && !inUse.Contains(preset))];
         Data.ModPreset.ForEach(unused, i => unused[i].PackRules());
@@ -413,7 +429,7 @@ public partial class MainView : UserControl
     /// <summary>
     /// What closing the app now would lose, one line each: edits in the File Editor not yet saved, changes to the rule
     /// open in its window not yet confirmed with Done, and an export or a backup still running. Mods, rules and settings are saved
-    /// as they change, so they are never on the list.
+    /// as they change, so they are on the list only when that failed, and fails once more now.
     /// </summary>
     public List<string> WhatClosingLoses()
     {
@@ -422,6 +438,8 @@ public partial class MainView : UserControl
         if (RuleWindow.IsOpen && RulesTab.Model.HasUnsavedRuleChanges) lost.Add(Texts.Get("Main.Close.RuleChanges"));
         if (FilesTab.Model.IsBusy && FilesTab.Model.IsExporting) lost.Add(Texts.Get("Main.Close.Export"));
         if (SettingsTab.IsBackingUp) lost.Add(Texts.Get("Main.Close.Backup"));
+        // (the changes to a rule that is open are in its mod, so nothing is written with them)
+        if (!RulesTab.Model.HasUnsavedRuleChanges && AppData.Current.SaveWhatWaits() is string problem) lost.Add(Texts.Get("Rules.Mod.NotSaved", ("reason", problem)));
         return lost;
     }
 
@@ -442,6 +460,14 @@ public partial class MainView : UserControl
     /// <param name="ownWindow">The tab whose own window the key was pressed in; null in the main window.</param>
     public void HandleShortcut(KeyEventArgs e, TabItem? ownWindow = null)
     {
+        // none under a question the window asks itself, as under the app's
+        if (ownWindow is not null && AsksItself(ownWindow)) return;
+        // beside a popup open in another window, only the File Editor's own keys: an Undo would change the mod under the popup
+        if (ownWindow is not null && BesidePopup(ownWindow == EditorTabItem ? EditorTab : HelpTab) is not null)
+        {
+            if (ownWindow == EditorTabItem && !e.Handled) EditorTab.HandleKeysFromOutside(e);
+            return;
+        }
         // the tab the key is for: none on the main window's note about a tab that is in a window of its own
         TabItem? on = ownWindow ?? (Tabs.SelectedItem is TabItem shown && !IsPoppedOut(shown) ? shown : null);
         // the Watermark window takes its own keys
@@ -449,10 +475,7 @@ public partial class MainView : UserControl
         bool onEditor = on == EditorTabItem;
         // not on Settings, whose changes Undo never takes back, nor on Help and About, which change nothing
         if (Messages.IsOpen || Watermark.IsOpen || ModProperties.IsOpen || (on != FilesTabItem && on != RulesTabItem && !onArmory && !onEditor)) return;
-        // nor under the Add Units window, Add a Card, a unit's pop-up, Change 3D Model, a weapon or turret chooser, Edit Tab or a rule
-        // set's Applies To: they act on the division, unit, tab or rule set as it was when they opened, so an Undo
-        // beneath them would be overwritten by their Done, or leave them changing one gone
-        if (AddUnits.IsOpen || NewUnit.IsOpen || AddCard.IsOpen || ChangeModel.IsOpen || SwapWeapon.IsOpen || AddTurret.IsOpen || TabEditor.IsOpen || AppliesTo.IsOpen || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen) return;
+        if (PopupActsOnMod) return;
         // Undo and redo work on the Files, Rules and Editor tabs and the Armory outside a text box (the File Editor's text
         // too), which keeps its own, and not while the rule window is open: its changes are not saved yet, and its × is
         // the way to take them back.
@@ -493,13 +516,32 @@ public partial class MainView : UserControl
         else RulesTab.HandleShortcut(e);
     }
 
+    /// <summary>
+    /// Whether the Add Units window, Add a Card, a unit's pop-up, Change 3D Model, a weapon or turret chooser, Edit Tab or a rule
+    /// set's Applies To is open: they act on the division, unit, tab or rule set as it was when they opened, so an Undo
+    /// beneath them, or a mod dropped on the app, would be overwritten by their Done, or leave them changing one gone.
+    /// </summary>
+    private bool PopupActsOnMod =>
+        AddUnits.IsOpen || NewUnit.IsOpen || AddCard.IsOpen || ChangeModel.IsOpen || SwapWeapon.IsOpen || AddTurret.IsOpen || TabEditor.IsOpen || AppliesTo.IsOpen
+        || Floating.IsOpen || GenerateDivisions.IsOpen || GenerationSettings.IsOpen || ExportWindow.IsOpen;
+
+    /// <summary>Whether files dragged onto a window are refused: under a popup they would change the mod or the file list beneath it.</summary>
+    private bool TakesNoFiles(object window) => PopupActsOnMod || BesidePopup((DependencyObject)window) is not null;
+
+    /// <summary>
+    /// Whether mod files dropped on the Mods list are refused: a popup or question is open, in this window or another. The mod
+    /// would be opened in place of the one a popup is for, whose Done then changed the wrong mod, and what the import asks would
+    /// take the place of a question still waiting for its answer.
+    /// </summary>
+    internal bool TakesNoMods => AnyHoldingOverlayOpen;
+
     // ---- files dragged onto the app from outside it ----
 
     /// <summary>Files dragged over the app: the Files tab comes to the front, since that is where they will land.</summary>
     internal void FilesDraggedOver(object sender, DragEventArgs e)
     {
         e.Handled = true;
-        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop) || TakesNoFiles(sender))
         {
             e.Effects = DragDropEffects.None;
             return;
@@ -541,7 +583,7 @@ public partial class MainView : UserControl
     {
         e.Handled = true;
         FilesTab.ShowDropHint(false);
-        if (Messages.IsOpen || e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
+        if (Messages.IsOpen || TakesNoFiles(sender) || e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
         await FilesTab.AddDropped(paths);
     }
 

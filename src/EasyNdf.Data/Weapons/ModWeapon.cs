@@ -102,6 +102,26 @@ public sealed class ModWeapon : WeaponValues
             if (copy.Loadouts.Contains(loadout) && !copy.Loadouts.Contains(ownLoadout)) copy.Loadouts.Add(ownLoadout);
     }
 
+    /// <summary>A unit's loadout of its own is gone, as nothing is changed in it any more: the copies given it let go of it.</summary>
+    public static void LetGoOfOwnLoadout(Mod mod, string ownLoadout)
+    {
+        foreach (ModWeapon copy in mod.Weapons) copy.Loadouts.Remove(ownLoadout);
+    }
+
+    /// <summary>
+    /// The weapon a loadout has where a weapon is mounted: the mod's copy it is given in that one's place (a copy of a copy
+    /// after the first), else the weapon itself.
+    /// </summary>
+    /// <param name="copies">The weapons the mod adds, in its order.</param>
+    /// <param name="ammunition">The weapon mounted, by its descriptor.</param>
+    /// <param name="loadout">The loadout, by its descriptor.</param>
+    public static string CarriedIn(IReadOnlyList<ModWeapon> copies, string ammunition, string loadout)
+    {
+        foreach (ModWeapon copy in copies)
+            if (copy.MadeFrom == ammunition && copy.Loadouts.Contains(loadout)) ammunition = copy.Descriptor;
+        return ammunition;
+    }
+
     /// <summary>A copy that shares nothing with this one, so changing one leaves the other as it was.</summary>
     public ModWeapon Copy() => FromJson(ToJson());
 

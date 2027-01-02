@@ -141,11 +141,13 @@ public sealed class WeaponTable : UserControl
     /// <summary>The total width of the columns, which each row takes.</summary>
     internal static double RowWidth => Enumerable.Range(0, Columns.Length).Sum(WidthOf);
 
-    /// <summary>Shows weapons, sorted as the user last chose; <paramref name="selected"/> (a descriptor) shows selected.</summary>
-    public void Show(IReadOnlyList<Weapon> shown, string? selected)
+    /// <summary>Shows weapons, sorted as the user last chose.</summary>
+    /// <param name="shown">The weapons.</param>
+    /// <param name="isSelected">Whether a weapon, by descriptor, is selected.</param>
+    public void Show(IReadOnlyList<Weapon> shown, Func<string, bool> isSelected)
     {
         weapons = shown;
-        WeaponTableRow.Selected = selected;
+        WeaponTableRow.IsSelected = isSelected;
         rows.ItemsSource = Sorted();
     }
 
@@ -158,12 +160,13 @@ public sealed class WeaponTable : UserControl
     }
 
     /// <summary>
-    /// Shows another weapon selected: the rows on screen drawn again in place. The list is not made again, which moved
+    /// Shows other weapons selected: the rows on screen drawn again in place. The list is not made again, which moved
     /// it under the mouse.
     /// </summary>
-    public void ShowSelected(string? selected)
+    /// <param name="isSelected">Whether a weapon, by descriptor, is selected.</param>
+    public void ShowSelected(Func<string, bool> isSelected)
     {
-        WeaponTableRow.Selected = selected;
+        WeaponTableRow.IsSelected = isSelected;
         foreach (WeaponTableRow row in WeaponsArmory.VisualsIn<WeaponTableRow>(rows)) row.ShowAgain();
     }
 
@@ -274,8 +277,8 @@ public sealed class WeaponTable : UserControl
     /// <summary>One row: the weapon's picture and name, then its values in the columns' widths; on the selection colour when selected.</summary>
     private sealed class WeaponTableRow : StackPanel
     {
-        /// <summary>The descriptor of the weapon selected; set by the table before it shows its rows.</summary>
-        public static string? Selected { get; set; }
+        /// <summary>Whether a weapon, by descriptor, is selected; set by the table before it shows its rows.</summary>
+        public static Func<string, bool> IsSelected { get; set; } = _ => false;
 
         private readonly WeaponPicture picture = new() { Width = PictureWidth, Margin = new Thickness(4, 1, 0, 1) };
 
@@ -319,7 +322,7 @@ public sealed class WeaponTable : UserControl
                 if (column.Field == "") cell.Text = column.Write(weapon);
                 else WeaponMarks.Show(cell, weapon, column.Field, column.Write(weapon), column.Write);
             }
-            if (weapon.Descriptor == Selected) SetResourceReference(BackgroundProperty, "sel");
+            if (IsSelected(weapon.Descriptor)) SetResourceReference(BackgroundProperty, "sel");
             else Background = Brushes.Transparent;
         }
     }

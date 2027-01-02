@@ -233,11 +233,73 @@ public static class LoadoutRules
                 changes[i] = changes[i] with { Turret = changes[i].Turret - 1 };
     }
 
+    // ---- a swap, and the salvos it brings ----
+
+    /// <summary>
+    /// The salvos units carry of a weapon: the number most places with as many of it have; where none has as many, what most
+    /// have for each, as a squad's box grows with its weapons (26 for each M16). A box other weapons fire from too only counts
+    /// where the weapon never has one of its own. Null when none of the loadouts has the weapon.
+    /// </summary>
+    /// <param name="loadouts">The game's loadouts.</param>
+    /// <param name="ammunition">The weapon.</param>
+    /// <param name="count">How many of it the place has.</param>
+    public static int? UsualSalvos(IEnumerable<Loadout> loadouts, string ammunition, int count)
+    {
+        var places = new List<(int Count, int Salvos, bool IsShared)>();
+        foreach (Loadout loadout in loadouts)
+            foreach (LoadoutMount mount in loadout.Mounts)
+                if (mount.Ammunition == ammunition && mount.AmmoBox < loadout.AmmoBoxes.Count && loadout.AmmoBoxes[mount.AmmoBox] > 0)
+                    places.Add((Math.Max(1, mount.Count), loadout.AmmoBoxes[mount.AmmoBox], loadout.Mounts.Count(other => other.AmmoBox == mount.AmmoBox) > 1));
+        if (places.Exists(place => !place.IsShared)) places.RemoveAll(place => place.IsShared);
+        if (places.Count == 0) return null;
+        static double MostUsual(IEnumerable<double> numbers) => numbers.GroupBy(number => number).MaxBy(group => group.Count())!.Key;
+        List<double> asMany = [.. places.Where(place => place.Count == count).Select(place => (double)place.Salvos)];
+        return asMany.Count > 0 ? (int)MostUsual(asMany) : Math.Max(1, (int)Math.Round(MostUsual(places.Select(place => (double)place.Salvos / place.Count)) * count));
+    }
+
+    /// <summary>
+    /// Puts a weapon in a place of a loadout, kept in its changes: the loadout's own weapon there again lets go of the swap. It
+    /// brings the salvos the game's units carry of it, as a weapon added does; a number of salvos typed in stays, and so does
+    /// that of a box other weapons fire from too.
+    /// </summary>
+    /// <param name="loadout">The loadout the changes are made on.</param>
+    /// <param name="changes">The changes so far.</param>
+    /// <param name="mount">The place, in the loadout.</param>
+    /// <param name="ammunition">The weapon put there.</param>
+    /// <param name="usualSalvos">The salvos the game's units carry of a weapon, for as many of it (<see cref="UsualSalvos"/>).</param>
+    public static void Swap(Loadout loadout, List<LoadoutChange> changes, LoadoutMount mount, string ammunition, Func<string, int, int?> usualSalvos)
+    {
+        string was = LastAt(changes, LoadoutChange.Swap, mount)?.Ammunition ?? mount.Ammunition;
+        changes.RemoveAll(change => change.Kind == LoadoutChange.Swap && change.Turret == mount.Turret && change.Mount == mount.Index);
+        bool isOwn = ammunition == mount.Ammunition;
+        if (!isOwn) changes.Add(new LoadoutChange(LoadoutChange.Swap, mount.Turret, mount.Index, ammunition));
+        if (mount.AmmoBox >= loadout.AmmoBoxes.Count || Changed(loadout, changes, "").Mounts.Count(each => each.AmmoBox == mount.AmmoBox) > 1) return;
+        int count = LastAt(changes, LoadoutChange.Count, mount)?.Number ?? mount.Count;
+        bool IsOfBox(LoadoutChange change) => change.Kind == LoadoutChange.Salvos && change.Mount == mount.AmmoBox;
+        // typed in: another number than the weapon before brought
+        if (changes.LastOrDefault(IsOfBox) is LoadoutChange given && given.Number != usualSalvos(was, count) && given.Number != usualSalvos(was, mount.Count)) return;
+        changes.RemoveAll(IsOfBox);
+        if (!isOwn && usualSalvos(ammunition, count) is int salvos && salvos != loadout.AmmoBoxes[mount.AmmoBox]) changes.Add(new LoadoutChange(LoadoutChange.Salvos, 0, mount.AmmoBox, Number: salvos));
+    }
+
     /// <summary>
     /// Takes a change back: a turret added goes with the weapons added to it (<see cref="RemoveAddedTurret"/>), and
-    /// with the last weapon added to it, as a turret is never left with no weapon.
+    /// with the last weapon added to it, as a turret is never left with no weapon; a swap with the salvos it brought (<see cref="Swap"/>).
     /// </summary>
-    public static void TakeBack(List<LoadoutChange> changes, LoadoutChange taken)
+    /// <param name="loadout">The loadout the changes are made on.</param>
+    /// <param name="usualSalvos">The salvos the game's units carry of a weapon.</param>
+    public static void TakeBack(List<LoadoutChange> changes, LoadoutChange taken, Loadout loadout, Func<string, int, int?> usualSalvos)
+    {
+        if (taken.Kind == LoadoutChange.Swap && loadout.Mounts.FirstOrDefault(mount => mount.Turret == taken.Turret && mount.Index == taken.Mount) is LoadoutMount place)
+        {
+            Swap(loadout, changes, place, place.Ammunition, usualSalvos);
+            return;
+        }
+        TakeBack(changes, taken);
+    }
+
+    /// <summary>Takes a change that is no swap back.</summary>
+    private static void TakeBack(List<LoadoutChange> changes, LoadoutChange taken)
     {
         if (taken.Kind == LoadoutChange.NewTurret)
         {
@@ -248,6 +310,49 @@ public static class LoadoutRules
         if (taken.Kind == LoadoutChange.Add && changes.Any(change => change.Kind == LoadoutChange.NewTurret && change.Turret == taken.Turret)
             && !changes.Any(change => change.Kind == LoadoutChange.Add && change.Turret == taken.Turret))
             RemoveAddedTurret(changes, taken.Turret);
+    }
+
+    /// <summary>
+    /// A unit's weapon changes with smoke launchers, as every vehicle of the game that has them carries them: on a fixed turret
+    /// of their own after the others, and left out of the weapons shown in battle, as the order panel has a button for them.
+    /// The unit's own, taken off before, are back instead.
+    /// </summary>
+    /// <param name="loadout">The loadout the changes are made on.</param>
+    /// <param name="changes">The unit's changes to it.</param>
+    /// <param name="smoke">The smoke grenades, by their ammunition's descriptor.</param>
+    /// <param name="salvos">How many salvos the game's units carry of them.</param>
+    /// <param name="effectTag">The flash and sound the game gives them.</param>
+    public static List<LoadoutChange> WithSmoke(Loadout loadout, IReadOnlyList<LoadoutChange> changes, string smoke, int salvos, string effectTag)
+    {
+        if (loadout.Mounts.FirstOrDefault(mount => mount.Ammunition == smoke) is LoadoutMount own)
+            return [.. changes.Where(change => !(change.Kind is LoadoutChange.Remove or LoadoutChange.Swap && change.Turret == own.Turret && change.Mount == own.Index))];
+        int place = loadout.Turrets.Count + changes.Count(change => change.Kind == LoadoutChange.NewTurret);
+        string turret = NewTurretText(FixedTurret, NextTurretNumber(loadout, changes), 2 * Math.PI / 3, Math.PI / 2, Math.PI / 2);
+        string mount = NewMountText(smoke, effectTag);
+        return
+        [
+            .. changes, new LoadoutChange(LoadoutChange.NewTurret, place, 0, MountText: turret),
+            new LoadoutChange(LoadoutChange.Add, place, 0, smoke, mount.Insert(mount.IndexOf("    NbWeapons", StringComparison.Ordinal), "    HideInInterface = True\n"), salvos),
+        ];
+    }
+
+    /// <summary>A unit's weapon changes without its smoke launchers: those added taken back, the unit's own taken off.</summary>
+    /// <param name="isSmoke">Whether a weapon, by its ammunition's descriptor, is the smoke grenades or a copy of them.</param>
+    /// <param name="textOf">The text of one of the loadout's mounts as the file has it (<see cref="MountText"/>), for launchers whose turret was given another weapon.</param>
+    public static List<LoadoutChange> WithoutSmoke(Loadout loadout, IReadOnlyList<LoadoutChange> changes, Func<string, bool> isSmoke, Func<LoadoutMount, string?>? textOf = null)
+    {
+        List<LoadoutChange> left = [.. changes];
+        while (left.FirstOrDefault(change => change.Kind == LoadoutChange.Add && isSmoke(change.Ammunition)) is LoadoutChange added) TakeBack(left, added);
+        foreach (LoadoutMount mount in loadout.Mounts.Where(mount => isSmoke(mount.Ammunition)))
+        {
+            if (left.Any(change => change.Kind == LoadoutChange.Remove && change.Turret == mount.Turret && change.Mount == mount.Index)) continue;
+            left.RemoveAll(change => change.Kind is LoadoutChange.Swap or LoadoutChange.Count && change.Turret == mount.Turret && change.Mount == mount.Index);
+            // alone on its turret in all of the game's loadouts, so the turret goes whole and the mount's text is not needed,
+            // unless a weapon was added to it
+            bool staysArmed = left.Any(change => change.Kind == LoadoutChange.Add && change.Turret == mount.Turret);
+            left.Add(new LoadoutChange(LoadoutChange.Remove, mount.Turret, mount.Index, MountText: staysArmed ? textOf?.Invoke(mount) ?? "" : ""));
+        }
+        return left;
     }
 
     /// <summary>
@@ -453,6 +558,23 @@ public static class LoadoutRules
         + ")";
 
     /// <summary>
+    /// A unit's changes to its weapons with the mod's copies its own loadout is given in place of the weapons it adds and
+    /// swaps in: an added weapon is put in as one text, which the copies' own rules do not look into. Those left as they were
+    /// are the copies' rules' to change (<see cref="WeaponChangeRules"/>).
+    /// </summary>
+    /// <param name="changes">The unit's changes.</param>
+    /// <param name="copies">The weapons the mod adds.</param>
+    /// <param name="own">The unit's own loadout, by its descriptor.</param>
+    /// <param name="game">The game the rules are for.</param>
+    public static IReadOnlyList<LoadoutChange> WithCopies(IReadOnlyList<LoadoutChange> changes, IReadOnlyList<ModWeapon> copies, string own, GameTitle? game)
+    {
+        if (!copies.Any(copy => copy.Loadouts.Contains(own))) return changes;
+        return [.. changes.Select(change => change.Kind is LoadoutChange.Add or LoadoutChange.Swap && ModWeapon.CarriedIn(copies, change.Ammunition, own) is var now && now != change.Ammunition
+            ? change with { Ammunition = now, MountText = Regex.Replace(change.MountText, Regex.Escape(AmmunitionReference(change.Ammunition, game)) + @"\b", AmmunitionReference(now, game).Replace("$", "$$", StringComparison.Ordinal)) }
+            : change)];
+    }
+
+    /// <summary>
     /// A weapon added to a Steel Division 2 loadout, as NDF: the game's own mount of the weapon in another loadout, as
     /// the engine writes it, so it is shown and fires there as it does elsewhere (when it moves, at a position...); one
     /// with the game's plain values when no loadout has the weapon. It is given the weapon, the ammo box filled in when
@@ -600,8 +722,13 @@ public static class LoadoutRules
     /// is given them, so it shows as itself. None when not given.
     /// </param>
     /// <param name="isBomb">Whether a weapon, by its descriptor, is a bomb; none known when not given.</param>
+    /// <param name="changedValues">
+    /// The picture and traits the mod gives a weapon of the game's (<see cref="WeaponChangeRules.MountChangesFor"/>): the
+    /// weapons left as they were are given them here, as the rules of the weapons only reach the game's own loadouts.
+    /// </param>
     public static List<LoadoutAction> ActionsFor(Loadout loadout, IReadOnlyList<LoadoutChange> changes, GameTitle? game = null,
-        Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues = null, Func<string, bool>? isBomb = null)
+        Func<string, IReadOnlyList<(string Property, string Value)>>? mountValues = null, Func<string, bool>? isBomb = null,
+        Func<string, IReadOnlyList<(string Property, string Value)>>? changedValues = null)
     {
         var actions = new List<LoadoutAction>();
         foreach (LoadoutChange remove in changes.Where(change => change.Kind == LoadoutChange.Remove && change.MountText != ""))
@@ -610,9 +737,19 @@ public static class LoadoutRules
         {
             actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + "Ammunition", SetTo, AmmunitionReference(swap.Ammunition, game)));
             // traits are a list, which plain Set To leaves as it was
-            foreach ((string property, string value) in mountValues?.Invoke(swap.Ammunition) ?? [])
-                actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + property, property == Weapon.TraitsProperty ? SetWhole : SetTo, value));
+            IReadOnlyList<(string Property, string Value)> shows = mountValues?.Invoke(swap.Ammunition) ?? [];
+            // what the weapon it replaces is shown with; none when that one is not known
+            List<string> had = shows.Count > 0 && loadout.Mounts.FirstOrDefault(mount => mount.Turret == swap.Turret && mount.Index == swap.Mount) is LoadoutMount place
+                ? [.. mountValues!(place.Ammunition).Select(value => value.Property)] : [];
+            foreach ((string property, string value) in shows)
+                actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + property, had.Count > 0 && !had.Contains(property) ? "Add Property" : property == Weapon.TraitsProperty ? SetWhole : SetTo, value));
+            // what only the weapon it replaces is shown with goes with that one: a flamethrower has no caliber
+            foreach (string property in had.Except(shows.Select(value => value.Property)))
+                actions.Add(new LoadoutAction(MountPath(changes, swap) + Separator + property, ActionApplier.RemovePropertyOperator, ""));
         }
+        foreach (LoadoutMount mount in changedValues is null ? [] : loadout.Mounts.Where(mount => LastAt(changes, LoadoutChange.Remove, mount) is null && LastAt(changes, LoadoutChange.Swap, mount) is null))
+            foreach ((string property, string value) in changedValues!(mount.Ammunition))
+                actions.Add(new LoadoutAction(MountPath(changes, new LoadoutChange("", mount.Turret, mount.Index)) + Separator + property, property == Weapon.TraitsProperty ? SetWhole : SetTo, value));
         // a game with no number of a weapon at one place gets none written
         IEnumerable<LoadoutChange> counts = Writes(game ?? GameTitle.Warno, LoadoutChange.Count) ? LastOfEachPlace(changes, LoadoutChange.Count) : [];
         foreach (LoadoutChange count in counts)
@@ -655,19 +792,40 @@ public static class LoadoutRules
         foreach (LoadoutChange turret in turrets)
             actions.Add(new LoadoutAction("TurretDescriptorList", "Insert [array]", "LastIndex: " + WithMounts(WithinRightAngle(turret.MountText), turretMounts[turret.Turret])));
         actions.AddRange(mountActions);
+        // Steel Division 2's generation stops on a turret with a weapon that fires without a break and no name for the place of
+        // its target: one given its first such weapon is given the two names all of the game's have
+        if (game == GameTitle.SteelDivision2)
+            foreach (LoadoutTurret turret in loadout.Turrets.Where(turret => !turret.HasTargetPosition
+                && changes.Where(change => change.Kind == LoadoutChange.Add).Concat(LastOfEachPlace(changes, LoadoutChange.Swap)).Any(change => change.Turret == turret.Index && FiresWithoutBreak(change))))
+            {
+                string own = NumberInNames(turret).ToString(CultureInfo.InvariantCulture);
+                actions.Add(new LoadoutAction(TurretPath(turret.Index) + Separator + "FlyingTimeAndHitPhysicalPropertyName", "Add Property", "'FlyingTimeAndHit" + own + "'"));
+                actions.Add(new LoadoutAction(TurretPath(turret.Index) + Separator + TargetPositionProperty, "Add Property", "'TargetPositionTurret" + own + "'"));
+            }
         // WARNO refuses a loadout holding bombs that does not say how they fall: one given its first gets the game's own
         if ((game ?? GameTitle.Warno) == GameTitle.Warno && !loadout.HasBombTrajectory && isBomb is not null
             && changes.Any(change => change.Kind is LoadoutChange.Add or LoadoutChange.Swap && isBomb(change.Ammunition)))
             actions.Add(new LoadoutAction(BombTrajectoryProperty, "Add Property", DefaultBombTrajectory));
         // a turret of the unit's own left with no weapon is taken out whole, last, so the places above stay right; it is
-        // found by its tag, or with none (a squad's), by its part of the model, which no other turret of the loadout has
-        foreach (LoadoutTurret emptied in EmptiedTurrets(loadout, changes))
+        // found by its tag, or with none (a squad's), by its part of the model, which no other turret of the loadout has;
+        // a squad's of Steel Division 2 has neither: by its place, the last of them first
+        foreach (LoadoutTurret emptied in EmptiedTurrets(loadout, changes).Reverse())
         {
             string? key = emptied.TagText ?? emptied.Bone?.ToString(CultureInfo.InvariantCulture);
-            if (key is not null) actions.Add(new LoadoutAction("TurretDescriptorList" + Separator + "[" + key + "]", ActionApplier.RemovePropertyOperator, ""));
+            actions.Add(new LoadoutAction(key is not null ? "TurretDescriptorList" + Separator + "[" + key + "]" : TurretPath(emptied.Index), ActionApplier.RemovePropertyOperator, ""));
         }
         return actions;
+
+        bool FiresWithoutBreak(LoadoutChange change) => Regex.IsMatch(change.MountText, @"\b" + Weapon.FiresWithoutBreak + @"\s*=\s*True")
+            || mountValues?.Invoke(change.Ammunition).Contains((Weapon.FiresWithoutBreak, "True")) == true;
     }
+
+    /// <summary>A Steel Division 2 turret's name for the place of its target, with its number.</summary>
+    internal const string TargetPositionProperty = "TargetPositionPhysicalPropertyName";
+
+    /// <summary>The number the game gives a turret in such names: its own ("tourelle2"), and for a squad's, which has none, that of its first weapon's effect tag.</summary>
+    private static int NumberInNames(LoadoutTurret turret) =>
+        TurretNumber(turret.Tag) ?? (turret.Mounts.Count > 0 && turret.Mounts[0].WeaponNumber > 0 ? turret.Mounts[0].WeaponNumber : turret.Index + 1);
 
     /// <summary>The loadout's setting for how its bombs fall, and the game's own value of it, which 191 of its loadouts use.</summary>
     public const string BombTrajectoryProperty = "BombTrajectoryConfig", DefaultBombTrajectory = "$/GFX/Weapon/DefaultBombTrajectory";

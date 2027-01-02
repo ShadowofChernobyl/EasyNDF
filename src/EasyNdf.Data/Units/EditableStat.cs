@@ -30,6 +30,8 @@ public sealed record EditableStat(string Field, Func<Unit, double?> Read, bool I
         new(UnitField.Optics, unit => unit.Optics, IsWhole: false, WholeInGames: [GameTitle.SteelDivision2]),
         new(UnitField.Stealth, unit => unit.Stealth, IsWhole: false),
         new(UnitField.Fuel, unit => unit.Fuel, IsWhole: true),
+        // the seconds a full tank lasts: 1 or more
+        new(UnitField.Autonomy, unit => unit.Autonomy, IsWhole: true, Range: (1, int.MaxValue)),
         // a supply unit's supply: 0 or more
         new(UnitField.Supply, unit => unit.Supply, IsWhole: true, Range: (0, int.MaxValue)),
         new(UnitField.Vision, unit => unit.Vision, IsWhole: false),
@@ -52,7 +54,7 @@ public sealed record EditableStat(string Field, Func<Unit, double?> Read, bool I
     /// <summary>The unit's armour family for this armour side; null for other stats, or when it is not known.</summary>
     public string? FamilyOf(Unit unit) => Family?.Invoke(unit.ArmorFamilies);
 
-    /// <summary>Whether it takes any whole number of 1 or more, with no highest (a squad's soldiers).</summary>
+    /// <summary>Whether it takes any whole number of 1 or more, with no highest (a squad's soldiers, the seconds of its autonomy).</summary>
     public bool IsOneOrMore => Range is (1, >= int.MaxValue);
 
     /// <summary>Whether WARNO takes it only above 0.</summary>

@@ -1,3 +1,5 @@
+using EasyNdf.Data.Divisions;
+
 namespace EasyNdf.Data.Units;
 
 /// <summary>
@@ -71,6 +73,14 @@ public sealed class UnitFilter
         if (!Typed.IsIn(unit.Name, Text) && !Typed.IsIn(unit.Descriptor, Text)) return false;
         return true;
     }
+
+    /// <summary>
+    /// Whether the division list shows a division: one of the side chosen and, with nations ticked, of one of them. The ticks
+    /// are the units' nations, which Steel Division 2's German divisions name otherwise. One with no nation goes by its side alone.
+    /// </summary>
+    public bool Passes(Division division) =>
+        (Side == "" || division.Side == Side) && (Nations.Count == 0 || division.Country == "" || Nations.Contains(division.Country)
+            || (division.Country == SteelDivisionDivisions.GermanDivisions && Nations.Contains(SteelDivisionDivisions.GermanUnits)));
 
     /// <summary>The units that pass, in their order.</summary>
     public List<Unit> Apply(IEnumerable<Unit> units) => units.Where(unit => Matches(unit)).ToList();

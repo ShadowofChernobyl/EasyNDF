@@ -11,7 +11,23 @@ namespace EasyNdf.Data.Weapons;
 /// <param name="Token">The trait as the ammunition names it: "KE", "HEAT", "F&amp;F".</param>
 /// <param name="Name">Its name in the game's texts: "Kinetic"; the token when the texts have none.</param>
 /// <param name="PictureSource">Its picture's path in the game; null when it is not known.</param>
-public sealed record WeaponTrait(string Token, string Name, string? PictureSource);
+public sealed record WeaponTrait(string Token, string Name, string? PictureSource)
+{
+    /// <summary>Its text in the game's tooltip, under its name; empty when it has none.</summary>
+    public string Description { get; init; } = "";
+
+    /// <summary>Its icon's texture, as the file names it ("Texture_Trait_Icon_ke"); null for a trait without an icon.</summary>
+    public string? Texture { get; init; }
+
+    /// <summary>Whether the game's Armory lists it in its Weapon filter.</summary>
+    public bool InFilter { get; init; } = true;
+
+    /// <summary>Whether the file gives it no line for its name, or for its text.</summary>
+    public bool HasNoTitleLine { get; init; }
+
+    /// <inheritdoc cref="HasNoTitleLine"/>
+    public bool HasNoDescriptionLine { get; init; }
+}
 
 /// <summary>
 /// Reads the game's weapon traits: WeaponTraits.ndf gives each trait its texture's name and its name's text token;
@@ -31,9 +47,13 @@ public static class WeaponTraitReader
             string token = trait.Groups[1].Value;
             string body = trait.Groups[2].Value;
             string? texture = Value(body, "TraitTextureName");
-            string? title = Value(body, "TraitHintTitleToken");
+            string? title = Value(body, "TraitHintTitleToken"), hint = Value(body, "TraitHintBodyToken");
             string name = texts.Get(title) ?? Readable(token);
-            traits[token] = new WeaponTrait(token, name, texture is null ? null : textures.GetValueOrDefault(texture));
+            traits[token] = new WeaponTrait(token, name, texture is null ? null : textures.GetValueOrDefault(texture))
+            {
+                Description = UnitSpecialtyReader.Plain(texts.Get(hint) ?? "", keepsLines: true), Texture = texture is null or "" ? null : texture,
+                InFilter = !Regex.IsMatch(body, @"ShowAsFilterInShowroom\s*=\s*[Ff]alse"), HasNoTitleLine = title is null, HasNoDescriptionLine = hint is null,
+            };
         }
         return traits;
     }

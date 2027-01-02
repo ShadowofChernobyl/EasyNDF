@@ -2,7 +2,9 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using EasyNdf.App.Divisions;
 using EasyNdf.App.Text;
+using EasyNdf.App.Weapons;
 using EasyNdf.Data.Divisions;
+using EasyNdf.Data.Weapons;
 
 namespace EasyNdf.App.Rules;
 
@@ -44,19 +46,19 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     public bool ShowsTheSameAs(RuleRow other) =>
         Index == other.Index && ReferenceEquals(Rule, other.Rule) && IsInGroup == other.IsInGroup && BoxPart == other.BoxPart && IsOff == other.IsOff
         && HiddenCount == other.HiddenCount && IsLocked == other.IsLocked && Name == other.shownName && Kind == other.shownKind
-        && IsOn == other.shownIsOn && IsFolded == other.shownIsFolded && Shows == other.shownShows && IsCut == other.IsCut;
+        && IsOn == other.shownIsOn && IsFolded == other.IsFolded && Shows == other.shownShows && IsCut == other.IsCut && FoundText == other.FoundText && Piece == other.Piece;
 
     /// <summary>
     /// What the line showed when it was made. The rule is changed in place when its window saves it, so a line kept
     /// from before compares what it showed then, not what its rule holds now.
     /// </summary>
     private string? shownName, shownKind, shownShows;
-    private bool shownIsOn, shownIsFolded;
+    private bool shownIsOn;
 
     /// <summary>Notes what the line shows now, for <see cref="ShowsTheSameAs"/>.</summary>
     public RuleRow NoteShown()
     {
-        (shownName, shownKind, shownShows, shownIsOn, shownIsFolded) = (Name, Kind, Shows, IsOn, IsFolded);
+        (shownName, shownKind, shownShows, shownIsOn) = (Name, Kind, Shows, IsOn);
         return this;
     }
 
@@ -97,19 +99,22 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     /// <summary>What a rule made from the Armory changes: "Name" or "Picture" for those, else its kind; "" for any other rule.</summary>
     public string Shows => (string?)Rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ShowsKey] ?? "";
 
-    /// <summary>Whether the rule's symbol is a picture: a division's emblem, for a rule that changes one.</summary>
+    /// <summary>Whether the rule's symbol is a picture: a division's emblem, a unit's card picture, a specialty's or a weapon trait's icon.</summary>
     public bool ShowsPicture => Shows == "Picture";
 
     /// <summary>
-    /// The emblem a picture rule gives, small, in place of the type's symbol: a picture of the user's own, or one of
-    /// the game's.
+    /// The picture a picture rule gives, small, in place of the type's symbol: one of the user's own, or one of the game's.
+    /// A weapon trait's icon is a black shape, drawn light as everywhere else in the app.
     /// </summary>
     public FrameworkElement? Picture
     {
         get
         {
             if (!ShowsPicture || Rule[DivisionChangeRules.ArmoryKey] is not JsonObject armory) return null;
-            return new DivisionEmblem((string?)armory[DivisionChangeRules.PictureSourceKey], 16, keepsRoom: true, (string?)armory[DivisionChangeRules.PictureFileKey]);
+            var file = (string?)armory[DivisionChangeRules.PictureFileKey];
+            if (file is not null && ((string?)armory[DivisionChangeRules.ChangeKey])?.StartsWith(WeaponTraitChangeRules.ChangePrefix, StringComparison.Ordinal) == true)
+                return TraitIcon.From(ModFolders.FindPicture(file) ?? file, 8);
+            return new DivisionEmblem((string?)armory[DivisionChangeRules.PictureSourceKey], 16, keepsRoom: true, file);
         }
     }
 
@@ -125,8 +130,23 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     /// <summary>The rule's own switch.</summary>
     public bool IsOn => Rule["Enabled"]?.GetValue<bool>() != false;
 
-    /// <summary>Whether this Group's rules are folded away.</summary>
-    public bool IsFolded => Rule["Collapsed"]?.GetValue<bool>() == true;
+    /// <summary>Whether this Group's rules are folded away: as the mod keeps it, or, among rules a search found, for that search.</summary>
+    public bool IsFolded { get; init; }
+
+    /// <summary>For a Group a search found some rules of: "3 of 12"; empty when all of them show.</summary>
+    public string FoundText { get; init; } = "";
+
+    /// <summary>What a Group's line says at its right: how many of its rules were found, or how many are folded away.</summary>
+    public string CountText => FoundText != "" ? FoundText : HiddenText;
+
+    /// <summary>Whether <see cref="CountText"/> shows.</summary>
+    public bool ShowsCount => FoundText != "" || IsFolded;
+
+    /// <summary>For a rule found by what it holds and not by its name: the piece that holds the words, such as "MaximumRangeGRU"; else empty.</summary>
+    public string Piece { get; init; } = "";
+
+    /// <summary>Whether <see cref="Piece"/> shows.</summary>
+    public bool HasPiece => Piece != "";
 
     /// <summary>
     /// The type's symbol (the HTML app's <c>KSYM</c>), such as ✎ for Edit; "Aa" for a rule that names a division, and
@@ -149,7 +169,7 @@ public sealed class RuleRow : System.ComponentModel.INotifyPropertyChanged
     public string SymbolTip => Shows switch
     {
         "Name" => Texts.Get("Rules.Rule.SymbolTip", ("kind", Texts.Get("Rules.Kind.DivisionName"))),
-        "Picture" => Texts.Get("Rules.Rule.SymbolTip", ("kind", Texts.Get("Rules.Kind.DivisionEmblem"))),
+        "Picture" => Texts.Get("Rules.Rule.SymbolTip", ("kind", Texts.Get(Rule[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.DivisionKey] is null ? "Weapons.Pane.Picture" : "Rules.Kind.DivisionEmblem"))),
         _ => Texts.Get("Rules.Rule.SymbolTip", ("kind", RuleKindNames.Of(Kind))),
     };
 

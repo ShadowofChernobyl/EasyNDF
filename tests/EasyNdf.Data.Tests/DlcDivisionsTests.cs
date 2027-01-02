@@ -22,9 +22,12 @@ public class DlcDivisionsTests
 
     [Theory]
     [InlineData("Descriptor_Deck_Division_US_101st_Airborne_multi", true)]
-    [InlineData("Descriptor_Deck_Division_US_3rd_Armored_Dv2", false)]
+    // shown as the base game's in its division picker, and yet a DLC's for its generator
+    [InlineData("Descriptor_Deck_Division_US_3rd_Armored_Dv2", true)]
+    [InlineData("Descriptor_Deck_Division_SOV_63GRD_Tali_HB", true)]
+    [InlineData("Descriptor_Deck_Division_SOV_9Gd_Kavalerii_Lenina_HB", false)]
     [InlineData("Descriptor_Deck_Division_US_TF_Butler_multi", false)]
     [InlineData("Descriptor_Deck_Division_BEL_16e_Mecanisee_multi", false)]
-    public void Only_divisions_SD2_shows_as_DLC_refuse_new_units(string descriptor, bool refused) =>
+    public void Divisions_of_SD2s_DLCs_refuse_new_units(string descriptor, bool refused) =>
         Assert.Equal(refused, SteelDivisionDivisions.IsInDlc(descriptor));
 }
