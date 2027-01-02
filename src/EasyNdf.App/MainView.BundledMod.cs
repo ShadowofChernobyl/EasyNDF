@@ -47,6 +47,12 @@ public partial class MainView
         existing.TabOrder = bundled.TabOrder;
         existing.Weapons = bundled.Weapons;
         existing.WeaponEdits = bundled.WeaponEdits;
+        // what those are given: without these the game stops on a name nothing makes
+        existing.WeaponTraits = bundled.WeaponTraits;
+        existing.Specialties = bundled.Specialties;
+        existing.Abilities = bundled.Abilities;
+        existing.EffectEdits = bundled.EffectEdits;
+        existing.Nations = bundled.Nations;
     }
 
     /// <summary>
@@ -104,6 +110,13 @@ public partial class MainView
     private async Task OfferBundledModUpdate()
     {
         Mod bundled = DefaultMods.TacticalOverhaul;
+        // the user's copy is there but can't be read just now: it is asked at the first start at which it can
+        if (AppData.Current.ModStore.Unreadable.Any(file => file.Mod == bundled.Name))
+        {
+            AppData.Current.State[BundledModLaterKey] = true;
+            AppData.Current.SaveState();
+            return;
+        }
         JsonNode? offeredBefore = AppData.Current.State[BundledModKey]?.DeepClone();
         AppData.Current.State.Remove(BundledModLaterKey);
         bool due = BundledModUpdateIsDue(AppData.Current.State, AppData.Current.Settings, DefaultMods.Text, AppData.Current.Mods.Select(mod => mod.Name), bundled.Name);
@@ -159,7 +172,7 @@ public partial class MainView
         {
             UpdateInPlace(existing, bundled);
             ArmoryRulesMade.Forget(existing.Name);
-            AppData.Current.ModStore.Save(existing);
+            AppData.Current.Save(existing);
         }
         else if (answer.Choice == DialogChoice.Alternative)
         {

@@ -73,16 +73,22 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     /// <see cref="OfChange(string, string, string, string)"/> for values held in buffers. Tuned for speed: a list's
     /// whole text is not made into a string only to keep a little of it.
     /// </summary>
-    public static EditLogEntry OfChange(string descriptor, string target, ReadOnlySpan<char> oldText, ReadOnlySpan<char> newText)
+    /// <param name="descriptor">The descriptor's name.</param>
+    /// <param name="target">The property changed.</param>
+    /// <param name="oldText">The value before.</param>
+    /// <param name="newText">The value after.</param>
+    /// <param name="moreBefore">Whether both are only a part of the value, with more of it before: as much as is kept there at least.</param>
+    /// <param name="moreAfter">The same, with more of it after.</param>
+    public static EditLogEntry OfChange(string descriptor, string target, ReadOnlySpan<char> oldText, ReadOnlySpan<char> newText, bool moreBefore = false, bool moreAfter = false)
     {
         long print = PrintOf(newText);
-        if (oldText.Length <= KeptWholeUpTo && newText.Length <= KeptWholeUpTo)
+        if (oldText.Length <= KeptWholeUpTo && newText.Length <= KeptWholeUpTo && !moreBefore && !moreAfter)
             return new EditLogEntry(descriptor, target, oldText.ToString(), newText.ToString()) { NewPrint = print };
         int same = oldText.CommonPrefixLength(newText);
         int sameAtEnd = CommonEndLength(oldText[same..], newText[same..]);
         int from = ContextStart(oldText, same);
-        (string oldKept, int oldLeftOut) = Kept(oldText, from, same, sameAtEnd);
-        (string newKept, int newLeftOut) = Kept(newText, from, same, sameAtEnd);
+        (string oldKept, int oldLeftOut) = Kept(oldText, from, same, sameAtEnd, moreBefore, moreAfter);
+        (string newKept, int newLeftOut) = Kept(newText, from, same, sameAtEnd, moreBefore, moreAfter);
         return new EditLogEntry(descriptor, target, oldKept, newKept) { OldLeftOut = oldLeftOut, NewLeftOut = newLeftOut, NewPrint = print };
     }
 
@@ -90,12 +96,12 @@ public sealed record EditLogEntry(string Descriptor, string Target, string Old, 
     private static long PrintOf(ReadOnlySpan<char> text) => ((long)(text.Length + 1) << 32) | (uint)string.GetHashCode(text);
 
     /// <summary>What is kept of one side of the edit, and how much of what changed there was left out.</summary>
-    private static (string Text, int LeftOut) Kept(ReadOnlySpan<char> text, int from, int same, int sameAtEnd)
+    private static (string Text, int LeftOut) Kept(ReadOnlySpan<char> text, int from, int same, int sameAtEnd, bool moreBefore, bool moreAfter)
     {
         int changedEnd = text.Length - sameAtEnd;
         int leftOut = Math.Max(0, changedEnd - same - ChangeKept);
         int to = leftOut > 0 ? same + ChangeKept : ContextEnd(text, changedEnd);
-        return (string.Concat(from > 0 ? LeftOutMark : "", text.Slice(from, to - from), to < text.Length ? LeftOutMark : ""), leftOut);
+        return (string.Concat(from > 0 || moreBefore ? LeftOutMark : "", text.Slice(from, to - from), to < text.Length || moreAfter ? LeftOutMark : ""), leftOut);
     }
 
     /// <summary>Where the context before what changed starts: at the start of a word, when one is near enough.</summary>
@@ -287,9 +293,11 @@ public sealed partial class ActionApplier
     }
 
     /// <summary>An edit's entry, counted already, into the rule's log while it has room, and into the Export log's step.</summary>
-    private void AddToLog(EditLogEntry change)
+    /// <param name="change">The edit.</param>
+    /// <param name="replaced">Whether it put something in the place of what was there, as a value set does.</param>
+    private void AddToLog(EditLogEntry change, bool replaced = false)
     {
-        var entry = change with { BuildsOn = op is not ("Set To" or SetWholeOperator or RemovePropertyOperator) };
+        var entry = change with { BuildsOn = !replaced && op is not ("Set To" or SetWholeOperator or RemovePropertyOperator) };
         if (context.Log.Count < context.LogLimit) context.Log.Add(entry);
         context.Step?.Edits.Add(entry);
     }
@@ -461,7 +469,7 @@ public sealed partial class ActionApplier
         {
             string[] before = pathAbove;
             pathAbove = pathAbove[1..];
-            Walk(node);
+            if (op != RemovePropertyOperator || !IsAtTarget || node is not ListValue list || !RemoveItem(list)) Walk(node);
             pathAbove = before;
             return;
         }
@@ -485,6 +493,21 @@ public sealed partial class ActionApplier
         if (!removed.IsAddedByRule) (obj.RemovedProperties ??= []).Add(removed);
         removedAny = true;
         Note(CanonicalWriter.Write(removed.Value), "(removed)");
+        return true;
+    }
+
+    /// <summary>
+    /// "Remove Property" on a place of the list a path names ("TurretDescriptorList &gt; Index2"): takes that item out, lines and
+    /// all, such as a squad's turret, which has no name to find it by. True when the list has it.
+    /// </summary>
+    private bool RemoveItem(ListValue list)
+    {
+        if (!target.StartsWith("Index", StringComparison.Ordinal) || !int.TryParse(target["Index".Length..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index)
+            || index >= list.Items.Count) return false;
+        string old = CanonicalWriter.Write(list.Items[index]);
+        list.RemoveItemAt(index);
+        removedAny = true;
+        Note(old, "(removed)");
         return true;
     }
 
@@ -603,13 +626,19 @@ public sealed partial class ActionApplier
             context.Why(fullTarget + " not added: the object it goes in was not found");
             return;
         }
-        if (obj.Properties.Any(property => property.Name == target))
+        var (text, comment) = CommentText.SplitTrailingComment(JsText.Trim(WithLineBreaks(value)));
+        if (obj.Properties.FirstOrDefault(property => property.Name == target) is Property there)
         {
+            // it has this very value, as from a Set To before it in the same rule: nothing was left to do, as for a Set To on it
+            if (text != "" && JsText.Trim(CanonicalWriter.Write(there.Value)) == text)
+            {
+                context.Why(fullTarget + " is already " + text);
+                return;
+            }
             context.Skipped++;
             context.Why(fullTarget + " not added: it is there already");
             return;
         }
-        var (text, comment) = CommentText.SplitTrailingComment(JsText.Trim(WithLineBreaks(value)));
         if (text == "")
         {
             context.Skipped++;
@@ -813,8 +842,15 @@ public sealed partial class ActionApplier
     {
         StringBuilder listText = listBefore ??= new StringBuilder();
         listText.Clear();
-        CanonicalWriter.WriteCompact(list, listText);
-        bool addedOnly = false;
+        // Tuned for speed: the list is only written out where its text is needed, and for an item put into a long one only the
+        // part around it. A mod with Steel Division 2 divisions generated puts some thousand numbers into a list of 26,000,
+        // which was written out twice for each: minutes. Keep it that way when tidying.
+        bool isLogged = context.Log.Count < context.LogLimit || context.Step is not null;
+        bool keepsOriginal = action.Comment is { Enabled: true, IncludeOriginalValue: true };
+        bool inPart = op == "Insert" && !keepsOriginal && list.Items.Count > LongList, isPart = false;
+        int first = 0, last = 0;
+        if (!inPart && (isLogged || keepsOriginal)) CanonicalWriter.WriteCompact(list, listText);
+        bool addedOnly = false, replaced = false;
 
         if (op == "Remove")
         {
@@ -904,29 +940,88 @@ public sealed partial class ActionApplier
             if (sameSquad >= 0)
             {
                 insert = false;
+                replaced = true;
                 at = sameSquad;
                 context.Why(fullTarget + " already has an entry for this squad: replaced");
             }
 
+            // so does a second rule for a unit a division has ("Several rules for unit"), its pack a second time too: two mods
+            // that put one unit in the same division, or a mod that changes a unit another one put in. And a key a MAP has
+            // already stops mod generation ("Duplicated key"), as when two mods each fill the same spare tab
+            int same = !insert ? -1
+                : target is "UnitRuleList" or "TransportRuleList" or "PackList" or "PackIds" ? IndexOfDivisionUnit(list, body)
+                : list.TypeName == "MAP" ? IndexOfMapKey(list, body) : -1;
+            if (same >= 0)
+            {
+                if (JsText.Trim(CanonicalWriter.Write(list.Items[same])) == body)
+                {
+                    context.Why(fullTarget + " already has " + body);
+                    return;
+                }
+                insert = false;
+                replaced = true;
+                at = same;
+                context.Why(fullTarget + " already has one for this " + (list.TypeName == "MAP" ? "key" : "unit") + ": replaced");
+            }
+
             if (insert)
             {
+                if (inPart && isLogged)
+                {
+                    isPart = true;
+                    (first, last) = Around(list, at);
+                    WritePart(list, first, last, listText);
+                    last++;
+                }
                 list.Items.Insert(at, item);
                 addedOnly = true;
             }
             else
             {
+                if (inPart && isLogged) CanonicalWriter.WriteCompact(list, listText);
                 if (list.Items[at].LeadingComments is not null) item.LeadingComments = list.Items[at].LeadingComments;
                 list.Items[at] = item.TakesPlaceOf(list.Items[at]);
             }
         }
         // the value before goes into the comment only when the comment asks for it
-        list.AddedComment = (list.AddedComment ?? "") + CommentFor(action.Comment is { Enabled: true, IncludeOriginalValue: true } ? listText.ToString() : "");
+        list.AddedComment = (list.AddedComment ?? "") + CommentFor(keepsOriginal ? listText.ToString() : "");
         context.Edits++;
-        if (context.Log.Count >= context.LogLimit && context.Step is null) return;
+        if (!isLogged) return;
         StringBuilder after = listAfter ??= new StringBuilder();
         after.Clear();
-        CanonicalWriter.WriteCompact(list, after);
-        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, Contents(listText, ref spareBefore), Contents(after, ref spareAfter)) with { AddsOnly = addedOnly });
+        if (isPart) WritePart(list, first, last, after);
+        else CanonicalWriter.WriteCompact(list, after);
+        AddToLog(EditLogEntry.OfChange(descriptor.LogName, fullTarget, Contents(listText, ref spareBefore), Contents(after, ref spareAfter), moreBefore: isPart && first > 0, moreAfter: isPart && last < list.Items.Count)
+            with { AddsOnly = addedOnly }, replaced);
+    }
+
+    /// <summary>More items than this make a long list, of which the log gets only the part around an item put in.</summary>
+    private const int LongList = 100;
+
+    /// <summary>How much of a long list's text is written on each side of an item put in: more than an entry of the log keeps (<see cref="EditLogEntry.OfChange(string, string, string, string)"/>).</summary>
+    private const int TextAround = 300;
+
+    /// <summary>The items around a place of a list, from the first up to (not with) the last, whose text is enough for the log.</summary>
+    private static (int First, int Last) Around(ListValue list, int at)
+    {
+        var text = new StringBuilder();
+        int first = at, last = at;
+        while (first > 0 && text.Length < TextAround) CanonicalWriter.WriteCompact(list.Items[--first], text);
+        text.Clear();
+        while (last < list.Items.Count && text.Length < TextAround) CanonicalWriter.WriteCompact(list.Items[last++], text);
+        return (first, last);
+    }
+
+    /// <summary>A part of a list as <see cref="CanonicalWriter.WriteCompact(NdfValue, StringBuilder)"/> writes the whole of it, with its start and end where it reaches them.</summary>
+    private static void WritePart(ListValue list, int first, int last, StringBuilder output)
+    {
+        if (first == 0) output.Append(CanonicalWriter.WriteCompact(new ListValue(list.TypeName, []))[..^1]);
+        for (int i = first; i < last; i++)
+        {
+            CanonicalWriter.WriteCompact(list.Items[i], output);
+            output.Append(',');
+        }
+        if (last == list.Items.Count) output.Append(']');
     }
 
     /// <summary>A whole number that may have spaces after its sign, such as "+ 2".</summary>
@@ -975,6 +1070,64 @@ public sealed partial class ActionApplier
         string bare = WithoutWhiteSpace(text);
         return list.Items.Any(item => WithoutWhiteSpace(CanonicalWriter.Write(item)) == bare);
     }
+
+    /// <summary>
+    /// Where a division's list already has the unit, transport or pack an item is for: TDeckUniteRule(UnitDescriptor = X ...), by the
+    /// property it starts with, or a MAP entry (X, 2), by its key. -1 when it has none, or the item is neither.
+    /// </summary>
+    /// <remarks>
+    /// Tuned for speed: only names are compared, and first by their ends, which tells nearly all apart: generated divisions put
+    /// thousands of packs' numbers into a list of 26,000. Keep it that way when tidying.
+    /// </remarks>
+    private static int IndexOfDivisionUnit(ListValue list, string text)
+    {
+        if (DivisionUnit().Match(text) is not { Success: true } own) return -1;
+        string key = own.Groups["key"].Value, property = own.Groups["property"].Value, name = key[(key.LastIndexOf('/') + 1)..];
+        for (int index = 0; index < list.Items.Count; index++)
+        {
+            string? each = list.Items[index] switch
+            {
+                PairValue { Kind: PairKind.Pair } entry when property == "" && entry.First.IsPrimitive => CanonicalWriter.PrimitiveText(entry.First),
+                ObjectValue rule when property != "" && rule.Properties.FirstOrDefault(each => each.Name == property)?.Value is { IsPrimitive: true } named => CanonicalWriter.PrimitiveText(named),
+                // one a rule of this run has put in
+                ScalarValue { Kind: ScalarKind.Raw } written when written.Text.Contains(name, StringComparison.Ordinal)
+                    && DivisionUnit().Match(written.Text) is { Success: true } other && other.Groups["property"].Value == property => other.Groups["key"].Value,
+                _ => null,
+            };
+            if (each is not null && each.EndsWith(name, StringComparison.Ordinal) && IsKey(each, key)) return index;
+        }
+        return -1;
+    }
+
+    /// <summary>Where a MAP already has the key of a pair, written (key, value): -1 when it has none, or the key is no single value.</summary>
+    /// <remarks>Tuned for speed: only keys are written out and compared, as the numbers of all units are one MAP of thousands. Keep it that way when tidying.</remarks>
+    private static int IndexOfMapKey(ListValue map, string text)
+    {
+        if (MapKey().Match(text) is not { Success: true } own) return -1;
+        ReadOnlySpan<char> key = WithoutQuotes(own.Groups["key"].ValueSpan);
+        for (int index = 0; index < map.Items.Count; index++)
+        {
+            string? each = map.Items[index] switch
+            {
+                // Steel Division 2's EDefaultFactories/tank reads as a calculation with two names, and is written with spaces
+                PairValue { Kind: PairKind.Pair, First: BinaryValue name } => WithoutWhiteSpace(CanonicalWriter.PrimitiveText(name)),
+                PairValue { Kind: PairKind.Pair } pair when pair.First.IsPrimitive => CanonicalWriter.PrimitiveText(pair.First),
+                // one a rule of this run has put in
+                ScalarValue { Kind: ScalarKind.Raw } written when written.Text.AsSpan().Contains(key, StringComparison.Ordinal) && MapKey().Match(written.Text) is { Success: true } other => other.Groups["key"].Value,
+                _ => null,
+            };
+            if (each is not null && WithoutQuotes(each).SequenceEqual(key)) return index;
+        }
+        return -1;
+    }
+
+    private static ReadOnlySpan<char> WithoutQuotes(ReadOnlySpan<char> text) => text.Length >= 2 && text[0] is '"' or '\'' && text[^1] == text[0] ? text[1..^1] : text;
+
+    [GeneratedRegex("""\A\(\s*(?<key>"[^"]*"|'[^']*'|[^\s,()\[\]"']+)\s*,""")]
+    private static partial Regex MapKey();
+
+    [GeneratedRegex(@"\A(?:TDeck(?:Unite|Transport)Rule\s*\(\s*(?<property>UnitDescriptor|TransportDescriptor)\s*=\s*|\(\s*)(?<key>[^\s,()]+)")]
+    private static partial Regex DivisionUnit();
 
     /// <summary>
     /// Where the catalog already has an entry for the squad the item names (Identifier = "..."), -1 when it has none: two mods

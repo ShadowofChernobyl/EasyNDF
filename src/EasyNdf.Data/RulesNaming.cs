@@ -36,4 +36,21 @@ public static class RulesNaming
         }
         return last;
     }
+
+    /// <summary>Whether a rule has a name in one of its texts, as a word of its own and not as a part of a longer name.</summary>
+    public static bool Names(JsonNode? rule, string name) => rule switch
+    {
+        JsonObject its => its.Any(property => Names(property.Value, name)),
+        JsonArray list => list.Any(item => Names(item, name)),
+        JsonValue value when value.TryGetValue(out string? text) => IsWordIn(text, name),
+        _ => false,
+    };
+
+    private static bool IsWordIn(string text, string name)
+    {
+        static bool IsPart(char letter) => char.IsAsciiLetterOrDigit(letter) || letter == '_';
+        for (int at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
+            if ((at == 0 || !IsPart(text[at - 1])) && (at + name.Length == text.Length || !IsPart(text[at + name.Length]))) return true;
+        return false;
+    }
 }

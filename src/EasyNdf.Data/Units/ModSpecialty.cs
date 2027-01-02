@@ -102,6 +102,47 @@ public sealed class ModSpecialty
     /// <summary>The mod's specialty of a code name; null when it adds none.</summary>
     public static ModSpecialty? Of(Mod mod, string name) => mod.Specialties.FirstOrDefault(specialty => specialty.Name == name);
 
+    /// <summary>
+    /// A specialty's rules deleted: a changed one of the game's is the game's again, a deleted one too, on the units Delete
+    /// took it off, and one of the mod's own is taken off its units with it: the game closes when its Armory is opened while
+    /// any unit has one not in its list.
+    /// </summary>
+    /// <param name="mod">The mod.</param>
+    /// <param name="name">The specialty's code name.</param>
+    /// <param name="units">The game's units by descriptor, before the mod's changes.</param>
+    public static void TakeBack(Mod mod, string name, IReadOnlyDictionary<string, Unit> units)
+    {
+        if (Of(mod, name) is not ModSpecialty specialty) return;
+        void Change(UnitValues values, string unit, IReadOnlyList<string>? game)
+        {
+            if (values.Specialties is not { } has) return;
+            if (!specialty.EditsGame) values.Specialties = [.. has.Where(each => each != name)];
+            // deleted before the units were kept: those that had it and whose specialties the mod sets without it
+            else if (specialty.Removed && (specialty.TakenFrom?.Contains(unit) ?? game?.Contains(name) == true)) values.Specialties = WithBack([.. has], name, game);
+        }
+        foreach (UnitEdit edit in mod.UnitEdits.ToList())
+        {
+            IReadOnlyList<string>? game = units.GetValueOrDefault(edit.Descriptor)?.Specialties;
+            Change(edit, edit.Descriptor, game);
+            // a list that is the game's again is no change
+            if (game is not null && edit.Specialties?.SequenceEqual(game, StringComparer.Ordinal) == true) edit.Specialties = null;
+            UnitEdit.LetGoOfIfEmpty(mod, edit.Descriptor);
+        }
+        foreach (ModUnit added in mod.Units) Change(added, added.Descriptor, units.GetValueOrDefault(added.MadeFrom)?.Specialties);
+        mod.Specialties.RemoveAll(each => each.Name == name);
+    }
+
+    /// <summary>A unit's specialties with one it had before the mod's changes back in its place; at the end when it had none of it.</summary>
+    public static List<string> WithBack(List<string> specialties, string name, IReadOnlyList<string>? before)
+    {
+        if (specialties.Contains(name)) return specialties;
+        int place = before is null ? -1 : before.ToList().IndexOf(name);
+        int at = place < 0 ? -1 : specialties.FindIndex(each => before!.Skip(place + 1).Contains(each));
+        List<string> back = [.. specialties];
+        back.Insert(at < 0 ? back.Count : at, name);
+        return back;
+    }
+
     /// <summary>A copy that shares nothing with this one.</summary>
     public ModSpecialty Copy() => FromJson(ToJson());
 

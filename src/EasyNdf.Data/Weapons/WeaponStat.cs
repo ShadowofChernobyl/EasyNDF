@@ -168,8 +168,8 @@ public sealed record WeaponStat(string Field, Func<Weapon, double?> Read, Func<W
         if (IsWholeIn(game) && (value != Math.Floor(value) || value > int.MaxValue)) return null;
         if (Highest is double highest && value > highest) return null;
         if (Field == WeaponField.DamageLevel && !ArmorLevels.Allows(levels, DamageFamilyKey(weapon), (int)value)) return null;
-        // what WARNO's generation stops on (WeaponLimits)
-        if (game != GameTitle.SteelDivision2 && LimitsNow(weapon) is NumberLimits limits && !limits.Allow(value)) return null;
+        // what the game's generation stops on (WeaponLimits)
+        if (LimitsNow(weapon, game) is NumberLimits limits && !limits.Allow(value)) return null;
         // shots fired at the same moment come out of one salvo
         if (Field == WeaponFileValues.SimultaneousShots && weapon.ShotsPerSalvo is double perSalvo && value > perSalvo) return null;
         if (Field == WeaponField.ShotsPerSalvo && weapon.FileNumber(WeaponFileValues.SimultaneousShots) is double atOnce && value < atOnce) return null;
@@ -180,6 +180,19 @@ public sealed record WeaponStat(string Field, Func<Weapon, double?> Read, Func<W
     /// The limits a value of a WARNO weapon has beside its own <see cref="Lowest"/> and <see cref="Highest"/>, from the
     /// weapon's other numbers and its kind of projectile (<see cref="WeaponLimits"/>); null when it has none.
     /// </summary>
+    /// <param name="weapon">The weapon.</param>
+    /// <param name="game">The game it is from; Steel Division 2 has fewer of them (<see cref="WeaponLimits.FindInSteelDivision"/>), and a narrower spread angle. Null for WARNO.</param>
+    public NumberLimits? LimitsNow(Weapon weapon, GameTitle? game) => game != GameTitle.SteelDivision2 ? LimitsNow(weapon) : Target switch
+    {
+        "AngleDispersion" => new() { AtMost = WeaponLimits.WidestSteelDivisionSpread },
+        "TimeBetweenTwoShots" => new() { AtMost = weapon.Reload },
+        "TimeBetweenTwoSalvos" => new() { Above = 0, AtLeast = weapon.FileNumber("TimeBetweenTwoShots") },
+        "DispersionAtMaxRangeGRU" or "TimeBetweenTwoSalvos_Min" or "TimeBetweenTwoSalvos_Max" => LimitsNow(weapon),
+        string range when WeaponLimits.Ranges.Any(pair => range == pair.Minimum || range == pair.Maximum) => LimitsNow(weapon),
+        _ => null,
+    };
+
+    /// <inheritdoc cref="LimitsNow(Weapon, GameTitle?)"/>
     public NumberLimits? LimitsNow(Weapon weapon)
     {
         string kind = WeaponLimits.KindOf(weapon.FileValue("ProjectileType") ?? "");

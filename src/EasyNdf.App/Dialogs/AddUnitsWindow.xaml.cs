@@ -436,7 +436,7 @@ public partial class AddUnitsWindow : UserControl
 public sealed class AddUnitsRow : Bevel
 {
     private readonly Grid cells = new();
-    private readonly CheckBox tick = new() { IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox tick = new() { IsHitTestVisible = false, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
     private AddUnitsLine? line;
 
     /// <summary>Builds the row when the list gives it its line.</summary>

@@ -16,7 +16,7 @@ namespace EasyNdf.App.Units;
 /// delay and length, how it stacks and what its unit must be. Button, for one that starts on order: its button's text,
 /// tooltip and spot in the order panel. Effects: what it does to each target and to its unit.
 /// Create or Done keeps it, while what is missing is said at their left; Cancel or Esc closes it without, asking first
-/// when something was changed.
+/// when something was changed. One of WARNO's own opens on its effects, and only their numbers can be changed.
 /// </summary>
 public sealed class AbilityPopup
 {
@@ -41,6 +41,9 @@ public sealed class AbilityPopup
     private readonly Func<ModAbility, string?> keep;
     private readonly Action back;
     private readonly Action<ModAbility>? delete;
+
+    /// <summary>The ability as WARNO has it, when it is one of WARNO's; null for the mod's own.</summary>
+    private readonly GameAbilityParts? game;
 
     private readonly TextBox nameBox = new();
     private readonly TextBox rangeBox = new() { Width = 70 }, delayBox = new() { Width = 70 }, lastsBox = new() { Width = 70 };
@@ -71,9 +74,12 @@ public sealed class AbilityPopup
     /// <param name="back">Cancel or Esc.</param>
     /// <param name="delete">Delete…, for an ability being changed; null for a new one.</param>
     /// <param name="placeOf">Where an ability's button is, and which of the game's orders its units have buttons for.</param>
+    /// <param name="list">The pop-up its parent was opened from, for its breadcrumb; null for Specialties.</param>
+    /// <param name="game">For one of WARNO's abilities, it as WARNO has it: only its effects' numbers can be changed.</param>
     public AbilityPopup(ModAbility? editing, IReadOnlySet<string> takenNames, string parent, Func<ModAbility, string?> keep, Action back, Action<ModAbility>? delete,
-        Func<ModAbility, ButtonPlace> placeOf)
+        Func<ModAbility, ButtonPlace> placeOf, string? list = null, GameAbilityParts? game = null)
     {
+        this.game = game;
         this.placeOf = placeOf;
         this.editing = editing;
         this.takenNames = takenNames;
@@ -82,8 +88,8 @@ public sealed class AbilityPopup
         this.delete = delete;
         ModAbility start = editing ?? new ModAbility();
         conditions = [.. start.Conditions];
-        targetEffects = new EffectList(start.TargetEffects, ShowProblem);
-        selfEffects = new EffectList(start.SelfEffects, ShowProblem);
+        targetEffects = new EffectList(start.TargetEffects, ShowProblem, game?.OnTargets);
+        selfEffects = new EffectList(start.SelfEffects, ShowProblem, game?.OnItself);
         conditionList = new ItemList(() => conditions.Select(ConditionText).ToList(), at =>
         {
             conditions.RemoveAt(at);
@@ -91,13 +97,14 @@ public sealed class AbilityPopup
 
         string title = Texts.Get(editing is null ? "Units.Ability.New.Title" : "Units.Ability.Edit.Title");
         var heading = new TextBlock { Text = title, FontWeight = FontWeights.Bold };
-        var crumb = new TextBlock { Text = Texts.Get("Units.Pane.Specialties") + " › " + parent + " › " + title, FontSize = 11, Margin = new Thickness(0, 0, 0, 7), TextTrimming = TextTrimming.CharacterEllipsis };
+        var crumb = new TextBlock { Text = (list ?? Texts.Get("Units.Pane.Specialties")) + " › " + parent + " › " + title, FontSize = 11, Margin = new Thickness(0, 0, 0, 7), TextTrimming = TextTrimming.CharacterEllipsis };
         crumb.SetResourceReference(TextBlock.ForegroundProperty, "muted");
 
         var nameRow = Fields();
-        nameBox.Text = start.Title;
+        nameBox.Text = game is null ? start.Title : SpecialtyPopup.GameAbilityLabel(start.Name);
         nameBox.Tag = Texts.Get("Units.Ability.Name.Hint");
-        nameBox.ToolTip = Texts.Get("Units.Ability.Name.Tip");
+        nameBox.ToolTip = game is null ? Texts.Get("Units.Ability.Name.Tip") : OnlyNumbers;
+        nameBox.IsReadOnly = game is not null;
         nameBox.TextChanged += (_, _) =>
         {
             ShowProblem();
@@ -107,10 +114,16 @@ public sealed class AbilityPopup
 
         var tabs = new TabControl { Margin = new Thickness(0, 8, 0, 0), Height = 330 };
         tabs.SetResourceReference(FrameworkElement.StyleProperty, "SheetTabs");
-        tabs.Items.Add(Tab("Units.Ability.Targets", TargetsPage(start)));
-        tabs.Items.Add(Tab("Units.Ability.When", WhenPage(start)));
+        tabs.Items.Add(Tab("Units.Ability.Targets", OnlyShown(TargetsPage(start))));
+        tabs.Items.Add(Tab("Units.Ability.When", OnlyShown(WhenPage(start))));
         tabs.Items.Add(buttonTab = Tab("Units.Ability.Button", ButtonPage(start)));
         tabs.Items.Add(Tab("Units.Ability.Effects", EffectsPage()));
+        if (game is not null)
+        {
+            tabs.SelectedIndex = tabs.Items.Count - 1;
+            // its color is WARNO's, which the list of colors may not have
+            circleColor.Visibility = Visibility.Collapsed;
+        }
         starts.SelectionChanged += (_, _) =>
         {
             ShowButton();
@@ -130,9 +143,28 @@ public sealed class AbilityPopup
         asOpened = Text(Current());
         box.Loaded += (_, _) => box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
         {
+            if (game is not null)
+            {
+                box.Focus();
+                return;
+            }
             nameBox.Focus();
             nameBox.SelectAll();
         });
+    }
+
+    /// <summary>Why the rest of one of WARNO's abilities is off.</summary>
+    private static string OnlyNumbers => Texts.Get("Units.Ability.OnlyNumbers.Tip");
+
+    /// <summary>A page of one of WARNO's abilities: to be read, with the reason over all of it.</summary>
+    private StackPanel OnlyShown(StackPanel page)
+    {
+        if (game is null) return page;
+        page.IsEnabled = false;
+        page.Background = Brushes.Transparent;
+        page.ToolTip = OnlyNumbers;
+        ToolTipService.SetShowOnDisabled(page, true);
+        return page;
     }
 
     private static TabItem Tab(string header, UIElement content)
@@ -150,7 +182,7 @@ public sealed class AbilityPopup
     private StackPanel TargetsPage(ModAbility start)
     {
         var fields = Fields();
-        rangeBox.Text = start.RangeGru.ToString(CultureInfo.CurrentCulture);
+        rangeBox.Text = start.RangeGru.ToString(Texts.Catalog.Culture);
         rangeBox.TextChanged += (_, _) => ShowProblem();
         AddField(fields, "Units.Ability.Range", WithUnit(rangeBox, Texts.Get("Units.Ability.Range.Unit")), "Units.Ability.Range.Tip");
         Fill(affects, [(ModAbility.Enemy, "Units.Ability.Affects.Enemy"), (ModAbility.Allied, "Units.Ability.Affects.Allied"), (ModAbility.Own, "Units.Ability.Affects.Own"), (ModAbility.AnySide, "Units.Ability.Affects.Any")], start.Affects);
@@ -241,10 +273,10 @@ public sealed class AbilityPopup
         Fill(starts, [("Auto", "Units.Ability.Starts.Auto"), ("Order", "Units.Ability.Starts.Order")], start.Starts);
         ((ComboBoxItem)starts.Items[1]).ToolTip = Texts.Get("Units.Ability.Starts.Order.Tip");
         AddField(fields, "Units.Ability.Starts", starts, "Units.Ability.Starts.Tip");
-        delayBox.Text = start.Delay.ToString("0.##", CultureInfo.CurrentCulture);
+        delayBox.Text = start.Delay.ToString("0.##", Texts.Catalog.Culture);
         delayBox.TextChanged += (_, _) => ShowProblem();
         AddField(fields, "Units.Ability.Delay", WithUnit(delayBox, Texts.Get("Units.Ability.Delay.Unit")), "Units.Ability.Delay.Tip");
-        lastsBox.Text = start.Lasts is double lasts ? lasts.ToString("0.##", CultureInfo.CurrentCulture) : "";
+        lastsBox.Text = start.Lasts is double lasts ? lasts.ToString("0.##", Texts.Catalog.Culture) : "";
         lastsBox.Tag = Texts.Get("Units.Ability.Lasts.Hint");
         lastsBox.TextChanged += (_, _) => ShowProblem();
         AddField(fields, "Units.Ability.Lasts", WithUnit(lastsBox, Texts.Get("Units.Ability.Seconds")), "Units.Ability.Lasts.Tip");
@@ -285,13 +317,24 @@ public sealed class AbilityPopup
         return new StackPanel { Children = { fields, label, conditionList.Box, add } };
     }
 
-    private static string ConditionText(AbilityCondition condition) => condition.Kind switch
+    /// <summary>Whose units an ability affects, as its list says it.</summary>
+    internal static string AffectsText(string affects) => affects switch
     {
+        ModAbility.Enemy => Texts.Get("Units.Ability.Affects.Enemy"),
+        ModAbility.Allied => Texts.Get("Units.Ability.Affects.Allied"),
+        ModAbility.Own => Texts.Get("Units.Ability.Affects.Own"),
+        _ => Texts.Get("Units.Ability.Affects.Any"),
+    };
+
+    /// <summary>A condition as its list shows it; one of WARNO's that is none of these by its name in the files.</summary>
+    internal static string ConditionText(AbilityCondition condition) => condition.Kind switch
+    {
+        AbilityCondition.NotMoving => Texts.Get("Units.Ability.Condition.NotMoving"),
         AbilityCondition.Moving => Texts.Get("Units.Ability.Condition.Moving"),
-        AbilityCondition.AfterFiring => Texts.Get("Units.Ability.Condition.AfterFiring.Line", ("seconds", (condition.Seconds ?? 0).ToString("0.##", CultureInfo.CurrentCulture))),
+        AbilityCondition.AfterFiring => Texts.Get("Units.Ability.Condition.AfterFiring.Line", ("seconds", (condition.Seconds ?? 0).ToString("0.##", Texts.Catalog.Culture))),
         AbilityCondition.HasTag => Texts.Get("Units.Ability.Condition.HasTag") + ": " + condition.Tag,
         AbilityCondition.HasNotTag => Texts.Get("Units.Ability.Condition.HasNotTag") + ": " + condition.Tag,
-        _ => Texts.Get("Units.Ability.Condition.NotMoving"),
+        _ => condition.Kind,
     };
 
     // ---- Button ----
@@ -447,6 +490,9 @@ public sealed class AbilityPopup
 
     private string Problem()
     {
+        // a number being typed into an effect
+        if ((targetEffects.Problem ?? selfEffects.Problem) is string number) return number;
+        if (game is not null) return "";
         if (nameBox.Text.Trim() == "" || !ModSpecialty.IsName(Code)) return Texts.Get("Units.Specialty.Problem.Name");
         if (takenNames.Contains(Code)) return Texts.Get("Units.Ability.Problem.Taken");
         if (Number(rangeBox.Text) is not double range || range < 0) return Texts.Get("Units.Ability.Problem.Range");
@@ -610,6 +656,15 @@ public sealed class AbilityPopup
         private readonly Button removeButton = new();
         private int at = -1;
 
+        /// <summary>Told of the line clicked.</summary>
+        public Action<int>? Clicked { get; init; }
+
+        /// <summary>Whether a line has the star of a changed value.</summary>
+        public Func<int, bool>? IsStarred { get; init; }
+
+        /// <summary>Why no line can be taken out; null where they can.</summary>
+        public string? WhyNotRemove { get; init; }
+
         /// <summary>The name of the add row's text boxes, where Enter adds to the list.</summary>
         public const string AddBoxName = "AddRowBox";
 
@@ -659,6 +714,7 @@ public sealed class AbilityPopup
                 };
             }
             IconButtonSetup(removeButton, "−", removeTip);
+            if (WhyNotRemove is not null) removeButton.ToolTip = WhyNotRemove;
             removeButton.Click += (_, _) =>
             {
                 if (at < 0 || at >= lines().Count) return;
@@ -689,17 +745,20 @@ public sealed class AbilityPopup
             for (int index = 0; index < all.Count; index++)
             {
                 int each = index;
-                var line = new Border { Child = new TextBlock { Text = all[index], TextTrimming = TextTrimming.CharacterEllipsis }, Padding = new Thickness(4, 2, 4, 2), Background = Brushes.Transparent };
+                var text = new TextBlock { Text = all[index], TextTrimming = TextTrimming.CharacterEllipsis };
+                if (IsStarred?.Invoke(index) == true) text.Inlines.Add(ModMarks.Star());
+                var line = new Border { Child = text, Padding = new Thickness(4, 2, 4, 2), Background = Brushes.Transparent };
                 if (index == at) line.SetResourceReference(Border.BackgroundProperty, "sel");
                 line.MouseLeftButtonDown += (_, _) =>
                 {
                     at = each;
                     Show();
+                    Clicked?.Invoke(each);
                 };
                 rows.Children.Add(line);
             }
             if (all.Count == 0) rows.Children.Add(Muted(Texts.Get("Units.Specialty.Values.None"), new Thickness(4, 2, 4, 2)));
-            removeButton.IsEnabled = at >= 0 && at < all.Count;
+            removeButton.IsEnabled = WhyNotRemove is null && at >= 0 && at < all.Count;
         }
 
         private static Button IconButton(string text, string tip)
@@ -720,42 +779,151 @@ public sealed class AbilityPopup
         }
     }
 
-    /// <summary>A list of effects with its add row: the effect, then what it takes (how and an amount, a damage type, a side, a tag, an icon, yes or no).</summary>
+    /// <summary>
+    /// A list of effects with its add row: the effect, then what it takes (how and an amount, a damage type, a side, a tag, an icon, yes or no).
+    /// The row takes an effect clicked in the list, and a number typed then is that effect's, until another kind is chosen, one is
+    /// added or Enter is pressed. For one of WARNO's abilities that is all it does.
+    /// </summary>
     internal sealed class EffectList
     {
         private readonly ComboBox kind = new(), how = new() { Width = 104, Margin = new Thickness(6, 0, 0, 0) }, option = new() { Width = 104, Margin = new Thickness(6, 0, 0, 0) };
         private readonly TextBox amount = new() { Width = 46, Text = "0", Margin = new Thickness(6, 0, 0, 0) };
         private readonly ItemList list;
+        private readonly Action changed;
+
+        /// <summary>The effects as WARNO has them, for one of its abilities; null for the mod's own.</summary>
+        private readonly IReadOnlyList<GameEffect>? game;
+
+        /// <summary>The effect whose number the add row changes; -1 while the row is for a new one.</summary>
+        private int editing = -1;
+
+        /// <summary>Whether the number typed last was wrong, and so holds Done back: told from the row no more once another kind is chosen in it.</summary>
+        private bool isWrong;
+
+        /// <summary>While the add row takes an effect clicked: what that sets is no choice of the user's.</summary>
+        private bool isTaking;
 
         public List<AbilityEffect> Effects { get; }
+
+        /// <summary>What is wrong with the number being typed into an effect; null when nothing is.</summary>
+        public string? Problem => editing < 0 ? null : WhyNotNumber();
 
         public Bevel Box => list.Box;
 
         public StackPanel Adder { get; }
 
-        public EffectList(IEnumerable<AbilityEffect> start, Action changed)
+        public EffectList(IEnumerable<AbilityEffect> start, Action changed, IReadOnlyList<GameEffect>? game = null)
         {
+            this.changed = changed;
+            this.game = game;
             Effects = [.. start];
             list = new ItemList(() => Effects.Select(Line).ToList(), at =>
             {
+                editing = -1;
                 Effects.RemoveAt(at);
                 changed();
-            });
+            })
+            {
+                Clicked = Take, WhyNotRemove = game is null ? null : OnlyNumbers,
+                IsStarred = game is null ? null : at => ModMarks.AreShown && Effects[at].Amount != game[at].Effect.Amount,
+            };
             foreach (AbilityEffects.Kind each in AbilityEffects.Values.Concat(AbilityEffects.Others))
                 kind.Items.Add(new ComboBoxItem { Content = KindText(each.Name), Tag = each.Name });
             kind.SelectedIndex = 0;
-            kind.SelectionChanged += (_, _) => Shown();
+            kind.SelectionChanged += (_, _) =>
+            {
+                LetGo();
+                Shown();
+            };
             Fill(how, [(AbilityEffect.AddPercent, "Units.Ability.How.AddPercent"), (AbilityEffect.Add, "Units.Specialty.How.Add"), (AbilityEffect.Multiply, "Units.Specialty.How.Multiply"),
                 (AbilityEffect.Set, "Units.Specialty.How.Set")], AbilityEffect.AddPercent);
-            how.SelectionChanged += (_, _) => amount.Text = Chosen(how) == AbilityEffect.Multiply ? "1" : "0";
-            Adder = list.AddRow([kind, how, option, amount], "Units.Ability.Effect.Add.Tip", "Units.Ability.Effect.Remove.Tip", WhyNot, () =>
+            how.SelectionChanged += (_, _) =>
+            {
+                LetGo();
+                amount.Text = Chosen(how) == AbilityEffect.Multiply ? "1" : "0";
+            };
+            option.SelectionChanged += (_, _) => LetGo();
+            amount.TextChanged += (_, _) => Typed();
+            Adder = list.AddRow([kind, how, option, amount], "Units.Ability.Effect.Add.Tip", "Units.Ability.Effect.Remove.Tip", () => game is null ? WhyNot() : OnlyNumbers, () =>
             {
                 if (Made() is not AbilityEffect made) return false;
+                editing = -1;
                 Effects.Add(made);
                 changed();
                 return true;
             });
+            // Enter ends the change of a number; the next one typed is a new effect's
+            amount.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != Key.Enter || editing < 0) return;
+                e.Handled = true;
+                if (game is null && Problem is null) editing = -1;
+            };
             Shown();
+            if (game is null) return;
+            foreach (ComboBox choice in new[] { kind, how, option }) (choice.IsEnabled, choice.ToolTip) = (false, OnlyNumbers);
+            foreach (Control part in new Control[] { kind, how, option, amount }) ToolTipService.SetShowOnDisabled(part, true);
+            amount.IsEnabled = false;
+        }
+
+        private static ComboBoxItem? ItemOf(ComboBox box, string value) => box.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag as string == value);
+
+        /// <summary>A click on an effect in the list: the add row takes it, its number ready to be typed over.</summary>
+        private void Take(int at)
+        {
+            AbilityEffect effect = Effects[at];
+            StopEditing();
+            if (game is not null) amount.IsEnabled = false;
+            if (ItemOf(kind, effect.Kind) is not ComboBoxItem its) return;
+            isTaking = true;
+            kind.SelectedItem = its;
+            if (effect.How is string way && how.Visibility == Visibility.Visible) how.SelectedItem = ItemOf(how, way);
+            if (effect.Option is string chosen)
+            {
+                // several tags at once are none of the list's
+                if (ItemOf(option, chosen) is null) option.Items.Add(new ComboBoxItem { Content = OptionText(chosen), Tag = chosen });
+                option.SelectedItem = ItemOf(option, chosen);
+            }
+            if (effect.Amount is double number) amount.Text = number.ToString("0.####", Texts.Catalog.Culture);
+            // damage taken multiplied, as WARNO's Reservist has it, is no percentage
+            amount.ToolTip = effect is { Kind: "DamageTaken", How: not AbilityEffect.AddPercent } ? null : AmountTip();
+            isTaking = false;
+            if (effect.Amount is null || game is not null && game[at].Field is null) return;
+            editing = at;
+            amount.IsEnabled = true;
+            // after the click, which gives the list the keyboard
+            amount.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+            {
+                amount.Focus();
+                amount.SelectAll();
+            });
+        }
+
+        /// <summary>Another kind, way or option chosen: the row is for a new effect again.</summary>
+        private void LetGo()
+        {
+            if (!isTaking) StopEditing();
+        }
+
+        /// <summary>The row lets go of the effect whose number it has; one typed wrong, which the effect did not take, no longer holds Done back.</summary>
+        private void StopEditing()
+        {
+            bool wasWrong = isWrong;
+            (editing, isWrong) = (-1, false);
+            if (wasWrong) changed();
+        }
+
+        /// <summary>A number typed: the effect's the row took, as long as it is one.</summary>
+        private void Typed()
+        {
+            if (isTaking || editing < 0) return;
+            isWrong = WhyNotNumber() is not null;
+            if (!isWrong && Number(amount.Text) is double typed)
+            {
+                Effects[editing] = Effects[editing] with { Amount = Kind.Takes == AbilityEffects.Takes.Armor || AbilityEffects.IsWhole(Kind) ? Math.Round(typed) : typed };
+                list.Show();
+            }
+            changed();
         }
 
         private AbilityEffects.Kind Kind => AbilityEffects.Of(Chosen(kind))!;
@@ -783,23 +951,33 @@ public sealed class AbilityPopup
             option.SelectedIndex = option.Items.Count > 0 ? 0 : -1;
             option.Width = takes is AbilityEffects.Takes.Tag or AbilityEffects.Takes.Icon or AbilityEffects.Takes.YesNo ? 156 : 104;
             amount.Text = takes switch { AbilityEffects.Takes.Armor => "1", AbilityEffects.Takes.DamagePerSecond => "2", _ => Chosen(how) == AbilityEffect.Multiply ? "1" : "0" };
-            amount.ToolTip = takes switch
-            {
-                AbilityEffects.Takes.DamagePerSecond when Kind.Name == "Heal" => Texts.Get("Units.Ability.Amount.Heal.Tip"),
-                AbilityEffects.Takes.DamagePerSecond => Texts.Get("Units.Ability.Amount.DamageTaken.Tip"),
-                AbilityEffects.Takes.Armor => Texts.Get("Units.Ability.Amount.Armor.Tip"),
-                _ => null,
-            };
+            amount.ToolTip = AmountTip();
+        }
+
+        /// <summary>What the amount is, for the kinds that need it said.</summary>
+        private string? AmountTip() => Kind.Takes switch
+        {
+            AbilityEffects.Takes.DamagePerSecond when Kind.Name == "Heal" => Texts.Get("Units.Ability.Amount.Heal.Tip"),
+            AbilityEffects.Takes.DamagePerSecond => Texts.Get("Units.Ability.Amount.DamageTaken.Tip"),
+            AbilityEffects.Takes.Armor => Texts.Get("Units.Ability.Amount.Armor.Tip"),
+            _ => null,
+        };
+
+        /// <summary>What is wrong with the amount for the effect chosen; null when nothing is.</summary>
+        private string? WhyNotNumber()
+        {
+            if (kind.SelectedItem is null || Kind.Takes is not (AbilityEffects.Takes.Value or AbilityEffects.Takes.DamagePerSecond or AbilityEffects.Takes.Armor)) return null;
+            if (Number(amount.Text) is not double typed) return Texts.Get("Units.Ability.Amount.Number");
+            if (Kind.Takes == AbilityEffects.Takes.Armor && Math.Round(typed) is < AbilityEffects.LowestArmor or > AbilityEffects.HighestArmor)
+                return Texts.Get("Units.Ability.Amount.Armor.Range", ("lowest", AbilityEffects.LowestArmor), ("highest", AbilityEffects.HighestArmor));
+            return Kind.Name == "Heal" && typed <= 0 ? Texts.Get("Units.Ability.Amount.Heal.Least") : null;
         }
 
         /// <summary>Why the effect chosen cannot be added with its amount; null when it can.</summary>
         private string? WhyNot()
         {
             if (kind.SelectedItem is null || Kind.Takes is not (AbilityEffects.Takes.Value or AbilityEffects.Takes.DamagePerSecond or AbilityEffects.Takes.Armor)) return null;
-            if (Number(amount.Text) is not double typed) return Texts.Get("Units.Ability.Amount.Number");
-            if (Kind.Takes == AbilityEffects.Takes.Armor && Math.Round(typed) is < AbilityEffects.LowestArmor or > AbilityEffects.HighestArmor)
-                return Texts.Get("Units.Ability.Amount.Armor.Range", ("lowest", AbilityEffects.LowestArmor), ("highest", AbilityEffects.HighestArmor));
-            if (Kind.Name == "Heal" && typed <= 0) return Texts.Get("Units.Ability.Amount.Heal.Least");
+            if (WhyNotNumber() is string why) return why;
             // +0, +0% and ×1 do nothing (a whole-number value as it is kept: +0.4 is +0)
             return Kind.Takes != AbilityEffects.Takes.Armor && Made() is { } made
                 && (made.How == AbilityEffect.Multiply ? made.Amount == 1 : made.How != AbilityEffect.Set && made.Amount == 0) ? Texts.Get("Units.Ability.Amount.NoChange") : null;
@@ -826,27 +1004,30 @@ public sealed class AbilityPopup
         }
 
         /// <summary>An effect as its list shows it: "Accuracy (moving)  −20%", "Add a tag  Panique".</summary>
-        private static string Line(AbilityEffect effect)
+        internal static string Line(AbilityEffect effect) => KindText(effect.Kind) + "   " + AmountText(effect);
+
+        /// <summary>How much of it, or which: "−20%", "Suppression ×1.5", "Suppression 0.5/s", "Panique"; "" for one that takes nothing.</summary>
+        /// <param name="effect">The effect.</param>
+        /// <param name="withOption">Whether the damage type, side, tag or icon is said too.</param>
+        internal static string AmountText(AbilityEffect effect, bool withOption = true)
         {
-            string name = KindText(effect.Kind);
-            string Amount(double value) => value.ToString("0.##", CultureInfo.CurrentCulture);
-            double number = effect.Amount ?? 0;
-            string sign = number < 0 ? "−" : "+";
-            return name + "   " + (AbilityEffects.Of(effect.Kind)?.Takes switch
+            string option = withOption && effect.Option is string its ? OptionText(its) : "", number = "";
+            if (effect.Amount is double amount)
             {
-                AbilityEffects.Takes.Value => effect.How switch
+                // every digit that is written
+                string Digits(double value) => value.ToString("0.####", Texts.Catalog.Culture);
+                string signed = (amount < 0 ? "−" : "+") + Digits(Math.Abs(amount));
+                number = effect switch
                 {
-                    AbilityEffect.AddPercent => sign + Amount(Math.Abs(number)) + "%",
-                    AbilityEffect.Multiply => "×" + Amount(number),
-                    AbilityEffect.Set => "= " + Amount(number),
-                    _ => sign + Amount(Math.Abs(number)),
-                },
-                AbilityEffects.Takes.DamagePerSecond when effect.Kind == "Heal" => OptionText(effect.Option ?? "") + " " + Amount(number) + "/s",
-                AbilityEffects.Takes.DamagePerSecond => OptionText(effect.Option ?? "") + " " + sign + Amount(Math.Abs(number)) + "%",
-                AbilityEffects.Takes.Armor => OptionText(effect.Option ?? "") + " " + Amount(number),
-                AbilityEffects.Takes.Nothing => "",
-                _ => OptionText(effect.Option ?? ""),
-            });
+                    { Kind: "Heal" } => Digits(amount) + "/s",
+                    { Kind: "ReplaceArmor" } => Digits(amount),
+                    { How: AbilityEffect.AddPercent } => signed + "%",
+                    { How: AbilityEffect.Multiply } => "×" + Digits(amount),
+                    { How: AbilityEffect.Set } => "= " + Digits(amount),
+                    _ => signed,
+                };
+            }
+            return option != "" && number != "" ? option + " " + number : option + number;
         }
 
         private static string OptionText(string option) => option switch

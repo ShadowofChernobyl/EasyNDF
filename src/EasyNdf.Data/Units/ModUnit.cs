@@ -138,6 +138,8 @@ public sealed class ModUnit : UnitValues
     /// </summary>
     public static void RemoveFrom(Mod mod, string descriptor)
     {
+        if (mod.Units.FirstOrDefault(unit => unit.Descriptor == descriptor) is { LoadoutChanges.Count: > 0 } gone)
+            Weapons.ModWeapon.LetGoOfOwnLoadout(mod, Weapons.LoadoutRules.OwnLoadoutName(descriptor, gone.NamePrefix));
         mod.Units.RemoveAll(unit => unit.Descriptor == descriptor);
         foreach (Divisions.ModDivision division in mod.Divisions)
         {

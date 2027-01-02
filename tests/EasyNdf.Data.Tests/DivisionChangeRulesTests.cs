@@ -316,6 +316,141 @@ public class DivisionChangeRulesTests
         Assert.Empty(mod.Divisions);
     }
 
+    /// <summary>The division as another mod, run before, leaves it with a unit put in, and the files then.</summary>
+    private static (List<Division> Game, Division Made, IReadOnlyList<ChangedFile> Files) WithUnitOfAnotherMod(string zip, string unit, bool isStandout = false)
+    {
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        var other = new Mod { Name = "Other" };
+        DivisionChanges.AddUnits(other, game, Armored, [unit]);
+        if (isStandout) DivisionChanges.ChangeDetails(other, game, Armored, change => change.StandoutUnits = [unit]);
+        IReadOnlyList<ChangedFile> files = Run(other, game, []);
+        return (game, Read(zip, files).Single(division => division.Descriptor == Armored), files);
+    }
+
+    [Fact]
+    public void A_unit_another_mod_put_in_a_division_is_in_it_once_when_its_cards_are_changed()
+    {
+        const string jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        (List<Division> game, Division made, IReadOnlyList<ChangedFile> byOther) = WithUnitOfAnotherMod(zip, jeep);
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.SetRule(mod, game, Armored, made.Units.Single(unit => unit.Unit == jeep) with { Cards = 9 });
+
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+        Division shown = DivisionChanges.Apply([made], mod, null, game).Single();
+
+        Assert.Equal(9, shown.Units.Single(unit => unit.Unit == jeep).Cards);
+        Assert.Equal(Describe(shown), Describe(exported));
+    }
+
+    [Fact]
+    public void A_signature_unit_another_mod_put_in_the_division_is_written()
+    {
+        const string jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        (List<Division> game, Division made, IReadOnlyList<ChangedFile> byOther) = WithUnitOfAnotherMod(zip, jeep);
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.ChangeDetails(mod, game, Armored, change => change.StandoutUnits = ["Descriptor_Unit_Tank_US", jeep], made);
+
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+
+        Assert.Equal(["Descriptor_Unit_Tank_US", jeep], DivisionChanges.Apply([made], mod, null, game).Single().StandoutUnits);
+        Assert.Equal(["Descriptor_Unit_Tank_US", jeep], exported.StandoutUnits);
+    }
+
+    [Fact]
+    public void A_unit_taken_out_is_no_signature_unit_when_another_mod_made_it_one()
+    {
+        const string jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        (List<Division> game, Division made, IReadOnlyList<ChangedFile> byOther) = WithUnitOfAnotherMod(zip, jeep, isStandout: true);
+        Assert.Equal([jeep], made.StandoutUnits);
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.RemoveUnit(mod, game, Armored, jeep, null, made);
+
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+
+        Assert.DoesNotContain(exported.Units, unit => unit.Unit == jeep);
+        Assert.Empty(exported.StandoutUnits);
+    }
+
+    /// <summary>After the second the list was the game's again, which is not written: the other mod's stayed, with both units gone.</summary>
+    [Fact]
+    public void Two_signature_units_of_another_mod_taken_out_one_after_the_other_are_both_gone_from_the_list()
+    {
+        const string tank = "Descriptor_Unit_Tank_US", jeep = "Descriptor_Unit_Jeep_US", other = "Descriptor_Unit_Other_US";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        var first = new Mod { Name = "Other" };
+        DivisionChanges.AddUnits(first, game, Armored, [jeep, other]);
+        DivisionChanges.ChangeDetails(first, game, Armored, change => change.StandoutUnits = [tank, jeep, other]);
+        IReadOnlyList<ChangedFile> byOther = Run(first, game, []);
+        Division made = Read(zip, byOther).Single(division => division.Descriptor == Armored);
+        Assert.Equal([tank, jeep, other], made.StandoutUnits);
+        var mod = new Mod { Name = "Test" };
+        foreach (string unit in new[] { jeep, other }) DivisionChanges.RemoveUnit(mod, game, Armored, unit, null, made);
+
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+
+        Assert.Equal([tank], exported.StandoutUnits);
+        Assert.Equal([tank], DivisionChanges.Apply([made], mod, null, game).Single().StandoutUnits);
+    }
+
+    [Fact]
+    public void A_unit_taken_out_of_a_division_of_the_mods_own_is_added_again_at_once()
+    {
+        const string jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        (List<Division> game, _, _) = WithUnitOfAnotherMod(Path.Combine(temp.Path, "base.zip"), jeep);
+        var mod = new Mod { Name = "Test" };
+        string own = DivisionChanges.Duplicate(mod, game, Armored, "Mine", game.Single(division => division.Descriptor == Armored));
+        // as when the division copied had a unit of another mod taken out
+        DivisionChanges.EntryOf(mod, own)!.Removed.Add(jeep);
+        Assert.Equal(1, DivisionChanges.AddUnits(mod, game, own, [jeep]));
+        Assert.Contains(DivisionChanges.Apply(game, mod).Single(division => division.Descriptor == own).Units, unit => unit.Unit == jeep);
+    }
+
+    [Fact]
+    public void The_games_signature_unit_taken_out_leaves_those_of_another_mod()
+    {
+        const string tank = "Descriptor_Unit_Tank_US", jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        (List<Division> game, Division made, IReadOnlyList<ChangedFile> byOther) = WithUnitOfAnotherMod(zip, jeep, isStandout: true);
+        Assert.Contains(tank, game.Single(division => division.Descriptor == Armored).StandoutUnits);
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.RemoveUnit(mod, game, Armored, tank, null, made);
+
+        Division exported = Read(zip, Run(mod, game, byOther)).Single(division => division.Descriptor == Armored);
+
+        Assert.Equal(DivisionChanges.Apply([made], mod, null, game).Single().StandoutUnits, exported.StandoutUnits);
+        Assert.Equal([jeep], exported.StandoutUnits);
+    }
+
+    [Fact]
+    public void A_unit_taken_out_is_added_again_once_the_mod_that_put_it_in_is_off()
+    {
+        const string jeep = "Descriptor_Unit_Jeep_US";
+        using var temp = new TemporaryFolder();
+        (List<Division> game, Division made, _) = WithUnitOfAnotherMod(Path.Combine(temp.Path, "base.zip"), jeep);
+        Division start = game.Single(division => division.Descriptor == Armored);
+        var mod = new Mod { Name = "Test" };
+        DivisionChanges.RemoveUnit(mod, game, Armored, jeep, null, made);
+        // with the other mod on, it is back as that one has it: nothing is left to change
+        Mod copy = ModWithCopyOf(mod);
+        Assert.Equal(1, DivisionChanges.AddUnits(copy, game, Armored, [jeep], null, made));
+        Assert.Empty(copy.Divisions);
+
+        Assert.Equal(1, DivisionChanges.AddUnits(mod, game, Armored, [jeep], null, start));
+        Assert.Contains(DivisionChanges.Apply(game, mod).Single(division => division.Descriptor == Armored).Units, unit => unit.Unit == jeep);
+    }
+
     /// <summary>A mod whose divisions went through its mod file.</summary>
     private static Mod ModWithCopyOf(Mod mod)
     {

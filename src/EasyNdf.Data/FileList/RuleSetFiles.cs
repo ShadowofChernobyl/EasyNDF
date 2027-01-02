@@ -43,6 +43,30 @@ public static class RuleSetFiles
     }
 
     /// <summary>
+    /// Every file name these rule sets could apply to: the whole names their own names hold, and the files they list.
+    /// Looked at first (<see cref="MayApply"/>), it answers for nearly all of the thousands of files on the Files tab
+    /// without going through the rule sets again for each. Tuned for speed: Keep it that way when tidying.
+    /// </summary>
+    public static HashSet<string> NamesHeld(IEnumerable<ModPreset> ruleSets)
+    {
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ModPreset ruleSet in ruleSets)
+        {
+            if (ruleSet.IsArmoryPreset) continue;
+            if (ruleSet.AppliesTo is not List<string> listed) held.UnionWith(PresetMatching.WholeNamesIn(ruleSet.Name));
+            else
+                foreach (string file in listed) held.Add(file[(Math.Max(file.LastIndexOf('/'), file.LastIndexOf('\\')) + 1)..]);
+        }
+        return held;
+    }
+
+    /// <summary>Whether a rule set may apply to a file of this name; when not, <see cref="For"/> would find none.</summary>
+    /// <param name="held">The rule sets' <see cref="NamesHeld"/>.</param>
+    public static bool MayApply(IReadOnlySet<string> held, string fileName) =>
+        held.Contains(fileName) || !PresetMatching.IsOneWholeName(fileName)
+        || (string.Equals(fileName, Units.UnitReader.TacticalUnitsFile, StringComparison.OrdinalIgnoreCase) && held.Contains(Units.UnitReader.UnitsFile));
+
+    /// <summary>
     /// How well the best name of the rule sets without files of their own fits the file (<see cref="PresetMatching.Fit"/>):
     /// when two hold its name, the one that also names more of its folders fits better, as "WTO (Strategic/GDConstants.ndf)"
     /// for Strategic/GDConstants.ndf. -1 when no name holds the file's. Armory presets are left out.

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using EasyNdf.App.Controls;
@@ -92,6 +93,8 @@ public sealed partial class TourOverlay
         FrameworkElement? Line(int index) => rule.Parts is { } parts && parts.Lists.Count > index ? parts.Lists[index].FirstLine : null;
         // a second run reuses what the first made: the mod, its rule set and its rule, each opened and its steps passed over
         const string modName = "Tutorial Mod", ruleName = "Longer autocannon range";
+        // the rule has the name its step asks for: in the language shown, the second name in bold there
+        bool IsTutorialRule(string? name) => name == ruleName || (name is not null && Regex.Matches(Texts.Get("Tour.Mods.RuleName"), @"\*\*([^*]+)\*\*") is { Count: > 1 } named && named[1].Groups[1].Value == name);
         ModPreset? AmmunitionSet() => AppData.Current.OpenMod.Presets.FirstOrDefault(set => string.Equals(set.Name, TutorialSample.Name, StringComparison.OrdinalIgnoreCase));
         // what was there as the chapter began: what the user makes during it must not have its own steps passed over
         // (the rule has its name as soon as it is typed, while its window is still open)
@@ -134,7 +137,7 @@ public sealed partial class TourOverlay
             if (reuseMod) mods.Model.OpenModNamed(modName);
             reuseSet = reuseMod && AmmunitionSet() is not null;
             if (AmmunitionSet() is ModPreset set && mods.Model.OpenPreset != set) mods.Model.ClickPreset(set, control: false, shift: false);
-            reuseRule = reuseSet && AmmunitionSet()!.Rules.Any(each => (string?)each?["Name"] == ruleName);
+            reuseRule = reuseSet && AmmunitionSet()!.Rules.Any(each => IsTutorialRule((string?)each?["Name"]));
         }
         return
         [

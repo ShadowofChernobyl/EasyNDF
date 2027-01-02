@@ -71,6 +71,31 @@ public partial class PopOutWindow : Window
     /// <summary>Where the app's windows and questions are shown while this window is in use.</summary>
     public Panel OverlayHost => Frame;
 
+    /// <summary>
+    /// This window's own question box and Filter popup, for the File Editor while a popup in another window has the app's
+    /// (<see cref="MainView.MessagesFor"/>). Made the first time each is needed, over the page.
+    /// </summary>
+    internal Dialogs.MessageOverlay OwnMessages => ownMessages ??= Over(new Dialogs.MessageOverlay(), 2);
+
+    /// <inheritdoc cref="OwnMessages"/>
+    internal Dialogs.FilterWindow OwnFilters => ownFilters ??= Over(new Dialogs.FilterWindow(), 1);
+
+    private Dialogs.MessageOverlay? ownMessages;
+    private Dialogs.FilterWindow? ownFilters;
+
+    /// <summary>Whether its own question box waits for an answer.</summary>
+    internal bool IsAsking => ownMessages is { IsOpen: true };
+
+    /// <summary>Whether its own Filter popup is open: opened beside a popup, it stays the one in use once that is closed.</summary>
+    internal bool IsFiltering => ownFilters is { IsOpen: true };
+
+    private T Over<T>(T part, int order) where T : UIElement
+    {
+        Panel.SetZIndex(part, order);
+        Frame.Children.Add(part);
+        return part;
+    }
+
     /// <summary>Where the app's state keeps this window's place.</summary>
     private readonly string placeKey;
 
@@ -88,7 +113,7 @@ public partial class PopOutWindow : Window
     private void WhenClosing(object? sender, CancelEventArgs e)
     {
         bool ruleOpenHere = ReferenceEquals(View.RuleLayer.Parent, Frame) && View.IsRuleOpen;
-        if (!closeNow && (ruleOpenHere || (ReferenceEquals(View.Overlays.Parent, Frame) && View.AnyOverlayOpen)))
+        if (!closeNow && (ruleOpenHere || IsAsking || IsFiltering || (ReferenceEquals(View.Overlays.Parent, Frame) && View.AnyOverlayOpen)))
         {
             e.Cancel = true;
             // asked from elsewhere (Return to Main Window), the window comes to the front, showing what waits

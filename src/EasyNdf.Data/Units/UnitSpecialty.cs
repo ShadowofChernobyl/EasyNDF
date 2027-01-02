@@ -91,10 +91,13 @@ public static class UnitSpecialtyReader
     /// A game text without its markup: "[SHOCK#trait_SHOCK]" is "SHOCK", "#up{VERY HIGH}" is "VERY HIGH", and its
     /// line breaks are spaces.
     /// </summary>
-    private static string Plain(string text)
+    /// <param name="text">The text, as the dictionary has it.</param>
+    /// <param name="keepsLines">Whether its line breaks stay.</param>
+    internal static string Plain(string text, bool keepsLines = false)
     {
         text = Regex.Replace(text, @"\[([^\]#]+)#[^\]]*\]", "$1");
         text = Regex.Replace(text, @"#\w+\{([^}]*)\}", "$1");
+        if (keepsLines) return string.Join("\n", text.Replace("\\n", "\n", StringComparison.Ordinal).Split('\n').Select(line => Regex.Replace(line, @"\s+", " ").Trim()).Where(line => line != ""));
         return Regex.Replace(text.Replace("\\n", " ", StringComparison.Ordinal), @"\s+", " ").Trim();
     }
 

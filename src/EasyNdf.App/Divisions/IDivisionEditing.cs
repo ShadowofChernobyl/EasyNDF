@@ -78,6 +78,15 @@ public interface IDivisionEditing
     /// </summary>
     bool ChangeRule(DivisionUnit rule);
 
+    /// <summary>The same for several units of the division, as one change. Returns whether it was saved.</summary>
+    bool ChangeRules(IReadOnlyList<DivisionUnit> rules);
+
+    /// <summary>
+    /// The units a button on a unit's tile changes: that unit alone, or, when it is one of several selected, all of those
+    /// the division has, the one clicked first.
+    /// </summary>
+    IReadOnlyList<DivisionEntry> SelectedWith(DivisionEntry clicked);
+
     /// <summary>The × on a unit's tile: the unit is taken out of the division, once asked, as the Delete key does.</summary>
     void RemoveUnit(Unit unit);
 
@@ -86,4 +95,7 @@ public interface IDivisionEditing
 
     /// <summary>The transports the game accepts for a unit (see <see cref="Transports.ValidFor"/>), for its transports pop-up.</summary>
     IReadOnlyList<Unit> TransportsFor(Unit unit);
+
+    /// <summary>Some units in the order of the source's units.</summary>
+    IReadOnlyList<Unit> InGameOrder(IReadOnlySet<Unit> units);
 }

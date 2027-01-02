@@ -25,7 +25,11 @@ public sealed partial class RulesModel
     private string? cutText;
 
     /// <summary>Whether rules or rule sets are cut and waiting for a paste.</summary>
-    public bool HasCut => cutText is not null;
+    public bool HasCut => cutText is not null && (cutRulesMod ?? cutPresetsMod) is Mod mod && Data.Mods.Contains(mod)
+        && (cutRulesFrom is null || mod.Presets.Contains(cutRulesFrom));
+
+    /// <summary>The rule set the rules cut are in; null when none are. Its rules are held by reference, so it is not put away meanwhile.</summary>
+    public ModPreset? CutRulesFrom => HasCut ? cutRulesFrom : null;
 
     /// <summary>Whether a rule is cut, so its line is drawn faded.</summary>
     public bool IsCut(JsonNode? rule) => rule is not null && cutRules.Contains(rule);
@@ -69,7 +73,7 @@ public sealed partial class RulesModel
     /// <summary>Forgets a cut without a word (a new Cut or Copy, or a move made).</summary>
     public void ForgetCut()
     {
-        bool had = HasCut;
+        bool had = cutText is not null;
         cutRules.Clear();
         cutPresets.Clear();
         (cutRulesFrom, cutRulesMod, cutPresetsMod, cutText) = (null, null, null, null);
@@ -82,9 +86,34 @@ public sealed partial class RulesModel
     /// </summary>
     public bool PasteOrMove(string text)
     {
-        if (!HasCut || text != cutText) return PasteText(text);
+        // Undo puts copies in place of the mods: what was cut is then no longer faded, nor cut, and a paste is an ordinary one
+        if (!HasCut) ForgetCut();
+        // (while a rule is open nothing moves, which PasteText says)
+        if (!HasCut || text != cutText || IsEditingRule) return PasteText(text);
         if (cutPresets.Count > 0) return MoveCutPresets(text);
         return MoveCutRules(text);
+    }
+
+    /// <summary>Rules as Copy puts them on the clipboard: each marked as a rule.</summary>
+    public static string TextOf(IEnumerable<JsonNode?> rules)
+    {
+        var list = new JsonArray();
+        foreach (JsonNode? each in rules)
+        {
+            var rule = (JsonObject)each!.DeepClone();
+            rule["DataTypeToString"] = "Rule";
+            list.Add(rule);
+        }
+        return list.ToJsonString();
+    }
+
+    /// <summary>Rule sets as Copy puts them on the clipboard: as a mod file writes them, with every condition and action named, each marked as a rule set.</summary>
+    public static string TextOf(Mod mod, IEnumerable<ModPreset> ruleSets)
+    {
+        var asMod = new Mod { Name = mod.Name, Presets = [.. ruleSets] };
+        var presets = (JsonArray)JsonNode.Parse(ModFiles.ExportText(asMod))!["Presets"]!;
+        foreach (JsonNode? preset in presets) preset!["DataTypeToString"] = "Preset";
+        return presets.ToJsonString();
     }
 
     private bool MoveCutRules(string text)
@@ -94,6 +123,8 @@ public sealed partial class RulesModel
         ModPreset from = cutRulesFrom!;
         Mod fromMod = cutRulesMod!;
         int count = moving.Count;
+        // they move as they are now, not as they were when they were cut: a change made since was lost
+        if (moving.All(rule => IndexOf(from.Rules, rule) >= 0)) text = TextOf(from.Rules.Where(IsCut));
         // a rule set made for them is named in the one message, as a paste names it
         string madeNote = OpenPreset is null && NeedsPresetForNewRules ? " " + MadePresetNoteForOpen() : "";
         (bool presetsAdded, var said) = PasteQuietly(text);
@@ -130,6 +161,7 @@ public sealed partial class RulesModel
         }
         List<ModPreset> moving = [.. cutPresets];
         Mod fromMod = cutPresetsMod!;
+        if (moving.All(fromMod.Presets.Contains)) text = TextOf(fromMod, moving);
         (bool presetsAdded, _) = PasteQuietly(text);
         foreach (ModPreset preset in moving) fromMod.Presets.Remove(preset);
         ForgetCut();

@@ -691,7 +691,7 @@ public partial class EditorPage
         treeShown = DescriptorTree.Flatten(roots);
         ShowTree();
         SayDescriptors();
-        MainView.Find(this)?.Filters.ShowCount();
+        MainView.Find(this)?.FiltersFor(this).ShowCount();
     }
 
     /// <summary>
@@ -1600,7 +1600,7 @@ public partial class EditorPage
     {
         MainView view = MainView.Of(this);
         string question = Texts.Get("Editor.NotInFile", ("name", name), ("file", entry.Name));
-        if (await view.Messages.Confirm(question, Texts.Get("Editor.NotInFile.ShowFiles"), DialogIcon.Error))
+        if (await Messages.Confirm(question, Texts.Get("Editor.NotInFile.ShowFiles"), DialogIcon.Error) && !view.RefusedBesidePopup(this))
             view.ShowTab(view.FilesTabItem);
     }
 

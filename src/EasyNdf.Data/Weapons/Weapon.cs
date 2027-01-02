@@ -139,19 +139,31 @@ public sealed record Weapon
     /// </summary>
     public bool ShownOnMount { get; init; }
 
+    /// <summary>
+    /// What each of Steel Division 2's mounted weapons that fires it says of it, the same everywhere: the icon and number of its
+    /// power, and whether it fires without a break, each with its property. Empty for WARNO's, whose mounts have none of them.
+    /// </summary>
+    public IReadOnlyList<(string Property, string Value)> OnEveryMount { get; init; } = [];
+
+    /// <summary>The properties of <see cref="OnEveryMount"/>, in the order the game writes them; only weapons that fire without a break have the last one.</summary>
+    internal static readonly string[] EveryMountSays = ["PowerIcon", "Power_ForInterface", FiresWithoutBreak];
+
+    /// <summary>A Steel Division 2 mounted weapon's property saying that it fires without a break, as machine guns do.</summary>
+    internal const string FiresWithoutBreak = "TirContinu";
+
     /// <summary>The properties a mounted weapon's picture and traits are written in (see <see cref="ShownOnMount"/>).</summary>
     public const string PictureProperty = "InterfaceWeaponTexture", TraitsProperty = "TraitsToken";
 
     /// <summary>
     /// What a mounted weapon that fires it is given where <see cref="ShownOnMount"/>: its name and text keys as the game
-    /// writes them, its traits and its picture, each with its property, in the order the game writes them. Empty when
-    /// it is not shown on its mounts.
+    /// writes them, its traits and its picture, each with its property, in the order the game writes them. Steel Division
+    /// 2's is given what every mount of it says (<see cref="OnEveryMount"/>).
     /// </summary>
     /// <param name="picture">Its picture's texture instead of its own, as a change gives it; null for its own.</param>
     /// <param name="traits">Its traits instead of its own; null for its own.</param>
     public IReadOnlyList<(string Property, string Value)> MountValues(string? picture = null, IReadOnlyList<string>? traits = null)
     {
-        if (!ShownOnMount) return [];
+        if (!ShownOnMount) return OnEveryMount;
         var values = new List<(string, string)>();
         if (FileValue("Caliber") is string caliber) values.Add(("Caliber", caliber));
         if ((picture ?? PictureTexture) is string texture) values.Add((PictureProperty, "\"" + texture + "\""));

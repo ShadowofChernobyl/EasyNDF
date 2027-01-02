@@ -24,7 +24,7 @@ public static class LoadChecks
     public static IReadOnlyList<string> Files { get; } =
     [
         UnitsFile, BuildingsFile, WeaponSetsFile, OrdersFile, AbilitiesFile, DamageFile, TraitsFile, SpecialtiesFile, .. AmmunitionFiles, .. SharedModules.Files,
-        .. DivisionChecks.Files.Select(PathOf), .. LookChecks.Files, .. PictureChecks.Files,
+        .. DivisionChecks.Files.Select(PathOf), .. LookChecks.Files, .. LookChecks.TemplateFiles, .. PictureChecks.Files,
     ];
 
     /// <summary>The place under GameData of a file these checks read, by its folder and name on the Files tab; null for any other.</summary>
@@ -58,7 +58,7 @@ public static class LoadChecks
         IEnumerable<string> divisionFiles = DivisionChecks.Files.Select(PathOf);
         // Tuned for speed: the units' file alone is 30 MB, so it is read only for what the mods can have changed, once for
         // every look, and beside the other files. Keep it that way when tidying.
-        bool looksAtUnits = Any(unitParts, divisionFiles, LookChecks.Files, PictureChecks.Files, [DamageFile, SpecialtiesFile, BuildingsFile]);
+        bool looksAtUnits = Any(unitParts, divisionFiles, LookChecks.Files, LookChecks.TemplateFiles, PictureChecks.Files, [DamageFile, SpecialtiesFile, BuildingsFile]);
         bool looksAtSets = Any(unitParts, PictureChecks.Files, [TraitsFile]);
         bool looksAtAmmunition = Any(AmmunitionFiles, [DamageFile]);
 
@@ -71,7 +71,7 @@ public static class LoadChecks
         Task<Dictionary<string, WeaponSetFacts>?> sets = Task.Run(() => looksAtSets && textOf(WeaponSetsFile) is string text
             ? Reading.Of(text, WeaponSetFacts.From).GroupBy(set => set.Name).ToDictionary(same => same.Key, same => same.Last(), StringComparer.Ordinal) : null);
         Task<DivisionChecks?> divisions = Task.Run(() => Any(divisionFiles, [UnitsFile]) ? DivisionChecks.From(file => textOf(PathOf(file))) : null);
-        Task<LookChecks?> looks = Task.Run(() => Any(LookChecks.Files, [UnitsFile]) ? LookChecks.From(textOf) : null);
+        Task<LookChecks?> looks = Task.Run(() => Any(LookChecks.Files, LookChecks.TemplateFiles, [UnitsFile]) ? LookChecks.From(textOf) : null);
 
         var found = new List<LoadProblem>();
         List<UnitFacts>? allUnits = units.GetAwaiter().GetResult();
@@ -98,12 +98,19 @@ public static class LoadChecks
             found.AddRange(decks.Find(byName));
         }
         if (looks.GetAwaiter().GetResult() is LookChecks registered) found.AddRange(registered.Find(unitsName, allUnits));
-        if (Any(PictureChecks.Files, [UnitsFile, WeaponSetsFile])) found.AddRange(PictureChecks.From(textOf).Find(
+        if (Any(PictureChecks.Files, [UnitsFile, WeaponSetsFile, SpecialtiesFile, TraitsFile])) found.AddRange(PictureChecks.From(textOf).Find(
         [
+            .. IconsIn(SpecialtiesFile, "SpecialtyTextureName"), .. IconsIn(TraitsFile, "TraitTextureName"),
             .. (allUnits ?? []).Where(unit => unit.Picture is not null).Select(unit => (unitsName, unit.Name, unit.Picture!)),
             .. (allSets?.Values ?? Enumerable.Empty<WeaponSetFacts>()).SelectMany(set => set.Pictures.Select(picture => (setsName, set.Name, picture))),
         ]));
         return found;
+
+        // the icons of a file's specialties or weapon traits, each with the name it is listed under
+        IEnumerable<(string File, string In, string Name)> IconsIn(string file, string property) => textOf(file) is not string text ? [] :
+            Reading.Of(text, declaration => (declaration.Value as ObjectValue)?.Of("Descriptors").Items().OfType<PairValue>()
+                .Select(pair => (Key: pair.First.Text() ?? "", Icon: (pair.Second as ObjectValue)?.Of(property).Text())).ToList())
+            .SelectMany(icons => icons).Where(each => each.Icon is { Length: > 0 }).Select(each => (Path.GetFileName(file), each.Key, each.Icon!));
     }
 
     /// <summary>The names the MAP called Descriptors of a file's object has: the weapons' traits, the units' specialties; null without a text.</summary>

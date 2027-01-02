@@ -16,7 +16,8 @@ public static class DivisionChanges
     /// <param name="mod">The mod.</param>
     /// <param name="rosters">The units of generated divisions; without it, a generated division has only the units the user added.</param>
     /// <param name="source">The divisions as the game has them, when <paramref name="game"/> is as other rules make them.</param>
-    public static List<Division> Apply(IReadOnlyList<Division> game, Mod mod, DivisionRosters? rosters = null, IReadOnlyList<Division>? source = null)
+    /// <param name="copies">The divisions as one made from each starts out (<see cref="DivisionCopies"/>), when rules for every division run after the mod's; null for as the game has them.</param>
+    public static List<Division> Apply(IReadOnlyList<Division> game, Mod mod, DivisionRosters? rosters = null, IReadOnlyList<Division>? source = null, IReadOnlyList<Division>? copies = null)
     {
         Dictionary<string, Division> byDescriptor = game.GroupBy(division => division.Descriptor).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var divisions = new List<Division>();
@@ -25,24 +26,46 @@ public static class DivisionChanges
         // is listed once, as the mod has it
         var madeNew = new HashSet<string>(mod.Divisions.Where(each => each.IsNew).Select(each => each.Descriptor), StringComparer.Ordinal);
         foreach (Division division in game.Where(division => division.IsForMultiplayer && !madeNew.Contains(division.Descriptor)))
-        {
-            ModDivision? change = mod.Divisions.FirstOrDefault(each => !each.IsNew && each.Descriptor == division.Descriptor);
-            divisions.Add(change is null ? division : change.Apply(division, fronts,
-                change.AsGame.Count > 0 ? source?.FirstOrDefault(each => each.Descriptor == division.Descriptor) : null));
-        }
+            divisions.Add(WithChange(division, mod, fronts, source));
         foreach (ModDivision added in mod.Divisions.Where(each => each.IsNew))
-            if (byDescriptor.TryGetValue(added.StartsFrom, out Division? start)) divisions.Add(WithGeneratedBattlegroup(added.Apply(StartOf(added, start, rosters), fronts), added, rosters));
+            if (byDescriptor.TryGetValue(added.StartsFrom, out Division? made)) divisions.Add(NewOne(added, made, fronts, rosters, source, copies));
         return divisions;
+    }
+
+    /// <summary>One division as <see cref="Apply"/> shows it; null when it isn't shown. The parameters are those of <see cref="Apply"/>.</summary>
+    public static Division? ApplyTo(string descriptor, IReadOnlyList<Division> game, Mod mod, DivisionRosters? rosters = null, IReadOnlyList<Division>? source = null, IReadOnlyList<Division>? copies = null)
+    {
+        Dictionary<string, string> fronts = SteelDivisionDivisions.FrontsOf(game);
+        if (EntryOf(mod, descriptor) is { IsNew: true } added)
+            return game.FirstOrDefault(each => each.Descriptor == added.StartsFrom) is Division made ? NewOne(added, made, fronts, rosters, source, copies) : null;
+        return game.FirstOrDefault(each => each.IsForMultiplayer && each.Descriptor == descriptor) is Division division ? WithChange(division, mod, fronts, source) : null;
+    }
+
+    /// <summary>A division given with the mod's change to it, if any.</summary>
+    private static Division WithChange(Division division, Mod mod, Dictionary<string, string> fronts, IReadOnlyList<Division>? source)
+    {
+        ModDivision? change = mod.Divisions.FirstOrDefault(each => !each.IsNew && each.Descriptor == division.Descriptor);
+        return change is null ? division : change.Apply(division, fronts,
+            change.AsGame.Count > 0 ? source?.FirstOrDefault(each => each.Descriptor == division.Descriptor) : null);
+    }
+
+    /// <summary>A new division of the mod, made from <paramref name="made"/>.</summary>
+    private static Division NewOne(ModDivision added, Division made, Dictionary<string, string> fronts, DivisionRosters? rosters, IReadOnlyList<Division>? source, IReadOnlyList<Division>? copies)
+    {
+        // its rules write all of it from the game's division: what another rule gives that one is not in the new one
+        Division start = (copies ?? source)?.FirstOrDefault(each => each.Descriptor == added.StartsFrom) ?? made;
+        return WithGeneratedBattlegroup(added.Apply(StartOf(added, start, rosters), fronts), added, rosters, start);
     }
 
     /// <summary>
     /// A new division with its Official Battlegroup as its Generation Settings make it from its units, when it has
     /// them (<see cref="ModDivision.BattlegroupGeneration"/>) and the units are known; as it is otherwise.
     /// </summary>
-    public static Division WithGeneratedBattlegroup(Division division, ModDivision entry, DivisionRosters? rosters)
+    /// <param name="start">The division <paramref name="division"/> was made from, with only the entry's changes: the cards chosen last for the two are then taken again.</param>
+    public static Division WithGeneratedBattlegroup(Division division, ModDivision entry, DivisionRosters? rosters, Division? start = null)
     {
         if (entry.BattlegroupOff || entry.BattlegroupGeneration is not BattlegroupGeneration settings || rosters is null) return division;
-        List<GeneratedCard> generated = BattlegroupGenerator.Cards(division, rosters.UnitsByDescriptor, settings);
+        IReadOnlyList<GeneratedCard> generated = start is null ? BattlegroupGenerator.Cards(division, rosters.UnitsByDescriptor, settings) : rosters.CardsFor(entry, start, division, settings);
         return division with
         {
             Battlegroup = new Battlegroup
@@ -114,8 +137,9 @@ public static class DivisionChanges
     /// Adds units to a division shown: to the mod's new division, or to its change to the game's, made when there is
     /// none yet. Each unit comes as another division of the game has it (<see cref="RuleFor"/>).
     /// </summary>
+    /// <param name="madeBefore">The division as the other rules that run make it; null when not known.</param>
     /// <returns>How many units were added: those already in the division are not added again.</returns>
-    public static int AddUnits(Mod mod, IReadOnlyList<Division> game, string descriptor, IEnumerable<string> units, DivisionRosters? rosters = null)
+    public static int AddUnits(Mod mod, IReadOnlyList<Division> game, string descriptor, IEnumerable<string> units, DivisionRosters? rosters = null, Division? madeBefore = null)
     {
         // a unit put in a DLC division stops the game (SteelDivisionDivisions.IsInDlc)
         if (SteelDivisionDivisions.IsInDlc(descriptor)) return 0;
@@ -123,7 +147,9 @@ public static class DivisionChanges
         Division start = StartOf(entry, game, rosters);
         int added = 0;
         foreach (string unit in units)
-            if (entry.AddUnit(RuleFor(unit, game, mod), start)) added++;
+            if (entry.AddUnit(RuleFor(unit, game, mod), start, madeBefore)) added++;
+        // one taken out before and put back is no change
+        if (entry.ChangesNothing) mod.Divisions.Remove(entry);
         return added;
     }
 
@@ -139,11 +165,43 @@ public static class DivisionChanges
     }
 
     /// <summary>Takes a unit out of a division shown; a change that is left changing nothing is let go of.</summary>
-    public static void RemoveUnit(Mod mod, IReadOnlyList<Division> game, string descriptor, string unit, DivisionRosters? rosters = null)
+    /// <param name="madeBefore">The division as the other rules that run make it, which may have units the game's has not; null when not known.</param>
+    public static void RemoveUnit(Mod mod, IReadOnlyList<Division> game, string descriptor, string unit, DivisionRosters? rosters = null, Division? madeBefore = null)
     {
         ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
-        entry.RemoveUnit(unit, StartOf(entry, game, rosters));
+        entry.RemoveUnit(unit, StartOf(entry, game, rosters), madeBefore);
+        KeepStandoutsOfOthers(mod, game, entry, madeBefore);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
+    }
+
+    /// <summary>
+    /// After a unit is taken out of a game division whose signature units another mod changes: those left are the mod's own
+    /// change, when its rules would leave others. Made without knowing the other mod's, they left a unit in the list that the
+    /// division no longer has, which generation stops on, or wrote the list without those of the other mod.
+    /// </summary>
+    private static void KeepStandoutsOfOthers(Mod mod, IReadOnlyList<Division> game, ModDivision entry, Division? madeBefore)
+    {
+        if (entry.IsNew || madeBefore is null || game.FirstOrDefault(division => division.Descriptor == entry.StartsFrom) is not Division start
+            || madeBefore.StandoutUnits.SequenceEqual(start.StandoutUnits)) return;
+        IReadOnlyList<string> shown = entry.Apply(madeBefore, null, start).StandoutUnits, written = entry.Apply(start).StandoutUnits;
+        // a list that comes out as the game's is written only when it is said to be the game's: a second unit taken out can leave it so
+        bool isWritten = !written.SequenceEqual(start.StandoutUnits) || (entry.StandoutUnits is not null && entry.AsGame.Contains("Standout"));
+        if (shown.SequenceEqual(isWritten ? written : madeBefore.StandoutUnits)) return;
+        ChangeDetails(mod, game, entry.Descriptor, change => change.StandoutUnits = [.. shown], madeBefore);
+    }
+
+    /// <summary>
+    /// A signature unit that only another mod's rules put in the division is taken over with it, as the division has it: the
+    /// mod's rules are made without knowing the other's, and leave out of the list a unit the division does not have as far as
+    /// they know.
+    /// </summary>
+    private static void TakeOverStandouts(ModDivision entry, Division start, Division? madeBefore)
+    {
+        if (entry.IsNew || entry.StandoutUnits is not { Count: > 0 } chosen || madeBefore is null) return;
+        HashSet<string> known = [.. entry.Apply(start).Units.SelectMany(unit => unit.Transports.Append(unit.Unit))];
+        foreach (string standout in chosen.Where(unit => !known.Contains(unit)).ToList())
+            if (madeBefore.Units.FirstOrDefault(unit => (unit.Unit == standout || unit.Transports.Contains(standout)) && !entry.Removed.Contains(unit.Unit)) is DivisionUnit others)
+                entry.SetRule(others, start);
     }
 
     /// <summary>
@@ -169,7 +227,7 @@ public static class DivisionChanges
             History = DivisionChangeRules.Has(title, DivisionDetail.History) ? "" : null,
         };
         NewDivisionStart.Give(created, game, mod, title);
-        if (nation is (string country, string side)) (created.Country, created.Side) = (country, side);
+        if (nation is (string country, string side)) (created.Country, created.Side) = (SteelDivisionDivisions.CountryOf(country, game), side);
         mod.Divisions.Add(created);
         AddUnits(mod, game, created.Descriptor, units);
         return created.Descriptor;
@@ -220,7 +278,7 @@ public static class DivisionChanges
     {
         if (EntryOf(mod, descriptor) is not { IsGenerated: true } entry) return;
         entry.Generation = generation;
-        (entry.Country, entry.Side) = nation;
+        (entry.Country, entry.Side) = (SteelDivisionDivisions.CountryOf(nation.Country, game ?? []), nation.Side);
         entry.ActivationPoints = generation.ActivationPoints;
         entry.Costs = generation.Costs();
         GiveIncome(entry, generation, game ?? []);
@@ -243,7 +301,7 @@ public static class DivisionChanges
     {
         IEnumerable<Division> multiplayer = game.Where(division => division.IsForMultiplayer);
         return multiplayer.FirstOrDefault(division => division.Units.Any(each => each.Unit == unit))
-            ?? multiplayer.FirstOrDefault(division => division.Country == nation && nation != "")
+            ?? multiplayer.FirstOrDefault(division => division.Country == SteelDivisionDivisions.CountryOf(nation, game) && nation != "")
             ?? multiplayer.FirstOrDefault(division => division.Side == side)
             ?? multiplayer.FirstOrDefault();
     }
@@ -295,8 +353,10 @@ public static class DivisionChanges
     /// A new division in the mod that is a copy of a division shown, named <paramref name="name"/>: the same details,
     /// the same units, the same changes the mod makes to them.
     /// </summary>
+    /// <param name="shown">The division as it is shown, with what other rules make of it, which the copy then has as its own; null for the game's.</param>
+    /// <param name="copies">As for <see cref="Apply"/>.</param>
     /// <returns>The copy's descriptor.</returns>
-    public static string Duplicate(Mod mod, IReadOnlyList<Division> game, string descriptor, string name)
+    public static string Duplicate(Mod mod, IReadOnlyList<Division> game, string descriptor, string name, Division? shown = null, IReadOnlyList<Division>? copies = null)
     {
         ModDivision? entry = EntryOf(mod, descriptor);
         HashSet<string> taken = [.. game.Select(division => division.Descriptor), .. mod.Divisions.Select(division => division.Descriptor)];
@@ -316,6 +376,7 @@ public static class DivisionChanges
         // the same battlegroup, under a name made from its own (the game's name is the other division's)
         copy.BattlegroupCards ??= start?.Battlegroup?.Cards.ToList();
         copy.BattlegroupName = "";
+        if (shown is not null && (copies ?? game).FirstOrDefault(division => division.Descriptor == copy.StartsFrom) is Division from) copy.TakeWhatIsShown(shown, from);
         mod.Divisions.Add(copy);
         return copy.Descriptor;
     }
@@ -413,7 +474,9 @@ public static class DivisionChanges
     {
         ModDivision entry = EntryOf(mod, descriptor) ?? AddChange(mod, descriptor);
         change(entry);
-        entry.ForgetUnchangedDetails(game.First(division => division.Descriptor == entry.StartsFrom), madeBefore);
+        Division start = game.First(division => division.Descriptor == entry.StartsFrom);
+        TakeOverStandouts(entry, start, madeBefore);
+        entry.ForgetUnchangedDetails(start, madeBefore);
         if (entry.ChangesNothing) mod.Divisions.Remove(entry);
     }
 

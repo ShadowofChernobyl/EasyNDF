@@ -187,7 +187,7 @@ public partial class SettingsPage : UserControl
             NamePrefixRow.NoteIsWarning = false;
             foreach (CheckBox toggle in new[] { CommentsSwitch, StampSwitch, WrapSwitch, FolderTreeSwitch, FitSwitch, AssignSwitch, ConfirmSwitch, SessionSwitch, SourceFilesSwitch, PanesScaleSwitch, GuidesSwitch, PairsSwitch,
                 AskFolderSwitch, StructureSwitch, ZipSwitch, HoldBackSwitch, WatermarkFirstSwitch, RememberFolderSwitch, BackupSwitch, OpenFolderSwitch, GenerateSwitch, LaunchSwitch, DevModeSwitch, SkipIntroSwitch, LineNumbersSwitch, MinimapSwitch, WordWrapSwitch, ReopenFileSwitch, TooltipsSwitch, WindowSwitch, TreeAllSwitch, ArmoryMarksSwitch,
-                ArmoryFileNamesSwitch, MoveClashingSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
+                ArmoryFileNamesSwitch, ArmoryFiltersSwitch, MoveClashingSwitch, MonitorScalingSwitch, UsageSwitch, LogSwitch, UpdatesSwitch, AskBundledModSwitch, ExportLogSwitch })
                 toggle.IsChecked = IsOn((string)toggle.Tag);
             // greyed out until a Preview or Export has written one
             OpenExportLogButton.IsEnabled = Files.ExportLog.FilePath is string exportLog && System.IO.File.Exists(exportLog);
@@ -547,6 +547,14 @@ public partial class SettingsPage : UserControl
         finally { BackupButton.IsEnabled = true; }
         DataNote.Text = Texts.Get("Settings.Backup.Done", ("mods", Texts.Count("Settings.Backup.Mods", mods.Count)), ("file", Path.GetFileName(path)));
         Notices.Say(DataNote.Text);
+        TellLeftOut();
+    }
+
+    /// <summary>After a backup: names the mods that are not in it because their files can't be read. They are in no list, so nothing else would say so.</summary>
+    private void TellLeftOut()
+    {
+        List<string> left = [.. AppData.Current.ModStore.Unreadable.Select(file => file.Mod).Distinct()];
+        if (left.Count > 0) _ = View.Messages.Tell(Texts.Count("Settings.Backup.LeftOut", left.Count, ("mods", string.Join(", ", left))), DialogIcon.Warning);
     }
 
     /// <summary>"Restore backup...": the mods in it are added on the Rules tab, as Import mod adds them.</summary>
@@ -592,6 +600,7 @@ public partial class SettingsPage : UserControl
         (Application.Current.MainWindow as MainWindow)?.CloseAsked();
         AppData.Current.ResetLook(deleteOwnThemes: hasOwnThemes && answer.IsChecked);
         // the app starts again, as after Clear all data
+        Windowing.OpenCopy.MakeWay();
         if (Environment.ProcessPath is string app) Process.Start(app);
         Application.Current.Shutdown();
     }
@@ -645,6 +654,7 @@ public partial class SettingsPage : UserControl
             await View.Messages.Tell(Texts.Get("Settings.Clear.NotAll", ("reason", error.Message)), DialogIcon.Error);
         }
         // the app starts again, as the HTML app reloads its page
+        Windowing.OpenCopy.MakeWay();
         if (Environment.ProcessPath is string app) Process.Start(app);
         Application.Current.Shutdown();
     }

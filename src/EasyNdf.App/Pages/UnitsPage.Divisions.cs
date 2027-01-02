@@ -31,7 +31,7 @@ public partial class UnitsPage
     /// <summary>Set while a division is chosen in the list, which changes nothing else the list shows (see <see cref="FillDivisionList"/>).</summary>
     private bool onlyDivisionChosen;
 
-    /// <summary>What the division list's rows were last made from: the divisions, the side, the language and the open mod.</summary>
+    /// <summary>What the division list's rows were last made from: the divisions, the side and nations, the language and the open mod.</summary>
     private (IReadOnlyList<Division>, string, string, string, bool)? divisionListOf;
 
     /// <summary>The division chosen in the list, whose units the centre shows; null for All units.</summary>
@@ -58,7 +58,7 @@ public partial class UnitsPage
     internal static Mod ArmoryModFor(Data.Game.GameTitle game)
     {
         if (ModStack.ArmoryChoice(game) is Mod chosen) return chosen;
-        Mod open = AppData.Current.OpenMod;
+        Mod open = AppData.Current.ChosenMod;
         if (open.Game == game && ModStack.Runs(open)) return open;
         return ModStack.RunningFor(game).LastOrDefault() ?? open;
     }
@@ -86,7 +86,7 @@ public partial class UnitsPage
     /// and multiplayer either way; the game's campaign divisions have no units of their own to show.
     /// </summary>
     private List<Division> DivisionsShown() =>
-        ShowsOpenMod ? DivisionChanges.Apply(DivisionsBeforeArmoryChanges, OpenMod, Rosters, GameDivisions) : [.. DivisionsBeforeArmoryChanges.Where(division => division.IsForMultiplayer)];
+        ShowsOpenMod ? DivisionChanges.Apply(DivisionsBeforeArmoryChanges, OpenMod, Rosters, GameDivisions, DivisionCopies) : [.. DivisionsBeforeArmoryChanges.Where(division => division.IsForMultiplayer)];
 
     /// <summary>The generated divisions' units, made from the units shown (<see cref="DivisionRosters"/>), and what they were made from.</summary>
     private (DivisionRosters Rosters, object? Units, object? Game)? rosters;
@@ -123,6 +123,9 @@ public partial class UnitsPage
     /// </summary>
     private IReadOnlyList<Division> DivisionsBeforeArmoryChanges => loaded?.Catalog.Divisions ?? [];
 
+    /// <summary>The game's divisions as one the open mod makes from each starts out (<see cref="ModUnits.DivisionCopies"/>); null for as the game has them.</summary>
+    private IReadOnlyList<Division>? DivisionCopies => unitsByRules?.DivisionCopies;
+
     /// <summary>A division as the rules other than the open mod's own Armory changes make it; null when there is none.</summary>
     private Division? MadeBefore(string descriptor) => DivisionsBeforeArmoryChanges.FirstOrDefault(division => division.Descriptor == descriptor);
 
@@ -135,7 +138,7 @@ public partial class UnitsPage
         divisionTilesKept = new(DivisionCardsScroller, () => DivisionCardsContent.Content as Panel);
         battlegroupTilesKept = new(BattlegroupScroller, () => BattlegroupContent.Content as Panel);
         // another mod opened, or the open one changed: its divisions are shown
-        AppData.Current.ModsChanged += _ => ModChanged();
+        AppData.Current.ModsChanged += ModChanged;
         DivisionCardsScroller.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(UnitListDoubleClicked), handledEventsToo: true);
         // the cards drawn while hidden, or laid out again without a scroll, make their tiles once laid out where they show
         DivisionCardsScroller.IsVisibleChanged += (_, _) => MakeDivisionTilesNow();
@@ -162,6 +165,7 @@ public partial class UnitsPage
         foldedCategories.Clear();
         foldedBattlegroupCategories.Clear();
         divisions = DivisionsShown();
+        drawWaitsForUnits = false;
         MakeArmoryPresetsIfMissing();
         string? remembered = part == ArmoryPart.Units ? chosenDivision?.Descriptor : (string?)AppData.Current.State["division"];
         chosenDivision = remembered is null ? null : divisions.FirstOrDefault(division => division.Descriptor == remembered);
@@ -169,13 +173,21 @@ public partial class UnitsPage
     }
 
     /// <summary>The open mod changed or another was opened: its divisions are shown, the one chosen kept when it is still there.</summary>
-    private void ModChanged()
+    /// <param name="change">What changed, when a mod did.</param>
+    private void ModChanged(ModsChange? change = null)
     {
         if (loaded is null) return;
+        // Undo of a card, as of the change itself: the view is brought up to date in place
+        onlyCardsPutBack = change?.PutBack == true && ShowsBattlegroup && IsBattlegroupUpToDate && battlegroupDrawnOf is Mod drawn && !ReferenceEquals(drawn, OpenMod) && DifferOnlyInCards(drawn, OpenMod);
         ShownThingsChanged();
         string? costsOf = costsChangedOf;
         costsChangedOf = null;
-        if (costsOf is not null && chosenDivision is not null) ShowCostsChanged(costsOf, chosenDivision.Descriptor);
+        if ((onlyValuesChange || change?.PutBack == true) && IsDrawn && gameUnits is not null && ArmoryShowsModChanges)
+        {
+            drawWaitsForUnits = true;
+            modValuesSoon.Ask();
+        }
+        else if (costsOf is not null && chosenDivision is not null) ShowCostsChanged(costsOf, chosenDivision.Descriptor);
         else ApplyMod(chosenDivision?.Descriptor);
     }
 
@@ -214,6 +226,7 @@ public partial class UnitsPage
     /// </summary>
     private void ApplyMod(string? descriptor)
     {
+        drawWaitsForUnits = false;
         divisions = DivisionsShown();
         chosenDivision = descriptor is null ? null : divisions.FirstOrDefault(division => division.Descriptor == descriptor);
         KeepADivisionChosen();
@@ -289,7 +302,7 @@ public partial class UnitsPage
     // ---- the list ----
 
     /// <summary>
-    /// The divisions of the side chosen: first the mod's new divisions, under the mod's name; then the
+    /// The divisions of the side chosen and, with nations ticked, of those: first the mod's new divisions, under the mod's name; then the
     /// game's, under a heading for each side (with its colour) and, within it, for each nation, A to Z, each nation's
     /// divisions in the game's order; while sorting, the side's divisions in one list in that order, with no nations. A game division the mod changes is marked.
     /// </summary>
@@ -310,8 +323,8 @@ public partial class UnitsPage
         // drawn for every sub-tab alike: they share it
         var now = new DrawnFor(changesShown, chosenDivision, ArmoryPart.Divisions);
         if (IsDrawnFor(divisionListDrawnFor, now, mayKeep)) return;
-        (IReadOnlyList<Division>, string, string, string, bool) listOf = (divisions, filter.Side, Texts.Catalog.Culture.Name, OpenMod.Name, sortingDivisions);
-        // Tuned for speed: a filter other than the side leaves the rows as they are (see ShowFiltered)
+        (IReadOnlyList<Division>, string, string, string, bool) listOf = (divisions, filter.Side + "|" + string.Join(",", filter.Nations.Order(StringComparer.Ordinal)), Texts.Catalog.Culture.Name, OpenMod.Name, sortingDivisions);
+        // Tuned for speed: a filter other than the side and the nations leaves the rows as they are (see ShowFiltered)
         if (divisionListOf == listOf && StillRightAfterFilter(ref divisionListDrawnFor, now)) return;
         // Tuned for speed: another sub-tab, which chooses no division on Units, changes only which row is chosen
         bool onlyChosenChanged = mayKeep && divisionListDrawnFor is { } drawn && drawn with { Division = chosenDivision } == now;
@@ -326,9 +339,18 @@ public partial class UnitsPage
                 if (row.IsChosen != ReferenceEquals(row.Division, chosenDivision)) row.ShowChosen(!row.IsChosen);
             return;
         }
+        // Tuned for speed: after a change to a battlegroup's cards the rows are as they were, unless the division is changed for the first time (its ✎)
+        if (onlyCardsChange && chosenDivision is not null && (IsNewInMod(chosenDivision) || FirstChangeShown(chosenDivision.Descriptor)))
+        {
+            var asTheyAre = new Dictionary<string, Division>(StringComparer.Ordinal);
+            foreach (Division division in divisions) asTheyAre.TryAdd(division.Descriptor, division);
+            foreach (DivisionListRow row in DivisionList.Children.OfType<DivisionListRow>())
+                if (asTheyAre.TryGetValue(row.Division.Descriptor, out Division? division)) row.Take(division);
+            return;
+        }
         DivisionList.Children.Clear();
         if (loaded is null) return;
-        List<Division> shownDivisions = [.. divisions.Where(division => filter.Side == "" || division.Side == filter.Side)];
+        List<Division> shownDivisions = [.. divisions.Where(filter.Passes)];
         HashSet<string> madeByRuleSets = DivisionsMadeByRuleSets();
         // Tuned for speed: which mod is open, and whether its changes show, is found once for all the rows. Keep it that way when tidying.
         Mod open = OpenMod;
@@ -397,7 +419,7 @@ public partial class UnitsPage
 
     /// <summary>
     /// Scrolls the division list so the chosen division's row is a third of the way down, where the eye finds it, or as
-    /// near as the list allows. Nothing happens when its row is not listed (the list shows another side).
+    /// near as the list allows. Nothing happens when its row is not listed (the list shows another side, or other nations).
     /// </summary>
     private void ScrollToChosenDivision()
     {
@@ -423,7 +445,7 @@ public partial class UnitsPage
         row.MouseRightButtonUp += (_, e) =>
         {
             e.Handled = true;
-            OpenDivisionMenu(division, row);
+            OpenDivisionMenu(row.Division, row);
         };
         DivisionList.Children.Add(row);
     }
@@ -628,11 +650,17 @@ public partial class UnitsPage
         if (DivisionCardsContent.Content is StackPanel cards) DivisionCards.SetColumns(cards, divisionCardColumns);
     }
 
-    /// <summary>A category's heading clicked: its tiles fold away or come back.</summary>
+    /// <summary>A category's heading clicked: its tiles fold away or come back. Of several selected, those folded away are let go of, as those a filter hides are.</summary>
     private void CategoryFoldClicked(string factory)
     {
+        if (RulesPage.IsForEveryFolder)
+        {
+            FoldAllCards(!foldedCategories.Contains(factory));
+            return;
+        }
         if (!foldedCategories.Remove(factory)) foldedCategories.Add(factory);
         ShowDivisionCards();
+        selection.KeepOnly(UnitsInOrder());
     }
 
     // ---- the Division pane ----

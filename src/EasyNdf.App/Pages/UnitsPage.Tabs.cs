@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using EasyNdf.App.Controls;
+using EasyNdf.App.Mods;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
 using EasyNdf.Data;
@@ -132,19 +133,37 @@ public partial class UnitsPage
     /// offers a unit of the tab: the division's own row, else the tab's (<see cref="TabChangeRules"/> adds it as the
     /// mod is generated). Null for any other tab or division.
     /// </summary>
-    private List<int>? TabRowOf(Division division, string tab)
+    private List<int>? TabRowOf(Division division, string tab) => TabRowOf(division, tab, OpenMod, TypeOfUnit);
+
+    /// <param name="mod">The mod the tab is of: the open one, or one as a change leaves it.</param>
+    /// <param name="tabOf">The tab each unit is in with that mod's changes.</param>
+    private List<int>? TabRowOf(Division division, string tab, Mod mod, Func<string, string?> tabOf)
     {
-        if (Game != GameTitle.Warno || division.Costs.ContainsKey(tab) || ModTab.Of(OpenMod, tab) is not ModTab own) return null;
-        if (!division.Units.Any(unit => unitsByDescriptor.TryGetValue(unit.Unit, out Unit? found) && found.Factory == tab)) return null;
+        if (Game != GameTitle.Warno || ModTab.Of(mod, tab) is not ModTab own || (division.Costs.ContainsKey(tab) && !IsEarlierModsRow(division, tab))) return null;
+        if (!division.Units.Any(unit => tabOf(unit.Unit) == tab)) return null;
         return own.SlotsOf(division.Descriptor) is { Count: > 0 } row ? [.. row] : null;
     }
 
+    /// <summary>
+    /// Whether the row a game's division has for a tab is another mod's that fills the same spare tab and runs before the open one,
+    /// whose own row takes its place in the export.
+    /// </summary>
+    private bool IsEarlierModsRow(Division division, string tab)
+    {
+        if (GameDivisions.FirstOrDefault(game => game.Descriptor == division.Descriptor) is not Division game || game.Costs.ContainsKey(tab)
+            || DivisionChanges.EntryOf(OpenMod, division.Descriptor)?.Costs?.ContainsKey(tab) == true) return false;
+        IEnumerable<Mod> after = ModStack.RunningFor(Game).SkipWhile(mod => !ReferenceEquals(mod, OpenMod)).Skip(1);
+        return !after.Any(mod => ModTab.Of(mod, tab) is not null);
+    }
+
     /// <summary>A division as the Armory shows it: with the cost rows the mod's tabs give it (<see cref="TabRowOf"/>).</summary>
-    private Division WithTabRows(Division division)
+    private Division WithTabRows(Division division) => WithTabRows(division, OpenMod, TypeOfUnit);
+
+    private Division WithTabRows(Division division, Mod mod, Func<string, string?> tabOf)
     {
         Dictionary<string, IReadOnlyList<int>>? costs = null;
-        foreach (ModTab tab in OpenMod.Tabs)
-            if (TabRowOf(division, tab.Factory) is List<int> row)
+        foreach (ModTab tab in mod.Tabs)
+            if (TabRowOf(division, tab.Factory, mod, tabOf) is List<int> row)
             {
                 costs ??= new Dictionary<string, IReadOnlyList<int>>(division.Costs, StringComparer.Ordinal);
                 costs[tab.Factory] = row;
@@ -232,7 +251,10 @@ public partial class UnitsPage
         });
     }
 
-    /// <summary>A change to the open mod's tabs, saved as its other Armory changes are; the tab row is drawn again.</summary>
+    /// <summary>
+    /// A change to the open mod's tabs, or to the tab units are in, saved as its other Armory changes are; the tab row is drawn
+    /// again. Cards their battlegroups have no room for any more go with it (<see cref="TakeOutCardsWithoutPlace"/>).
+    /// </summary>
     private void ChangeTabs(Action<Mod> change)
     {
         if (!ChangeDivisions(change)) return;

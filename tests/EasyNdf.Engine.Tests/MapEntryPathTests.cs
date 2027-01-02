@@ -87,10 +87,12 @@ public class MapEntryPathTests
     [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A, 5022)", 0)] // there already, as an earlier export left it
     [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A,5022)", 0)]
     [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_B, 5023)", 1)]
-    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A, 5024)", 1)] // another number: not the same entry
+    [InlineData("UnitIds", "($/GFX/Unit/Descriptor_Unit_A, 5024)", 1)] // another number: takes the place of the one there
     [InlineData("DivisionIds", "(Descriptor_Deck_Division_X_multi, 453)", 0)]
     [InlineData("DivisionIds", "(Descriptor_Deck_Division_Y_multi, 454)", 1)]
-    [InlineData("Others", "(A, 1)", 1)] // any other MAP takes the entry again, as before
+    [InlineData("Others", "(A, 1)", 0)]
+    [InlineData("Others", "(A, 2)", 1)]
+    [InlineData("Others", "(B, 1)", 1)]
     public void A_deck_number_already_in_the_file_is_not_added_again(string map, string entry, int edits)
     {
         const string decks = "unnamed TDeckSerializerEntries\n(\n    DivisionIds = MAP\n    [\n        (Descriptor_Deck_Division_X_multi, 453),\n    ]\n    UnitIds = MAP\n    [\n        ($/GFX/Unit/Descriptor_Unit_A, 5022),\n    ]\n    Others = MAP\n    [\n        (A, 1),\n    ]\n)\n";
@@ -109,6 +111,90 @@ public class MapEntryPathTests
         Assert.All(result.Stats, stats => Assert.Equal(0, stats.Skipped));
         if (edits == 0) Assert.Equal(decks, result.Text);
         else Assert.Contains(entry, result.Text!, StringComparison.Ordinal);
+    }
+
+    /// <summary>A key given twice stops mod generation: two mods that each add it, such as to fill the same spare tab, left no mod at all.</summary>
+    [Theory]
+    [InlineData("(EFactory/Support, 5)", "(EFactory/Support, 7)", "EFactory/Support")]
+    [InlineData("(\"Smoke\", [1, 2])", "('Smoke', [3])", "Smoke")]
+    [InlineData("(12, (1, 2))", "(12, (3, 4))", "12")]
+    [InlineData("(EDefaultFactories/tank, [1])", "(EDefaultFactories/tank, [2])", "EDefaultFactories/tank")]
+    public void A_key_two_rules_add_to_a_MAP_is_in_it_once_as_the_later_one_has_it(string first, string second, string key)
+    {
+        const string text = "Costs is TCosts\n(\n    Matrix = MAP\n    [\n        (EFactory/Tanks, 1),\n        (\"Smoke_Other\", [9]),\n    ]\n)\n";
+        Rule Adding(string pair) => new()
+        {
+            Name = "add " + pair, Kind = "Edit", LogicGate = "All", Params = new() { ["Scope"] = "type", ["ScopeType"] = "TCosts" },
+            Actions = [new RuleAction { Target = "Matrix", Operator = "Insert [array]", Value = "LastIndex: " + pair }],
+        };
+
+        // in one run, and in the next on what that one wrote
+        string together = Run(text, Adding(first), Adding(second)).Text!, after = Run(Run(text, Adding(first)).Text!, Adding(second)).Text!;
+
+        Assert.All([together, after], written =>
+        {
+            Assert.Contains(second, written, StringComparison.Ordinal);
+            Assert.DoesNotContain(first, written, StringComparison.Ordinal);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(written, @"(?<!\w)" + key + @"(?!\w)"));
+            Assert.Contains("(EFactory/Tanks, 1)", written, StringComparison.Ordinal);
+            Assert.Contains("(\"Smoke_Other\", [9])", written, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>A look registered twice under one key stops mod generation: two mods that each give one unit a look of its own did that.</summary>
+    [Fact]
+    public void A_look_added_takes_the_place_of_the_one_registered_under_its_key()
+    {
+        const string text = "unnamed GhostVehicleDepictionRegistration\n(\n    BlackHoleKey = \"EZ_Tank\"\n    Alternatives = First\n)\nunnamed GhostVehicleDepictionRegistration\n(\n    BlackHoleKey = \"Tank\"\n    Alternatives = Kept\n)\n";
+        Rule Adding(string type, string alternatives) => new()
+        {
+            Name = "add", Kind = "Add",
+            Params = new() { ["Text"] = $"unnamed {type}\n(\n    BlackHoleKey = 'EZ_Tank'\n    Alternatives = {alternatives}\n)" },
+        };
+
+        string written = Run(text, Adding("GhostVehicleDepictionRegistration", "Second"), Adding("GhostVehicleDepictionRegistration", "Third"), Adding("TacticVehicleDepictionRegistration", "Other")).Text!;
+
+        Assert.DoesNotContain("First", written, StringComparison.Ordinal);
+        Assert.DoesNotContain("Second", written, StringComparison.Ordinal);
+        Assert.All(["Kept", "Third", "Other"], name => Assert.Contains("Alternatives = " + name, written, StringComparison.Ordinal));
+    }
+
+    /// <summary>Two mods that each give a unit a 3D model: the later one's whole look, not its depiction on the earlier one's model.</summary>
+    [Fact]
+    public void What_an_Add_rule_says_replaces_takes_the_place_of_the_earlier_ones_names()
+    {
+        const string text = "Model_Other is TModel\n(\n    Mesh = Kept\n)\n";
+        static Rule Adding(string mesh, bool replaces) => new()
+        {
+            Name = "add", Kind = "Add",
+            Params = new() { ["Text"] = $"Model_EZ_Tank is TModel\n(\n    Mesh = {mesh}\n)", [RuleRunner.ReplacesKey] = replaces },
+        };
+
+        string together = Run(text, Adding("First", true), Adding("Second", true)).Text!, after = Run(Run(text, Adding("First", true)).Text!, Adding("Second", true)).Text!;
+        Assert.All([together, after], written =>
+        {
+            Assert.DoesNotContain("First", written, StringComparison.Ordinal);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(written, "Model_EZ_Tank is"));
+            Assert.Contains("Mesh = Second", written, StringComparison.Ordinal);
+            Assert.Contains("Mesh = Kept", written, StringComparison.Ordinal);
+        });
+        // any other Add rule is left out for a name that is there
+        Assert.Contains("Mesh = First", Run(text, Adding("First", false), Adding("Second", false)).Text!, StringComparison.Ordinal);
+    }
+
+    /// <summary>The later mod's unit is a change to the earlier one's for Mod Conflicts, as a value set is; one only added builds on what is there.</summary>
+    [Theory]
+    [InlineData("(A, 2)", false)]
+    [InlineData("(B, 2)", true)]
+    public void A_pair_that_replaces_another_does_not_build_on_it(string pair, bool buildsOn)
+    {
+        var rule = new Rule
+        {
+            Name = "pair", Kind = "Edit", LogicGate = "All", Params = new() { ["Scope"] = "type", ["ScopeType"] = "TCosts" },
+            Actions = [new RuleAction { Target = "Matrix", Operator = "Insert [array]", Value = "LastIndex: " + pair }],
+        };
+        EditLogEntry edit = Assert.Single(Run("Costs is TCosts\n(\n    Matrix = MAP\n    [\n        (A, 1),\n    ]\n)\n", rule).Logs.SelectMany(log => log), entry => !entry.IsNote);
+        Assert.Equal(buildsOn, edit.BuildsOn);
     }
 
     [Theory]
@@ -154,6 +240,35 @@ public class MapEntryPathTests
         Assert.Contains("Identifier = 'EZ_Alfa_SOV' Count = 3", result.Text!, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(result.Text!, "EZ_Alfa_SOV"));
         Assert.True(result.Text!.IndexOf("EZ_Alfa_SOV", StringComparison.Ordinal) < result.Text!.IndexOf("EZ_Beta_SOV", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    // a unit another mod, or a rule before in the same run, has put in; each game names the unit in its own way
+    [InlineData("UnitRuleList", "TDeckUniteRule(UnitDescriptor = $/GFX/Unit/Descriptor_Unit_Tank_US MaxPackNumber = 7)", "Descriptor_Unit_Tank_US", "MaxPackNumber = 7")]
+    [InlineData("UnitRuleList", "TDeckUniteRule ( UnitDescriptor = ~/Descriptor_Unit_Tank_US MaxPackNumber = 7 )", "Descriptor_Unit_Tank_US", "MaxPackNumber = 7")]
+    [InlineData("TransportRuleList", "TDeckTransportRule ( TransportDescriptor = ~/Descriptor_Unit_Truck_US MaxNumber = 7 )", "Descriptor_Unit_Truck_US", "MaxNumber = 7")]
+    [InlineData("PackList", "(~/Descriptor_Deck_Pack_EZ_Tank_US, 7)", "Descriptor_Deck_Pack_EZ_Tank_US", ", 7)")]
+    [InlineData("PackIds", "(~/Descriptor_Deck_Pack_EZ_Tank_US, 7)", "Descriptor_Deck_Pack_EZ_Tank_US", ", 7)")]
+    public void A_division_has_a_unit_once_as_the_later_rule_has_it(string list, string entry, string unit, string value)
+    {
+        string division = "Division_X_Rule is TDeckDivisionRule\n(\n    UnitRuleList =\n    [\n        TDeckUniteRule(UnitDescriptor = $/GFX/Unit/Descriptor_Unit_Tank_US MaxPackNumber = 2),\n"
+            + "        TDeckUniteRule(UnitDescriptor = $/GFX/Unit/Descriptor_Unit_Tank_US_late MaxPackNumber = 2),\n    ]\n"
+            + "    TransportRuleList =\n    [\n        TDeckTransportRule(TransportDescriptor = ~/Descriptor_Unit_Truck_US MaxNumber = 2),\n    ]\n"
+            + $"    {(list == "PackIds" ? list : "PackList")} = MAP\n    [\n        (~/Descriptor_Deck_Pack_EZ_Tank_US, 2),\n    ]\n)\n";
+        RuleAction Insert(string item) => new() { Target = list, Operator = "Insert [array]", Value = "LastIndex: " + item };
+        var rule = new Rule
+        {
+            Name = "unit", Kind = "Edit", LogicGate = "All", Params = new() { ["Scope"] = "type", ["ScopeType"] = "TDeckDivisionRule" },
+            Actions = [Insert(entry.Replace("7", "5", StringComparison.Ordinal)), Insert(entry)],
+        };
+
+        RunResult result = Run(division, rule);
+
+        Assert.Equal(2, result.Edits);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(result.Text!, unit + @"\b"));
+        Assert.Contains(value, result.Text!, StringComparison.Ordinal);
+        // another unit whose name starts alike stays
+        Assert.Contains("Descriptor_Unit_Tank_US_late", result.Text!, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -217,6 +332,23 @@ public class MapEntryPathTests
         Assert.Equal(1, result.Edits);
         // the key no entry has is said, as any action that finds nothing
         Assert.Equal(1, result.Stats.Single().Skipped);
+    }
+
+    /// <summary>An item with no name of its own, such as a squad's turret: by its place in the list the path names, and only there.</summary>
+    [Theory]
+    [InlineData("UnitRuleList > Index1", 1, 0)]
+    [InlineData("> DivisionRules > [~/Descriptor_Deck_Division_Alpha_multi] > UnitRuleList > Index1", 1, 0)]
+    [InlineData("> DivisionRules > [~/Descriptor_Deck_Division_Beta_multi] > UnitRuleList > Index1", 0, 1)] // Beta has one unit only
+    [InlineData("Index1", 0, 1)] // no list named: every list would lose its second item
+    public void A_list_item_is_taken_out_by_its_place(string target, int edits, int skipped)
+    {
+        RunResult result = Run(DivisionRules, Edit(new RuleAction { Target = target, Operator = ActionApplier.RemovePropertyOperator, Value = "" }));
+
+        Assert.Equal((edits, skipped), (result.Edits, result.Stats.Single().Skipped));
+        Assert.Equal(edits == 0, result.Text!.Contains("Descriptor_Unit_Squad", StringComparison.Ordinal));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(result.Text!, "Descriptor_Unit_Tank").Count);
+        Assert.Equal(edits == 0 ? 3 : 2, System.Text.RegularExpressions.Regex.Matches(result.Text!, @"\[\d+, \d+, 0\]").Count);
+        Assert.Single(Ndf.Parser.Parse(result.Text!).Declarations);
     }
 
     [Fact]

@@ -101,6 +101,12 @@ public enum LoadFault
     /// <summary>A 3D model's name registered twice.</summary>
     LookTwice,
 
+    /// <summary>
+    /// A look with more operators ("moving parts") than the game has room for (Number, Limit). In is the look's name, About the
+    /// unit that has it (empty for none), Other its class or template, which is what the run's log calls it.
+    /// </summary>
+    TooManyParts,
+
     /// <summary>A picture's name given twice.</summary>
     PictureTwice,
 

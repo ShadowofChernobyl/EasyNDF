@@ -13,7 +13,7 @@
     <!-- .box.raised: 30rem wide, at most 92% of the app tall; 10 pixels in at the top, 12 elsewhere -->
     <controls:Bevel x:Name="Box" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                     Padding="12,10,12,12" Width="480" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+                    KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" KeyboardNavigation.ControlTabNavigation="Cycle">
         <DockPanel>
             <!-- .bar: the title; at the right, which row of how many, ‹ ›, ? and × -->
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -53,7 +53,7 @@
     <Grid x:Name="ValueLayer" Background="#80000000" Visibility="Collapsed">
         <controls:Bevel x:Name="ValueBox" TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                         Padding="12,10,12,12" Width="760" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        KeyboardNavigation.TabNavigation="Cycle">
+                        KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xD7;" ToolTip="{t:Text Rules.Row.ValuePopup.Cancel.Tip}"

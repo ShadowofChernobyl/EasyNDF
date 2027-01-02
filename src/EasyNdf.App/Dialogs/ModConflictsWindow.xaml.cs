@@ -124,7 +124,7 @@ public partial class ModConflictsWindow : UserControl
         copiedPause.Tick += (_, _) =>
         {
             copiedPause.Stop();
-            CopyButton.Content = Texts.Get("Files.Conflicts.Copy");
+            SayOnCopy(Texts.Get("Files.Conflicts.Copy"));
         };
     }
 
@@ -674,8 +674,8 @@ public partial class ModConflictsWindow : UserControl
             if (index < ruleSet.Rules.Count)
             {
                 model.ClickPreset(ruleSet, control: false, shift: false);
-                model.SelectOnly(index);
-                model.Refresh();
+                // in view, though its group is folded or a search leaves it out
+                model.GoToRule(index);
                 return;
             }
             index -= ruleSet.Rules.Count;
@@ -722,15 +722,22 @@ public partial class ModConflictsWindow : UserControl
         try
         {
             Clipboard.SetText(text.ToString());
-            CopyButton.Content = Texts.CountWide("Files.Conflicts.Copied", shown.Count);
+            SayOnCopy(Texts.CountWide("Files.Conflicts.Copied", shown.Count));
         }
         catch (System.Runtime.InteropServices.ExternalException)
         {
             // another program holds the clipboard: nothing was copied
-            CopyButton.Content = Texts.Get("Files.Conflicts.ClipboardBusy");
+            SayOnCopy(Texts.Get("Files.Conflicts.ClipboardBusy"));
         }
         copiedPause.Stop();
         copiedPause.Start();
+    }
+
+    /// <summary>Gives Copy other words; its row keeps a button's width until it is told of them (<see cref="Controls.SnappedRow"/>).</summary>
+    private void SayOnCopy(string words)
+    {
+        CopyButton.Content = words;
+        (CopyButton.Parent as UIElement)?.InvalidateMeasure();
     }
 
     /// <summary>How long Copy as text says what it did before it reads as before.</summary>

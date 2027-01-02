@@ -19,6 +19,8 @@ public static class Startup
         try
         {
             VelopackApp.Build().Run();
+            // started while it is open: the open one is shown instead (after the installer's steps, which must run either way)
+            if (!Windowing.OpenCopy.TakeDataFolder()) return;
             ShowSplash();
             var app = new App();
             app.InitializeComponent();

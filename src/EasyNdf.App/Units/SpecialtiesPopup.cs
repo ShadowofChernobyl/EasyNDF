@@ -20,7 +20,8 @@ namespace EasyNdf.App.Units;
 /// clicked stay as each unit has them. For a WARNO mod, + opens New Specialty beside it, as the rule popup's conditions
 /// open, and a specialty of the mod's or the game's has Edit Specialty… and Delete Specialty… on its menu; nothing
 /// reaches the mod until Done. Done or Enter keeps the changes; Cancel, Esc or a click
-/// outside leaves them, new specialties too.
+/// outside leaves them, new specialties too. In WARNO, what stands behind a trait of the game goes with its tick
+/// (<see cref="GameTraits"/>); a row says Icon Only or Effect Only where the two part, which its menu chooses.
 /// </summary>
 public sealed class SpecialtiesPopup
 {
@@ -34,7 +35,26 @@ public sealed class SpecialtiesPopup
     /// <param name="KeptAbilities">Its abilities whose rules were made editable: given and taken as the others, not changed here.</param>
     public sealed record Making(string ModName, IReadOnlyList<ModSpecialty> Own, IReadOnlyList<SpecialtyPopup.GameIcon> GameIcons, Func<string, string?> KeepPicture,
         IReadOnlyList<ModAbility>? Abilities = null, IReadOnlyList<UnitSpecialty>? Game = null, Func<string, int>? StillHave = null, Func<string, IReadOnlySet<string>>? GivenBack = null,
-        IReadOnlyList<Unit>? Units = null, IReadOnlyList<ModSpecialty>? KeptSpecialties = null, IReadOnlyList<ModAbility>? KeptAbilities = null);
+        IReadOnlyList<Unit>? Units = null, IReadOnlyList<ModSpecialty>? KeptSpecialties = null, IReadOnlyList<ModAbility>? KeptAbilities = null)
+    {
+        /// <summary>What WARNO gives with its own specialties, as learned from its units; null where that is not known.</summary>
+        public GameTraits? Traits { get; init; }
+
+        /// <summary>WARNO's own abilities, by name.</summary>
+        public IReadOnlyDictionary<string, GameAbilityParts> GameAbilities { get; init; } = new Dictionary<string, GameAbilityParts>();
+
+        /// <summary>The numbers the mod changes in them.</summary>
+        public IReadOnlyList<EffectEdit> EffectEdits { get; init; } = [];
+
+        /// <summary>Them as the rules of the mods that are on make them; null when no rules were run.</summary>
+        public AbilitiesByRules? AbilitiesByRules { get; init; }
+    }
+
+    /// <summary>What tells the pop-up about the effects of the game's traits.</summary>
+    /// <param name="CanHave">Whether a unit can be given a trait's effect.</param>
+    /// <param name="Has">Whether it has it.</param>
+    /// <param name="Before">The unit without the mod's change; null when there is none.</param>
+    public sealed record Workings(Func<Unit, string, bool> CanHave, Func<Unit, string, bool> Has, Func<Unit, Unit?> Before);
 
     /// <summary>
     /// What Done keeps: the specialties given to all the units, then those taken from all; the mod's own specialties
@@ -42,8 +62,17 @@ public sealed class SpecialtiesPopup
     /// </summary>
     /// <param name="Abilities">The mod's own abilities as they are now; null when unchanged.</param>
     /// <param name="TakenOffAll">Those of the deleted taken off every unit that has them, not only the units of this mod's changes.</param>
+    /// <param name="EffectAfter">Whether a unit is to have the effect of one of the game's traits; null where they have none.</param>
     public sealed record Changes(IReadOnlyList<string> Given, IReadOnlyList<string> Taken, IReadOnlyList<ModSpecialty>? Own,
-        IReadOnlyDictionary<string, string> Renamed, IReadOnlySet<string> Deleted, IReadOnlyList<ModAbility>? Abilities = null, IReadOnlySet<string>? TakenOffAll = null);
+        IReadOnlyDictionary<string, string> Renamed, IReadOnlySet<string> Deleted, IReadOnlyList<ModAbility>? Abilities = null, IReadOnlySet<string>? TakenOffAll = null,
+        Func<Unit, string, bool>? EffectAfter = null)
+    {
+        /// <summary>The game's traits whose effect changes on some of the units.</summary>
+        public IReadOnlyList<string> Effects { get; init; } = [];
+
+        /// <summary>The numbers changed in WARNO's own abilities as they are now; null when unchanged.</summary>
+        public IReadOnlyList<EffectEdit>? EffectEdits { get; init; }
+    }
 
     /// <summary>The pop-up's width, and the most its list grows to before it scrolls, as the Transports pop-up's.</summary>
     private const double Width = 419, ListHeight = 495;
@@ -56,6 +85,7 @@ public sealed class SpecialtiesPopup
     private readonly Func<string, string> sourceOf;
     private readonly Action<Changes> keep;
     private readonly Making? making;
+    private readonly Workings? workings;
     private readonly IReadOnlyList<UnitSpecialty> described;
     private readonly Bevel box;
 
@@ -66,6 +96,12 @@ public sealed class SpecialtiesPopup
     private readonly List<ModAbility>? abilities;
 
     private bool abilitiesChanged;
+
+    /// <summary>WARNO's own abilities, with the numbers changed in them here; null when the pop-up cannot change them.</summary>
+    private readonly GameAbilityEdits? gameAbilities;
+
+    /// <summary>Whether a number of one of WARNO's abilities was changed here, or given back.</summary>
+    private bool NumbersChanged => gameAbilities?.AreThe(making!.EffectEdits) == false;
 
     /// <summary>The name each of the mod's own specialties had when the pop-up opened, by its name now.</summary>
     private readonly Dictionary<string, string> firstName = new(StringComparer.Ordinal);
@@ -90,6 +126,9 @@ public sealed class SpecialtiesPopup
     /// <summary>Each specialty's state now; changed by clicks, kept only by Done or Enter.</summary>
     private readonly Dictionary<string, Held> held = new(StringComparer.Ordinal);
 
+    /// <summary>The traits whose effect was chosen apart from the tick, each with whether the units are to have it; without one, a change of the tick brings or takes it.</summary>
+    private readonly Dictionary<string, bool> effectChosen = new(StringComparer.Ordinal);
+
     private readonly TextBox search = new() { Margin = new Thickness(0, 0, 0, 5) };
     private readonly ComboBox sourceChoice = new();
     private readonly ComboBox orderChoice = new() { Margin = new Thickness(6, 0, 0, 0) };
@@ -109,22 +148,25 @@ public sealed class SpecialtiesPopup
     /// <param name="described">The specialties the game and the mods that are on describe, in the game's order.</param>
     /// <param name="sourceOf">Where a specialty is from: "Game", or the mod's name.</param>
     /// <param name="making">What lets it make specialties for the open mod; null where it cannot.</param>
+    /// <param name="workings">What tells it about the traits' effects; null where a tick is the icon alone.</param>
     /// <param name="keep">Done: what changed.</param>
     public static void Open(FrameworkElement at, IReadOnlyList<Unit> units, string subtitle, IReadOnlyList<UnitSpecialty> described,
-        Func<string, string> sourceOf, Making? making, Action<Changes> keep) =>
-        _ = new SpecialtiesPopup(at, units, subtitle, described, sourceOf, making, keep);
+        Func<string, string> sourceOf, Making? making, Workings? workings, Action<Changes> keep) =>
+        _ = new SpecialtiesPopup(at, units, subtitle, described, sourceOf, making, workings, keep);
 
     private SpecialtiesPopup(FrameworkElement at, IReadOnlyList<Unit> units, string subtitle, IReadOnlyList<UnitSpecialty> described,
-        Func<string, string> sourceOf, Making? making, Action<Changes> keep)
+        Func<string, string> sourceOf, Making? making, Workings? workings, Action<Changes> keep)
     {
         this.units = units;
         this.sourceOf = sourceOf;
         this.keep = keep;
         this.making = making;
+        this.workings = workings;
         this.described = described;
         floating = MainView.Of(at).Floating;
         own = making is null ? null : [.. making.Own.Select(specialty => specialty.Copy())];
         abilities = making is null ? null : [.. (making.Abilities ?? []).Select(ability => ability.Copy())];
+        gameAbilities = making is null ? null : new GameAbilityEdits(making.GameAbilities, making.EffectEdits) { ByRules = making.AbilitiesByRules };
         foreach (ModSpecialty specialty in own ?? []) firstName[specialty.Name] = specialty.Name;
         foreach (Unit unit in units)
             foreach (string name in unit.Specialties.Distinct())
@@ -218,6 +260,12 @@ public sealed class SpecialtiesPopup
 
     /// <summary>The game's own specialty of a name, which the open mod can change or delete; null for any other.</summary>
     private UnitSpecialty? GameOne(string name) => own is null ? null : making?.Game?.FirstOrDefault(specialty => specialty.Name == name);
+
+    /// <summary>The abilities WARNO gives with one of its specialties.</summary>
+    private IEnumerable<string> GameAbilitiesOf(string name) => GameOne(name) is null ? [] : (making!.Traits?.AbilitiesOf(name) ?? []).Select(given => given.Ability);
+
+    /// <summary>Whether the mod changes a number of one of them.</summary>
+    private bool HasChangedNumbers(string name) => gameAbilities is not null && GameAbilitiesOf(name).Any(gameAbilities.IsChanged);
 
     /// <summary>The mod's entry for a specialty, a game one's made when the mod has none yet: its name, texts and icon as the game has them.</summary>
     private ModSpecialty EntryFor(string name)
@@ -420,7 +468,7 @@ public sealed class SpecialtiesPopup
     private Bevel Row(UnitSpecialty specialty)
     {
         Held state = held[specialty.Name];
-        bool isDeleted = IsDeleted(specialty.Name), isChanged = !isDeleted && own?.Any(each => each.Name == specialty.Name && each.EditsGame) == true;
+        bool isDeleted = IsDeleted(specialty.Name), isChanged = !isDeleted && (own?.Any(each => each.Name == specialty.Name && each.EditsGame) == true || HasChangedNumbers(specialty.Name));
         var tick = new CheckBox { IsThreeState = true, IsChecked = state switch { Held.All => true, Held.None => false, _ => null }, IsHitTestVisible = false, Focusable = false, VerticalAlignment = VerticalAlignment.Center };
         tick.SetResourceReference(FrameworkElement.StyleProperty, "Tick");
         var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -437,12 +485,21 @@ public sealed class SpecialtiesPopup
         string where = state == Held.Some
             ? Texts.Get("Units.Specialties.HaveIt", ("count", Texts.Number(haveIt.GetValueOrDefault(specialty.Name))), ("total", Texts.Number(units.Count)))
             : isDeleted ? Texts.Get("Units.Specialties.Deleted") : isChanged ? Texts.Get("Units.Specialties.Changed") : isGame ? from : Texts.Get("Units.Specialties.Mod");
+        // where the icon and the effect part, that is said in place of where it is from
+        Apart apart = isDeleted ? Apart.No : ApartOf(specialty.Name);
+        if (apart != Apart.No) where = Texts.Get(apart == Apart.EffectOnly ? "Units.Specialties.EffectOnly" : "Units.Specialties.IconOnly");
         var source = new TextBlock
         {
             Text = where, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0), MaxWidth = 165, TextTrimming = TextTrimming.CharacterEllipsis,
-            Background = Brushes.Transparent, ToolTip = isGame ? Texts.Get("Units.Specialties.Game.Tip") : from,
+            Background = Brushes.Transparent, ToolTip = apart switch
+            {
+                Apart.IconOnly => Texts.Get("Units.Specialties.IconOnly.Tip"),
+                Apart.CannotHave => Texts.Get("Units.Specialties.IconOnly.Cannot.Tip"),
+                Apart.EffectOnly => Texts.Get("Units.Specialties.EffectOnly.Tip"),
+                _ => isGame ? Texts.Get("Units.Specialties.Game.Tip") : from,
+            },
         };
-        source.SetResourceReference(TextBlock.ForegroundProperty, "muted");
+        source.SetResourceReference(TextBlock.ForegroundProperty, apart != Apart.No ? "accent" : "muted");
 
         var cells = new Grid();
         foreach (GridLength width in new[] { new GridLength(18), new GridLength(36), new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
@@ -479,17 +536,19 @@ public sealed class SpecialtiesPopup
         row.MouseEnter += (_, _) => ShowState();
         row.MouseLeave += (_, _) => ShowState();
         row.MouseLeftButtonUp += (_, _) => Flip(specialty.Name);
-        // the mod's own and the game's: Edit Specialty… and Delete Specialty… on its menu
-        if (IsOwn(specialty.Name) || GameOne(specialty.Name) is not null)
+        // the mod's own and the game's: Edit Specialty… and Delete Specialty… on its menu; a trait with an effect: whether it goes with the tick
+        if (IsOwn(specialty.Name) || GameOne(specialty.Name) is not null || EffectChoice(specialty.Name) is not null)
             row.MouseRightButtonUp += (_, e) =>
             {
                 e.Handled = true;
                 string name = specialty.Name;
+                bool canMake = IsOwn(name) || GameOne(name) is not null;
                 Menus.Show(row,
                 [
                     Menus.Heading(specialty.Title),
-                    isDeleted ? null : new MenuChoice(Texts.Get("Units.Specialty.Menu.Edit"), () => _ = OpenSpecialty(EntryFor(name))),
-                    isDeleted ? null : new MenuChoice(Texts.Get("Units.Specialty.Menu.Delete"), () => _ = AskDelete(EntryFor(name))),
+                    isDeleted ? null : EffectChoice(name),
+                    isDeleted || !canMake ? null : new MenuChoice(Texts.Get("Units.Specialty.Menu.Edit"), () => _ = OpenSpecialty(EntryFor(name))),
+                    isDeleted || !canMake ? null : new MenuChoice(Texts.Get("Units.Specialty.Menu.Delete"), () => _ = AskDelete(EntryFor(name))),
                     restoreTip is null ? null : new MenuChoice(Texts.Get("Units.Specialties.Restore"), () => _ = Restore(name), Tip: restoreTip),
                 ]);
             };
@@ -523,7 +582,57 @@ public sealed class SpecialtiesPopup
         if (IsDeleted(name)) return;
         justMade = null;
         held[name] = held[name] == Held.All ? Held.None : Held.All;
+        effectChosen.Remove(name);
         ShowList();
+    }
+
+    // ---- the effects of the game's traits ----
+
+    /// <summary>Whether a trait's icon and its effect part on the units: the icon alone, by choice or as they can't have the effect, or the effect alone.</summary>
+    private enum Apart { No, IconOnly, CannotHave, EffectOnly }
+
+    /// <summary>Whether a unit has a specialty's icon once the changes are kept.</summary>
+    private bool TickedAfter(Unit unit, string name) => held[name] switch { Held.All => true, Held.None => false, _ => unit.Specialties.Contains(name) };
+
+    /// <summary>Whether a unit has a trait's effect once the changes are kept: as chosen on the menu, else with the tick where that changes, else as it is.</summary>
+    private bool EffectAfter(Unit unit, string name)
+    {
+        if (workings?.CanHave(unit, name) != true) return false;
+        bool had = workings.Has(unit, name), ticked = TickedAfter(unit, name);
+        if (effectChosen.TryGetValue(name, out bool chosen)) return held[name] == Held.Some && !ticked ? had : chosen;
+        return ticked == unit.Specialties.Contains(name) ? had : ticked;
+    }
+
+    /// <summary>
+    /// Whether a trait's icon and effect part on every one of the units that shows it (or, shown by none, on every one of
+    /// them), other than the game has it: some of its units have the one without the other.
+    /// </summary>
+    private Apart ApartOf(string name)
+    {
+        if (workings is null || units.Count == 0 || units[0].Build?.Traits.Names.Contains(name) != true) return Apart.No;
+        bool shown = held[name] != Held.None;
+        List<Unit> with = [.. units.Where(unit => TickedAfter(unit, name) == shown)];
+        if (with.Count == 0 || with.Any(unit => EffectAfter(unit, name) == shown)
+            || with.All(unit => workings.Before(unit) is Unit before && before.Specialties.Contains(name) == shown && workings.Has(before, name) != shown)) return Apart.No;
+        return !shown ? Apart.EffectOnly : with.Any(unit => workings.CanHave(unit, name)) ? Apart.IconOnly : Apart.CannotHave;
+    }
+
+    /// <summary>
+    /// Icon Only for a trait the units show, Effect Only for one they don't, ticked when it is so: whether the effect goes with
+    /// the tick. None where no unit can have the effect.
+    /// </summary>
+    private MenuChoice? EffectChoice(string name)
+    {
+        if (workings is null || !held.TryGetValue(name, out Held state)) return null;
+        bool shown = state != Held.None;
+        List<Unit> with = [.. units.Where(unit => TickedAfter(unit, name) == shown && workings.CanHave(unit, name))];
+        if (with.Count == 0) return null;
+        bool isApart = with.All(unit => EffectAfter(unit, name) != shown);
+        return new MenuChoice(Texts.Get(shown ? "Units.Specialties.IconOnly" : "Units.Specialties.EffectOnly"), () =>
+        {
+            effectChosen[name] = isApart == shown;
+            ShowList();
+        }, Tip: Texts.Get(shown ? "Units.Specialties.IconOnly.Menu.Tip" : "Units.Specialties.EffectOnly.Menu.Tip"), Symbol: isApart ? "✓" : "", SymbolColour: "accent");
     }
 
     /// <summary>
@@ -532,7 +641,7 @@ public sealed class SpecialtiesPopup
     /// </summary>
     private async Task Cancel()
     {
-        if ((ownChanged || abilitiesChanged || beside?.IsChanged == true)
+        if ((ownChanged || abilitiesChanged || NumbersChanged || beside?.IsChanged == true)
             && !await floating.MayDiscard()) return;
         floating.Close();
     }
@@ -567,8 +676,12 @@ public sealed class SpecialtiesPopup
         List<string> given = [.. kept.Where(name => held[name] == Held.All && Before(name) != Held.All)];
         List<string> taken = [.. kept.Where(name => held[name] == Held.None && Before(name) != Held.None)];
         Dictionary<string, string> renamed = firstName.Where(pair => pair.Key != pair.Value).ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
-        if (given.Count > 0 || taken.Count > 0 || ownChanged || abilitiesChanged)
-            keep(new Changes(given, taken, ownChanged || abilitiesChanged ? own : null, renamed, deleted, abilitiesChanged ? abilities : null, takenOffAll));
+        List<string> effects = workings is null ? [] : [.. kept.Where(name => units.Any(unit => workings.CanHave(unit, name) && EffectAfter(unit, name) != workings.Has(unit, name)))];
+        if (given.Count > 0 || taken.Count > 0 || ownChanged || abilitiesChanged || NumbersChanged || effects.Count > 0)
+            keep(new Changes(given, taken, ownChanged || abilitiesChanged ? own : null, renamed, deleted, abilitiesChanged ? abilities : null, takenOffAll, workings is null ? null : EffectAfter)
+            {
+                Effects = effects, EffectEdits = NumbersChanged ? gameAbilities!.Edits : null,
+            });
     }
 
     // ---- the mod's own specialties ----
@@ -577,9 +690,14 @@ public sealed class SpecialtiesPopup
     private SpecialtyPopup? beside;
 
     /// <summary>Closes New or Edit Specialty: the list has the keyboard again.</summary>
-    private void CloseBeside()
+    private void CloseBeside() => CloseBeside(isKept: false);
+
+    /// <inheritdoc cref="CloseBeside()"/>
+    /// <param name="isKept">Whether its changes were kept; else the numbers changed there in WARNO's abilities are as before.</param>
+    private void CloseBeside(bool isKept)
     {
         if (beside is null) return;
+        if (!isKept) beside.Discard();
         floating.CloseNested(beside.Box);
         beside = null;
         search.Focus();
@@ -616,7 +734,10 @@ public sealed class SpecialtiesPopup
         // (whatever its capitals: their icons' files would be the same)
         HashSet<string> taken = new(offered.Select(specialty => specialty.Name).Concat(own.Concat(making.KeptSpecialties ?? []).Select(specialty => specialty.Name)).Where(name => name != editing?.Name), StringComparer.OrdinalIgnoreCase);
         SpecialtyPopup? popup = null;
-        var host = new SpecialtyPopup.AbilityHost(making.ModName, () => abilities!, ability => OpenAbility(popup!, editing, ability), ability => _ = AskDeleteAbility(popup!, ability, null), making.KeptAbilities ?? []);
+        var host = new SpecialtyPopup.AbilityHost(making.ModName, () => abilities!, ability => OpenAbility(popup!, editing, ability), ability => _ = AskDeleteAbility(popup!, ability, null), making.KeptAbilities ?? [])
+        {
+            Game = gameAbilities, OpenGame = ability => OpenGameAbility(popup!, editing, ability),
+        };
         UnitSpecialty? game = editing is { EditsGame: true } ? GameOne(editing.Name) : null;
         popup = new SpecialtyPopup(editing, taken, making.GameIcons, (made, chosen) =>
         {
@@ -625,12 +746,14 @@ public sealed class SpecialtiesPopup
                 if (making.KeepPicture(chosen) is not string kept) return Texts.Get("Units.Nation.Problem.Picture");
                 made.PictureFile = kept;
             }
-            Made(editing, made);
-            CloseBeside();
+            // one of the game's with only its abilities' numbers changed, or nothing, is no change of its own
+            if (editing is not { EditsGame: true } || popup!.IsSpecialtyChanged) Made(editing, made);
+            CloseBeside(isKept: true);
             if (editing is null) ShowMade(made.Name);
             else ShowAgain();
             return null;
-        }, CloseBeside, editing is null ? null : specialty => _ = AskDelete(specialty), host, game is null ? null : (game.Title, game.Description, game.More));
+        }, CloseBeside, editing is null ? null : specialty => _ = AskDelete(specialty), host, game is null ? null : (game.Title, game.Description, game.More),
+            game is null ? null : GameGives.Of(making.Traits, game.Name));
         beside = popup;
         floating.ShowNested(popup.Box, () => _ = popup.Cancel());
     }
@@ -659,6 +782,25 @@ public sealed class SpecialtiesPopup
             Back(ability is null ? made.AbilityName : null);
             return null;
         }, () => Back(null), ability is null ? null : each => _ = AskDeleteAbility(specialty, each, () => Back(null)), PlaceOf);
+        floating.ShowNested(popup.Box, () => _ = popup.Cancel());
+    }
+
+    /// <summary>Edit Ability for one of WARNO's own, over New or Edit Specialty: its numbers are kept with the pop-up's other changes.</summary>
+    private void OpenGameAbility(SpecialtyPopup specialty, ModSpecialty? editingSpecialty, string ability)
+    {
+        if (gameAbilities?.Of(ability) is not GameAbilityParts game) return;
+        AbilityPopup? popup = null;
+        void Back()
+        {
+            floating.CloseNested(popup!.Box);
+            specialty.AbilitiesChanged(null);
+        }
+        popup = new AbilityPopup(gameAbilities.Now(ability)!.Ability, new HashSet<string>(), Texts.Get(editingSpecialty is null ? "Units.Specialty.New.Title" : "Units.Specialty.Edit.Title"), made =>
+        {
+            gameAbilities.Keep(ability, made.TargetEffects, made.SelfEffects);
+            Back();
+            return null;
+        }, Back, null, PlaceOf, game: game);
         floating.ShowNested(popup.Box, () => _ = popup.Cancel());
     }
 
@@ -753,12 +895,25 @@ public sealed class SpecialtiesPopup
     /// </summary>
     private async Task Restore(string name)
     {
-        if (own!.FirstOrDefault(each => each.Name == name) is not ModSpecialty mine) return;
+        ModSpecialty? mine = own!.FirstOrDefault(each => each.Name == name);
+        if (mine is null && !HasChangedNumbers(name)) return;
         // its Edit Specialty, open beside the list, has what is let go of here
         if (beside?.Editing?.Name == name)
         {
             if (!await beside.MayDiscard()) return;
             CloseBeside();
+        }
+        // a deleted one comes back with the mod's changes, the numbers of its abilities too
+        if (mine?.Removed != true)
+        {
+            List<string> abilitiesOfIt = [.. GameAbilitiesOf(name)];
+            gameAbilities!.LetGo(abilitiesOfIt);
+            beside?.NumbersLetGo(abilitiesOfIt);
+        }
+        if (mine is null)
+        {
+            ShowAgain();
+            return;
         }
         ownChanged = true;
         if (mine.Removed && DiffersFromGame(name))

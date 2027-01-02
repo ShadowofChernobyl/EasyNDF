@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Windows.Threading;
 using EasyNdf.App.Files;
+using EasyNdf.App.Mods;
 using EasyNdf.Data;
 
 namespace EasyNdf.App.Tests;
@@ -47,6 +48,148 @@ public sealed class UndoHistoryTests : IDisposable
             AppData.Current.Open(second);
             AppData.Current.Open(first);
             Assert.False(history.CanUndo);
+        }
+        finally
+        {
+            AppData.Current.ModsChanged -= history.ModsChanged;
+        }
+    }
+
+    /// <summary>
+    /// The Armory rules an earlier version made are made again by the app itself: that is no step, and after an Undo it leaves
+    /// Redo as it is. A state from before it, put back, is due for it once more.
+    /// </summary>
+    [Fact]
+    public void What_the_app_makes_again_by_itself_is_no_step()
+    {
+        string name = NewMod("Undo own change test").Name;
+        Mod Now() => AppData.Current.ModStore.Find(name)!;
+        string RuleNow() => (string)Now().Presets[0].Rules[0]!["Name"]!;
+        void Rename(string rule)
+        {
+            Now().Presets[0].Rules[0]!["Name"] = rule;
+            AppData.Current.Save(Now());
+        }
+        bool IsDue() => ArmoryRulesMade.AreOlder(name, "9.9.9", "the game");
+        ArmoryRulesMade.Forget(name);
+        UndoHistory history = NewHistory();
+        void MadeAgain(string rule) => history.WithoutStep(() =>
+        {
+            ArmoryRulesMade.Remember(name, "9.9.9", "the game");
+            Rename(rule);
+        });
+        try
+        {
+            Rename("By the user");
+            MadeAgain("By the user, made again");
+            Assert.True(history.CanUndo);
+
+            history.Undo();
+            Assert.Equal("A rule", RuleNow());
+            Assert.True(IsDue());
+            MadeAgain("A rule, made again");
+            Assert.False(history.CanUndo);
+            Assert.True(history.CanRedo);
+
+            history.Redo();
+            Assert.Equal("By the user, made again", RuleNow());
+            Assert.False(IsDue());
+            history.Undo();
+            Assert.Equal("A rule, made again", RuleNow());
+            Assert.False(IsDue());
+
+            // a step that is another mod's: the state before it has this mod as it is made again now
+            Rest();
+            Mod other = NewMod("Undo own change test, another");
+            AppData.Current.TellModsChanged();
+            MadeAgain("A rule, made once more");
+            history.Undo();
+            Assert.Null(AppData.Current.ModStore.Find(other.Name));
+            Assert.Equal("A rule, made once more", RuleNow());
+
+            // looked over with nothing to make again: the states before it are not due any more either
+            ArmoryRulesMade.Forget(name);
+            Rest();
+            Rename("By the user again");
+            history.Undo();
+            Assert.Equal("A rule, made once more", RuleNow());
+            ArmoryRulesMade.Forget(name);
+            history.WithoutStep(() => ArmoryRulesMade.Remember(name, "9.9.9", "the game"));
+            history.Redo();
+            history.Undo();
+            Assert.False(IsDue());
+        }
+        finally
+        {
+            AppData.Current.ModsChanged -= history.ModsChanged;
+            ArmoryRulesMade.Forget(name);
+        }
+    }
+
+    [Fact]
+    public void Each_change_to_the_groups_of_rule_sets_or_the_run_order_is_a_step_and_a_fold_is_none()
+    {
+        string name = NewMod("Undo group test").Name;
+        Mod Now() => AppData.Current.ModStore.Find(name)!;
+        UndoHistory history = NewHistory();
+        void Change(Action<Mod> change)
+        {
+            change(Now());
+            AppData.Current.Save(Now());
+            Rest();
+        }
+        try
+        {
+            string firstRule = "A rule";
+            Change(mod => mod.Presets[0].Rules[0]!["Name"] = "Renamed first");
+            Change(mod => mod.PresetGroups.Add(new PresetGroup { Name = "Weapons" }));
+            Change(mod => mod.Presets[0].Group = "Weapons");
+            Change(mod => mod.ArmoryFirst = !mod.ArmoryFirst);
+            bool armoryFirst = Now().ArmoryFirst;
+
+            history.Undo();
+            Assert.Equal(!armoryFirst, Now().ArmoryFirst);
+            Assert.Equal("Weapons", Now().Presets[0].Group);
+            history.Undo();
+            Assert.Null(Now().Presets[0].Group);
+            Assert.Single(Now().PresetGroups);
+            history.Undo();
+            Assert.Empty(Now().PresetGroups);
+            Assert.Equal("Renamed first", (string?)Now().Presets[0].Rules[0]?["Name"]);
+            history.Undo();
+            Assert.Equal(firstRule, (string?)Now().Presets[0].Rules[0]?["Name"]);
+            Assert.False(history.CanUndo);
+
+            // and all of it comes back
+            for (int step = 0; step < 4; step++) history.Redo();
+            Assert.Equal(("Weapons", armoryFirst, "Renamed first"), (Now().Presets[0].Group, Now().ArmoryFirst, (string?)Now().Presets[0].Rules[0]?["Name"]));
+
+            // folding a group shows less, and changes nothing
+            Change(mod => mod.PresetGroups[0].IsFolded = true);
+            history.Undo();
+            Assert.Equal(!armoryFirst, Now().ArmoryFirst);
+        }
+        finally
+        {
+            AppData.Current.ModsChanged -= history.ModsChanged;
+        }
+    }
+
+    /// <summary>A change to a watermark is no step, so the copy Undo brings a deleted mod back from may have an earlier one.</summary>
+    [Fact]
+    public void A_deleted_mod_comes_back_with_the_watermark_it_had()
+    {
+        Mod mod = NewMod("Undo watermark test");
+        UndoHistory history = NewHistory();
+        try
+        {
+            mod.Watermark = new ModWatermark(true, "Author", "2.0", "1", Ask: true);
+            AppData.Current.Save(mod);
+            Assert.False(history.CanUndo);
+            AppData.Current.ModStore.Delete(mod);
+            AppData.Current.TellModsChanged();
+            Assert.True(history.Undo().IsDone);
+            Assert.Equal("2.0", AppData.Current.ModStore.Find(mod.Name)?.Watermark?.Version);
         }
         finally
         {

@@ -13,6 +13,9 @@ public abstract class WeaponValues
     private readonly Dictionary<string, double> given = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> chosen = new(StringComparer.Ordinal);
 
+    /// <summary>Properties a trait's effect adds to a weapon that lacks them, or takes out of it (<see cref="TraitEffects"/>): worked out anew each time, never saved.</summary>
+    private readonly HashSet<string> putIn = new(StringComparer.Ordinal), takenOut = new(StringComparer.Ordinal);
+
     /// <summary>A value given, by its field (<see cref="WeaponField"/>); null when it is not given.</summary>
     public double? Given(string field) => given.TryGetValue(field, out double value) ? value : null;
 
@@ -44,6 +47,23 @@ public abstract class WeaponValues
         else chosen.Remove(field);
     }
 
+    /// <summary>Has a switch or choice given written even where the weapon has no such property: a trait's effect adds it.</summary>
+    internal void PutIn(string field) => putIn.Add(field);
+
+    /// <summary>Takes a property out of the weapon: a trait's effect the game writes as one more property goes with it.</summary>
+    internal void TakeOut(string field)
+    {
+        given.Remove(field);
+        chosen.Remove(field);
+        takenOut.Add(field);
+    }
+
+    /// <summary>Whether a switch or choice given is added to a weapon without it.</summary>
+    internal bool IsPutIn(string field) => putIn.Contains(field);
+
+    /// <summary>The properties taken out of the weapon.</summary>
+    internal IReadOnlyCollection<string> TakenOut => takenOut;
+
     /// <summary>
     /// The picture given, by the game's texture name ("Texture_Interface_Weapon_M68_120"): another weapon's, chosen
     /// with the Weapon pane's ✎; null to keep the weapon's own.
@@ -55,6 +75,34 @@ public abstract class WeaponValues
     /// weapon's own. Interface only: the icons beside the weapon.
     /// </summary>
     public IReadOnlyList<string>? Traits { get; set; }
+
+    /// <summary>
+    /// The traits whose effect the weapon is given, by token: ticked in the Weapon Traits pop-up. A trait shown but not here is
+    /// only its icon (as every one ticked before traits had effects); one here but not shown is only its effect. Null for none.
+    /// </summary>
+    public IReadOnlyList<string>? EffectsGiven { get; set; }
+
+    /// <summary>The traits whose effect the weapon loses, by token: unticked there, with what stands behind them. Null for none.</summary>
+    public IReadOnlyList<string>? EffectsTaken { get; set; }
+
+    /// <summary>Whether it gives or takes the effect of any trait.</summary>
+    public bool ChangesEffects => EffectsGiven is { Count: > 0 } || EffectsTaken is { Count: > 0 };
+
+    /// <summary>
+    /// Takes the values another gives where this one keeps the weapon's: a copy of a weapon whose rules are made editable
+    /// has them itself from then on, as those rules run after the copy is made.
+    /// </summary>
+    public void TakeWhereKept(WeaponValues other)
+    {
+        Picture ??= other.Picture;
+        Traits ??= other.Traits;
+        // its own word on a trait's effect stays, the other's is taken for the rest
+        IReadOnlyList<string> gives = EffectsGiven ?? [], takes = EffectsTaken ?? [];
+        List<string> with = [.. (other.EffectsGiven ?? []).Except(takes).Union(gives)], without = [.. (other.EffectsTaken ?? []).Except(gives).Union(takes)];
+        (EffectsGiven, EffectsTaken) = (with.Count > 0 ? with : null, without.Count > 0 ? without : null);
+        foreach ((string field, double value) in other.given) given.TryAdd(field, value);
+        foreach ((string field, string written) in other.chosen) chosen.TryAdd(field, written);
+    }
 
     /// <summary>The fields of the values given: the picture and traits first, then the numbers, then the switches and choices.</summary>
     public IEnumerable<string> FieldsGiven()
@@ -68,7 +116,7 @@ public abstract class WeaponValues
     }
 
     /// <summary>Whether it gives any value at all.</summary>
-    public bool GivesAnything => given.Count > 0 || chosen.Count > 0 || Picture is not null || Traits is not null;
+    public bool GivesAnything => given.Count > 0 || chosen.Count > 0 || Picture is not null || Traits is not null || ChangesEffects;
 
     /// <summary>
     /// A weapon as it is with these values: <paramref name="weapon"/> with the values given in place of its own, and
@@ -85,7 +133,8 @@ public abstract class WeaponValues
             if (Given(stat.Field) is double value) weapon = stat.Set(weapon, value);
         // a rule cannot set what the ammunition does not have, so neither does the Armory (but for the missile a weapon made a guided one is given)
         foreach (WeaponChoice choice in WeaponChoice.All)
-            if (Chosen(choice.Field) is string written && (choice.Read(weapon) is not null || WeaponPartners.Adds(this, choice.Field))) weapon = choice.Set(weapon, written);
+            if (Chosen(choice.Field) is string written && (choice.Read(weapon) is not null || IsPutIn(choice.Field) || WeaponPartners.Adds(this, choice.Field))) weapon = choice.Set(weapon, written);
+        foreach (string field in takenOut) weapon = weapon.WithoutFileValue(field);
         return weapon;
     }
 
@@ -99,6 +148,8 @@ public abstract class WeaponValues
     {
         if (Picture is not null) json["Picture"] = Picture;
         if (Traits is not null) json["Traits"] = new JsonArray([.. Traits.Select(token => (JsonNode?)token)]);
+        if (EffectsGiven is { Count: > 0 }) json["EffectsGiven"] = new JsonArray([.. EffectsGiven.Select(token => (JsonNode?)token)]);
+        if (EffectsTaken is { Count: > 0 }) json["EffectsTaken"] = new JsonArray([.. EffectsTaken.Select(token => (JsonNode?)token)]);
         if (given.Count > 0)
         {
             var values = new JsonObject();
@@ -121,6 +172,8 @@ public abstract class WeaponValues
     {
         if (JsonValues.AsText(json["Picture"]) is string picture && picture != "") Picture = picture;
         if (json["Traits"] is JsonArray traits) Traits = [.. traits.Select(JsonValues.AsText).Where(token => token != "")];
+        if (json["EffectsGiven"] is JsonArray { Count: > 0 } effects) EffectsGiven = [.. effects.Select(JsonValues.AsText).Where(token => token != "")];
+        if (json["EffectsTaken"] is JsonArray { Count: > 0 } without) EffectsTaken = [.. without.Select(JsonValues.AsText).Where(token => token != "")];
         if (json["Values"] is JsonObject values)
             foreach ((string field, JsonNode? node) in values)
                 if (WeaponStat.Of(field) is not null && node is JsonValue value && value.TryGetValue(out double number)) given[field] = number;

@@ -116,6 +116,28 @@ public partial class TextNameTests(ITestOutputHelper output)
         Assert.True(wrapped.Count == 0, string.Join("\n", wrapped));
     }
 
+    /// <summary>
+    /// Parts that work only as they are: the patterns of a file window's filter (with a space after the ; it finds nothing),
+    /// and the numbers the tutorial asks for, whose step waits for exactly that text (1,5 instead of 1.5 left it stuck).
+    /// </summary>
+    [Fact]
+    public void Built_in_languages_keep_file_patterns_and_the_tutorials_numbers()
+    {
+        static string[] Patterns(string text) => [.. text.Split('|').Where((_, place) => place % 2 == 1)];
+        static string[] Numbers(string text) => [.. NumberInBold().Matches(text).Select(m => m.Value)];
+        var broken = new List<string>();
+        foreach (string file in Directory.GetFiles(Path.Combine(AppFolder, "Languages"), "*.json"))
+        {
+            LanguagePack pack = LanguageStore.ReadPack(File.ReadAllText(file));
+            foreach ((string name, PackText text) in pack.Texts)
+            {
+                if (text.English.Contains("|*.", StringComparison.Ordinal) && !Patterns(text.Text).SequenceEqual(Patterns(text.English))) broken.Add($"{pack.Code} {name}: {text.Text}");
+                if (name.StartsWith("Tour.", StringComparison.Ordinal) && !Numbers(text.Text).SequenceEqual(Numbers(text.English))) broken.Add($"{pack.Code} {name}: {text.Text}");
+            }
+        }
+        Assert.True(broken.Count == 0, string.Join("\n", broken));
+    }
+
     private static int Count(string text, string piece) => text.Split(piece).Length - 1;
 
     /// <summary>The English of the Help wiki's pages, the About tab's page and the change log, by the names Help/WikiPages.cs gives them.</summary>
@@ -144,6 +166,9 @@ public partial class TextNameTests(ITestOutputHelper output)
 
     [GeneratedRegex(@"\{[A-Za-z]+\}")]
     private static partial Regex Blank();
+
+    [GeneratedRegex(@"\*\*[0-9.,]+\*\*")]
+    private static partial Regex NumberInBold();
 
     /// <summary>
     /// Not a check yet: lists, per file, the English still typed into the app's code, which is being moved into the

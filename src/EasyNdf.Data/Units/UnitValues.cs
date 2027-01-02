@@ -70,11 +70,14 @@ public abstract class UnitValues
     /// <summary>Its speed off road, in km/h: a whole number in WARNO, with decimals in Steel Division 2; null to keep the unit's.</summary>
     public double? Speed { get; set; }
 
-    /// <summary>Its speed on roads, in km/h; null to keep the unit's.</summary>
+    /// <summary>Its speed on roads, in km/h; null to keep the unit's, which a new <see cref="Speed"/> can take along (<see cref="RoadSpeedOn"/>).</summary>
     public int? RoadSpeed { get; set; }
 
     /// <summary>Its fuel; null to keep the unit's.</summary>
     public int? Fuel { get; set; }
+
+    /// <summary>How many seconds a full tank lasts (<see cref="Unit.Autonomy"/>); null to keep the unit's.</summary>
+    public int? Autonomy { get; set; }
 
     /// <summary>The supply it carries; null to keep the unit's.</summary>
     public int? Supply { get; set; }
@@ -102,6 +105,19 @@ public abstract class UnitValues
     /// keep the unit's.
     /// </summary>
     public IReadOnlyList<string>? Specialties { get; set; }
+
+    /// <summary>
+    /// The game's traits whose effect the unit is given (<see cref="GameTraits"/>), by code name, whether or not its card shows
+    /// them (<see cref="Specialties"/>); null for none. A tick made before 1.3.3 is not among them: it only shows the icon, as
+    /// it did then.
+    /// </summary>
+    public IReadOnlyList<string>? EffectsGiven { get; set; }
+
+    /// <summary>The game's traits whose effect is taken from the unit, by code name; null for none.</summary>
+    public IReadOnlyList<string>? EffectsTaken { get; set; }
+
+    /// <summary>Whether it gives or takes the effect of any trait.</summary>
+    public bool ChangesEffects => EffectsGiven is { Count: > 0 } || EffectsTaken is { Count: > 0 };
 
     /// <summary>
     /// The changes to its weapons (swapped, taken off, added), by their places in the loadout of the unit it is given to;
@@ -135,6 +151,7 @@ public abstract class UnitValues
         UnitField.Speed => Speed,
         UnitField.RoadSpeed => RoadSpeed,
         UnitField.Fuel => Fuel,
+        UnitField.Autonomy => Autonomy,
         UnitField.Supply => Supply,
         UnitField.Optics => Optics,
         UnitField.Vision => Vision,
@@ -163,6 +180,7 @@ public abstract class UnitValues
             case UnitField.Speed: Speed = value; break;
             case UnitField.RoadSpeed: RoadSpeed = whole; break;
             case UnitField.Fuel: Fuel = whole; break;
+            case UnitField.Autonomy: Autonomy = whole; break;
             case UnitField.Supply: Supply = whole; break;
             case UnitField.Optics: Optics = value; break;
             case UnitField.Vision: Vision = value; break;
@@ -195,6 +213,7 @@ public abstract class UnitValues
         Speed ??= other.Speed;
         RoadSpeed ??= other.RoadSpeed;
         Fuel ??= other.Fuel;
+        Autonomy ??= other.Autonomy;
         Supply ??= other.Supply;
         Optics ??= other.Optics;
         Vision ??= other.Vision;
@@ -203,6 +222,16 @@ public abstract class UnitValues
         Ecm ??= other.Ecm;
         Soldiers ??= other.Soldiers;
         Specialties ??= other.Specialties;
+        EffectsGiven ??= other.EffectsGiven;
+        EffectsTaken ??= other.EffectsTaken;
+    }
+
+    /// <summary>Files its model of the user's own under a key of its own (<see cref="Units.OwnModel.KeyFor"/>), as a model the user gives the unit has; the key.</summary>
+    public string GiveModelOwnKey(string descriptor)
+    {
+        // a copy of the model: the unit it was taken from may still hold it
+        OwnModel = OwnModel!.Copy();
+        return OwnModel.Key = Units.OwnModel.KeyFor(descriptor, NamePrefix);
     }
 
     /// <summary>The fields of the values given (<see cref="UnitField"/>), for the marks that show them as changed.</summary>
@@ -212,15 +241,38 @@ public abstract class UnitValues
         if (Nation is not null) yield return UnitField.Nation;
         if (Role is not null) yield return UnitField.Role;
         if (Factory is not null) yield return UnitField.Factory;
-        if (Specialties is not null) yield return UnitField.Specialties;
+        if (Specialties is not null || ChangesEffects) yield return UnitField.Specialties;
         foreach (EditableStat stat in EditableStat.All)
             if (Given(stat.Field) is not null) yield return stat.Field;
     }
 
     /// <summary>Whether it gives any value at all.</summary>
     public bool GivesAnything => Nation is not null || Side is not null || Role is not null || Factory is not null || PictureFile is not null || OwnModel is not null || LoadoutChanges.Count > 0
-        || Specialties is not null
+        || Specialties is not null || ChangesEffects
         || EditableStat.All.Any(stat => Given(stat.Field) is not null);
+
+    /// <summary>The road speed a unit has with these values, as its card shows it: the one given, else what <see cref="RoadSpeedAt"/> says.</summary>
+    public double? RoadSpeedOn(Unit unit) => RoadSpeed ?? RoadSpeedAt(Speed, unit);
+
+    /// <summary>
+    /// The road speed a unit has with another speed: its own, which the speed takes along once it passes it, as no vehicle of
+    /// either game is slower on roads than off them. WARNO's squads that are (18 km/h, 16 on roads) keep that share of it.
+    /// </summary>
+    /// <param name="speed">The new speed; null for the unit's own.</param>
+    /// <param name="unit">The unit.</param>
+    public static double? RoadSpeedAt(double? speed, Unit unit) =>
+        speed is double given && unit is { RoadSpeed: double road, Speed: > 0 and double own } ? Math.Max(road, Math.Round(given * Math.Min(1, road / own))) : unit.RoadSpeed;
+
+    /// <summary>The road speed to write on its card: the one given, or the one its new speed takes along; null when it keeps its own.</summary>
+    public int? NewRoadSpeed(Unit unit) => RoadSpeed ?? (RoadSpeedOn(unit) is double road && road != unit.RoadSpeed ? (int)road : null);
+
+    /// <summary>
+    /// The road factor a WARNO unit has with these values, as the rules write it: its own while neither of its speeds is given.
+    /// Steel Division 2's is left as it is, as nothing shows it.
+    /// </summary>
+    private double? RoadFactorOn(Unit unit) =>
+        unit is { SpeedScale: 1, RoadFactor: not null } && (RoadSpeed ?? Speed) is not null && RoadSpeedOn(unit) is double road && (Speed ?? unit.Speed) is > 0 and double speed
+            ? Unit.RoadFactorFor(road, speed, Game.GameTitle.Warno) : unit.RoadFactor;
 
     /// <summary>
     /// A unit as it is with these values: <paramref name="unit"/> with the values given in place of its own, and
@@ -232,7 +284,7 @@ public abstract class UnitValues
     /// <param name="file">The file it is in.</param>
     /// <param name="deckNumber">Its number for deck codes, or null for none.</param>
     /// <param name="divisions">The divisions it is in.</param>
-    protected Unit Over(Unit unit, string descriptor, string name, string file, int? deckNumber, IReadOnlyList<string> divisions) => new()
+    protected Unit Over(Unit unit, string descriptor, string name, string file, int? deckNumber, IReadOnlyList<string> divisions) => GameTraits.On(new Unit
     {
         Descriptor = descriptor,
         File = file,
@@ -252,13 +304,15 @@ public abstract class UnitValues
         SpeedScale = unit.SpeedScale,
         SpeedIsInFlight = unit.SpeedIsInFlight,
         OpticsInFlight = unit.OpticsInFlight,
-        RoadSpeed = RoadSpeed ?? unit.RoadSpeed,
+        RoadSpeed = RoadSpeedOn(unit),
+        RoadFactor = RoadFactorOn(unit),
         Optics = Optics ?? unit.Optics,
         Vision = Vision ?? unit.Vision,
         ForwardDeploy = ForwardDeploy ?? unit.ForwardDeploy,
         MetresScale = unit.MetresScale,
         Stealth = Stealth ?? unit.Stealth,
         Fuel = Fuel ?? unit.Fuel,
+        Autonomy = Autonomy ?? unit.Autonomy,
         Supply = Supply ?? unit.Supply,
         Ecm = Ecm ?? unit.Ecm,
         Soldiers = Soldiers ?? unit.Soldiers,
@@ -281,7 +335,16 @@ public abstract class UnitValues
         Look = OwnModel is OwnModel own
             ? (unit.Look ?? new UnitLook(null, null, null)) with { Mesh = own.Resource("High"), Mimetic = own.Key, Depiction = own.Key }
             : unit.Look,
-    };
+        AttackStrategies = unit.AttackStrategies,
+        Build = unit.Build,
+    }, EffectsGiven, EffectsTaken, Strength is not null, ForwardDeploy is not null);
+
+    /// <summary>
+    /// The game's unit a mod's values start from, with what its ticks give it and take from it: what the mod's own specialties
+    /// then change (<see cref="Units.SpecialtyEffects"/>).
+    /// </summary>
+    public Unit WithTraits(Unit unit) =>
+        !ChangesEffects ? unit : GameTraits.On(Specialties is null ? unit : unit.WithSpecialties(Specialties), EffectsGiven, EffectsTaken);
 
     /// <summary>
     /// The armour levels given that the game does not allow for the sides' armour families (see <see cref="ArmorLevels"/>),
@@ -322,6 +385,7 @@ public abstract class UnitValues
         AddIfGiven(json, "Speed", Speed);
         AddIfGiven(json, "RoadSpeed", RoadSpeed);
         AddIfGiven(json, "Fuel", Fuel);
+        AddIfGiven(json, "Autonomy", Autonomy);
         AddIfGiven(json, "Supply", Supply);
         AddIfGiven(json, "Optics", Optics);
         AddIfGiven(json, "Vision", Vision);
@@ -330,6 +394,8 @@ public abstract class UnitValues
         AddIfGiven(json, "Ecm", Ecm);
         AddIfGiven(json, "Soldiers", Soldiers);
         if (Specialties is not null) json["Specialties"] = new JsonArray([.. Specialties.Select(name => (JsonNode)name)]);
+        if (EffectsGiven is { Count: > 0 }) json["EffectsGiven"] = new JsonArray([.. EffectsGiven.Select(name => (JsonNode)name)]);
+        if (EffectsTaken is { Count: > 0 }) json["EffectsTaken"] = new JsonArray([.. EffectsTaken.Select(name => (JsonNode)name)]);
         if (LoadoutChanges.Count > 0) json["Loadout"] = new JsonArray([.. LoadoutChanges.Select(change => (JsonNode)change.ToJson())]);
         AddIfGiven(json, "LoadoutFrom", LoadoutFrom);
         if (LoadoutChanges.Count > 0) AddIfGiven(json, "LoadoutWas", LoadoutWas);
@@ -354,6 +420,7 @@ public abstract class UnitValues
         Speed = Number(json["Speed"]);
         RoadSpeed = WholeNumber(json["RoadSpeed"]);
         Fuel = WholeNumber(json["Fuel"]);
+        Autonomy = WholeNumber(json["Autonomy"]);
         Supply = WholeNumber(json["Supply"]);
         Optics = Number(json["Optics"]);
         Vision = Number(json["Vision"]);
@@ -362,6 +429,8 @@ public abstract class UnitValues
         Ecm = Number(json["Ecm"]);
         Soldiers = WholeNumber(json["Soldiers"]);
         Specialties = json["Specialties"] is JsonArray specialties ? [.. specialties.Select(Text).OfType<string>()] : null;
+        EffectsGiven = json["EffectsGiven"] is JsonArray { Count: > 0 } given ? [.. given.Select(Text).OfType<string>()] : null;
+        EffectsTaken = json["EffectsTaken"] is JsonArray { Count: > 0 } taken ? [.. taken.Select(Text).OfType<string>()] : null;
         LoadoutChanges = [.. (json["Loadout"] as JsonArray ?? []).Select(Weapons.LoadoutChange.FromJson).OfType<Weapons.LoadoutChange>()];
         LoadoutFrom = Text(json["LoadoutFrom"]);
         LoadoutWas = Text(json["LoadoutWas"]);

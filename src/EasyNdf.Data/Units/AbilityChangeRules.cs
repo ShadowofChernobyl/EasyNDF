@@ -9,7 +9,8 @@ namespace EasyNdf.Data.Units;
 /// <summary>
 /// The Armory's rules for the abilities a mod adds (<see cref="Mod.Abilities"/>): each a TCapaciteDescriptor added to
 /// CapaciteList.ndf, its effects on targets and on the unit itself as TEffectsPackDescriptors added to
-/// EffetsSurUnite.ndf, and the conditions it needs that the game has none of added to ConditionsDescriptor.ndf.
+/// EffetsSurUnite.ndf, and the conditions it needs that the game has none of added to ConditionsDescriptor.ndf. And for the
+/// numbers it changes in the effects of the game's own (<see cref="Mod.EffectEdits"/>), which are in EffetsSurUnite.ndf.
 /// </summary>
 public static class AbilityChangeRules
 {
@@ -22,9 +23,26 @@ public static class AbilityChangeRules
     /// <summary>The Armory change of an ability's rules: "Ability:minefield_fear".</summary>
     public const string ChangePrefix = "Ability:";
 
-    /// <summary>Whether a rule is one of an ability's.</summary>
+    /// <summary>The Armory change of the rule for the numbers changed in one of the game's packs of effects: "Effects:UnitEffect_resolute".</summary>
+    public const string EffectsPrefix = "Effects:";
+
+    /// <summary>Takes the mod's own abilities it no longer has off its specialties and weapon traits: nothing would make what those name.</summary>
+    public static void LetGoOfMissing(Mod mod)
+    {
+        HashSet<string> has = [.. mod.Abilities.Select(ability => ability.Name)];
+        bool Gone(string name) => name.StartsWith(Prefix, StringComparison.Ordinal) && !has.Contains(name[Prefix.Length..]);
+        foreach (ModSpecialty specialty in mod.Specialties) specialty.Abilities.RemoveAll(Gone);
+        foreach (Weapons.ModWeaponTrait trait in mod.WeaponTraits)
+        {
+            trait.UnitAbilities.RemoveAll(Gone);
+            trait.Impact.RemoveAll(impact => !has.Contains(impact.Ability));
+        }
+    }
+
+    /// <summary>Whether a rule is one of an ability's, the mod's own or one of the game's.</summary>
     public static bool IsAbilityRule(JsonNode? rule) =>
-        ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey])?.StartsWith(ChangePrefix, StringComparison.Ordinal) == true;
+        (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey] is string change
+        && (change.StartsWith(ChangePrefix, StringComparison.Ordinal) || change.StartsWith(EffectsPrefix, StringComparison.Ordinal));
 
     /// <summary>The colours an ability's range circle can be drawn in.</summary>
     public static IReadOnlyDictionary<string, string> CircleColors { get; } = new Dictionary<string, string>
@@ -33,16 +51,17 @@ public static class AbilityChangeRules
         ["Green"] = "RGBA[90,200,90,255]", ["Blue"] = "RGBA[70,140,255,255]",
     };
 
-    /// <summary>The rules for the abilities a mod adds; none for another game than WARNO, or a mod that adds none.</summary>
+    /// <summary>The rules for the abilities a mod adds and the numbers it changes in the game's; none for another game than WARNO, or a mod that does neither.</summary>
     /// <param name="mod">The mod.</param>
     /// <param name="groupName">The heading the rules go under ("Abilities").</param>
     /// <param name="ruleName">A rule's name, from what it does and the ability's name: ("Ability", "Minefield Fear").</param>
     /// <param name="gameUnits">The units before the mod's changes, for where the buttons of abilities on order go; none only keeps them apart.</param>
-    public static JsonArray For(Mod mod, string groupName, Func<string, string, string> ruleName, IReadOnlyList<Unit>? gameUnits = null)
+    /// <param name="effects">What the mod does to its units, for the abilities on order their weapons' traits bring.</param>
+    public static JsonArray For(Mod mod, string groupName, Func<string, string, string> ruleName, IReadOnlyList<Unit>? gameUnits = null, UnitEffects? effects = null)
     {
         var rules = new JsonArray();
         if (mod.Game != GameTitle.Warno) return rules;
-        IReadOnlyDictionary<string, int> spots = OnOrder.SpotsOf(mod, gameUnits ?? []);
+        IReadOnlyDictionary<string, int> spots = OnOrder.SpotsOf(mod, gameUnits ?? [], effects);
         string? onOrder = null;
         foreach (ModAbility ability in mod.Abilities.Where(ability => ModSpecialty.IsName(ability.Name) && !ability.KeptByHand))
         {
@@ -80,7 +99,7 @@ public static class AbilityChangeRules
         }
         // the copies of the units' lists of orders go with the units' rules, for an ability kept by hand too; those made
         // editable are there already
-        if (OnOrder.ListsWithoutOrder(mod, gameUnits ?? []) is { Count: > 0 } without)
+        if (OnOrder.ListsWithoutOrder(mod, gameUnits ?? [], effects) is { Count: > 0 } without)
         {
             HashSet<string> byHand = [.. ArmoryPresets.RulesOf(mod).Where(rule => !ArmoryPresets.IsLocked(rule) && (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.FileKey] == OnOrder.OrdersFile)
                 .Select(rule => (string?)rule!["Params"]?["NewName"]).OfType<string>()];
@@ -91,6 +110,7 @@ public static class AbilityChangeRules
         }
         if (onOrder is not null)
             foreach (JsonObject shared in OnOrder.SharedRules(what => ruleName(what, ""), onOrder)) rules.Add(shared);
+        foreach (IGrouping<string, EffectEdit> pack in mod.EffectEdits.GroupBy(edit => edit.Pack)) rules.Add(EffectsRule(pack.Key, [.. pack], ruleName));
         if (rules.Count == 0) return rules;
         rules.Insert(0, new JsonObject
         {
@@ -99,6 +119,21 @@ public static class AbilityChangeRules
         });
         return rules;
     }
+
+    /// <summary>The rule that writes the numbers a mod changes in one of the game's packs of effects, named after the ability they were changed in.</summary>
+    private static JsonObject EffectsRule(string pack, IReadOnlyList<EffectEdit> edits, Func<string, string, string> ruleName) => new()
+    {
+        ["Name"] = ruleName("Changed", SpecialtyAbilities.Of(edits[0].Ability)?.Title ?? edits[0].Ability), ["Kind"] = "Edit",
+        ["Conditions"] = new JsonArray(DivisionChangeRules.Condition(Conditions.DescriptorTitle, pack)),
+        ["Actions"] = new JsonArray([.. edits.OrderBy(edit => edit.Place).Select(edit => DivisionChangeRules.Action(
+            string.Join(ActionApplier.PathSeparator, "EffectsDescriptors", "Index" + edit.Place.ToString(CultureInfo.InvariantCulture), edit.Field),
+            "Set To [int, float, string, boolean]", AbilityEffects.AmountText(edit.Field, edit.Amount)))]),
+        ["Enabled"] = true, ["LogicGate"] = "All", ["Params"] = new JsonObject(),
+        [DivisionChangeRules.ArmoryKey] = new JsonObject
+        {
+            [DivisionChangeRules.FileKey] = EffectsFile, [DivisionChangeRules.ShowsKey] = "Edit", [DivisionChangeRules.ChangeKey] = EffectsPrefix + pack, [DivisionChangeRules.LockedKey] = true,
+        },
+    };
 
     /// <summary>The effects pack of an ability's: "UnitEffect_EZ_minefield_fear_Target".</summary>
     public static string PackName(ModAbility ability, string part) => "UnitEffect_" + Prefix + ability.Name + "_" + part;
@@ -187,8 +222,24 @@ public static class AbilityChangeRules
         return text.ToString();
     }
 
+    /// <summary>
+    /// An ability as a weapon leaves it where it hits (<see cref="Weapons.TraitZone"/>): on its own, on the units around only, and
+    /// without what goes by the unit that has it.
+    /// </summary>
+    /// <param name="condition">The condition that ends it early; null for none.</param>
+    internal static string FromHit(ModAbility ability, string name, string? condition)
+    {
+        ModAbility left = ability.Copy();
+        (left.Starts, left.Circle, left.FromTransport, left.UnitsItCarries, left.ItselfToo) = ("Auto", "Never", false, false, false);
+        return Descriptor(left, name, PackName(ability, "Target"), null, condition is null ? [] : [condition]);
+    }
+
+    /// <summary>An ability a unit has on itself alone, which gives it an effects pack after some seconds.</summary>
+    internal static string OnItself(string name, string pack, double seconds) =>
+        Descriptor(new ModAbility { RangeGru = 0, OnlySeen = false, InTransports = false, Circle = "Never", Delay = seconds }, name, pack, null, []);
+
     /// <summary>A locked rule that adds a declaration to a file.</summary>
-    private static JsonObject AddRule(string name, string change, string file, string declaration) => new()
+    internal static JsonObject AddRule(string name, string change, string file, string declaration) => new()
     {
         ["Name"] = name, ["Kind"] = "Add",
         ["Conditions"] = new JsonArray(), ["Actions"] = new JsonArray(),

@@ -223,8 +223,10 @@ public sealed class ModFileViews
     /// <summary>Whether a picture of this name is kept anywhere: a new one takes another name.</summary>
     public bool HasPicture(string pictureName) => FindPicture(pictureName) is not null;
 
+    /// <summary>The mods' folders; one whose name starts with a dot is the app's own, unless a mod is in it, as EasyNDF named the folder of a mod called so until 1.3.2.</summary>
     private IEnumerable<string> ModFolders() =>
-        Directory.Exists(modsFolder) ? Directory.EnumerateDirectories(modsFolder).Where(folder => !Path.GetFileName(folder).StartsWith('.')) : [];
+        Directory.Exists(modsFolder) ? Directory.EnumerateDirectories(modsFolder)
+            .Where(folder => !Path.GetFileName(folder).StartsWith('.') || Directory.EnumerateFiles(folder, "*.mod.json").Any()) : [];
 
     private Dictionary<string, List<string>> ReadIndex()
     {

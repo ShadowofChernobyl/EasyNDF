@@ -43,6 +43,18 @@ public sealed record DialogOptions
     /// </summary>
     public string? Title { get; init; }
 
+    /// <summary>A second paragraph of the message, closer under the first than an empty line would leave it; none when null.</summary>
+    public string? Then { get; init; }
+
+    /// <summary>
+    /// Whether an action started with Shift held goes ahead without this question though it shows more than words, such as a
+    /// list of what goes with it.
+    /// </summary>
+    public bool ShiftSkips { get; init; }
+
+    /// <summary>The tooltip over the message's words, such as the whole path of the file they are about; none when null.</summary>
+    public string? MessageTip { get; init; }
+
     /// <summary>Something at the left of the buttons, on their row, such as a "Please don't show again" tick; none when null.</summary>
     public UIElement? BesideButtons { get; init; }
 

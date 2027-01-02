@@ -187,38 +187,35 @@ public partial class UnitsPage
             FoldBattlegroupKeys(e);
             return;
         }
-        if (view != UnitView.Cards) return;
-        if (RulesPage.IsCollapseAllKey(e))
-        {
-            e.Handled = true;
-            if (ShowsDivisionUnits) foldedCategories.UnionWith(shown.Select(unit => unit.Factory));
-            else foldedRoles.UnionWith(shown.Select(unit => unit.Role));
-            ShowCardsOfEither();
-        }
-        else if (RulesPage.IsExpandAllKey(e))
-        {
-            e.Handled = true;
-            if (ShowsDivisionUnits) foldedCategories.Clear();
-            else foldedRoles.Clear();
-            ShowCardsOfEither();
-        }
+        if (view != UnitView.Cards || !(RulesPage.IsCollapseAllKey(e) || RulesPage.IsExpandAllKey(e))) return;
+        e.Handled = true;
+        FoldAllCards(RulesPage.IsCollapseAllKey(e));
+    }
+
+    /// <summary>Every role's tiles, or a division's categories', fold away or come back: the keys, or Alt and a click on one's heading.</summary>
+    private void FoldAllCards(bool folded)
+    {
+        HashSet<string> which = ShowsDivisionUnits ? foldedCategories : foldedRoles;
+        if (folded) which.UnionWith(shown.Select(unit => ShowsDivisionUnits ? unit.Factory : unit.Role));
+        else which.Clear();
+        ShowCardsOfEither();
+        if (folded) selection.KeepOnly(UnitsInOrder());
     }
 
     /// <summary>Ctrl+Shift+[ and Ctrl+Shift+] on the Battlegroups sub-tab: every category folds away, or comes back.</summary>
     private void FoldBattlegroupKeys(KeyEventArgs e)
     {
-        if (RulesPage.IsCollapseAllKey(e))
-        {
-            e.Handled = true;
-            foldedBattlegroupCategories.UnionWith(UnitNames.FactoriesOf(Game, loaded?.Catalog.Units ?? []));
-            DrawBattlegroup();
-        }
-        else if (RulesPage.IsExpandAllKey(e))
-        {
-            e.Handled = true;
-            foldedBattlegroupCategories.Clear();
-            DrawBattlegroup();
-        }
+        if (!RulesPage.IsCollapseAllKey(e) && !RulesPage.IsExpandAllKey(e)) return;
+        e.Handled = true;
+        FoldWholeBattlegroup(RulesPage.IsCollapseAllKey(e));
+    }
+
+    private void FoldWholeBattlegroup(bool folded)
+    {
+        if (folded) foldedBattlegroupCategories.UnionWith(UnitNames.FactoriesOf(Game, loaded?.Catalog.Units ?? []));
+        else foldedBattlegroupCategories.Clear();
+        DrawBattlegroup();
+        if (folded) selection.KeepOnly(UnitsInOrder());
     }
 
     /// <summary>The Cards view: a division's, by category, with a division chosen; else the units', by role.</summary>
@@ -233,8 +230,15 @@ public partial class UnitsPage
     {
         if (sender is not FrameworkElement { DataContext: CardGroupLine group }) return;
         e.Handled = true;
+        if (RulesPage.IsForEveryFolder)
+        {
+            FoldAllCards(!foldedRoles.Contains(group.Role));
+            return;
+        }
         if (!foldedRoles.Remove(group.Role)) foldedRoles.Add(group.Role);
         ShowCards();
+        // as for a division's categories
+        selection.KeepOnly(UnitsInOrder());
     }
 
     // ---- Table ----
@@ -309,12 +313,17 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// Ctrl+A in the Cards or Table view selects every unit shown; not while typing in a box, where it selects the
-    /// box's text.
+    /// Ctrl+A in the Cards or Table view selects every unit shown, and on the Weapons sub-tab every weapon; not while
+    /// typing in a box, where it selects the box's text.
     /// </summary>
     private void SelectAllKey(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.A || Keyboard.Modifiers != ModifierKeys.Control || loaded is null) return;
+        if (part == Data.ArmoryPart.Weapons)
+        {
+            if (Keyboard.FocusedElement is not (TextBox or ComboBox or ComboBoxItem)) e.Handled = WeaponsView.SelectAllShown();
+            return;
+        }
         if ((view is not (UnitView.Cards or UnitView.Table) && !ShowsBattlegroup) || Keyboard.FocusedElement is TextBox or ComboBox or ComboBoxItem) return;
         e.Handled = true;
         selection.SelectAll(UnitsInOrder());
@@ -379,7 +388,8 @@ public partial class UnitsPage
     /// </summary>
     private void ShowUnitPane()
     {
-        if (loaded is null) return;
+        // units just read are drawn once, with the rest (see ShowUnitsAgain)
+        if (loaded is null || isRenewingSelection) return;
         unitPaneDrawnFor = UnitPaneDrawnForNow();
         UnitPaneContent.Content = UnitPane.Build(selection.Selected, this);
         if (paneUnit?.Descriptor != selection.Selected?.Descriptor || paneUnit is null) UnitPaneScroller.ScrollToTop();

@@ -9,7 +9,7 @@ namespace EasyNdf.App.Weapons;
 /// <summary>
 /// A weapon trait's small picture from the game (WeaponTraits.ndf), such as Kinetic's: a black shape the game draws
 /// light, drawn here in the theme's weapon picture colour ("weapon-art"), as the weapons' pictures are. Its tooltip
-/// is the trait's name.
+/// is the trait's name. A trait a mod adds may have a picture of the user's own: its source is then the file's full path.
 /// </summary>
 public sealed class TraitIcon : FrameworkElement
 {
@@ -34,6 +34,9 @@ public sealed class TraitIcon : FrameworkElement
         if (!Known.TryGetValue(token, out WeaponTrait? trait) || trait.PictureSource is not string source) return null;
         return new TraitIcon(source, size) { ToolTip = trait.Name };
     }
+
+    /// <summary>A picture by its source, as high as <paramref name="size"/> and twice as wide: a path in the game, or a file of the user's own.</summary>
+    public static TraitIcon From(string source, double size) => new(source, size);
 
     /// <summary>A weapon's traits' pictures in a row, each a few pixels apart; those without a picture are left out.</summary>
     public static StackPanel RowFor(Weapon weapon, double size)
@@ -63,6 +66,13 @@ public sealed class TraitIcon : FrameworkElement
 
     private async void Load()
     {
+        if (picture is not null) return;
+        if (System.IO.Path.IsPathRooted(source))
+        {
+            picture = SpecialtyIcon.OwnPicture(source);
+            InvalidateVisual();
+            return;
+        }
         if (UnitPictureLibrary.Current is not UnitPictureLibrary library) return;
         if (library.TryGetKept(source, ReadWidth, out ImageSource? kept)) picture = kept;
         else picture = await library.GetAsync(source, ReadWidth);

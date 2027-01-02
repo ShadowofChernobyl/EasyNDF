@@ -1,3 +1,4 @@
+using EasyNdf.Data.Game;
 using EasyNdf.Data.Weapons;
 
 namespace EasyNdf.Data.Tests;
@@ -108,6 +109,85 @@ public class WeaponLimitsTests
                 Assert.Equal(expected, System.Text.RegularExpressions.Regex.Match(made.Split("\n)")[0], @"NbSalvosShootOnPosition\s*=\s*(\d+)") is { Success: true } match ? match.Groups[1].Value : null);
         }
         Assert.Equal(field == "CanShootOnPosition" ? expected : "3", edit.Apply(gun).FileValue("NbSalvosShootOnPosition"));
+    }
+
+    private const string SteelDivisionGun = """
+        export Ammo_Gun is TAmmunitionDescriptor
+        (
+            ProjectileType = EProjectileType/Obus
+            TempsEntreDeuxTirs = 0.25
+            PorteeMaximale = ((8000) * Metre)
+            PorteeMinimaleTBA = ((0) * Metre)
+            PorteeMaximaleTBA = ((0) * Metre)
+            PorteeMinimale = ((0) * Metre)
+            DispersionAtMaxRange = ((0) * Metre)
+            AngleDispersion = 0.01
+            TempsEntreDeuxSalves = 6.5
+            TempsEntreDeuxSalves_Min = -1.0
+            TempsEntreDeuxSalves_Max = -1.0
+            NbTirParSalves = 1
+            NbrProjectilesSimultanes = 2
+            MissileDescriptor = nil
+            SupplyCost = 0
+            AffichageMunitionParSalve = 0
+        )
+        """;
+
+    /// <summary>Each of WARNO's limits tried on Steel Division 2's generator: it has these, and takes the others (shots at once, steps of a tenth, no supply, no shots shown).</summary>
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("PorteeMinimale = ((8000) * Metre)", "MinimumRangeGRU Below MaximumRangeGRU 8000")]
+    [InlineData("PorteeMinimaleTBA = ((500) * Metre)", null)]
+    [InlineData("AngleDispersion = 0.2", null)]
+    [InlineData("AngleDispersion = 0.3", "AngleDispersion Between  0.2")]
+    [InlineData("TempsEntreDeuxSalves_Min = 2.0", "TimeBetweenTwoSalvos_Min AtMost TimeBetweenTwoSalvos_Max -1.0")]
+    [InlineData("TempsEntreDeuxSalves_Max = 0.1", null)]
+    [InlineData("TempsEntreDeuxSalves = 0.0", "TimeBetweenTwoSalvos AboveZero  0")]
+    [InlineData("TempsEntreDeuxTirs = 7.0", "TimeBetweenTwoShots AtMost TimeBetweenTwoSalvos 6.5")]
+    [InlineData("TempsEntreDeuxTirs = 6.5", null)]
+    [InlineData("ProjectileType = EProjectileType/Artillerie", "DispersionAtMaxRangeGRU AboveZero  0")]
+    [InlineData("ProjectileType = EProjectileType/GuidedMissile", "MissileDescriptor ChosenWith ProjectileType EProjectileType/GuidedMissile")]
+    public void Each_value_Steel_Division_2_refuses_is_found_and_no_other(string line, string? expected)
+    {
+        string text = line == "" ? SteelDivisionGun : System.Text.RegularExpressions.Regex.Replace(SteelDivisionGun, @"(?m)^(\s*)" + line.Split(' ')[0] + @" = [^\r\n]*", "$1" + line);
+        Assert.Equal(expected is null ? [] : [expected], WeaponLimits.FindInSteelDivision(text).Select(broken => broken.Property + " " + broken.Limit + " " + broken.Other + " " + broken.OtherValue));
+    }
+
+    /// <summary>A reload from 0.1 to 0.2 s with a shot every 0.25 s: refused, unless the shots have a range of their own.</summary>
+    [Fact]
+    public void Steel_Division_2s_shortest_reload_leaves_room_for_a_shot()
+    {
+        string ranged = SteelDivisionGun.Replace("TempsEntreDeuxSalves_Min = -1.0", "TempsEntreDeuxSalves_Min = 0.1").Replace("TempsEntreDeuxSalves_Max = -1.0", "TempsEntreDeuxSalves_Max = 0.2");
+        BrokenWeaponLimit broken = Assert.Single(WeaponLimits.FindInSteelDivision(ranged));
+        Assert.Equal(("TimeBetweenTwoShots", "TimeBetweenTwoSalvos_Min", "0.1"), (broken.Property, broken.Other, broken.OtherValue));
+        Assert.Empty(WeaponLimits.FindInSteelDivision(ranged.Replace("TempsEntreDeuxTirs = 0.25", "TempsEntreDeuxTirs = 0.25\n    TempsEntreDeuxTirs_Min = 0.1\n    TempsEntreDeuxTirs_Max = 0.2")));
+    }
+
+    /// <summary>Where the game is installed: none of its own weapons breaks one.</summary>
+    [Fact]
+    public void Steel_Division_2s_own_weapons_keep_their_limits()
+    {
+        const string file = @"E:\Steel Division 2\Mods\Test Mod\GameData\Generated\Gameplay\Gfx\Ammunition.ndf";
+        if (File.Exists(file)) Assert.Empty(WeaponLimits.FindInSteelDivision(File.ReadAllText(file)));
+    }
+
+    [Theory]
+    [InlineData("TimeBetweenTwoShots", "7", false)]
+    [InlineData("TimeBetweenTwoShots", "0.25", true)]
+    [InlineData("TimeBetweenTwoSalvos", "0.1", false)]
+    [InlineData("TimeBetweenTwoSalvos", "0", false)]
+    [InlineData("TimeBetweenTwoSalvos", "1", true)]
+    [InlineData("AngleDispersion", "0.3", false)]
+    [InlineData("AngleDispersion", "0.2", true)]
+    [InlineData("AffichageMunitionParSalve", "0", true)]
+    public void The_pane_takes_only_numbers_Steel_Division_2_does(string property, string typed, bool taken)
+    {
+        var gun = new Weapon
+        {
+            Descriptor = "Ammo_Gun", File = "Ammunition.ndf", Name = "Gun", Reload = 6.5,
+            FileValues = new Dictionary<string, string> { ["TimeBetweenTwoShots"] = "0.25", ["AngleDispersion"] = "0.01", ["AffichageMunitionParSalve"] = "1", ["ProjectileType"] = "EProjectileType/Obus" },
+        };
+        Assert.Equal(taken, WeaponStat.All.First(stat => stat.Target == property).ValueOf(typed, gun, null, game: GameTitle.SteelDivision2) is not null);
     }
 
     [Fact]

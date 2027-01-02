@@ -69,12 +69,15 @@ public partial class UnitsPage : INewUnitWeapons
     /// <summary>The Weapons step's buttons: each changes the pending changes, then the step is drawn again.</summary>
     private sealed class NewUnitLoadoutActions(UnitsPage page, Unit model, Loadout original, PendingLoadout pending, Action changed) : ILoadoutActions
     {
+        private int? UsualSalvos(string ammunition, int count) => page.UsualSalvosOf(ammunition, count, pending);
+
         public bool? ShowsOwn(Weapon weapon) => page.ShowsOwnFor(model, pending)(weapon);
 
         public void Swap(LoadoutMount mount) =>
             page.OpenSwapWindow(original, pending.Changes, page.WeaponsWithPending(pending), pending.UnitName, page.ShowsOwnFor(model, pending), page.IsWarnoAircraft(model), mount, (weapon, asCopy) =>
             {
-                PendingSwap(pending, mount, asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor);
+                LoadoutRules.Swap(original, pending.Changes, mount, asCopy ? page.PendingCopyOf(weapon, pending) : weapon.Descriptor, UsualSalvos);
+                pending.LetGoOfUnusedCopies();
                 changed();
             });
 
@@ -98,7 +101,7 @@ public partial class UnitsPage : INewUnitWeapons
 
         public void TakeBack(LoadoutChange change)
         {
-            LoadoutRules.TakeBack(pending.Changes, change);
+            LoadoutRules.TakeBack(pending.Changes, change, original, UsualSalvos);
             pending.LetGoOfUnusedCopies();
             changed();
         }

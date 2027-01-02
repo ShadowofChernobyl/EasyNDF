@@ -21,7 +21,10 @@ public sealed class DivisionListRow : Bevel
     private readonly TextBlock name;
 
     /// <summary>The division shown.</summary>
-    public Division Division { get; }
+    public Division Division { get; private set; }
+
+    /// <summary>Takes the same division as it is now, after a change to it the row does not show (its battlegroup's cards).</summary>
+    public void Take(Division now) => Division = now;
 
     /// <summary>Whether the open mod changes this game division, which the pencil shows.</summary>
     public bool IsChanged { get; }
@@ -93,9 +96,9 @@ public sealed class DivisionListRow : Bevel
         ShowChosen(isChosen);
         MouseEnter += (_, _) => ShowState();
         MouseLeave += (_, _) => ShowState();
-        MouseLeftButtonUp += (_, _) => Chosen?.Invoke(division);
+        MouseLeftButtonUp += (_, _) => Chosen?.Invoke(Division);
         // Tab and the arrows reach the divisions, Enter or Space chooses one, as a click does
-        Units.KeyPick.Make(this, () => Chosen?.Invoke(division), "division:" + division.Descriptor);
+        Units.KeyPick.Make(this, () => Chosen?.Invoke(Division), "division:" + division.Descriptor);
         System.Windows.Automation.AutomationProperties.SetName(this, division.Name);
     }
 

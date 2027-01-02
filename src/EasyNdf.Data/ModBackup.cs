@@ -59,7 +59,7 @@ public static class ModBackup
     }
 
     /// <summary>One mod's package. The app stays in use meanwhile: a mod changed while it is read is read again.</summary>
-    private static void WritePackage(FileStream package, Mod mod, bool isOn, ModFileStore? store, Func<string, byte[]?>? picture)
+    public static void WritePackage(FileStream package, Mod mod, bool isOn, ModFileStore? store, Func<string, byte[]?>? picture)
     {
         for (int tried = 1; ; tried++)
         {

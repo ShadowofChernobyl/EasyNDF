@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace EasyNdf.App.Controls;
 
@@ -103,6 +105,32 @@ public static class Menus
         return null;
     }
 
+    /// <summary>
+    /// Every right-click menu of the app goes as the wheel is turned, and what is under the mouse scrolls: an open menu keeps
+    /// the mouse to itself, so the list under it could not be scrolled until the menu was closed. Called once, as the app
+    /// starts.
+    /// </summary>
+    public static void GoWhenScrolled() =>
+        EventManager.RegisterClassHandler(typeof(ContextMenu), UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler((sender, e) =>
+        {
+            var menu = (ContextMenu)sender;
+            // only a menu too long for the screen keeps the wheel, while the mouse is over it: it opens under the mouse, so
+            // without a move the wheel is turned over the menu
+            for (DependencyObject? part = e.OriginalSource as DependencyObject; part is not null && !ReferenceEquals(part, menu);
+                 part = (part is Visual ? VisualTreeHelper.GetParent(part) : null) ?? LogicalTreeHelper.GetParent(part))
+                if (part is ScrollViewer { ScrollableHeight: > 0 }) return;
+            e.Handled = true;
+            menu.IsOpen = false;
+            if (menu.PlacementTarget is not UIElement target || PresentationSource.FromVisual(target)?.RootVisual is not UIElement root
+                || root.InputHitTest(Mouse.GetPosition(root)) is not UIElement under) return;
+            foreach (RoutedEvent wheel in new[] { UIElement.PreviewMouseWheelEvent, UIElement.MouseWheelEvent })
+            {
+                var again = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = wheel };
+                under.RaiseEvent(again);
+                if (again.Handled) return;
+            }
+        }));
+
     /// <summary>Makes a menu without opening it.</summary>
     public static ContextMenu Build(IEnumerable<MenuChoice?> items)
     {
@@ -155,7 +183,7 @@ public static class Menus
         };
         entry.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != System.Windows.Input.Key.Enter || e.OriginalSource != entry) return;
+            if (e.Key != Key.Enter || e.OriginalSource != entry) return;
             e.Handled = true;
             Run();
         };

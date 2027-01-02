@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace EasyNdf.Data;
@@ -69,6 +71,8 @@ public sealed class SettingsStore(string settingsFolder)
         ["armoryMarks"] = true,
         // the desktop app's own: under each value's name in the Armory's panes, the property it is in, in the game's files
         ["armoryFileNames"] = true,
+        // the desktop app's own: the Armory starts with the side, nations and other filters it had last
+        ["rememberArmoryFilters"] = true,
         [Units.ModUnit.MoveClashingSetting] = true,
         // the Armory shows the values as the mods that are on make them; off, as the source has them
         ["armoryModChanges"] = true,
@@ -136,7 +140,36 @@ public sealed class SettingsStore(string settingsFolder)
     private static JsonObject WithDefaults(JsonObject? saved, JsonObject defaults)
     {
         if (saved is null) return defaults;
-        foreach (var (key, value) in saved) defaults[key] = value?.DeepClone();
+        foreach (var (key, value) in saved)
+            if (KindsWithoutDefault.TryGetValue(key, out JsonValueKind kind) && InKindOf(null, value, kind) is not JsonNode) defaults.Remove(key);
+            else defaults[key] = KindsWithoutDefault.ContainsKey(key) ? InKindOf(null, value, kind) : InKindOf(defaults[key], value);
         return defaults;
+    }
+
+    /// <summary>The settings that are kept only once the user has changed them, and the kind each is read as.</summary>
+    private static readonly Dictionary<string, JsonValueKind> KindsWithoutDefault = new()
+    {
+        ["panesAuto"] = JsonValueKind.True, ["bevel"] = JsonValueKind.True, ["treadScrollbars"] = JsonValueKind.True, ["usageReadout"] = JsonValueKind.True, ["logOn"] = JsonValueKind.True,
+        ["edZoom"] = JsonValueKind.Number, ["divisionListZoom"] = JsonValueKind.Number,
+        ["usageEvery"] = JsonValueKind.String, ["panesSide"] = JsonValueKind.String, ["logKeep"] = JsonValueKind.String,
+    };
+
+    /// <summary>
+    /// A saved value as the kind its default is, as the app reads it: a number kept as text, or the other way round, is
+    /// taken over; one of another kind gives the default. Changed by hand, or kept by another version, it stopped the start.
+    /// </summary>
+    /// <param name="standard">The default; null for none.</param>
+    /// <param name="saved">The value saved.</param>
+    /// <param name="kind">The kind it is read as, where there is no default.</param>
+    private static JsonNode? InKindOf(JsonNode? standard, JsonNode? saved, JsonValueKind? kind = null)
+    {
+        if (saved is null || (standard is null && kind is null)) return saved?.DeepClone();
+        static JsonValueKind KindOf(JsonNode node) => node.GetValueKind() is JsonValueKind.False ? JsonValueKind.True : node.GetValueKind();
+        JsonValueKind wanted = kind ?? KindOf(standard!), has = KindOf(saved);
+        if (wanted == has) return saved.DeepClone();
+        if (wanted == JsonValueKind.String && has == JsonValueKind.Number) return JsonValue.Create(saved.ToJsonString());
+        if (wanted == JsonValueKind.Number && has == JsonValueKind.String && int.TryParse((string?)saved, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) return JsonNode.Parse(number.ToString(CultureInfo.InvariantCulture)); // read, so the app can take it as a whole number or not
+        if (wanted == JsonValueKind.True && has == JsonValueKind.String && bool.TryParse((string?)saved, out bool on)) return JsonValue.Create(on);
+        return standard?.DeepClone();
     }
 }

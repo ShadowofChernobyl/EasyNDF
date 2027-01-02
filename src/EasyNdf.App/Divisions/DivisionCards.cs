@@ -78,11 +78,11 @@ public static class DivisionCards
         tile.ShowTakeOut(Texts.Get("Divisions.Tile.Remove.Tip", ("unit", shownUnit.Name)), () => editing.RemoveUnit(shownUnit));
         // the game's veterancy marks beside the picture, where the division gives levels
         if (DivisionNames.UnitsAtEachVeterancy(entry.Rule) is { Count: > 0 } counts)
-            tile.ShowVeterancy(counts, strip => DivisionUnitPopup.Open(strip, entry.Unit, division, entry.Rule, editing), DivisionNames.VeterancyTipsByPhase(entry.Rule));
+            tile.ShowVeterancy(counts, strip => DivisionUnitPopup.Open(strip, editing.SelectedWith(entry), division, editing), DivisionNames.VeterancyTipsByPhase(entry.Rule));
         // under it, the transports' button, for a unit that can ride in one
         if (entry.Unit.SeatsTaken is not null)
             tile.ShowTransports(entry.Rule.Transports.Count > 0, TransportsTip(entry.Rule, units), button =>
-                DivisionTransportPopup.Open(button, entry.Unit, division, entry.Rule, editing.TransportsFor(entry.Unit), units, unit => unit.Side == firstSide, editing));
+                DivisionTransportPopup.Open(button, editing.SelectedWith(entry), division, units, unit => unit.Side == firstSide, editing));
         return tile;
     }
 

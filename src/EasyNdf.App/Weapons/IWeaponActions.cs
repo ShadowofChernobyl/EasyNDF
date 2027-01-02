@@ -1,3 +1,4 @@
+using System.Windows;
 using EasyNdf.Data.Game;
 using EasyNdf.Data.Weapons;
 
@@ -88,11 +89,11 @@ public interface IWeaponActions
     /// <summary>Whether the open mod gives a weapon another picture.</summary>
     bool HasOtherPicture(Weapon weapon);
 
-    /// <summary>
-    /// Gives a weapon these traits, by the game's tokens, in the order the game shows them; a weapon given its own
-    /// traits again keeps its own. Returns false when the change was refused.
-    /// </summary>
-    bool ChangeTraits(Weapon weapon, IReadOnlyList<string> traits);
+    /// <summary>Opens Weapon Traits for some weapons: those among them whose traits can change.</summary>
+    /// <param name="weapons">The weapons: one, or those shown.</param>
+    /// <param name="what">What the pop-up says it is for ("212 weapons shown"); null for the weapon's name.</param>
+    /// <param name="at">What was clicked.</param>
+    void OpenTraits(IReadOnlyList<Weapon> weapons, string? what, FrameworkElement at);
 
     /// <summary>The levels each kind of damage has, from the game's DamageResistance.ndf; null when not known.</summary>
     IReadOnlyDictionary<string, int>? DamageLevels { get; }
@@ -118,4 +119,10 @@ public interface IWeaponActions
     /// deleted, which a message says.
     /// </summary>
     Task DeleteWeapon(Weapon weapon);
+
+    /// <summary>
+    /// The Delete key on the weapons selected, once the user says so, as <see cref="DeleteWeapon"/> for each: the mod's
+    /// copies are deleted, its changes to the game's weapons taken back, and the game's own stay.
+    /// </summary>
+    Task DeleteWeapons(IReadOnlyList<Weapon> weapons);
 }

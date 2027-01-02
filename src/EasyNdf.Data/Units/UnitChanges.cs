@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using EasyNdf.Engine.Rules;
 
 namespace EasyNdf.Data.Units;
@@ -34,6 +35,9 @@ public static class UnitField
 
     /// <summary>The optics, vision, stealth and fuel.</summary>
     public const string Optics = "Optics", Vision = "Vision", Stealth = "Stealth", Fuel = "Fuel";
+
+    /// <summary>How long a full tank lasts (<see cref="Unit.Autonomy"/>).</summary>
+    public const string Autonomy = "Autonomy";
 
     /// <summary>The supply a supply unit carries (<see cref="Unit.Supply"/>).</summary>
     public const string Supply = "Supply";
@@ -72,11 +76,15 @@ public sealed class UnitChange
 {
     private readonly Dictionary<string, IReadOnlyList<RuleOfMod>> rulesByField;
 
-    internal UnitChange(Unit? game, Dictionary<string, IReadOnlyList<RuleOfMod>> rulesByField)
+    internal UnitChange(Unit? game, Dictionary<string, IReadOnlyList<RuleOfMod>> rulesByField, string? addedBy = null)
     {
         Game = game;
         this.rulesByField = rulesByField;
+        AddedBy = addedBy;
     }
+
+    /// <summary>The mod whose rule adds the unit; null for one of the game's, and for one the open mod adds in the Armory.</summary>
+    public string? AddedBy { get; }
 
     /// <summary>The unit as the game has it; null for a unit the mod adds.</summary>
     public Unit? Game { get; }
@@ -99,20 +107,38 @@ public sealed class UnitChange
 /// <param name="Rule">The rule's name.</param>
 public sealed record RuleOfMod(string Mod, string Rule);
 
+/// <summary>A division rules change.</summary>
+/// <param name="IsNew">Whether they add it: the game has none of its descriptor.</param>
+/// <param name="Rules">The rules, each with its mod, in the order they ran.</param>
+public sealed record DivisionChange(bool IsNew, IReadOnlyList<RuleOfMod> Rules);
+
 /// <summary>One edit a rule made, as its log gives it: the rule's name, where it changed, the property, and the rule's mod.</summary>
 /// <param name="Rule">The rule's name.</param>
 /// <param name="Descriptor">The descriptor changed, as the log names it: "Descriptor_Unit_X", or "Descriptor_Unit_X > TModule" inside it.</param>
 /// <param name="Target">The property the rule changed.</param>
 /// <param name="Mod">The rule's mod; empty when it is the mod the changes are compared for.</param>
-public sealed record RuleEdit(string Rule, string Descriptor, string Target, string Mod = "")
+public sealed partial record RuleEdit(string Rule, string Descriptor, string Target, string Mod = "")
 {
-    /// <summary>The edits of a run, from its log, each with its rule's name and the mod given.</summary>
-    public static IEnumerable<RuleEdit> From(RunResult result, string mod = "")
+    /// <summary>
+    /// The edits of a run, from its log, each with its rule's name and the mod given; with the rules, one too for each more
+    /// unit or division an Add rule's text has, as its log only names the first.
+    /// </summary>
+    public static IEnumerable<RuleEdit> From(RunResult result, string mod = "", IReadOnlyList<Rule?>? rules = null)
     {
         for (int rule = 0; rule < result.Stats.Count && rule < result.Logs.Count; rule++)
+        {
             foreach (EditLogEntry entry in result.Logs[rule])
                 yield return new RuleEdit(result.Stats[rule].Name, entry.Descriptor, entry.Target, mod);
+            if (rule >= (rules?.Count ?? 0) || rules![rule] is not { Kind: "Add" } add || result.Stats[rule].Edits == 0) continue;
+            foreach (Match declared in Declared().Matches((string?)add.Params?.GetValueOrDefault("Text") ?? ""))
+                if (!result.Logs[rule].Any(entry => entry.Descriptor == declared.Groups[1].Value))
+                    yield return new RuleEdit(result.Stats[rule].Name, declared.Groups[1].Value, "Add", mod);
+        }
     }
+
+    /// <summary>A unit or division declared: "export Descriptor_Unit_X is TEntityDescriptor".</summary>
+    [GeneratedRegex(@"^[ \t]*(?:(?:export|public|private)[ \t]+)?(Descriptor_(?:Unit|Deck_Division)_\w+)[ \t]+is\b", RegexOptions.Multiline)]
+    private static partial Regex Declared();
 
     /// <summary>The rule, with its mod: the mod given when the edit names none.</summary>
     public RuleOfMod Of(string modName) => new(Mod == "" ? modName : Mod, Rule);
@@ -125,15 +151,17 @@ public sealed record RuleEdit(string Rule, string Descriptor, string Target, str
 public sealed class UnitChanges
 {
     private readonly Dictionary<string, UnitChange> byDescriptor;
+    private readonly Dictionary<string, DivisionChange> divisions;
 
-    private UnitChanges(string modName, Dictionary<string, UnitChange> byDescriptor)
+    private UnitChanges(string modName, Dictionary<string, UnitChange> byDescriptor, Dictionary<string, DivisionChange> divisions)
     {
         ModName = modName;
         this.byDescriptor = byDescriptor;
+        this.divisions = divisions;
     }
 
     /// <summary>No changes: the open mod changes nothing the Armory shows.</summary>
-    public static UnitChanges None { get; } = new("", []);
+    public static UnitChanges None { get; } = new("", [], []);
 
     /// <summary>The mod whose rules made the changes.</summary>
     public string ModName { get; }
@@ -145,6 +173,12 @@ public sealed class UnitChanges
     public UnitChange? Of(Unit unit) => byDescriptor.GetValueOrDefault(unit.Descriptor);
 
     /// <summary>
+    /// What the rules do to a division, by its name, as a unit's list of divisions has it; null when none touches it. A unit's
+    /// divisions change in the divisions' own descriptors, so the rules are the division's, not the unit's.
+    /// </summary>
+    public DivisionChange? OfDivision(string name) => divisions.GetValueOrDefault(name);
+
+    /// <summary>
     /// The same changes with the units the mod adds in the Armory (<see cref="ModUnit"/>), which no rule run made:
     /// every value of each is the mod's.
     /// </summary>
@@ -154,7 +188,7 @@ public sealed class UnitChanges
     {
         var all = new Dictionary<string, UnitChange>(byDescriptor, StringComparer.Ordinal);
         foreach (string descriptor in descriptors) all[descriptor] = new UnitChange(null, []);
-        return new UnitChanges(modName, all);
+        return new UnitChanges(modName, all, divisions);
     }
 
     /// <summary>
@@ -176,7 +210,7 @@ public sealed class UnitChanges
             if (rules.Count == 0) all.Remove(shown.Descriptor);
             else all[shown.Descriptor] = new UnitChange(game, rules);
         }
-        return new UnitChanges(modName, all);
+        return new UnitChanges(modName, all, divisions);
     }
 
     /// <summary>
@@ -197,7 +231,8 @@ public sealed class UnitChanges
         {
             if (!gameUnits.TryGetValue(unit.Descriptor, out Unit? before))
             {
-                found[unit.Descriptor] = new UnitChange(null, []);
+                string? by = editsByDescriptor.GetValueOrDefault(unit.Descriptor)?[0].Mod;
+                found[unit.Descriptor] = new UnitChange(null, [], string.IsNullOrEmpty(by) ? null : by);
                 continue;
             }
             List<string> fields = FieldsChanged(before, unit);
@@ -206,7 +241,7 @@ public sealed class UnitChanges
             foreach (string field in fields) rules[field] = RulesThatChanged(named, unit, field, editsByDescriptor);
             found[unit.Descriptor] = new UnitChange(before, rules);
         }
-        return new UnitChanges(modName, found);
+        return new UnitChanges(modName, found, named.Divisions(game, changed));
     }
 
     /// <summary>The values that differ between the game's unit and the mod's.</summary>
@@ -233,6 +268,7 @@ public sealed class UnitChanges
         Compare(UnitField.Vision, game.Vision, changed.Vision);
         Compare(UnitField.Stealth, game.Stealth, changed.Stealth);
         Compare(UnitField.Fuel, game.Fuel, changed.Fuel);
+        Compare(UnitField.Autonomy, game.Autonomy, changed.Autonomy);
         Compare(UnitField.Supply, game.Supply, changed.Supply);
         Compare(UnitField.ForwardDeploy, game.ForwardDeploy, changed.ForwardDeploy);
         Compare(UnitField.Ecm, game.Ecm, changed.Ecm);
@@ -262,30 +298,28 @@ public sealed class UnitChanges
     /// </summary>
     private static IReadOnlyList<RuleOfMod> RulesThatChanged(RulesNamed named, Unit unit, string field, Dictionary<string, List<RuleEdit>> editsByDescriptor)
     {
-        // a unit's divisions change in the divisions' own descriptors: the same rules for every unit
-        if (field == UnitField.Divisions) return named.OfDivisions();
+        // a unit's divisions change in the divisions' own descriptors (UnitChanges.OfDivision)
+        if (field == UnitField.Divisions) return [];
         List<RuleEdit> inThem = [.. DescriptorsOf(unit, field).Distinct(StringComparer.Ordinal).SelectMany(descriptor => editsByDescriptor.GetValueOrDefault(descriptor) ?? [])];
-        return named.Of(Narrowed(inThem, field));
+        return named.Of(Narrowed(inThem, PropertiesOf(field, unit)));
     }
 
     /// <summary>Where some of the edits are to the properties a value is read from, only those; else all of them.</summary>
-    private static List<RuleEdit> Narrowed(List<RuleEdit> inThem, string field)
+    private static List<RuleEdit> Narrowed(List<RuleEdit> inThem, string[] properties)
     {
-        string[] properties = PropertiesOf(field);
         List<RuleEdit> toProperties = inThem.Where(edit => properties.Contains(LastPart(edit.Target), StringComparer.Ordinal)).ToList();
         return toProperties.Count > 0 ? toProperties : inThem;
     }
 
     /// <summary>
     /// The rules named for the changes of one comparison. Tuned for memory: each rule is one <see cref="RuleOfMod"/>
-    /// shared by every value it changed, and the rules that changed the divisions are one list shared by every unit. A
-    /// mod changing thousands of divisions' descriptors (WARNO ACTUAL) gave each of some 3,000 units its own list of
-    /// those thousands of rules: 18 million names, about 750 MB. Keep it that way when tidying.
+    /// shared by every value it changed, and the rules that changed the divisions are kept once for each division, not for
+    /// each unit. A mod changing thousands of divisions' descriptors (WARNO ACTUAL) gave each of some 3,000 units its own
+    /// list of those thousands of rules: 18 million names, about 750 MB. Keep it that way when tidying.
     /// </summary>
     private sealed class RulesNamed(string modName, IReadOnlyList<RuleEdit> edits)
     {
         private readonly Dictionary<(string Mod, string Rule), RuleOfMod> rules = [];
-        private IReadOnlyList<RuleOfMod>? ofDivisions;
 
         /// <summary>The rules of these edits, each once, in the order the edits were made.</summary>
         public IReadOnlyList<RuleOfMod> Of(IEnumerable<RuleEdit> made)
@@ -301,9 +335,23 @@ public sealed class UnitChanges
             return named;
         }
 
-        /// <summary>The rules that changed a unit's divisions, worked out once.</summary>
-        public IReadOnlyList<RuleOfMod> OfDivisions() =>
-            ofDivisions ??= Of(Narrowed([.. edits.Where(edit => edit.Descriptor.StartsWith("Descriptor_Deck_", StringComparison.Ordinal))], UnitField.Divisions));
+        /// <summary>The divisions the rules changed or added, by name, each with the rules that did: those on its descriptor, and on its rule in DivisionRules.ndf.</summary>
+        public Dictionary<string, DivisionChange> Divisions(UnitCatalog game, UnitCatalog changed)
+        {
+            const string ofRule = "_Rule";
+            var its = new Dictionary<string, List<RuleEdit>>(StringComparer.Ordinal);
+            foreach ((string descriptor, List<RuleEdit> made) in ByDescriptor([.. edits.Where(edit => edit.Descriptor.StartsWith("Descriptor_Deck_", StringComparison.Ordinal))]))
+            {
+                string division = descriptor.EndsWith(ofRule, StringComparison.OrdinalIgnoreCase) ? descriptor[..^ofRule.Length] : descriptor;
+                if (its.TryGetValue(division, out List<RuleEdit>? more)) more.AddRange(made);
+                else its[division] = made;
+            }
+            HashSet<string> had = [.. game.Divisions.Select(division => division.Descriptor)];
+            var found = new Dictionary<string, DivisionChange>(StringComparer.Ordinal);
+            foreach (Divisions.Division division in changed.Divisions)
+                if (its.TryGetValue(division.Descriptor, out List<RuleEdit>? made)) found.TryAdd(division.Name, new DivisionChange(!had.Contains(division.Descriptor), Of(made)));
+            return found;
+        }
     }
 
     /// <summary>
@@ -343,11 +391,22 @@ public sealed class UnitChanges
     /// The property of a game's files a value is in, as the Armory's panes show it under the value's name: the
     /// game's own name for it (Steel Division 2's "Maxspeed" for the speed); null for a value with none.
     /// </summary>
-    public static string? FileNameOf(string field, Game.GameTitle game) =>
-        (game == Game.GameTitle.SteelDivision2 ? SteelDivisionPropertiesOf(field) : WarnoPropertiesOf(field)).FirstOrDefault();
+    /// <param name="unit">The unit whose value it is, as a plane's speed is in another property than a land unit's.</param>
+    public static string? FileNameOf(string field, Game.GameTitle game, Unit? unit = null)
+    {
+        bool isSteelDivision = game == Game.GameTitle.SteelDivision2;
+        if (IsSpeedInFlight(field, unit)) return isSteelDivision ? SteelDivisionFlightSpeed : WarnoFlightSpeed;
+        return (isSteelDivision ? SteelDivisionPropertiesOf(field) : WarnoPropertiesOf(field)).FirstOrDefault();
+    }
 
-    /// <summary>The properties of the game's files a value is read from or written to, in either game (see <see cref="UnitReader"/>).</summary>
-    private static string[] PropertiesOf(string field) => [.. WarnoPropertiesOf(field), .. SteelDivisionPropertiesOf(field)];
+    /// <summary>The properties of the game's files a unit's value is read from or written to, in either game (see <see cref="UnitReader"/>).</summary>
+    private static string[] PropertiesOf(string field, Unit? unit) =>
+        IsSpeedInFlight(field, unit) ? [WarnoFlightSpeed, SteelDivisionFlightSpeed] : [.. WarnoPropertiesOf(field), .. SteelDivisionPropertiesOf(field)];
+
+    /// <summary>What a plane flies at, in each game: the one property its speed is read from.</summary>
+    private const string WarnoFlightSpeed = "SpeedInKmph", SteelDivisionFlightSpeed = "Speed";
+
+    private static bool IsSpeedInFlight(string field, Unit? unit) => field == UnitField.Speed && unit is { SpeedIsInFlight: true };
 
     /// <summary>WARNO's properties a value is in, the one shown first.</summary>
     private static string[] WarnoPropertiesOf(string field) => field switch
@@ -363,11 +422,12 @@ public sealed class UnitChanges
         UnitField.RearArmor => ["ResistanceRear", "Index"],
         UnitField.TopArmor => ["ResistanceTop", "Index"],
         UnitField.Speed => ["MaxSpeedInKmph"],
-        UnitField.RoadSpeed => ["DisplayRoadSpeedInKmph"],
+        UnitField.RoadSpeed => ["DisplayRoadSpeedInKmph", "SpeedBonusFactorOnRoad"],
         UnitField.Optics => ["OpticalStrengths"],
         UnitField.Vision => ["VisionRangesGRU"],
         UnitField.Stealth => ["UnitConcealmentBonus"],
         UnitField.Fuel => ["FuelCapacity"],
+        UnitField.Autonomy => ["FuelMoveDuration"],
         UnitField.Supply => ["SupplyCapacity"],
         UnitField.ForwardDeploy => ["DeploymentShiftGRU"],
         UnitField.Ecm => ["HitRollECM"],
@@ -390,12 +450,13 @@ public sealed class UnitChanges
         UnitField.SideArmor => ["ArmorDescriptorSides"],
         UnitField.RearArmor => ["ArmorDescriptorRear"],
         UnitField.TopArmor => ["ArmorDescriptorTop"],
-        UnitField.Speed => ["Maxspeed", "VitesseCombat", "Speed"],
-        UnitField.RoadSpeed => ["RealRoadSpeed"],
+        UnitField.Speed => ["Maxspeed", "VitesseCombat"],
+        UnitField.RoadSpeed => ["RealRoadSpeed", "SpeedBonusOnRoad"],
         UnitField.Optics => ["OpticalStrength"],
         UnitField.Vision => ["PorteeVision"],
         UnitField.Stealth => ["UnitConcealmentBonus"],
         UnitField.Fuel => ["FuelCapacity"],
+        UnitField.Autonomy => ["FuelMoveDuration"],
         UnitField.Ecm => ["HitRollECM"],
         UnitField.Specialties => ["SpecialtiesList"],
         _ => [],

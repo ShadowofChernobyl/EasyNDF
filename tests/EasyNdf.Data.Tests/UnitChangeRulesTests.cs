@@ -79,7 +79,7 @@ public class UnitChangeRulesTests
     /// <summary>What the Armory shows of a unit, but its name (the game's texts give it) and its picture.</summary>
     private static string Describe(Unit unit) =>
         string.Join(" ", unit.Descriptor, unit.Side, unit.Nation, unit.Factory, unit.Role, unit.Cost, unit.Strength, unit.Armor, unit.Speed, unit.RoadSpeed,
-            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel, unit.Ecm, unit.WeaponSet, unit.DeckNumber, "[" + string.Join(",", unit.Specialties) + "]",
+            unit.Optics, unit.Vision, unit.Stealth, unit.Fuel, unit.Autonomy, unit.Ecm, unit.WeaponSet, unit.DeckNumber, "[" + string.Join(",", unit.Specialties) + "]",
             "[" + string.Join(",", unit.Weapons.Select(weapon => weapon.Name)) + "]");
 
     private static ModUnit NewTank(Mod mod, UnitCatalog game) => new()
@@ -92,7 +92,7 @@ public class UnitChangeRulesTests
         Role = "reco",
         DeckNumber = ModUnit.NextDeckNumber(game.Units, mod),
         Cost = 120, Strength = 7, FrontArmor = 4, SideArmor = 2, RearArmor = 1, TopArmor = 0,
-        Speed = 80, RoadSpeed = 110, Fuel = 600, Optics = 1500, Vision = 3000.5, Stealth = 1.5, Ecm = -0.35,
+        Speed = 80, RoadSpeed = 110, Fuel = 600, Autonomy = 1150, Optics = 1500, Vision = 3000.5, Stealth = 1.5, Ecm = -0.35,
     };
 
     [Fact]
@@ -216,7 +216,8 @@ public class UnitChangeRulesTests
         GameFileWriters.BaseZip(zip, Files());
         UnitCatalog game = Read(zip);
         var mod = new Mod { Name = "My mod" };
-        var faster = new ModUnit { Descriptor = ModUnit.NewDescriptor("Fast tank", "US", []), MadeFrom = Tank, Name = "FAST TANK", Speed = 90 };
+        // below its road speed, which goes along above it (RoadSpeedTests)
+        var faster = new ModUnit { Descriptor = ModUnit.NewDescriptor("Fast tank", "US", []), MadeFrom = Tank, Name = "FAST TANK", Speed = 70 };
         mod.Units.Add(faster);
 
         JsonArray rules = UnitChangeRules.For(mod, game.Units, new TextCatalog());
@@ -225,7 +226,7 @@ public class UnitChangeRulesTests
         Unit tank = game.Units.First(unit => unit.Descriptor == Tank);
         Unit written = exported.Units.Single(unit => unit.Descriptor == faster.Descriptor);
         Assert.Equal(Describe(faster.Apply(tank)), Describe(written));
-        Assert.Equal((90.0, tank.Cost, tank.Armor, tank.Nation, tank.Role), (written.Speed, written.Cost, written.Armor, written.Nation, written.Role));
+        Assert.Equal((70.0, tank.Cost, tank.Armor, tank.Nation, tank.Role), (written.Speed, written.Cost, written.Armor, written.Nation, written.Role));
         // the copy's own name, its deck number and the speed: nothing else is set
         Assert.Equal(["ClassNameForDebug", "NameToken", "MaxSpeedInKmph"], rules[1]!["Actions"]!.AsArray().Select(action => (string?)action!["Target"]));
     }
@@ -498,6 +499,53 @@ public class UnitChangeRulesTests
     }
 
     [Fact]
+    public void A_deck_number_rule_keeps_its_units_name_while_the_name_cannot_be_found()
+    {
+        const string drone = "Descriptor_Unit_Other_Mods_Drone_US";
+        var mod = new Mod { Name = "My mod" };
+        mod.UnitDeckNumbers[drone] = 16004;
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Side = "NATO", Nation = "US" };
+        void Update(Func<string, string> nameOf) => ArmoryPresets.Update(mod, [], new TextCatalog(), nameOf, part => part.ToString(), gameUnits: [tank]);
+        string? Heading() => (string?)ArmoryPresets.RulesOf(mod)[0]?["Name"];
+
+        Update(_ => "DRONE");
+        Assert.Equal("DRONE", Heading());
+        // the mod with the unit is off: the Armory gives its descriptor for a name
+        Update(unit => unit);
+        Assert.Equal("DRONE", Heading());
+        Update(_ => "DRONE 2");
+        Assert.Equal("DRONE 2", Heading());
+    }
+
+    [Fact]
+    public void A_run_leaves_out_the_numbers_of_units_no_file_makes_and_the_mod_keeps_them()
+    {
+        const string absent = "Descriptor_Unit_Other_Mods_Drone_US", present = "Descriptor_Unit_YS_Doomsday";
+        var mod = new Mod { Name = "My mod" };
+        mod.UnitDeckNumbers[absent] = 16004;
+        mod.UnitDeckNumbers[present] = 16005;
+        ArmoryPresets.AddDeckNumberRules(mod, new TextCatalog(), _ => "UNIT", "Units");
+        JsonArray Run() => [.. ArmoryPresets.RulesOf(mod).Select(rule => rule?.DeepClone())];
+        static List<string?> Numbered(JsonArray rules) => [.. rules.Where(rule => (string?)rule?["Kind"] == "Edit").Select(rule => (string?)rule?[DivisionChangeRules.ArmoryKey]?[UnitChangeRules.UnitKey])];
+
+        JsonArray without = Run();
+        int before = without.Count;
+        Assert.Single(ArmoryPresets.LeaveOutDeckNumbers(without, new HashSet<string> { present }));
+        Assert.Equal(before - 1, without.Count);
+        Assert.Equal([present], Numbered(without));
+        // with the other mod on, both are written, with the numbers they had
+        JsonArray with = Run();
+        Assert.Empty(ArmoryPresets.LeaveOutDeckNumbers(with, new HashSet<string> { present, absent }));
+        Assert.Equal([absent, present], Numbered(with));
+        Assert.Equal(16004, mod.UnitDeckNumbers[absent]);
+        // one made editable is the user's: it stays, and the check of the export says what it names is missing
+        ArmoryPresets.MakeEditable(mod, [], ArmoryPresets.RulesOf(mod).First(rule => (string?)rule?["Kind"] == "Edit" && (string?)rule[DivisionChangeRules.ArmoryKey]?[UnitChangeRules.UnitKey] == absent)!);
+        Assert.Contains(absent, Numbered(Run()));
+        JsonArray byHand = Run();
+        Assert.Empty(ArmoryPresets.LeaveOutDeckNumbers(byHand, new HashSet<string> { present }));
+    }
+
+    [Fact]
     public void Numbers_given_at_export_get_the_rules_the_Armory_would_make_once_and_leave_the_other_presets_alone()
     {
         const string building = "Descriptor_Unit_YS_Doomsday";
@@ -738,6 +786,18 @@ public class UnitChangeRulesTests
         Assert.Null(soldiers.ValueOf("0", squad, null));
         Assert.Null(soldiers.ValueOf("2.5", squad, null));
         Assert.True(soldiers.IsOneOrMore);
+    }
+
+    [Fact]
+    public void An_autonomy_takes_whole_seconds_of_1_or_more()
+    {
+        var tank = new Unit { Descriptor = Tank, Name = "TANK", Autonomy = 575 };
+        EditableStat autonomy = EditableStat.Of(UnitField.Autonomy)!;
+        Assert.Equal(1150, autonomy.ValueOf("1150", tank, null));
+        Assert.Null(autonomy.ValueOf("0", tank, null));
+        Assert.Null(autonomy.ValueOf("575.5", tank, null));
+        Assert.Equal("FuelMoveDuration", UnitChanges.FileNameOf(UnitField.Autonomy, GameTitle.Warno));
+        Assert.Equal("FuelMoveDuration", UnitChanges.FileNameOf(UnitField.Autonomy, GameTitle.SteelDivision2));
     }
 
     [Fact]

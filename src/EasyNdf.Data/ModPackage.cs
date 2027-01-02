@@ -61,6 +61,7 @@ public static class ModPackage
         string? text = null;
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var pictures = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        var damaged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             using var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
@@ -71,11 +72,14 @@ public static class ModPackage
                 string name = entry.FullName.Replace('\\', '/');
                 if (name == ModEntry) text = Encoding.UTF8.GetString(ReadEntry(entry, MostModBytes, ref total));
                 else if (name.StartsWith(FilesFolder, StringComparison.Ordinal) && ModFileStore.IsStoredName(name[FilesFolder.Length..]))
-                    files[name[FilesFolder.Length..]] = ReadEntry(entry, MostFileBytes, ref total);
+                {
+                    if (TryReadEntry(entry, MostFileBytes, ref total) is byte[] bytes) files[name[FilesFolder.Length..]] = bytes;
+                    else damaged.Add(name[FilesFolder.Length..]);
+                }
                 else if (name.StartsWith(PicturesFolder, StringComparison.Ordinal) && ModFiles.IsPictureName(name[PicturesFolder.Length..]))
                 {
-                    byte[] bytes = ReadEntry(entry, ModFiles.MostPictureBytes, ref total);
-                    if (ModFiles.IsCarried(name, bytes)) pictures[name[PicturesFolder.Length..]] = bytes;
+                    if (TryReadEntry(entry, ModFiles.MostPictureBytes, ref total) is byte[] bytes && ModFiles.IsCarried(name, bytes)) pictures[name[PicturesFolder.Length..]] = bytes;
+                    else damaged.Add(name[PicturesFolder.Length..]);
                 }
                 // anything else in the package is not read
             }
@@ -89,8 +93,16 @@ public static class ModPackage
             // the files are kept by the name their content gives, so one too many does no harm: the import checks each
             mod.CarriedFiles = files;
             if (pictures.Count > 0) mod.CarriedPictures = pictures;
+            mod.DamagedFiles = damaged;
         }
         return mods;
+    }
+
+    /// <summary>The bytes of a file or picture; null for a damaged one, which must not keep the rest of the mod out.</summary>
+    private static byte[]? TryReadEntry(ZipArchiveEntry entry, long most, ref long total)
+    {
+        try { return ReadEntry(entry, most, ref total); }
+        catch (Exception problem) when (problem is InvalidDataException or EndOfStreamException) { return null; }
     }
 
     /// <summary>An entry's bytes, read no further than the limits whatever its header says (a zip can lie about its sizes).</summary>

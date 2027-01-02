@@ -47,6 +47,9 @@ public sealed record LoadoutTurret(int Index, string Tag, string Type, IReadOnly
     /// <summary>Its part of the 3D model by number (YulBoneOrdinal), which no other turret of the loadout has; null when it says none.</summary>
     public int? Bone { get; init; }
 
+    /// <summary>Whether it names where its target is (TargetPositionPhysicalPropertyName), as Steel Division 2's with a weapon that fires without a break do; false for WARNO's.</summary>
+    public bool HasTargetPosition { get; init; }
+
     /// <summary>The turret it is set on and turns with, by that one's <see cref="Bone"/> (MasterTurretYulBoneOrdinal); null for none.</summary>
     public int? Master { get; init; }
 

@@ -246,6 +246,171 @@ public class SteelDivisionDivisionUnitsTests
         foreach (string text in after.Values) Assert.DoesNotContain("$/GFX/Unit/", text, StringComparison.Ordinal);
     }
 
+    private const string Decks = """
+        export Descriptor_Deck_US_Test_Armored_multi is TDeckDescriptor
+        (
+            DeckNameAsString = 'US. Test Armored'
+            DeckDivision = ~/Descriptor_Deck_Division_US_Test_Armored_multi
+            IncomeByPhaseIndex = 0
+            DeckPackList =
+            [
+                TDeckPackDescription
+                (
+                    Quantity = 1
+                    AvailableFromPhase = 1
+                    ExperienceLevel = 1
+                    DeckPack = ~/Descriptor_Deck_Pack_TOE_US_Test_Armored_multi_Test_Tank_US
+                ),
+                TDeckPackDescription
+                (
+                    Quantity = 2
+                    DeckPack = ~/Descriptor_Deck_Pack_TOE_US_Test_Armored_multi_Test_Squad_US
+                    Transport = ~/Descriptor_Unit_Test_Truck_US
+                ),
+            ]
+        )
+        """;
+
+    /// <summary>
+    /// The game has a ready-made deck for each division, and its generator stops or crashes on a card in it the changed division
+    /// has no room for: of a unit taken out, with no units in the card's phase or at its veterancy, or in a transport that is gone.
+    /// </summary>
+    [Theory]
+    [InlineData("numbers", "Tank, Squad")]
+    [InlineData("out", "Tank")]
+    [InlineData("phase", "Squad")]
+    [InlineData("veterancy", "Squad")]
+    [InlineData("transport", "Tank")]
+    public void The_ready_made_deck_keeps_only_cards_the_division_has_room_for(string change, string left)
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/Gameplay/Decks/Decks.ndf"] = Decks;
+        GameFileWriters.BaseZip(zip, files);
+        List<Division> game = Read(zip);
+        static string In(List<Division> divisions) => string.Join(", ", divisions.Single(division => division.Descriptor == Armored).Battlegroup!.Packs.Select(card => card.Pack.Split('_')[^2]));
+        Assert.Equal("Tank, Squad", In(game));
+        Assert.Equal(new SteelDivisionCard("Descriptor_Deck_Pack_TOE_US_Test_Armored_multi_Test_Squad_US", 2, "Descriptor_Unit_Test_Truck_US", 0, 0), game.Single(division => division.Descriptor == Armored).Battlegroup!.Packs[1]);
+        DivisionUnit tank = game.Single(division => division.Descriptor == Armored).Units.Single(unit => unit.Unit == Tank), squad = game.Single(division => division.Descriptor == Armored).Units.Single(unit => unit.Unit == Squad);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        if (change == "out") DivisionChanges.RemoveUnit(mod, game, Armored, Squad);
+        else DivisionChanges.SetRule(mod, game, Armored, change switch
+        {
+            "phase" => tank with { UnitsPerCardByPhase = [2, 0, 6] },
+            "veterancy" => tank with { VeterancyMultipliers = [1, 0, 0.5] },
+            "transport" => squad with { Transports = ["Descriptor_Unit_Test_Halftrack_US"] },
+            _ => tank with { Cards = 1, UnitsPerCardByPhase = [1, 1, 1] },
+        });
+
+        JsonArray rules = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit);
+        List<Division> exported = Read(zip, AsChangedFiles(RunOnEachFile(rules, files)));
+
+        Assert.Equal(left, In(exported));
+        // it goes with the change it comes from, as the unit's other rules do
+        foreach (JsonNode? rule in rules.Where(rule => (string?)rule![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey] == "Decks.ndf"))
+        {
+            Assert.Equal(ArmoryPart.Divisions, DivisionChangeRules.PartOf(rule));
+            Assert.Contains((string?)rule![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.ChangeKey], rules.Where(each => each != rule && (string?)each![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.FileKey] != "Decks.ndf")
+                .Select(each => (string?)each![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.ChangeKey]));
+        }
+    }
+
+    /// <summary>
+    /// A rule deleted on the Mods tab takes back the change it comes from, so it is not made again at once: a card's units in
+    /// each phase, and a transport's limit with the unit that brought the transport.
+    /// </summary>
+    [Fact]
+    public void Every_rule_of_a_divisions_units_goes_when_it_is_deleted()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.RemoveUnit(mod, game, Armored, Squad);
+        DivisionChanges.AddUnits(mod, game, Armored, [Jeep]);
+        DivisionChanges.SetRule(mod, game, Armored, mod.Divisions.Single().Added.Single(unit => unit.Unit == Jeep) with { AvailableWithoutTransport = false, Transports = ["Descriptor_Unit_Test_Halftrack_US"] });
+        DivisionUnit tank = game.Single(division => division.Descriptor == Armored).Units.Single(unit => unit.Unit == Tank);
+        DivisionChanges.SetRule(mod, game, Armored, tank with { Cards = 4, UnitsPerCardByPhase = [3, 6, 9] });
+        void Update(Mod which) => ArmoryPresets.Update(which, game, new TextCatalog(), unit => unit, part => part.ToString());
+        Update(mod);
+        List<JsonNode?> rules = [.. ArmoryPresets.RulesOf(mod).Where(ArmoryTakeBack.IsRule)];
+        string ChangeOf(JsonNode? rule) => (string)rule![DivisionChangeRules.ArmoryKey]![DivisionChangeRules.ChangeKey]!;
+        Assert.Contains(rules, rule => ChangeOf(rule) == $"Unit:{Tank}:UnitsPerCard");
+
+        foreach (JsonNode? rule in rules)
+        {
+            var plan = new ArmoryTakeBack(mod, [rule], each => new ArmoryOrigins(each, game, [], []), Update);
+            Assert.True(plan.Staying.Count == 0 && plan.Changes.Count == 1, "still there: " + (string?)rule!["Name"]);
+            if (ChangeOf(rule).Contains("TransportCap", StringComparison.Ordinal)) Assert.Equal(new ArmoryChange(ArmoryChangeKind.Division, Armored, "UnitIn:" + Jeep), plan.Changes[0]);
+        }
+        Assert.Contains(rules, rule => ChangeOf(rule).Contains("TransportCap", StringComparison.Ordinal));
+    }
+
+    /// <summary>A unit the mod adds stays in the division it is put in, however often the rules are made again: the game doesn't have it, and never had.</summary>
+    [Fact]
+    public void A_new_unit_with_a_transport_of_its_own_stays_in_the_division()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        const string added = "Descriptor_Unit_EZ_New_US";
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.AddUnits(mod, game, Armored, [added]);
+        DivisionChanges.SetRule(mod, game, Armored, mod.Divisions.Single().Added.Single() with { Transports = ["Descriptor_Unit_Test_Halftrack_US"] });
+        void Update() => ArmoryPresets.Update(mod, game, new TextCatalog(), unit => unit, part => part.ToString());
+        List<string> Rules() => [.. ArmoryPresets.RulesOf(mod).Select(rule => rule!.ToJsonString())];
+        Update();
+        List<string> first = Rules();
+        Assert.Contains(first, rule => rule.Contains($"UnitIn:{added}", StringComparison.Ordinal));
+        Assert.Contains(first, rule => rule.Contains($"Unit:{added}:TransportCap:", StringComparison.Ordinal));
+
+        Update();
+        Assert.Equal(first, Rules());
+        // read back from its file too
+        mod = ModFiles.Read(ModFiles.ExportText(mod), "My mod.mod.json")[0];
+        Update();
+        Assert.Contains(Rules(), rule => rule.Contains($"UnitIn:{added}", StringComparison.Ordinal));
+    }
+
+    /// <summary>Make Editable on a transport's limit, or on the unit that brought the transport: both are the user's from then on, and the export writes each once.</summary>
+    [Theory]
+    [InlineData(true), InlineData(false)]
+    public void A_transports_limit_is_made_editable_with_the_unit_that_brought_it(bool fromLimit)
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        GameFileWriters.BaseZip(zip, Files());
+        List<Division> game = Read(zip);
+        const string halftrack = "Descriptor_Unit_Test_Halftrack_US";
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        DivisionChanges.AddUnits(mod, game, Armored, [Jeep]);
+        DivisionChanges.SetRule(mod, game, Armored, mod.Divisions.Single().Added.Single(unit => unit.Unit == Jeep) with { AvailableWithoutTransport = false, Transports = [halftrack] });
+        void Update() => ArmoryPresets.Update(mod, game, new TextCatalog(), unit => unit, part => part.ToString());
+        Update();
+        string ChangeOf(JsonNode? rule) => (string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey] ?? "";
+        List<JsonNode?> Limits() => [.. ArmoryPresets.RulesOf(mod).Where(rule => ChangeOf(rule).EndsWith("TransportCap:" + halftrack, StringComparison.Ordinal))];
+        string Exported() => RunOnEachFile([.. ArmoryPresets.RulesOf(mod).Select(rule => rule!.DeepClone())], Files())["Generated/Gameplay/Decks/DivisionRules.ndf"];
+        string before = Exported();
+
+        ArmoryPresets.MakeEditable(mod, game, fromLimit ? Limits().Single()! : ArmoryPresets.RulesOf(mod).First(rule => ChangeOf(rule) == "UnitIn:" + Jeep)!);
+        Update();
+
+        Assert.False(ArmoryPresets.IsLocked(Assert.Single(Limits())));
+        Assert.DoesNotContain(ArmoryPresets.RulesOf(mod), ArmoryTakeBack.IsRule);
+        Assert.Empty(mod.Divisions);
+        Assert.Equal(before, Exported());
+
+        // another unit in the same transport takes the limit there is
+        DivisionUnit squad = game.Single(division => division.Descriptor == Armored).Units.Single(unit => unit.Unit == Squad);
+        DivisionChanges.SetRule(mod, game, Armored, squad with { Transports = [.. squad.Transports, halftrack] });
+        Update();
+        Assert.Single(Limits());
+        Assert.DoesNotContain(ArmoryPresets.RulesOf(mod), rule => ChangeOf(rule).Contains("TransportCap", StringComparison.Ordinal) && ArmoryPresets.IsLocked(rule));
+    }
+
     [Fact]
     public void Reset_to_default_writes_the_game_units_back_over_another_mods_changes()
     {

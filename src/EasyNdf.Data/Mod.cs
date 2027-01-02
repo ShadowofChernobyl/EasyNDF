@@ -77,6 +77,12 @@ public sealed class Mod
     /// <summary>The abilities the mod adds to WARNO, for its specialties to give, made with New Ability.</summary>
     public List<Units.ModAbility> Abilities { get; set; } = [];
 
+    /// <summary>The numbers the mod changes in the effects of WARNO's own abilities, in the Specialties pop-up.</summary>
+    public List<Units.EffectEdit> EffectEdits { get; set; } = [];
+
+    /// <summary>The weapon traits the mod adds to WARNO, and its changes to the game's, made with the Weapon Traits pop-up.</summary>
+    public List<Weapons.ModWeaponTrait> WeaponTraits { get; set; } = [];
+
     /// <summary>The mod's changes to the game's own weapons, made in the Armory's Weapon pane.</summary>
     public List<Weapons.WeaponEdit> WeaponEdits { get; set; } = [];
 
@@ -108,6 +114,12 @@ public sealed class Mod
     /// for the import to keep where the Armory finds them. Only a mod just read from a file has them.
     /// </summary>
     public IReadOnlyDictionary<string, byte[]> CarriedPictures { get; set; } = new Dictionary<string, byte[]>();
+
+    /// <summary>
+    /// The names of the files and pictures its mod file carried that can't be read: damaged, on the way here or before.
+    /// Only a mod just read from a file has them.
+    /// </summary>
+    public IReadOnlySet<string> DamagedFiles { get; set; } = new HashSet<string>();
 
     /// <summary>
     /// The length of the mod file's text the mod was read from; 0 for a mod made otherwise (a copy, one from a backup).
@@ -149,6 +161,8 @@ public sealed class Mod
         Nations = [.. Nations.Select(nation => nation.Copy())],
         Specialties = [.. Specialties.Select(specialty => specialty.Copy())],
         Abilities = [.. Abilities.Select(ability => ability.Copy())],
+        EffectEdits = [.. EffectEdits],
+        WeaponTraits = [.. WeaponTraits.Select(trait => trait.Copy())],
         WeaponEdits = [.. WeaponEdits.Select(edit => edit.Copy())],
         Weapons = [.. Weapons.Select(weapon => weapon.Copy())],
         UnitDeckNumbers = new(UnitDeckNumbers, StringComparer.Ordinal),

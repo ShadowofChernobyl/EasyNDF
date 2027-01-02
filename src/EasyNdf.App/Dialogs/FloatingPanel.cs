@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using EasyNdf.App.Text;
@@ -31,12 +32,27 @@ public sealed class FloatingPanel : Grid
     /// button does not close it at once.</summary>
     private long shownAt;
 
+    /// <summary>
+    /// When the first panel moved back to the middle (Environment.TickCount64), as the one beside it closed: a click in the next
+    /// 0.4 s is ignored, on the panel too, so the second click of a quick double click on Done ticks nothing in what moved there.
+    /// </summary>
+    private long movedAt;
+
+    /// <summary>Whether the click under way is one of those ignored: its release is too, as lists tick on that.</summary>
+    private bool isIgnored;
+
     /// <summary>Builds the layer, closed: see-through, it takes the clicks outside the panel.</summary>
     public FloatingPanel()
     {
         Visibility = Visibility.Collapsed;
         Background = Brushes.Transparent;
         Children.Add(layer);
+        PreviewMouseDown += (_, e) => e.Handled = isIgnored = Environment.TickCount64 - movedAt < 400;
+        PreviewMouseUp += (_, e) =>
+        {
+            e.Handled = isIgnored;
+            isIgnored = false;
+        };
         MouseDown += (_, e) =>
         {
             if (panels.Any(each => each.IsMouseOver)) return;
@@ -69,6 +85,7 @@ public sealed class FloatingPanel : Grid
         Background = Dimmed;
         cancels.Add(cancel);
         KeyboardNavigation.SetTabNavigation(content, KeyboardNavigationMode.Cycle);
+        KeyboardNavigation.SetDirectionalNavigation(content, KeyboardNavigationMode.Contained);
         StayInside(content);
     }
 
@@ -81,6 +98,7 @@ public sealed class FloatingPanel : Grid
     public void ShowCentered(FrameworkElement content, Action? whenClosed = null, Func<MouseButtonEventArgs, bool>? clickOutside = null)
     {
         Close();
+        hadKeyboard = Keyboard.FocusedElement as FrameworkElement;
         panel = content;
         panels.Add(content);
         closed = whenClosed;
@@ -90,9 +108,14 @@ public sealed class FloatingPanel : Grid
         shownAt = Environment.TickCount64;
         UpdateLayout();
         Fit(content);
-        Size size = content.DesiredSize;
-        Canvas.SetLeft(content, Math.Round(Math.Max(EdgeRoom, (ActualWidth - size.Width) / 2)));
-        Canvas.SetTop(content, Math.Round(Math.Max(EdgeRoom, (ActualHeight - size.Height) / 2)));
+        PlaceInMiddle(content);
+    }
+
+    /// <summary>Puts a panel, measured, in the middle of the window.</summary>
+    private void PlaceInMiddle(FrameworkElement content)
+    {
+        Canvas.SetLeft(content, Math.Round(Math.Max(EdgeRoom, (ActualWidth - content.DesiredSize.Width) / 2)));
+        Canvas.SetTop(content, Math.Round(Math.Max(EdgeRoom, (ActualHeight - content.DesiredSize.Height) / 2)));
     }
 
     /// <summary>Whether a panel is shown.</summary>
@@ -108,6 +131,7 @@ public sealed class FloatingPanel : Grid
     public void Show(FrameworkElement content, FrameworkElement button, Action? whenClosed = null)
     {
         Close();
+        hadKeyboard = Keyboard.FocusedElement as FrameworkElement;
         panel = content;
         panels.Add(content);
         closed = whenClosed;
@@ -116,8 +140,13 @@ public sealed class FloatingPanel : Grid
         shownAt = Environment.TickCount64;
         UpdateLayout();
         Fit(content);
-        Rect at = button.TransformToVisual(this).TransformBounds(new Rect(button.RenderSize));
-        Place(content, content.DesiredSize, at);
+        // opened in a tab's own window while a viewer keeps the app's popups in another: no button is beside it there
+        if (button.FindCommonVisualAncestor(this) is null)
+        {
+            PlaceInMiddle(content);
+            Window.GetWindow(this)?.Activate();
+        }
+        else Place(content, content.DesiredSize, button.TransformToVisual(this).TransformBounds(new Rect(button.RenderSize)));
         StayInside(content);
     }
 
@@ -134,8 +163,10 @@ public sealed class FloatingPanel : Grid
         panels.Add(content);
         cancels.Add(cancel);
         shownAt = Environment.TickCount64;
+        movedAt = 0;
         hadFocus.Push(Keyboard.FocusedElement as FrameworkElement);
         KeyboardNavigation.SetTabNavigation(content, KeyboardNavigationMode.Cycle);
+        KeyboardNavigation.SetDirectionalNavigation(content, KeyboardNavigationMode.Contained);
         if (panels.Count > 2) layer.Children.Add(new System.Windows.Shapes.Rectangle { Fill = Dimmed, Width = ActualWidth, Height = ActualHeight });
         else Background = Dimmed;
         layer.Children.Add(content);
@@ -145,7 +176,10 @@ public sealed class FloatingPanel : Grid
         StayInside(content);
     }
 
-    /// <summary>Closes the nested panel on top; the others stay where they are, as the rule popup does, so nothing moves under the mouse.</summary>
+    /// <summary>
+    /// Closes the nested panel on top. The first panel, left alone, goes back to the middle of the window; what moves under the
+    /// mouse then takes no click for a moment (<see cref="movedAt"/>). The rule popup stays where its condition popup moved it.
+    /// </summary>
     /// <param name="content">The panel: nothing is closed when another is on top.</param>
     public void CloseNested(FrameworkElement content)
     {
@@ -155,6 +189,11 @@ public sealed class FloatingPanel : Grid
         int at = layer.Children.IndexOf(content);
         layer.Children.RemoveAt(at);
         if (layer.Children[at - 1] is System.Windows.Shapes.Rectangle) layer.Children.RemoveAt(at - 1);
+        if (panels.Count == 1)
+        {
+            PlaceInMiddle(panels[0]);
+            movedAt = Environment.TickCount64;
+        }
         // the keyboard goes back to what opened it, so Esc and Tab work in the panel under it
         FrameworkElement under = hadFocus.Pop() is { IsVisible: true } had && had.IsDescendantOf(panels[^1]) ? had : panels[^1];
         under.Focus();
@@ -172,6 +211,9 @@ public sealed class FloatingPanel : Grid
     /// <summary>"Discard your changes?", as the rule popup asks: whether they may go.</summary>
     public async Task<bool> MayDiscard() =>
         (await Ask(Texts.Get("Rules.DiscardChanges"), new DialogOptions { Icon = DialogIcon.Warning, Ok = Texts.Get("Rules.Discard") })).Choice == DialogChoice.Ok;
+
+    /// <summary>What had the keyboard when the first panel opened.</summary>
+    private FrameworkElement? hadKeyboard;
 
     /// <summary>What had the keyboard when each nested panel opened.</summary>
     private readonly Stack<FrameworkElement?> hadFocus = [];
@@ -224,8 +266,7 @@ public sealed class FloatingPanel : Grid
         if (cancels.Count > 0)
         {
             // one shown over the app dimmed is in the middle of the new size too
-            Canvas.SetLeft(panel, Math.Round(Math.Max(EdgeRoom, (ActualWidth - size.Width) / 2)));
-            Canvas.SetTop(panel, Math.Round(Math.Max(EdgeRoom, (ActualHeight - size.Height) / 2)));
+            PlaceInMiddle(panel);
             return;
         }
         Canvas.SetLeft(panel, Math.Round(Math.Max(EdgeRoom, Math.Min(Canvas.GetLeft(panel), ActualWidth - EdgeRoom - size.Width))));
@@ -281,6 +322,7 @@ public sealed class FloatingPanel : Grid
     public void Close()
     {
         if (panel is null) return;
+        bool hasKeyboard = IsKeyboardFocusWithin;
         layer.Children.Clear();
         panels.Clear();
         hadFocus.Clear();
@@ -289,9 +331,20 @@ public sealed class FloatingPanel : Grid
         outside = null;
         cancels.Clear();
         Visibility = Visibility.Collapsed;
+        if (hasKeyboard) GiveKeyboardBack();
         Action? whenClosed = closed;
         closed = null;
         whenClosed?.Invoke();
+    }
+
+    /// <summary>
+    /// The keyboard goes back to what had it before the first panel, such as a list of cards, so Ctrl+A, Delete and the
+    /// arrow keys work there again. Not to a box: Ctrl+Z would take back what was typed in it, not the panel's change.
+    /// </summary>
+    private void GiveKeyboardBack()
+    {
+        if (hadKeyboard is not { IsVisible: true } had || had is Window) return;
+        if (had is TextBoxBase or ComboBox || !had.Focus()) Units.ClickToChange.GiveKeysToWindow(had);
     }
 
     /// <summary>Esc closes the panel when the panel itself did not take the key.</summary>

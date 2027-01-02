@@ -6,7 +6,22 @@ namespace EasyNdf.Data;
 /// <param name="Workshop">True when it came from the Steam Workshop downloads; false for the local mod folder.</param>
 /// <param name="MapCount">How many maps it holds (see <see cref="MapMods.MapCount"/>).</param>
 /// <param name="NeedsRegenerating">True when its maps were generated before game build 217301 (they have *_Definition.dat files): they must be generated again.</param>
-public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCount, bool NeedsRegenerating = false);
+/// <param name="Age">Whether it can start with this version of the game.</param>
+/// <param name="ModGenVersion">The game build it was generated with; 0 when its Config.ini doesn't say.</param>
+public sealed record MapMod(string Name, string Folder, bool Workshop, int MapCount, bool NeedsRegenerating = false, MapAge Age = MapAge.Current, int ModGenVersion = 0);
+
+/// <summary>Whether a map mod can start with this version of the game.</summary>
+public enum MapAge
+{
+    /// <summary>It can.</summary>
+    Current,
+
+    /// <summary>Made for an older version: the Mod Center grays it out.</summary>
+    NotLoaded,
+
+    /// <summary>Made for an older version: the game stops at start with it (<see cref="MapMods.StopsTheGame"/>).</summary>
+    StopsTheGame,
+}
 
 /// <summary>
 /// The map mods WARNO's Mod Center would let the user tick beside a mod, from the local mod folder (Saved Games) and the
@@ -87,8 +102,11 @@ public static class MapMods
     /// The map mods that can start with a mod, by name (local ones first; a name found twice is listed once).
     /// </summary>
     /// <param name="mod">The mod exported and launched.</param>
-    public static List<MapMod> For(GameModFolder mod) =>
-        Find(GameHashes(mod.GameExe), [(LocalFolder(mod.GameName), false), (WorkshopFolder(mod.GameExe), true)], mod.Name,
+    public static List<MapMod> For(GameModFolder mod) => [.. WithOldFor(mod).Where(map => map.Age == MapAge.Current)];
+
+    /// <summary>The map mods that can start with a mod, then those made for an older version of the game, which can't.</summary>
+    public static List<MapMod> WithOldFor(GameModFolder mod) =>
+        FindWithOld(GameHashes(mod.GameExe), [(LocalFolder(mod.GameName), false), (WorkshopFolder(mod.GameExe), true)], mod.Name,
             ModConfig.Read(Path.Combine(LocalFolder(mod.GameName), mod.Name, "Config.ini")));
 
     /// <summary>The game's own hashes: ModRevisionList.ini beside its exe; empty when it is missing.</summary>
@@ -101,9 +119,16 @@ public static class MapMods
     /// <param name="modName">The mod launched: not offered beside itself.</param>
     /// <param name="modConfig">Its Config.ini, for the parts it changes; null when not generated yet.</param>
     public static List<MapMod> Find(IReadOnlyDictionary<string, string> gameHashes, IEnumerable<(string? Folder, bool Workshop)> folders,
+        string modName, ModConfig? modConfig) => [.. FindWithOld(gameHashes, folders, modName, modConfig).Where(map => map.Age == MapAge.Current)];
+
+    /// <summary>
+    /// As <see cref="Find"/>, and after them the map mods made for an older version of the game, by name: a mod that can't start
+    /// for another reason (it changes what the mod launched changes) is left out.
+    /// </summary>
+    public static List<MapMod> FindWithOld(IReadOnlyDictionary<string, string> gameHashes, IEnumerable<(string? Folder, bool Workshop)> folders,
         string modName, ModConfig? modConfig)
     {
-        var found = new List<MapMod>();
+        List<MapMod> found = [], old = [];
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { modName };
         foreach ((string? root, bool workshop) in folders)
         {
@@ -115,11 +140,14 @@ public static class MapMods
             {
                 if (ModConfig.Read(Path.Combine(folder, "Config.ini")) is not ModConfig config || config.Name is not { Length: > 0 } name) continue;
                 int maps = MapCount(folder);
-                if (!IsMapMod(config, maps) || !IsUpToDate(config, gameHashes) || Clashes(config, modConfig) || StopsTheGame(folder, config) || !names.Add(name)) continue;
-                found.Add(new MapMod(name, folder, workshop, maps, IsBuiltBefore217301(folder)));
+                if (!IsMapMod(config, maps)) continue;
+                MapAge age = StopsTheGame(folder, config) ? MapAge.StopsTheGame : IsUpToDate(config, gameHashes) ? MapAge.Current : MapAge.NotLoaded;
+                if (age != MapAge.Current) old.Add(new MapMod(name, folder, workshop, maps, Age: age, ModGenVersion: config.ModGenVersion));
+                else if (!Clashes(config, modConfig) && names.Add(name)) found.Add(new MapMod(name, folder, workshop, maps, IsBuiltBefore217301(folder), ModGenVersion: config.ModGenVersion));
             }
         }
-        return found;
+        // one there twice, as a newer copy that can start, is not old
+        return [.. found, .. old.Where(map => names.Add(map.Name)).OrderBy(map => map.Name, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     /// <summary>Tagged Maps or Scenarios; with no tags, holding map files.</summary>
@@ -183,6 +211,9 @@ public static class MapMods
 /// <summary>What a mod's Config.ini (or the game's ModRevisionList.ini) says: its name, Steam tags, ModGen and the hashes of the parts it changes.</summary>
 public sealed record ModConfig(string Name, IReadOnlyList<string> Tags, int ModGenVersion, IReadOnlyDictionary<string, string> Hashes)
 {
+    /// <summary>Its Workshop ID; "0" for a mod that isn't there yet, "" when the file doesn't say.</summary>
+    public string Id { get; init; } = "";
+
     /// <summary>Reads one; null when it is missing or can't be read.</summary>
     public static ModConfig? Read(string path)
     {
@@ -195,7 +226,7 @@ public sealed record ModConfig(string Name, IReadOnlyList<string> Tags, int ModG
     /// </summary>
     public static ModConfig Parse(IEnumerable<string> lines)
     {
-        string section = "", name = "";
+        string section = "", name = "", id = "";
         var tags = new List<string>();
         int modGen = 0;
         var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -211,11 +242,12 @@ public sealed record ModConfig(string Name, IReadOnlyList<string> Tags, int ModG
             else if (section.Equals("Properties", StringComparison.OrdinalIgnoreCase))
             {
                 if (key.Equals("Name", StringComparison.OrdinalIgnoreCase)) name = value;
+                else if (key.Equals("ID", StringComparison.OrdinalIgnoreCase)) id = value;
                 else if (key.Equals("TagList", StringComparison.OrdinalIgnoreCase))
                     tags = [.. value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
                 else if (key.Equals("ModGenVersion", StringComparison.OrdinalIgnoreCase)) _ = int.TryParse(value, out modGen);
             }
         }
-        return new ModConfig(name, tags, modGen, hashes);
+        return new ModConfig(name, tags, modGen, hashes) { Id = id };
     }
 }

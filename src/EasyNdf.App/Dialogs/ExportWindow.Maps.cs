@@ -11,12 +11,15 @@ namespace EasyNdf.App.Dialogs;
 /// "Maps..." on the launch line, and the Map Mods window it opens beside the Export window: the map mods WARNO's Mod
 /// Center would let the user tick with the mod (see <see cref="MapMods"/>), from the local mod folder and the Workshop
 /// downloads, with a search box and Select All. The ticked ones start with the mod when the game is launched, and are
-/// remembered for each mod folder exported to.
+/// remembered for each mod folder exported to. Those made for an older version of the game stand last, gray, with the reason.
 /// </summary>
 public partial class ExportWindow
 {
     /// <summary>The gap between the Export window and the Map Mods window, as between the rule popup and its row window.</summary>
     private const double MapsGap = 32;
+
+    /// <summary>How strongly the name of a map mod that can't start is drawn.</summary>
+    private const double GrayedOut = 0.5;
 
     /// <summary>The map mods ticked for the mod exported to (by name), as Done left them.</summary>
     private List<string> chosenMaps = [];
@@ -83,7 +86,7 @@ public partial class ExportWindow
         MapsBox.Visibility = Visibility.Visible;
         PlaceMaps();
         // dozens of mod folders and their Config.ini files are read: in the background
-        (offeredMaps, IReadOnlyList<string> loosePatterns) = await Task.Run(() => (MapMods.For(mod), MapMods.PatternsUnderGameDecorSets(mod.GameName)));
+        (offeredMaps, IReadOnlyList<string> loosePatterns) = await Task.Run(() => (MapMods.WithOldFor(mod), MapMods.PatternsUnderGameDecorSets(mod.GameName)));
         if (!MapsOpen) return;
         MapsPatternsWarning.Text = loosePatterns.Count == 0 ? "" : Texts.Get("Files.Export.Maps.LoosePatterns", ("sets", string.Join(", ", loosePatterns)));
         MapsPatternsWarning.Visibility = loosePatterns.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -95,33 +98,45 @@ public partial class ExportWindow
     private void ShowMapList()
     {
         string search = MapsSearch.Text.Trim();
-        List<MapMod> shown = [.. offeredMaps.Where(map => search.Length == 0 || map.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+        List<MapMod> found = [.. offeredMaps.Where(map => search.Length == 0 || map.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+        List<MapMod> shown = [.. found.Where(CanStart)], usable = [.. offeredMaps.Where(CanStart)];
         MapsList.Children.Clear();
-        if (shown.Count == 0)
+        if (usable.Count == 0 || found.Count == 0)
         {
-            string text = offeredMaps.Count == 0 ? Texts.Get("Files.Export.Maps.None", ("mod", generateMod?.Name ?? "")) : Texts.Get("Files.Export.Maps.NoneFound");
+            string text = usable.Count == 0 ? Texts.Get("Files.Export.Maps.None", ("mod", generateMod?.Name ?? "")) : Texts.Get("Files.Export.Maps.NoneFound");
             MapsList.Children.Add(new TextBlock { Text = text, Style = (Style)FindResource("Note"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 6, 8, 6) });
         }
-        foreach (MapMod map in shown) MapsList.Children.Add(MapRow(map));
+        foreach (MapMod map in found) MapsList.Children.Add(MapRow(map));
         bool allTicked = shown.Count > 0 && shown.All(map => tickingMaps.Contains(map.Name));
         MapsAllButton.Content = Texts.Get(allTicked ? "Files.Export.Maps.SelectNone" : "Files.Export.Maps.SelectAll");
         MapsAllButton.ToolTip = Texts.Get(allTicked ? "Files.Export.Maps.SelectNone.Tip" : "Files.Export.Maps.SelectAll.Tip");
         MapsAllButton.IsEnabled = shown.Count > 0;
-        MapsSummary.Text = Texts.Count("Files.Export.Maps.Summary", offeredMaps.Count, ("ticked", offeredMaps.Count(map => tickingMaps.Contains(map.Name))));
+        MapsSummary.Text = Texts.Count("Files.Export.Maps.Summary", usable.Count, ("ticked", usable.Count(map => tickingMaps.Contains(map.Name))));
     }
 
-    /// <summary>One map mod: its tick, name, how many maps it has (and a warning when they must be generated again), and where it came from; a click anywhere on it ticks it.</summary>
+    private static bool CanStart(MapMod map) => map.Age == MapAge.Current;
+
+    /// <summary>
+    /// One map mod: its tick, name, how many maps it has (and a warning when they must be generated again), and where it came from;
+    /// a click anywhere on it ticks it. One made for an older version of the game is gray, says so, and can't be ticked.
+    /// </summary>
     private Border MapRow(MapMod map)
     {
-        bool ticked = tickingMaps.Contains(map.Name);
+        bool canStart = CanStart(map), ticked = canStart && tickingMaps.Contains(map.Name);
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = ticked, VerticalAlignment = VerticalAlignment.Center, Focusable = false, IsHitTestVisible = false };
+        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = ticked, IsEnabled = canStart, VerticalAlignment = VerticalAlignment.Center, Focusable = false, IsHitTestVisible = false };
         var text = new StackPanel { Margin = new Thickness(6, 0, 8, 0) };
-        text.Children.Add(new TextBlock { Text = map.Name, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = map.Name });
-        if (map.MapCount > 0)
+        text.Children.Add(new TextBlock { Text = map.Name, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = canStart ? map.Name : null, Opacity = canStart ? 1 : GrayedOut });
+        if (!canStart)
+        {
+            var why = new TextBlock { Text = Texts.Get(map.Age == MapAge.StopsTheGame ? "Files.Export.Maps.StopsGame" : "Files.Export.Maps.NotLoaded"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
+            why.SetResourceReference(TextBlock.ForegroundProperty, "warn");
+            text.Children.Add(why);
+        }
+        else if (map.MapCount > 0)
         {
             var count = new TextBlock { Text = Texts.Count("Files.Export.Maps.MapCount", map.MapCount), FontSize = 11.5 };
             count.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -138,7 +153,7 @@ public partial class ExportWindow
         {
             Text = Texts.Get(map.Workshop ? "Files.Export.Maps.Workshop" : "Files.Export.Maps.Local"),
             ToolTip = Texts.Get(map.Workshop ? "Files.Export.Maps.Workshop.Tip" : "Files.Export.Maps.Local.Tip", ("folder", root)),
-            FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Opacity = canStart ? 1 : GrayedOut,
         };
         source.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         Grid.SetColumn(text, 1);
@@ -146,10 +161,15 @@ public partial class ExportWindow
         grid.Children.Add(tick);
         grid.Children.Add(text);
         grid.Children.Add(source);
-        var row = new Border { Child = grid, Padding = new Thickness(8, 4, 8, 4), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
+        var row = new Border { Child = grid, Padding = new Thickness(8, 4, 8, 4), Background = System.Windows.Media.Brushes.Transparent, Cursor = canStart ? Cursors.Hand : null };
         if (ticked) row.SetResourceReference(Border.BackgroundProperty, "sel");
         row.SetResourceReference(Border.BorderBrushProperty, "line");
         row.BorderThickness = new Thickness(0, 0, 0, 1);
+        if (!canStart)
+        {
+            row.ToolTip = map.ModGenVersion > 0 ? Texts.Get("Files.Export.Maps.Old.Tip", ("version", map.ModGenVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))) : Texts.Get("Files.Export.Maps.Old.Tip.NoVersion");
+            return row;
+        }
         row.MouseLeftButtonUp += (_, _) =>
         {
             if (!tickingMaps.Remove(map.Name)) tickingMaps.Add(map.Name);
@@ -169,7 +189,7 @@ public partial class ExportWindow
     private void MapsAllClicked(object sender, RoutedEventArgs e)
     {
         string search = MapsSearch.Text.Trim();
-        List<string> shown = [.. offeredMaps.Where(map => search.Length == 0 || map.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).Select(map => map.Name)];
+        List<string> shown = [.. offeredMaps.Where(CanStart).Where(map => search.Length == 0 || map.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).Select(map => map.Name)];
         if (shown.All(tickingMaps.Contains)) tickingMaps.ExceptWith(shown);
         else tickingMaps.UnionWith(shown);
         ShowMapList();
@@ -178,7 +198,7 @@ public partial class ExportWindow
     /// <summary>Done keeps the ticked map mods (in the list's order); those no longer found are dropped.</summary>
     private void MapsDoneClicked(object sender, RoutedEventArgs e)
     {
-        chosenMaps = [.. offeredMaps.Select(map => map.Name).Where(tickingMaps.Contains)];
+        chosenMaps = [.. offeredMaps.Where(CanStart).Select(map => map.Name).Where(tickingMaps.Contains)];
         CloseMaps();
         ShowPipeline();
     }

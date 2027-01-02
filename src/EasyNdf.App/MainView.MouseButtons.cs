@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -33,7 +34,7 @@ public partial class MainView
     {
         if (e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2)) return;
         // not under one of the app's windows or questions, nor while the tutorial leads
-        if (AnyOverlayOpen || IsRuleOpenInWindowInUse || Tour.IsRunning) return;
+        if ((AnyOverlayOpen && BesidePopup((DependencyObject)sender) is null) || AsksItself(TabInUse()) || IsRuleOpenInWindowInUse || Tour.IsRunning) return;
         bool back = e.ChangedButton == MouseButton.XButton1;
         TabItem? on = TabInUse();
         if (on == HelpTabItem && HelpTab.GoBackOrForward(back)) { e.Handled = true; return; }

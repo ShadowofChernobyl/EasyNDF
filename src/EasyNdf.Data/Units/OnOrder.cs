@@ -98,24 +98,28 @@ public static partial class OnOrder
     /// <summary>The spots of a mod's buttons, with the units as the mod leaves them.</summary>
     /// <param name="mod">The mod.</param>
     /// <param name="gameUnits">The units before the mod's changes.</param>
-    public static IReadOnlyDictionary<string, int> SpotsOf(Mod mod, IReadOnlyList<Unit> gameUnits)
+    /// <param name="effects">What the mod does to its units, for the abilities their weapons' traits bring; null leaves those out.</param>
+    public static IReadOnlyDictionary<string, int> SpotsOf(Mod mod, IReadOnlyList<Unit> gameUnits, UnitEffects? effects = null)
     {
         if (!mod.Abilities.Any(Is)) return new Dictionary<string, int>();
-        List<Unit> units = UnitsAsLeft(mod, gameUnits);
-        return SpotsOf(mod.Abilities, ability => UnitsWith(ability, mod.Specialties, units));
+        List<Unit> units = UnitsAsLeft(mod, gameUnits, effects);
+        return SpotsOf(mod.Abilities, ability => UnitsWith(ability, SpecialtiesOf(mod, effects), units));
     }
+
+    /// <summary>The mod's specialties, with those that stand for its weapon traits.</summary>
+    private static IEnumerable<ModSpecialty> SpecialtiesOf(Mod mod, UnitEffects? effects) => effects is null ? mod.Specialties : mod.Specialties.Concat(effects.OfWeapons);
 
     /// <summary>
     /// The units a mod gives an ability with a button whose list of orders does not have the order it gives, each with
     /// that list. They get a copy of it that has the order (<see cref="OwnListEnd"/>), and the list stays as it is: a unit
     /// made from another shares its list, and generation stops on a unit with the order and no abilities.
     /// </summary>
-    internal static Dictionary<string, string> ListsWithoutOrder(Mod mod, IReadOnlyList<Unit> gameUnits)
+    internal static Dictionary<string, string> ListsWithoutOrder(Mod mod, IReadOnlyList<Unit> gameUnits, UnitEffects? effects = null)
     {
         var lists = new Dictionary<string, string>(StringComparer.Ordinal);
         if (!mod.Abilities.Any(Is)) return lists;
-        List<Unit> units = UnitsAsLeft(mod, gameUnits);
-        foreach (Unit unit in mod.Abilities.Where(Is).SelectMany(ability => UnitsWith(ability, mod.Specialties, units)))
+        List<Unit> units = UnitsAsLeft(mod, gameUnits, effects);
+        foreach (Unit unit in mod.Abilities.Where(Is).SelectMany(ability => UnitsWith(ability, SpecialtiesOf(mod, effects), units)))
             if (unit.OrderList is string list && !unit.SpecialOrders.HasFlag(SpecialOrders.UseAbility)) lists.TryAdd(unit.Descriptor, list);
         return lists;
     }
@@ -123,17 +127,37 @@ public static partial class OnOrder
     /// <summary>What the name of a mod's copy of a list of orders ends with, after the list's own: its first ability with a button, so no two mods' copies share a name.</summary>
     internal static string OwnListEnd(Mod mod) => "_" + mod.Abilities.First(Is).AbilityName;
 
-    /// <summary>The units with the specialties the mod leaves them, and those it adds: only what is read of them here.</summary>
-    private static List<Unit> UnitsAsLeft(Mod mod, IReadOnlyList<Unit> gameUnits)
+    /// <summary>The units with the specialties and the orders the mod leaves them, and those it adds: only what is read of them here.</summary>
+    private static List<Unit> UnitsAsLeft(Mod mod, IReadOnlyList<Unit> gameUnits, UnitEffects? effects)
     {
-        Dictionary<string, IReadOnlyList<string>> edits = mod.UnitEdits.Where(edit => edit.Specialties is not null).GroupBy(edit => edit.Descriptor)
-            .ToDictionary(group => group.Key, group => group.Last().Specialties!, StringComparer.Ordinal);
+        Dictionary<string, UnitEdit> edits = mod.UnitEdits.Where(edit => edit.Specialties is not null || edit.ChangesEffects).GroupBy(edit => edit.Descriptor)
+            .ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
         Dictionary<string, Unit> byName = gameUnits.GroupBy(unit => unit.Descriptor).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        return [.. gameUnits.Select(unit => edits.TryGetValue(unit.Descriptor, out IReadOnlyList<string>? now) ? With(unit, unit.Descriptor, now) : unit),
-            .. mod.Units.Where(added => byName.ContainsKey(added.MadeFrom))
-                .Select(added => With(byName[added.MadeFrom], added.Descriptor, added.Specialties ?? byName[added.MadeFrom].Specialties))];
-        static Unit With(Unit unit, string descriptor, IReadOnlyList<string> specialties) =>
-            new() { Descriptor = descriptor, Name = unit.Name, Specialties = specialties, SpecialOrders = unit.SpecialOrders, OrderList = unit.OrderList };
+        // a unit's weapons bring it theirs as specialties of its own (UnitEffects)
+        IReadOnlyList<string> Whole(string unit, IReadOnlyList<string> specialties) => effects?.NamesOfWeapons(unit) is { Count: > 0 } brought ? [.. specialties, .. brought] : specialties;
+        return [.. gameUnits.Select(Left), .. mod.Units.Where(added => byName.ContainsKey(added.MadeFrom)).Select(Added)];
+
+        Unit Left(Unit unit)
+        {
+            UnitEdit? edit = edits.GetValueOrDefault(unit.Descriptor);
+            IReadOnlyList<string> now = Whole(unit.Descriptor, edit?.Specialties ?? unit.Specialties);
+            SpecialOrders orders = Orders(unit, edit?.WithTraits(unit));
+            return ReferenceEquals(now, unit.Specialties) && orders == unit.SpecialOrders ? unit : With(unit, unit.Descriptor, now, orders);
+        }
+
+        Unit Added(ModUnit added)
+        {
+            Unit from = byName[added.MadeFrom];
+            Unit changed = edits.GetValueOrDefault(from.Descriptor)?.WithTraits(from) ?? from;
+            return With(from, added.Descriptor, Whole(added.Descriptor, added.Specialties ?? from.Specialties), Orders(from, added.WithTraits(changed)));
+        }
+
+        // with the orders its ticks give it and take from it; whether its list has the one abilities need stays the list's to say
+        static SpecialOrders Orders(Unit unit, Unit? ticked) =>
+            ticked is null ? unit.SpecialOrders : (ticked.SpecialOrders & ~SpecialOrders.UseAbility) | (unit.SpecialOrders & SpecialOrders.UseAbility);
+
+        static Unit With(Unit unit, string descriptor, IReadOnlyList<string> specialties, SpecialOrders orders) =>
+            new() { Descriptor = descriptor, Name = unit.Name, Specialties = specialties, SpecialOrders = orders, OrderList = unit.OrderList };
     }
 
     /// <summary>The units one of these specialties gives an ability.</summary>
@@ -149,11 +173,14 @@ public static partial class OnOrder
     /// </summary>
     /// <param name="unit">The unit, as the mod makes it.</param>
     /// <param name="mod">The mod.</param>
-    /// <param name="spots">Where the buttons are (<see cref="SpotsOf(Mod, IReadOnlyList{Unit})"/>).</param>
-    public static IReadOnlyList<(ModAbility Button, SpecialOrders Order, ModAbility? Other)> HiddenOn(Unit unit, Mod mod, IReadOnlyDictionary<string, int> spots)
+    /// <param name="spots">Where the buttons are (<see cref="SpotsOf(Mod, IReadOnlyList{Unit}, UnitEffects?)"/>).</param>
+    /// <param name="effects">What the mod does to its units, for the abilities their weapons' traits bring; null leaves those out.</param>
+    public static IReadOnlyList<(ModAbility Button, SpecialOrders Order, ModAbility? Other)> HiddenOn(Unit unit, Mod mod, IReadOnlyDictionary<string, int> spots, UnitEffects? effects = null)
     {
+        HashSet<string> names = [.. unit.Specialties, .. effects?.NamesOfWeapons(unit.Descriptor) ?? []];
+        List<ModSpecialty> its = [.. SpecialtiesOf(mod, effects).Where(specialty => !specialty.Removed && names.Contains(specialty.Name))];
         var hidden = new List<(ModAbility, SpecialOrders, ModAbility?)>();
-        List<ModAbility> has = [.. mod.Abilities.Where(ability => spots.ContainsKey(ability.Name) && UnitsWith(ability, mod.Specialties, [unit]).Count > 0)];
+        List<ModAbility> has = [.. mod.Abilities.Where(ability => spots.ContainsKey(ability.Name) && its.Any(specialty => specialty.Abilities.Contains(ability.AbilityName)))];
         foreach (IGrouping<int, ModAbility> inSpot in has.GroupBy(ability => spots[ability.Name]))
         {
             ModAbility shown = inSpot.Last();
@@ -165,25 +192,38 @@ public static partial class OnOrder
     }
 
     /// <summary>
-    /// The game's special orders in each list of orders (OrderAvailability_Tactic.ndf), by the list's name, which a unit's
-    /// ValidOrders names. Lists without any are left out.
+    /// The orders in each list of orders (OrderAvailability_Tactic.ndf), by the list's name, which a unit's ValidOrders names:
+    /// "Stop", "Load"...
     /// </summary>
-    /// <remarks>With <see cref="SpecialOrders.UseAbility"/> for one that has it.</remarks>
-    public static Dictionary<string, SpecialOrders> ReadOrders(string text)
+    /// <remarks>Tuned for speed: the game has 3,381 lists of some forty orders, so each order's name is made once and shared.</remarks>
+    public static Dictionary<string, IReadOnlyList<string>> ReadOrders(string text)
     {
-        var found = new Dictionary<string, SpecialOrders>(StringComparer.Ordinal);
+        var found = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> known = names.GetAlternateLookup<ReadOnlySpan<char>>();
         foreach (Match line in OrderList().Matches(text))
         {
-            string orders = line.Groups[2].Value + ",";
-            bool Has(string order) => orders.Contains("/" + order + ",", StringComparison.Ordinal);
-            SpecialOrders special = (Has("ShootOnPositionSmoke") || Has("ShootDefensiveSmoke") ? SpecialOrders.Smoke : 0)
-                | (Has("UnloadAtPosition") || Has("Evacuate") ? SpecialOrders.UnloadAtPosition : 0)
-                | (Has("UnloadFromTransport") ? SpecialOrders.Unload : 0) | (Has("Sell") ? SpecialOrders.Sell : 0)
-                | (Has(AbilityOrder) ? SpecialOrders.UseAbility : 0);
-            if (special != SpecialOrders.None) found[line.Groups[1].Value] = special;
+            ReadOnlySpan<char> orders = line.Groups[2].ValueSpan;
+            var list = new List<string>();
+            foreach (Range part in orders.Split(','))
+            {
+                ReadOnlySpan<char> order = orders[part].Trim();
+                order = order[(order.LastIndexOf('/') + 1)..];
+                if (order.Length == 0) continue;
+                if (!known.TryGetValue(order, out string? name)) names[name = order.ToString()] = name;
+                list.Add(name);
+            }
+            found[line.Groups[1].Value] = list;
         }
         return found;
     }
+
+    /// <summary>The game's special orders among a unit's, with <see cref="SpecialOrders.UseAbility"/> for a unit that has it.</summary>
+    public static SpecialOrders SpecialIn(IReadOnlyList<string> orders) =>
+        (orders.Contains("ShootOnPositionSmoke") || orders.Contains("ShootDefensiveSmoke") ? SpecialOrders.Smoke : 0)
+        | (orders.Contains("UnloadAtPosition") || orders.Contains("Evacuate") ? SpecialOrders.UnloadAtPosition : 0)
+        | (orders.Contains("UnloadFromTransport") ? SpecialOrders.Unload : 0) | (orders.Contains("Sell") ? SpecialOrders.Sell : 0)
+        | (orders.Contains(AbilityOrder) ? SpecialOrders.UseAbility : 0);
 
     private const string AbilityOrder = "UseCapacite";
 
@@ -249,6 +289,14 @@ public static partial class OnOrder
 
     /// <summary>Whether any of the rules is one of the shared ones, made at export.</summary>
     public static bool AnyIn(IEnumerable<JsonNode?> rules) => rules.Any(rule => PartOf(rule) is not null);
+
+    /// <summary>
+    /// What a rule that all abilities with a button need together does, whichever of them it was made with; null for any other
+    /// rule: the shared ones (<see cref="SharedRules"/>), and those for the units' lists of orders (<see cref="OrderListRules"/>).
+    /// </summary>
+    internal static string? SharedPartOf(JsonNode? rule) => rule?[DivisionChangeRules.ArmoryKey] is not JsonObject armory
+        || (string?)armory[DivisionChangeRules.ChangeKey] is not string change || !change.StartsWith(AbilityChangeRules.ChangePrefix, StringComparison.Ordinal) ? null
+        : PartOf(rule) ?? ((string?)armory[DivisionChangeRules.FileKey] == OrdersFile ? OrdersFile : null);
 
     private static string? PartOf(JsonNode? rule) => (string?)rule?[DivisionChangeRules.ArmoryKey]?[PartKey];
 

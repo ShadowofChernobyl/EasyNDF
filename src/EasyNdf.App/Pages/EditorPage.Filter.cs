@@ -66,7 +66,7 @@ public partial class EditorPage : IDescriptorFilterOwner
     private void FilterClicked(object sender, RoutedEventArgs e)
     {
         ShowFilterButton();
-        var window = MainView.Of(this).Filters;
+        var window = MainView.Of(this).FiltersFor(this);
         if (window.IsOpen) window.Close();
         else _ = window.Open(this);
     }

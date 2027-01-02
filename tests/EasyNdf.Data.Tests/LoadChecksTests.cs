@@ -11,7 +11,7 @@ public class LoadChecksTests
     private const string Units = "Generated/Gameplay/TacticalUnits.ndf", Weapons = "Generated/Gameplay/Gfx/WeaponDescriptor.ndf", Orders = "Generated/Gameplay/Gfx/OrderAvailability_Tactic.ndf",
         Ammunition = "Generated/Gameplay/Gfx/Ammunition.ndf", Rules = "Generated/Gameplay/Decks/DivisionRules.ndf", Divisions = "Generated/Gameplay/Decks/Divisions.ndf",
         Cards = "Generated/Gameplay/Decks/DeckPacks.ndf", Decks = "Generated/Gameplay/Decks/Decks.ndf", Numbers = "Generated/Gameplay/Decks/DeckSerializer.ndf",
-        Vehicles = "Generated/Gameplay/Gfx/Depictions/DepictionVehicles.ndf", Buttons = "Generated/UserInterface/Textures/ButtonTexturesUnites.ndf", Flags = "Generated/UserInterface/Textures/DivisionTextures.ndf";
+        Vehicles = "Generated/Gameplay/Gfx/Depictions/DepictionVehicles.ndf", Operators = "Gameplay/Gfx/Units/DepictionOperators.ndf", Buttons = "Generated/UserInterface/Textures/ButtonTexturesUnites.ndf", Flags = "Generated/UserInterface/Textures/DivisionTextures.ndf";
 
     private static string Tank(string name, string weapons, string tags = "\"Char\"", string more = "") => $$"""
         export Descriptor_Unit_{{name}} is TEntityDescriptor
@@ -81,6 +81,9 @@ public class LoadChecksTests
         [Numbers] = "unnamed TDeckSerializerEntries\n(\n    DivisionIds = MAP [ (Division_A, 1) ]\n    UnitIds = MAP [ ($/GFX/Unit/Descriptor_Unit_Tank, 1), ($/GFX/Unit/Descriptor_Unit_Squad, 2), ($/GFX/Unit/Descriptor_Unit_Truck, 3) ]\n)\n",
         ["Generated/Gameplay/Decks/DivisionCostMatrix.ndf"] = "Costs_A is MAP\n[\n    (Factory/Tanks, [1, 1, 2]),\n]\n",
         [Vehicles] = "unnamed TacticVehicleDepictionRegistration( BlackHoleKey = 'Tank' )\nunnamed TacticVehicleDepictionRegistration( BlackHoleKey = 'Truck' )\n",
+        [Operators] = "CommonTacticOperators is [\n    Shader_Selection,\n    Shader_Spotted,\n]\n",
+        ["Gameplay/Gfx/Templates/TemplateDepiction.ndf"] = "template TacticVehicleDepictionRegistration\n[\n    BlackHoleKey : string,\n    Operators : LIST<TOperator>,\n]\nis UnitDepictionRegistration\n(\n    BlackHoleKey = <BlackHoleKey>\n"
+            + "    DepictionDescriptor = TDepictionDescriptor( Operators = CommonTacticOperators + [ Reset ] + <Operators> SubDepictions = <SubDepictions> )\n)\n",
         ["Generated/Gameplay/Gfx/Infanterie/DepictionInfantry.ndf"] = "unnamed TUnitMimeticRegistration( UnitMimetics = MAP [ ('Squad', Look()) ] )\n",
         ["Generated/Gameplay/Gfx/Depictions/DepictionGhosts.ndf"] = "unnamed GhostVehicleDepictionRegistration( BlackHoleKey = \"Tank\" )\n",
         [Buttons] = "Bank is TBUCKToolAdditionalTextureBank( Textures = MAP [ (\"Texture_Tank\", A()), (\"Texture_Truck\", A()), (\"Texture_Squad\", A()), (\"Texture_Gun\", A()) ] )\n",
@@ -194,6 +197,50 @@ public class LoadChecksTests
         Dictionary<string, string> files = Game();
         files[Flags] = "Flags is TBUCKToolAdditionalTextureBank( Textures = MAP [ (\"Texture_Gun\", A()) ] )\n";
         Assert.Equal(["PictureTwice Texture_Gun ButtonTexturesUnites.ndf"], Say(LoadChecks.Find(TextOf(files), file => file == Flags)));
+    }
+
+    [Fact]
+    public void A_look_has_no_more_than_32_operators_with_those_of_its_template()
+    {
+        // tried in the game: 32 with the template's makes a mod that runs, 34 stops mod generation
+        const string tank = "BlackHoleKey = 'Tank'";
+        static string List(int count) => "[ " + string.Join(", ", Enumerable.Range(1, count).Select(each => "Op_" + each + "( Bones = [ 'a', 'b' ] )")) + ", ]";
+        Assert.Empty(After(Vehicles, tank, tank + " Operators = " + List(29)));
+        Assert.Equal(["TooManyParts Tank Tank TacticVehicleDepictionRegistration 33/32"], After(Vehicles, tank, tank + " Operators = " + List(30)));
+        // no unit has it: it goes by its own name
+        Assert.Equal(["TooManyParts Boat TacticVehicleDepictionRegistration 33/32"], After(Vehicles, "unnamed TacticVehicleDepictionRegistration( " + tank, "unnamed TacticVehicleDepictionRegistration( BlackHoleKey = 'Boat' Operators = " + List(30) + " )\nunnamed TacticVehicleDepictionRegistration( " + tank));
+        // joined with a list made elsewhere, in the same file or in none that is read (which counts as none)
+        Assert.Equal(["TooManyParts Tank Tank TacticVehicleDepictionRegistration 40/32"], After(Vehicles, "unnamed TacticVehicleDepictionRegistration( " + tank, "Shared is " + List(20) + "\nunnamed TacticVehicleDepictionRegistration( " + tank + " Operators = ~/Shared + " + List(17)));
+        Assert.Empty(After(Vehicles, tank, tank + " Operators = ~/Elsewhere + " + List(29)));
+        // a part it carries has room of its own
+        Assert.Empty(After(Vehicles, tank, tank + " Operators = " + List(29) + " SubDepictions = [ TSubDepiction( Depiction = TDepictionDescriptor( Operators = " + List(32) + " ) ) ]"));
+        Assert.Equal(["TooManyParts Flaps TDepictionDescriptor 33/32"], After(Vehicles, "unnamed TacticVehicleDepictionRegistration( " + tank, "Flaps is TDepictionDescriptor( Operators = " + List(33) + " )\nunnamed TacticVehicleDepictionRegistration( " + tank));
+        // given to every look at once
+        Assert.Equal(["TooManyParts Tank Tank TacticVehicleDepictionRegistration 33/32"], Say(FindNewWith(files =>
+        {
+            files[Vehicles] = files[Vehicles].Replace(tank, tank + " Operators = " + List(29), StringComparison.Ordinal);
+            files[Operators] = files[Operators].Replace("Shader_Spotted,", "Shader_Spotted,\n    Shader_New,", StringComparison.Ordinal);
+        }, Operators)));
+    }
+
+    /// <summary>What is found once files are changed, of which the checks are told of one.</summary>
+    private static List<LoadProblem> FindNewWith(Action<Dictionary<string, string>> change, string changedFile)
+    {
+        Dictionary<string, string> files = Game();
+        change(files);
+        return LoadChecks.FindNew(TextOf(files), TextOf(Game()), file => file == changedFile);
+    }
+
+    /// <summary>A specialty's or a weapon trait's icon no bank gives, such as one a game update took out: WARNO closes as its Armory shows it.</summary>
+    [Theory]
+    [InlineData("UnitSpecialties", "\"armor\", TUnitSpecialtyDescriptor(", "SpecialtyTextureName", "armor")]
+    [InlineData("WeaponTraits", "\"KE\", TWeaponTraitDescriptor(", "TraitTextureName", "KE")]
+    public void The_icon_of_a_specialty_or_a_trait_has_to_be_there(string file, string before, string property, string named)
+    {
+        string place = "Generated/UserInterface/" + file + ".ndf";
+        Assert.Equal(["NoPicture " + named + " Texture_None"], After(place, before, before + " " + property + " = \"Texture_None\""));
+        Assert.Empty(After(place, before, before + " " + property + " = \"Texture_Tank\""));
+        Assert.Empty(After(place, before, before + " " + property + " = \"\""));
     }
 
     [Fact]

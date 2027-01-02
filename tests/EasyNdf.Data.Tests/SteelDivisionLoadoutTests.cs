@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Game;
 using EasyNdf.Data.Languages;
@@ -233,6 +234,113 @@ public class SteelDivisionLoadoutTests
         Assert.Equal("Ammo_Test_Canon_75mm_AP, Ammo_Test_MG_30cal, Ammo_Test_MG_30cal", WeaponsOf(exported, Tank));
         Assert.Equal(LoadoutRules.Changed(game.Loadouts![Loadout], edit.LoadoutChanges, OwnLoadout).AmmoBoxes, own.AmmoBoxes);
         Assert.Equal(game.Loadouts[Loadout].AmmoBoxes, exported.Loadouts[Loadout].AmmoBoxes);
+    }
+
+    /// <summary>The test's loadouts with what the game's mounts say of each weapon's power, and the machine gun firing without a break, as its turret then names its target's place.</summary>
+    private static string LoadoutsWithPower()
+    {
+        string With(string text, string weapon, string more) => Regex.Replace(text, "(Ammunition\\s*= ~/" + weapon + ")(\\r?\\n)", "$1$2" + more.Replace("|", "$2", StringComparison.Ordinal) + "$2");
+        string text = With(Loadouts, "Ammo_Test_Canon_75mm_AP", "PowerIcon = \"Icon_AP\"|Power_ForInterface = 9");
+        text = With(text, "Ammo_Test_Canon_75mm_HE", "PowerIcon = \"Icon_HE\"|Power_ForInterface = 5");
+        text = With(text, "Ammo_Test_MG_30cal", "PowerIcon = \"Icon_MG\"|Power_ForInterface = 2|TirContinu = True");
+        return text.Replace("Tag = 'tourelle2'", "Tag = 'tourelle2' TargetPositionPhysicalPropertyName = 'TargetPositionTurret2'", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The game stops ("Property TargetPositionPhysicalPropertyName must be defined in object") on a turret that gets a weapon
+    /// firing without a break and has no name for its target's place, as a gun's turret has none. And a weapon put in
+    /// another's place shows its own power and fires its own way.
+    /// </summary>
+    [Fact]
+    public void A_gun_turret_given_a_machine_gun_names_its_targets_place_and_a_swapped_weapon_shows_its_own_power()
+    {
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"] = LoadoutsWithPower();
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal([false, true], game.Loadouts![Loadout].Turrets.Select(turret => turret.HasTargetPosition));
+        string Own(params LoadoutChange[] changes)
+        {
+            var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+            var edit = new UnitEdit { Descriptor = Tank };
+            edit.LoadoutChanges.AddRange(changes);
+            mod.UnitEdits.Add(edit);
+            string text = RunOnEachFile(UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts, weapons: game.Weapons), files)
+                .Single(file => file.Path.EndsWith("WeaponDescriptor.ndf", StringComparison.Ordinal)).Text;
+            return Regex.Replace(text[text.IndexOf(OwnLoadout, StringComparison.Ordinal)..], "[ \t]+", " ");
+        }
+        const string named = "TargetPositionPhysicalPropertyName = 'TargetPositionTurret1'", hit = "FlyingTimeAndHitPhysicalPropertyName = 'FlyingTimeAndHit1'";
+
+        string added = Own(new LoadoutChange(LoadoutChange.Add, 0, 2, "Ammo_Test_MG_30cal",
+            LoadoutRules.SteelDivisionMountText(LoadoutRules.MountTextOf(new StringReader(files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"]), "Ammo_Test_MG_30cal"), "Ammo_Test_MG_30cal", "weapon_effet_tag1"), Number: 500));
+        Assert.Contains(named, added, StringComparison.Ordinal);
+        Assert.Contains(hit, added, StringComparison.Ordinal);
+
+        string swapped = Own(new LoadoutChange(LoadoutChange.Swap, 0, 1, "Ammo_Test_MG_30cal"));
+        Assert.Contains(named, swapped, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(swapped, "TirContinu = True").Count);
+        Assert.Equal(["Icon_AP 9", "Icon_MG 2", "Icon_MG 2"], Regex.Matches(swapped, "PowerIcon = \"(\\w+)\"\\s*Power_ForInterface = (\\d+)").Select(match => match.Groups[1].Value + " " + match.Groups[2].Value));
+
+        // the other way round: a gun on the machine gun's turret, whose names stay
+        string gun = Own(new LoadoutChange(LoadoutChange.Swap, 1, 0, "Ammo_Test_Canon_75mm_HE"));
+        Assert.DoesNotContain("TirContinu", gun, StringComparison.Ordinal);
+        Assert.DoesNotContain("Icon_MG", gun, StringComparison.Ordinal);
+        Assert.DoesNotContain(named, gun, StringComparison.Ordinal);
+        Assert.Contains("'TargetPositionTurret2'", gun, StringComparison.Ordinal);
+    }
+
+    /// <summary>A squad's turrets have no number of their own: the names take that of their first weapon's effect tag, as the game's do.</summary>
+    [Fact]
+    public void A_squads_turret_is_numbered_by_its_first_weapon()
+    {
+        var squad = new Loadout("WeaponDescriptor_Squad", [10, -1], [new LoadoutTurret(0, "", "TTurretInfanterieDescriptor", [new LoadoutMount(0, 0, "Ammo_Rifle", 0, 1, "weapon_effet_tag3", 3)])], 1);
+        List<LoadoutRules.LoadoutAction> actions = LoadoutRules.ActionsFor(squad, [new LoadoutChange(LoadoutChange.Add, 0, 1, "Ammo_MG", "TMountedWeaponDescriptor\n(\n    TirContinu = True\n)", Number: 5)], GameTitle.SteelDivision2);
+
+        Assert.Equal(["'FlyingTimeAndHit3'", "'TargetPositionTurret3'"], actions.Where(action => action.Operator == "Add Property").Select(action => action.Value));
+    }
+
+    /// <summary>A squad's turrets have neither a tag nor a part of the model: with its only weapon taken off one stayed, empty, and the game refused it ("MountedWeaponDescriptorList must be defined").</summary>
+    [Fact]
+    public void A_squads_turrets_left_with_no_weapon_are_taken_out()
+    {
+        static string Turret(string weapon, int box) => $$"""
+                TTurretInfanterieDescriptor
+                (
+                    MountedWeaponDescriptorList = [
+                        TMountedWeaponDescriptor
+                        (
+                            Ammunition                   = ~/{{weapon}}
+                            EffectTag                    = 'weapon_effet_tag{{box + 1}}'
+                            SalvoStockIndex              = {{box}}
+                            SalvoStockIndex_ForInterface = {{box}}
+                        ),
+                    ]
+                    NbFX = 1
+                ),
+
+            """;
+        string squad = "export " + Loadout + " is TWeaponManagerModuleDescriptor\n(\n    Salves = [ 40, 20, 600, 7, -1 ]\n    SalvoIsMainSalvo = [ False, False, False, False, ]\n    TurretDescriptorList = [\n"
+            + Turret("Ammo_Test_Canon_75mm_AP", 0) + Turret("Ammo_Test_Canon_75mm_HE", 1) + Turret("Ammo_Test_MG_30cal", 2) + Turret("Ammo_Test_Canon_75mm_HE", 3) + "    ]\n)\n";
+        using var temp = new TemporaryFolder();
+        string zip = Path.Combine(temp.Path, "base.zip");
+        Dictionary<string, string> files = Files();
+        files["Generated/Gameplay/Gfx/WeaponDescriptor.ndf"] = squad;
+        GameFileWriters.BaseZip(zip, files);
+        UnitCatalog game = Read(zip);
+        Assert.Equal(4, game.Loadouts![Loadout].Turrets.Count);
+        var mod = new Mod { Name = "My mod", Game = GameTitle.SteelDivision2 };
+        var edit = new UnitEdit { Descriptor = Tank };
+        foreach (int turret in new[] { 0, 2 })
+            edit.LoadoutChanges.Add(new LoadoutChange(LoadoutChange.Remove, turret, 0, MountText: LoadoutRules.MountText(new StringReader(squad), Loadout, turret, 0)!));
+        mod.UnitEdits.Add(edit);
+
+        UnitCatalog exported = Read(zip, RunOnEachFile(UnitChangeRules.For(mod, game.Units, new TextCatalog(), game.Loadouts, weapons: game.Weapons), files));
+
+        Assert.Equal(["Ammo_Test_Canon_75mm_HE", "Ammo_Test_Canon_75mm_HE"], exported.Loadouts![OwnLoadout].Mounts.Select(mount => mount.Ammunition));
+        Assert.Equal([1, 1], exported.Loadouts[OwnLoadout].Turrets.Select(turret => turret.Mounts.Count));
+        Assert.Equal([1, 3], exported.Loadouts[OwnLoadout].Mounts.Select(mount => mount.AmmoBox));
     }
 
     [Fact]

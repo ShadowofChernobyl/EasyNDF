@@ -82,8 +82,8 @@ public sealed class WeaponCardRowView : Grid
     /// <summary>The narrowest a card is made before one fewer fits across.</summary>
     public const double SmallestCard = 160;
 
-    /// <summary>The descriptor of the weapon selected, whose card shows sunk; set by the view before it draws its rows.</summary>
-    public static string? Selected { get; set; }
+    /// <summary>Whether a weapon, by descriptor, is selected, so its card shows sunk; set by the view before it draws its rows.</summary>
+    public static Func<string, bool> IsSelected { get; set; } = _ => false;
 
     /// <summary>How many cards fit across a list this wide.</summary>
     public static int ColumnsFor(double width)
@@ -119,7 +119,7 @@ public sealed class WeaponCardRowView : Grid
         {
             var card = (WeaponCard)Children[at];
             SetColumn(card, at * 2);
-            card.Show(row.Weapons[at], row.Weapons[at].Descriptor == Selected);
+            card.Show(row.Weapons[at], IsSelected(row.Weapons[at].Descriptor));
         }
     }
 }

@@ -427,11 +427,13 @@ public sealed class ModDivision
     /// <summary>Puts a unit in the division: back in when it was removed, else added; nothing when it is already in.</summary>
     /// <param name="unit">How the division is to have the unit.</param>
     /// <param name="start">The division it starts from, to know which units it already has.</param>
+    /// <param name="madeBefore">The game's division as the other rules that run make it; null when not known.</param>
     /// <returns>Whether the division changed.</returns>
-    public bool AddUnit(DivisionUnit unit, Division start)
+    public bool AddUnit(DivisionUnit unit, Division start, Division? madeBefore = null)
     {
-        if (Removed.Remove(unit.Unit)) return true;
         bool inStart = KeepsUnits && start.Units.Any(each => each.Unit == unit.Unit);
+        // one that other rules put in is back with them; with their mod off since, it is added as any other, as in a division of the mod's own
+        if (Removed.Remove(unit.Unit) && (inStart || (madeBefore is null ? !IsNew : madeBefore.Units.Any(each => each.Unit == unit.Unit)))) return true;
         if (inStart || Added.Any(each => each.Unit == unit.Unit)) return false;
         Added.Add(unit);
         return true;
@@ -503,7 +505,8 @@ public sealed class ModDivision
         DivisionUnit back = value switch
         {
             "Cards" => now with { Cards = before.Cards },
-            "UnitsPerCard" => now with { UnitsPerCard = before.UnitsPerCard },
+            // Steel Division 2 has one for each phase
+            "UnitsPerCard" => now with { UnitsPerCard = before.UnitsPerCard, UnitsPerCardByPhase = before.UnitsPerCardByPhase },
             "Veterancy" => now with { VeterancyMultipliers = before.VeterancyMultipliers },
             "NoTransport" => now with { AvailableWithoutTransport = before.AvailableWithoutTransport },
             "Transports" => now with { Transports = before.Transports },
@@ -520,13 +523,58 @@ public sealed class ModDivision
 
     /// <summary>
     /// Takes a unit out of the division: out of those added (with any change to how it is had), and out of those it
-    /// starts with when the starting division has it.
+    /// starts with when the starting division has it, or when other rules put it into the game's division this changes.
     /// </summary>
-    public void RemoveUnit(string unit, Division start)
+    /// <param name="madeBefore">The game's division as the other rules that run make it; null when not known.</param>
+    public void RemoveUnit(string unit, Division start, Division? madeBefore = null)
     {
         Added.RemoveAll(each => each.Unit == unit);
-        bool inStart = KeepsUnits && start.Units.Any(each => each.Unit == unit);
+        bool inStart = KeepsUnits && (start.Units.Any(each => each.Unit == unit) || (!IsNew && madeBefore?.Units.Any(each => each.Unit == unit) == true));
         if (inStart && !Removed.Contains(unit)) Removed.Add(unit);
+    }
+
+    /// <summary>
+    /// Gives a copy what the division it is a copy of has as that one is shown, where it would not have it: what another
+    /// rule gives that one by its name, as units, cards, card slots and points. It is the copy's own then, with that rule
+    /// off too. Not the emblem, whose picture is the other mod's, nor its texts and tags, which a new division has of its own.
+    /// </summary>
+    /// <param name="shown">The division copied, as it is shown.</param>
+    /// <param name="start">What a division made from the same one starts out with.</param>
+    public void TakeWhatIsShown(Division shown, Division start)
+    {
+        // a generated division is the mod's own, and its units are made again each time
+        if (IsGenerated) return;
+        Division now = Apply(start);
+        foreach (string change in Differences(now, shown))
+            switch (change)
+            {
+                case "Nation": (Country, Side) = (shown.Country, shown.Side); break;
+                case "Type": TypeToken = shown.TypeToken; break;
+                case "Points": ActivationPoints = shown.ActivationPoints; break;
+                case "Phases": Phases = [.. shown.Phases]; break;
+                case "Economy": Economy = shown.Economy; break;
+                case "ListOrder": ListOrder = shown.ListOrder; break;
+                case "Units": TakeUnits(shown, now, start); break;
+                case "Standout": StandoutUnits = [.. shown.StandoutUnits]; break;
+                case "Battlegroup" when shown.Battlegroup is not null: BattlegroupCards = [.. shown.Battlegroup.Cards]; break;
+                case string costs when costs.StartsWith("Costs:", StringComparison.Ordinal) && shown.Costs.TryGetValue(costs["Costs:".Length..], out IReadOnlyList<int>? each):
+                    (Costs ??= new Dictionary<string, List<int>>(StringComparer.Ordinal))[costs["Costs:".Length..]] = [.. each];
+                    break;
+            }
+    }
+
+    /// <summary>Has the units of a division shown, each as that one has it: those this one has otherwise, or not, are its own; the rest go.</summary>
+    private void TakeUnits(Division shown, Division now, Division start)
+    {
+        var mine = new Dictionary<string, DivisionUnit>(StringComparer.Ordinal);
+        foreach (DivisionUnit unit in now.Units) mine.TryAdd(unit.Unit, unit);
+        HashSet<string> has = [.. shown.Units.Select(unit => unit.Unit)];
+        foreach (string unit in mine.Keys.Where(unit => !has.Contains(unit))) RemoveUnit(unit, start);
+        foreach (DivisionUnit unit in shown.Units.Where(unit => !mine.TryGetValue(unit.Unit, out DivisionUnit? own) || !IsSameRule(own, unit)))
+        {
+            Added.RemoveAll(each => each.Unit == unit.Unit);
+            Added.Add(unit);
+        }
     }
 
     /// <summary>Whether it changes nothing: a change to a game division that keeps its name, its units and its place in the list.</summary>

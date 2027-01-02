@@ -78,7 +78,7 @@
                         <TextBox x:Name="SearchBox" Tag="{t:Text Units.SearchBox.Hint}" ToolTip="{t:Text Units.SearchBox.Tip}" TextChanged="SearchChanged" />
                         <DockPanel Margin="0,6,0,0">
                             <StackPanel x:Name="SideChoices" DockPanel.Dock="Left" Orientation="Horizontal" />
-                            <ComboBox x:Name="RoleChoice" ToolTip="{t:Text Units.RoleChoice.Tip}" Margin="6,0,0,0" SelectionChanged="RoleChosen" />
+                            <ComboBox x:Name="RoleChoice" ToolTip="{t:Text Units.RoleChoice.Tip}" SelectionChanged="RoleChosen" />
                         </DockPanel>
                     </StackPanel>
                     <!-- the nations above, the divisions below, and a bar between them that shares the height (as in the File Editor's descriptor viewer) -->

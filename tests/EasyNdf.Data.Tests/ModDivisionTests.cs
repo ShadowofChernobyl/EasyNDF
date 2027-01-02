@@ -32,6 +32,89 @@ public class ModDivisionTests
         Assert.Equal(["Tank", "Rifles", "Truck"], armored.Units.Select(unit => unit.Unit));
     }
 
+    // ---- divisions other rules change too ----
+
+    private const string Armored = "Descriptor_Deck_Division_Armored_multi";
+
+    /// <summary>The divisions as another mod's rules make them: a unit put into the first, one taken out, its tank with five cards more, and other points and card slots.</summary>
+    private static List<Division> MadeByAnotherMod(List<Division> game) =>
+        [game[0] with
+        {
+            Units = [.. game[0].Units.Where(unit => unit.Unit != "Rifles").Select(unit => unit with { Cards = unit.Cards + 5 }), Rule("Sniper")],
+            ActivationPoints = 60,
+            Costs = new Dictionary<string, IReadOnlyList<int>> { ["Tanks"] = [1, 1, 1] },
+        }, .. game.Skip(1)];
+
+    [Fact]
+    public void A_copy_has_what_the_game_gives_the_division_it_was_made_from_whatever_another_mod_makes_of_it()
+    {
+        List<Division> game = Game();
+        var mod = new Mod { Name = "Test" };
+        string copy = DivisionChanges.Duplicate(mod, game, Armored, "Armored (2)");
+
+        List<Division> shown = DivisionChanges.Apply(MadeByAnotherMod(game), mod, null, game);
+
+        // as its rules write it: the other mod's unit was shown in it, and Remove did nothing to it
+        Division made = shown.Single(division => division.Descriptor == copy);
+        Assert.Equal([("Tank", 2), ("Rifles", 2)], made.Units.Select(unit => (unit.Unit, unit.Cards)));
+        Assert.Equal((null, 0), (made.ActivationPoints, made.Costs.Count));
+        Assert.Equal([("Tank", 7), ("Sniper", 2)], shown[0].Units.Select(unit => (unit.Unit, unit.Cards)));
+    }
+
+    [Fact]
+    public void A_copy_has_what_rules_for_every_division_do_after_it_is_made()
+    {
+        List<Division> game = Game();
+        // a rule gives every division's units one card more, and another puts a unit into the first by its name
+        List<Division> copies = [.. game.Select(division => division with { Units = [.. division.Units.Select(unit => unit with { Cards = unit.Cards + 1 })] })];
+        List<Division> made = [copies[0] with { Units = [.. copies[0].Units, Rule("Sniper")] }, .. copies.Skip(1)];
+        var mod = new Mod { Name = "Test" };
+        string copy = DivisionChanges.Duplicate(mod, game, Armored, "Armored (2)");
+
+        Division shown = DivisionChanges.Apply(made, mod, null, game, copies).Single(division => division.Descriptor == copy);
+        Assert.Equal([("Tank", 3), ("Rifles", 3)], shown.Units.Select(unit => (unit.Unit, unit.Cards)));
+
+        // a copy of it as it is shown has only the unit as its own: the card more comes from the rule, and would come twice
+        string next = DivisionChanges.Duplicate(mod, game, Armored, "Armored (3)", DivisionChanges.Apply(made, mod, null, game, copies)[0], copies);
+        Assert.Equal("Sniper", Assert.Single(DivisionChanges.EntryOf(mod, next)!.Added).Unit);
+    }
+
+    [Fact]
+    public void A_copy_of_a_division_as_it_is_shown_has_what_another_mod_gives_it_as_its_own()
+    {
+        List<Division> game = Game(), made = MadeByAnotherMod(game);
+        var mod = new Mod { Name = "Test" };
+        string copy = DivisionChanges.Duplicate(mod, game, Armored, "Armored (2)", DivisionChanges.Apply(made, mod, null, game)[0]);
+        Division Shown(List<Division> from) => DivisionChanges.Apply(from, mod, null, game).Single(division => division.Descriptor == copy);
+
+        // with the other mod on, and off: its rules are written from the game's division
+        foreach (List<Division> from in new[] { made, game })
+        {
+            Assert.Equal([("Tank", 7), ("Sniper", 2)], Shown(from).Units.Select(unit => (unit.Unit, unit.Cards)));
+            Assert.Equal((60, "1,1,1"), (Shown(from).ActivationPoints, string.Join(",", Shown(from).Costs["Tanks"])));
+        }
+        DivisionChanges.RemoveUnit(mod, game, copy, "Sniper");
+        Assert.Equal(["Tank"], Shown(made).Units.Select(unit => unit.Unit));
+    }
+
+    [Fact]
+    public void A_unit_another_mod_puts_into_a_game_division_can_be_taken_out_and_put_back()
+    {
+        List<Division> game = Game(), made = MadeByAnotherMod(game);
+        var mod = new Mod { Name = "Test" };
+
+        DivisionChanges.RemoveUnit(mod, game, Armored, "Sniper", null, made[0]);
+
+        Assert.Equal(["Tank"], DivisionChanges.Apply(made, mod, null, game)[0].Units.Select(unit => unit.Unit));
+        JsonNode rule = DivisionChangeRules.For(mod, game, new TextCatalog(), unit => unit).Single(each => (string?)each!["Kind"] != "Group")!;
+        Assert.Equal(("Remove", "UnitOut:Sniper"), ((string?)rule["Kind"], (string?)rule["Armory"]!["Change"]));
+        DivisionChanges.AddUnits(mod, game, Armored, ["Sniper"]);
+        Assert.Empty(mod.Divisions);
+        // one the division does not have is no change
+        DivisionChanges.RemoveUnit(mod, game, Armored, "Nobody", null, made[0]);
+        Assert.Empty(mod.Divisions);
+    }
+
     [Fact]
     public void Taking_out_what_was_added_lets_the_change_go()
     {

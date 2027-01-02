@@ -47,6 +47,12 @@ public partial class MessageOverlay : UserControl
         // an action started with Shift held goes ahead without asking, as the user expects from many apps
         if (IsShiftSkip(options)) return Task.FromResult(new DialogAnswer(DialogChoice.Ok, false));
         ShowMessage(message);
+        if (options.Then is { Length: > 0 } then)
+        {
+            MessageMore.Children.Add(new TextBlock { Text = then, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+            MessageMore.Visibility = Visibility.Visible;
+        }
+        Message.ToolTip = options.MessageTip;
         TitleText.Text = options.Title ?? "";
         TitleText.Visibility = options.Title is null ? Visibility.Collapsed : Visibility.Visible;
         IconBox.Visibility = options.Icon == DialogIcon.None ? Visibility.Collapsed : Visibility.Visible;
@@ -174,9 +180,9 @@ public partial class MessageOverlay : UserControl
         ShiftAtLastAction
         && !options.InfoOnly && options.Icon != DialogIcon.Error && !options.CancelIsDefault
         && options.Alternative is null && options.Stop is null
-        && options.Input is null && options.CheckText is null && options.BesideButtons is null
+        && options.Input is null && options.CheckText is null
         // a line of text under the question is fine; a control to pick something in is not
-        && options.Extra is null or TextBlock && options.UnderInput is null;
+        && (options.ShiftSkips || (options.BesideButtons is null && options.Extra is null or TextBlock)) && options.UnderInput is null;
 
     /// <summary>
     /// Whether Shift was held at the last click or action key (Delete, Enter...). Shift is read when the user acts,

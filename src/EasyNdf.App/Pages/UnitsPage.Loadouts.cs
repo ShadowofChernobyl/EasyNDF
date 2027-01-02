@@ -91,7 +91,7 @@ public partial class UnitsPage
         {
             if (gameUnits?.Catalog.Looks is not WeaponLooks looks) return null;
             string original = weapon.Descriptor;
-            for (int step = 0; step < 10 && OpenMod.Weapons.Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == original) is { MadeFrom.Length: > 0 } copy; step++)
+            for (int step = 0; step < 10 && WeaponChangeRules.WeaponsOf(OpenMod).Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == original) is { MadeFrom.Length: > 0 } copy; step++)
                 original = copy.MadeFrom;
             return looks.ShowsOwn(gameUnit, original);
         };
@@ -169,7 +169,11 @@ public partial class UnitsPage
             bool first = values.LoadoutChanges.Count == 0;
             values.LoadoutFrom ??= from;
             change(values.LoadoutChanges, mod);
-            if (values.LoadoutChanges.Count == 0) values.LoadoutFrom = null;
+            if (values.LoadoutChanges.Count == 0)
+            {
+                values.LoadoutFrom = null;
+                if (!first) ModWeapon.LetGoOfOwnLoadout(mod, own);
+            }
             else if (first && from is not null) ModWeapon.FollowOwnLoadout(mod, from, own);
             if (!isAdded) UnitEdit.LetGoOfIfEmpty(mod, descriptor);
         });
@@ -245,9 +249,20 @@ public partial class UnitsPage
         ChangeLoadout(unit, (changes, mod) =>
         {
             string ammunition = asCopy ? NewCopyFor(weapon, unit, mod) : weapon.Descriptor;
-            changes.RemoveAll(change => change.Kind == LoadoutChange.Swap && change.Turret == mount.Turret && change.Mount == mount.Index);
-            if (ammunition != mount.Ammunition) changes.Add(new LoadoutChange(LoadoutChange.Swap, mount.Turret, mount.Index, ammunition));
+            // the salvos of a copy just made are those of the weapon picked
+            if (OriginalLoadoutOf(unit) is Loadout original) LoadoutRules.Swap(original, changes, mount, ammunition, (name, count) => UsualSalvosOf(name == ammunition ? weapon.Descriptor : name, count));
         });
+    }
+
+    /// <summary>
+    /// The salvos the game's units carry of a weapon, for as many of it (<see cref="LoadoutRules.UsualSalvos"/>): of a copy, those
+    /// of the weapon it is made from; of a weapon only the units of other mods carry, theirs. Null when none does.
+    /// </summary>
+    private int? UsualSalvosOf(string ammunition, int count, PendingLoadout? pending = null)
+    {
+        List<ModWeapon> copies = [.. WeaponChangeRules.WeaponsOf(OpenMod), .. pending?.Copies ?? []];
+        for (int step = 0; step <= copies.Count && copies.Find(copy => copy.Descriptor == ammunition) is ModWeapon copy; step++) ammunition = copy.MadeFrom;
+        return LoadoutRules.UsualSalvos(gameUnits?.Catalog.Loadouts?.Values ?? [], ammunition, count) ?? LoadoutRules.UsualSalvos(loaded?.Catalog.Loadouts?.Values ?? [], ammunition, count);
     }
 
     /// <summary>Copy and Change…: a copy of the weapon there now, mounted in its place, shown on the Weapons sub-tab to change.</summary>
@@ -366,7 +381,7 @@ public partial class UnitsPage
         string? gameMount = null;
         if (Game == Data.Game.GameTitle.SteelDivision2)
         {
-            string original = OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
+            string original = WeaponChangeRules.WeaponsOf(OpenMod).FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
             if (!await GameMountOf(original, mount => gameMount = mount)) return;
         }
         ChangeLoadout(unit, (changes, mod) =>
@@ -419,7 +434,7 @@ public partial class UnitsPage
     private LoadoutChange AddChange(LoadoutTurret turret, IReadOnlyList<LoadoutChange> changes, Weapon weapon, string ammunition, PendingLoadout? pending = null,
         string? gameMount = null)
     {
-        string original = OpenMod.Weapons.Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
+        string original = WeaponChangeRules.WeaponsOf(OpenMod).Concat(pending?.Copies ?? []).FirstOrDefault(copy => copy.Descriptor == weapon.Descriptor)?.MadeFrom ?? weapon.Descriptor;
         (int salvos, string effect) = HowGameCarries(original);
         int place = turret.Mounts.Count + changes.Count(change => change.Kind == LoadoutChange.Add && change.Turret == turret.Index);
         // in Steel Division 2 one added to a turret added fires as its own weapon number, which its turret's look gives it
@@ -432,24 +447,29 @@ public partial class UnitsPage
     }
 
     /// <summary>
-    /// How the game carries a weapon elsewhere: the salvos in its ammo box and its flash and sound, from the first
-    /// loadout with it; a box of 1 and an effect named as the game names its own when none has it.
+    /// How the game carries a weapon elsewhere: the salvos in its ammo box, as a swap takes them (<see cref="UsualSalvosOf"/>),
+    /// and its flash and sound, from the first loadout with it; a box of 1 and an effect named as the game names its own when none
+    /// has it.
     /// </summary>
     private (int Salvos, string Effect) HowGameCarries(string ammunition)
     {
+        int salvos = UsualSalvosOf(ammunition, 1) ?? 1;
         foreach (Loadout loadout in gameUnits?.Catalog.Loadouts?.Values ?? [])
             foreach (LoadoutMount mount in loadout.Mounts)
                 if (mount.Ammunition == ammunition && mount.AmmoBox < loadout.AmmoBoxes.Count)
-                    return (Math.Max(1, loadout.AmmoBoxes[mount.AmmoBox]), mount.EffectTag);
+                    return (salvos, mount.EffectTag);
         string name = ammunition.StartsWith("Ammo_", StringComparison.Ordinal) ? ammunition[5..] : ammunition;
-        return (1, "FireEffect_" + name);
+        return (salvos, "FireEffect_" + name);
     }
 
     /// <summary>
     /// Takes back a change: the weapon put back, the swap undone, the weapon or turret added taken away (a turret with
     /// the weapons added to it; one added with its last weapon).
     /// </summary>
-    private void TakeBackLoadoutChange(Unit unit, LoadoutChange taken) => ChangeLoadout(unit, (changes, _) => LoadoutRules.TakeBack(changes, taken));
+    private void TakeBackLoadoutChange(Unit unit, LoadoutChange taken) => ChangeLoadout(unit, (changes, _) =>
+    {
+        if (OriginalLoadoutOf(unit) is Loadout original) LoadoutRules.TakeBack(changes, taken, original, (name, count) => UsualSalvosOf(name, count));
+    });
 
     /// <summary>
     /// Whether a unit can be given a turret of its own: in WARNO, a squad, a ground vehicle or an aircraft; in Steel

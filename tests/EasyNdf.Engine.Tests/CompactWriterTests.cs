@@ -82,6 +82,35 @@ public class CompactWriterTests
         Assert.Contains("Descriptor_Unit_B", entry.New, StringComparison.Ordinal);
     }
 
+    /// <summary>A long list isn't written out whole for the log: the entry is the same as if it were, wherever the item goes and however long the items are.</summary>
+    [Fact]
+    public void An_insert_into_a_long_list_logs_the_same_as_the_whole_list_would()
+    {
+        var random = new Random(20270101);
+        for (int round = 0; round < 300; round++)
+        {
+            bool isMap = random.Next(2) == 0;
+            string Item(string name) => isMap ? $"(~/{name}, {random.Next(1, 99999)})" : random.Next(3) == 0 ? $"TRule(Unit = ~/{name} Names = [{string.Join(", ", Enumerable.Range(0, random.Next(1, 30)).Select(n => "'" + name + n + "'"))}])" : "~/" + name;
+            int count = random.Next(95, 260), at = random.Next(5) switch { 0 => 0, 1 => count, 2 => random.Next(0, 4), 3 => count - random.Next(0, 4), _ => random.Next(0, count + 1) };
+            List<string> items = [.. Enumerable.Range(0, count).Select(n => Item("Unit_" + new string((char)('a' + random.Next(26)), random.Next(1, 40)) + "_" + n))];
+            // one with no list in it, as the item is logged as typed, without the comma the writer ends a list with
+            string name = "New_Unit_" + new string('n', random.Next(1, 200)), added = isMap ? Item(name) : "~/" + name;
+            string text = "Holder is THolder\n(\n    Things = " + (isMap ? "MAP" : "") + "[" + string.Join(", ", items) + "]\n)\n";
+            var engine = new NdfEngine();
+            engine.Load(text);
+            var rule = new Rule { Name = "add", Kind = "Edit", LogicGate = "All", Actions = [new RuleAction { Target = "Things", Operator = "Insert [array]", Value = at + ": " + added }] };
+            RunResult result = engine.Run([rule], new RunOptions { LogLimit = 10, WantText = true });
+            EditLogEntry entry = Assert.Single(result.Logs[0]);
+
+            string Whole(string of) => CanonicalWriter.WriteCompact(((ObjectValue)Parser.Parse(of).Declarations[0].Value).Properties.Single().Value);
+            EditLogEntry expected = EditLogEntry.OfChange(entry.Descriptor, entry.Target, Whole(text), Whole(result.Text!));
+            Assert.Equal(expected.Old, entry.Old);
+            Assert.Equal(expected.New, entry.New);
+            Assert.Equal((expected.OldLeftOut, expected.NewLeftOut), (entry.OldLeftOut, entry.NewLeftOut));
+            Assert.True(entry.AddsOnly);
+        }
+    }
+
     private static ListValue UnitList(string text) =>
         (ListValue)((ObjectValue)Parser.Parse(text).Declarations[0].Value).Properties.First(p => p.Name == "UnitRuleList").Value;
 }

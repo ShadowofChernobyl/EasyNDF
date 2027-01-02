@@ -206,6 +206,35 @@ public class WeaponChangeRulesTests
     }
 
     [Fact]
+    public void The_units_that_carry_a_weapon_follow_the_mods_units_too()
+    {
+        using var temp = new TemporaryFolder();
+        (_, UnitCatalog game) = GameFiles(temp);
+        Weapon OfGun(ModWeaponView.Result shown) => shown.Catalog.Weapons!.Single(weapon => weapon.Descriptor == Gun);
+        Unit tank = game.Units.Single(unit => unit.Descriptor == Tank);
+        var mod = new Mod { Name = "My mod", Units = [new ModUnit { Descriptor = "Descriptor_Unit_EZ_New_US", MadeFrom = Tank, Name = "NEW" }] };
+        UnitCatalog With(params Unit[] units) => game with { Units = [.. game.Units.Where(unit => units.All(each => each.Descriptor != unit.Descriptor)), .. units] };
+
+        // a unit the mod adds carries the weapons of the one it is made from, though the mod changes no weapon
+        ModWeaponView.Result shown = ModWeaponView.Apply(mod, With(mod.Units[0].Apply(tank)), game, new TextCatalog());
+        Assert.Equal(["Descriptor_Unit_EZ_New_US", OtherTank, Tank], OfGun(shown).Users.Order(StringComparer.Ordinal));
+        Assert.StartsWith("NEW: ", shown.WeaponMarks.Single(mark => mark.Shown.Descriptor == Gun).RuleByField[WeaponField.Users], StringComparison.Ordinal);
+
+        // one that is given another weapon in its place no longer does, and the tooltip names the unit's rule
+        mod = new Mod { Name = "My mod" };
+        UnitEdit edit = UnitEdit.For(mod, Tank);
+        edit.LoadoutFrom = tank.WeaponSet;
+        edit.LoadoutChanges = [new(LoadoutChange.Swap, 0, 0, game.Weapons!.First(weapon => weapon.Descriptor != Gun).Descriptor)];
+        Unit changed = edit.WithLoadoutChanges(tank, Tank, game.Loadouts, game.Weapons!.ToDictionary(weapon => weapon.Descriptor));
+        shown = ModWeaponView.Apply(mod, With(changed), game, new TextCatalog());
+        Assert.Equal([OtherTank], OfGun(shown).Users);
+        Assert.Equal(UnitChangeRules.EditRuleName(edit, tank, new TextCatalog()), shown.WeaponMarks.Single(mark => mark.Shown.Descriptor == Gun).RuleByField[WeaponField.Users]);
+
+        // a mod that changes neither gives back the same
+        Assert.Same(game, ModWeaponView.Apply(new Mod { Name = "My mod" }, game, game, new TextCatalog()).Catalog);
+    }
+
+    [Fact]
     public void A_copy_of_a_copy_is_made_after_it_and_takes_its_loadouts_from_it()
     {
         using var temp = new TemporaryFolder();

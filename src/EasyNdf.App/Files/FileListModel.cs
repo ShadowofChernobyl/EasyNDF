@@ -124,11 +124,19 @@ public sealed class FileListModel : INotifyPropertyChanged
     /// </summary>
     public IReadOnlyList<FileEntry> FollowMods()
     {
-        string Before(FileEntry entry) => string.Join("|", entry.ModsOnFile.Select(mod => mod.Mod + ":" + string.Join(",", mod.RuleSets) + ":" + mod.HasArmoryChanges));
-        Dictionary<FileEntry, string> before = entries.ToDictionary(entry => entry, Before);
+        static bool SameMods(IReadOnlyList<ModOnFile> before, IReadOnlyList<ModOnFile> now)
+        {
+            if (before.Count != now.Count) return false;
+            for (int i = 0; i < now.Count; i++)
+                if (before[i].Mod != now[i].Mod || before[i].HasArmoryChanges != now[i].HasArmoryChanges || !before[i].RuleSets.SequenceEqual(now[i].RuleSets)) return false;
+            return true;
+        }
+        // each file's mods before are held against those now as they are: put together as text for every file, twice, it
+        // took longer than working them out. Tuned for speed: Keep it that way when tidying.
+        List<IReadOnlyList<ModOnFile>> before = [.. entries.Select(entry => entry.ModsOnFile)];
         MarkModsOnFiles(entries);
-        foreach (FileEntry entry in entries)
-            if (Before(entry) != before[entry]) entry.ClearMessage();
+        for (int i = 0; i < before.Count; i++)
+            if (!SameMods(before[i], entries[i].ModsOnFile)) entries[i].ClearMessage();
         Refilter();
         return entries.Where(e => e.Source is not null && e.HasRules && !e.Scanned).ToList();
     }

@@ -47,6 +47,13 @@ public sealed class UnitEdit : UnitValues
     public static void LetGoOfIfEmpty(Mod mod, string descriptor) =>
         mod.UnitEdits.RemoveAll(edit => edit.Descriptor == descriptor && edit.ChangesNothing);
 
+    /// <summary>Takes the mod's change to a unit back whole, with the copies of weapons given to its own loadout, which goes with it.</summary>
+    public static void RemoveFrom(Mod mod, string descriptor)
+    {
+        if (Of(mod, descriptor) is { LoadoutChanges.Count: > 0 } edit) Weapons.ModWeapon.LetGoOfOwnLoadout(mod, Weapons.LoadoutRules.OwnLoadoutName(descriptor, edit.NamePrefix));
+        mod.UnitEdits.RemoveAll(each => each.Descriptor == descriptor);
+    }
+
     /// <summary>A copy that shares nothing with this one, so changing one leaves the other as it was.</summary>
     public UnitEdit Copy() => FromJson(ToJson());
 

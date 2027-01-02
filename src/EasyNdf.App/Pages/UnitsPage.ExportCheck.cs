@@ -48,9 +48,11 @@ public partial class UnitsPage
         if (GameDivisions.Count == 0 || loaded is null) return [];
         IReadOnlyList<Mod> mods = ModStack.RunningFor(Game);
         IReadOnlyList<Division> divisions = DivisionsBeforeArmoryChanges;
-        foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters, GameDivisions);
+        // what rules for every division do to a copy is known for the open mod's alone
+        foreach (Mod mod in mods) divisions = DivisionChanges.Apply(divisions, mod, Rosters, GameDivisions, ReferenceEquals(mod, OpenMod) ? DivisionCopies : null);
         // the divisions read already hold what the other mods' Armory changes made, so a new division is there twice: once each
         divisions = [.. divisions.GroupBy(division => division.Descriptor, StringComparer.Ordinal).Select(same => same.Last())
+            .Select(division => AsReadWhenOfOtherMods(division, mods))
             // with the cost rows the export gives them for the tabs the mods bring in
             .Select(division => TabChangeRules.WithRows(division, mods.SelectMany(mod => mod.Tabs), unit => unitsByDescriptor.GetValueOrDefault(unit)?.Factory))];
         var lastToChange = new Dictionary<string, Mod>(StringComparer.Ordinal);
@@ -89,6 +91,20 @@ public partial class UnitsPage
             if (warnings.Count > 0) found.Add(new ModWarnings(mod.Name, warnings));
         }
         return found;
+    }
+
+    /// <summary>
+    /// A division that other mods change and the open one does not, with the units, costs and battlegroup those mods' rules
+    /// gave it as they ran one after the other, rules for every division too, once they are read: what the export writes.
+    /// Worked out again from the mod's Armory changes alone it was checked with numbers it does not have.
+    /// </summary>
+    private Division AsReadWhenOfOtherMods(Division division, IReadOnlyList<Mod> mods)
+    {
+        if (unitsByRules is not ModUnits read || ReferenceEquals(read.Catalog, gameUnits?.Catalog)
+            || (mods.Contains(OpenMod) && DivisionChanges.EntryOf(OpenMod, division.Descriptor) is not null)
+            || !mods.Any(mod => DivisionChanges.EntryOf(mod, division.Descriptor) is not null)
+            || MadeBefore(division.Descriptor) is not Division made) return division;
+        return division with { Units = made.Units, Costs = made.Costs, Battlegroup = made.Battlegroup ?? division.Battlegroup };
     }
 
     /// <summary>
@@ -187,12 +203,14 @@ public partial class UnitsPage
 
     /// <summary>
     /// Units the mod put in a Steel Division 2 DLC division, from before the Armory refused them: the export leaves
-    /// them out, as the game stops on a card a mod adds to a DLC division (SteelDivisionDivisions.IsInDlc).
+    /// them out, as the game stops on a card a mod adds to a DLC division (SteelDivisionDivisions.IsInDlc). Not the
+    /// division's own units the mod changes, which it writes.
     /// </summary>
     private void WarnAboutDlc(Mod mod, Division division, WarningTexts warnings)
     {
         if (!SteelDivisionDivisions.IsInDlc(division.Descriptor) || DivisionChanges.EntryOf(mod, division.Descriptor) is not { IsNew: false } entry) return;
-        foreach (DivisionUnit rule in entry.Added)
+        HashSet<string> games = [.. GameDivisions.Where(each => each.Descriptor == division.Descriptor).SelectMany(each => each.Units).Select(unit => unit.Unit)];
+        foreach (DivisionUnit rule in entry.Added.Where(rule => !games.Contains(rule.Unit)))
             warnings.Add(Texts.Get("Divisions.Check.DlcUnitLeftOut", ("division", division.Name),
                 ("unit", unitsByDescriptor.GetValueOrDefault(rule.Unit)?.Name ?? rule.Unit)));
     }

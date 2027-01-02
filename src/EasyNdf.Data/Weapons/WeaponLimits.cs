@@ -62,6 +62,9 @@ public static partial class WeaponLimits
     /// <summary>The widest spread angle, in radians (45°).</summary>
     public const double WidestSpread = 0.785398;
 
+    /// <summary>The widest spread angle Steel Division 2 takes, in radians.</summary>
+    public const double WidestSteelDivisionSpread = 0.2;
+
     /// <summary>What the time between two shots is a multiple of, in seconds.</summary>
     public const double ShotStep = 0.1;
 
@@ -95,6 +98,18 @@ public static partial class WeaponLimits
 
     /// <summary>A kind of projectile without its enumeration: "EProjectileType/Obus" is "Obus".</summary>
     internal static string KindOf(string written) => written[(written.LastIndexOf('/') + 1)..];
+
+    /// <summary>
+    /// Whether a weapon's switches and choices can't go together, as <see cref="Find"/> has it: bombs always fall, a guided missile
+    /// has a missile and damage that never falls with range, and reflex fire that is off can't be held back.
+    /// </summary>
+    internal static bool CannotGoTogether(Weapon weapon)
+    {
+        string kind = KindOf(weapon.FileValue("ProjectileType") ?? "");
+        return (kind == "Bombe" && weapon.FileValue("TirIndirect") == WeaponChoice.Off)
+            || (kind == "GuidedMissile" && (weapon.FileValue("DamageTypeEvolutionOverRangeDescriptor") is not (null or "nil") || weapon.FileValue("MissileDescriptor") is null or "nil"))
+            || (weapon.FileValue(WeaponChoice.NoReflexOnPriority) == WeaponChoice.On && weapon.FileValue("TirReflexe") == WeaponChoice.Off);
+    }
 
     /// <summary>The broken limits of the weapons of an ammunition file's text, in its order.</summary>
     public static List<BrokenWeaponLimit> Find(string ammunitionText)
@@ -165,6 +180,48 @@ public static partial class WeaponLimits
         if (missilesWithSpeed.Count < 20 || missilesWithSpeed.Count * 2 < missiles) found.AddRange(missilesWithSpeed);
         return found;
     }
+
+    /// <summary>Steel Division 2's names for the ranges of <see cref="Ranges"/>, in their order.</summary>
+    private static readonly (string Minimum, string Maximum)[] SteelDivisionRanges =
+        [("PorteeMinimale", "PorteeMaximale"), ("PorteeMinimaleHA", "PorteeMaximaleHA"), ("PorteeMinimaleTBA", "PorteeMaximaleTBA"), ("PorteeMinimaleProjectile", "PorteeMaximaleProjectile")];
+
+    /// <summary>
+    /// The broken limits of the weapons of a Steel Division 2 ammunition file's text, in its order, by the names the pane knows
+    /// the values by. Each of WARNO's (<see cref="Find"/>) was tried on its generator (January 2027): these are the ones it
+    /// stops on.
+    /// </summary>
+    public static List<BrokenWeaponLimit> FindInSteelDivision(string ammunitionText)
+    {
+        var found = new List<BrokenWeaponLimit>();
+        foreach ((string weapon, string body) in GenerationChecks.Declarations(ammunitionText, "TAmmunitionDescriptor"))
+        {
+            // Tuned for speed: the weapon's lines are read once into a table
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (Match line in ValueLine().Matches(body)) values.TryAdd(line.Groups[1].Value, Metres().Replace(line.Groups[2].Value, "$1"));
+            string Text(string name) => values.GetValueOrDefault(name) ?? "";
+            double? Number(string name) => double.TryParse(Text(name), NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : null;
+            void Broken(string name, string theirs, WeaponLimit limit, string? other, string value) => found.Add(new BrokenWeaponLimit(weapon, name, Text(theirs), limit, other, value));
+
+            foreach (((string minimum, string maximum), (string theirMinimum, string theirMaximum)) in Ranges.Zip(SteelDivisionRanges))
+                if (Number(theirMaximum) is double most and > 0 && Number(theirMinimum) >= most) Broken(minimum, theirMinimum, WeaponLimit.Below, maximum, Text(theirMaximum));
+            if (Number("AngleDispersion") is < 0 or > WidestSteelDivisionSpread)
+                Broken("AngleDispersion", "AngleDispersion", WeaponLimit.Between, null, WidestSteelDivisionSpread.ToString(CultureInfo.InvariantCulture));
+            double? shortest = Number("TempsEntreDeuxSalves_Min");
+            if (shortest > Number("TempsEntreDeuxSalves_Max")) Broken("TimeBetweenTwoSalvos_Min", "TempsEntreDeuxSalves_Min", WeaponLimit.AtMost, "TimeBetweenTwoSalvos_Max", Text("TempsEntreDeuxSalves_Max"));
+            if (Number("TempsEntreDeuxSalves") is <= 0) Broken("TimeBetweenTwoSalvos", "TempsEntreDeuxSalves", WeaponLimit.AboveZero, null, "0");
+            else if (Number("TempsEntreDeuxTirs") > Number("TempsEntreDeuxSalves")) Broken("TimeBetweenTwoShots", "TempsEntreDeuxTirs", WeaponLimit.AtMost, "TimeBetweenTwoSalvos", Text("TempsEntreDeuxSalves"));
+            // with a range for the reload, its shortest counts too; a weapon with a range for the time between its shots goes by that one
+            else if (shortest > 0 && Number("TempsEntreDeuxTirs_Max") is not > 0 && Number("TempsEntreDeuxTirs") > shortest) Broken("TimeBetweenTwoShots", "TempsEntreDeuxTirs", WeaponLimit.AtMost, "TimeBetweenTwoSalvos_Min", Text("TempsEntreDeuxSalves_Min"));
+            string kind = KindOf(Text("ProjectileType"));
+            if (kind == "Artillerie" && Number("DispersionAtMaxRange") is <= 0) Broken("DispersionAtMaxRangeGRU", "DispersionAtMaxRange", WeaponLimit.AboveZero, null, "0");
+            if (kind == "GuidedMissile" && Text("MissileDescriptor") is "" or "nil") Broken("MissileDescriptor", "MissileDescriptor", WeaponLimit.ChosenWith, "ProjectileType", Text("ProjectileType"));
+        }
+        return found;
+    }
+
+    // a distance of Steel Division 2's, "((8000) * Metre)"
+    [GeneratedRegex(@"^\(\s*\(\s*(-?[0-9.]+)\s*\)\s*\*\s*Metre\s*\)$")]
+    private static partial Regex Metres();
 
     /// <summary>The numbers of a missiles file that must be above 0 and are not: each missile with its speed or acceleration, by the names the weapon's values go by.</summary>
     public static List<BrokenWeaponLimit> FindInMissiles(string missilesText)

@@ -126,6 +126,17 @@ public sealed partial class UndoHistory
                 ? new(1, Texts.Get("Main.Change.TakenOut", ("name", DivisionName(removed))))
                 : new(4, Texts.Get("Main.Change.Changed", ("name", DivisionName(removed))))),
             (was, now) => DivisionFieldChanges(DivisionName(now), was.ToJson(), now.ToJson(), changes));
+        // weapon traits: the mod's own, and its changes to the game's
+        Compare(old.WeaponTraits, mod.WeaponTraits, trait => trait.Name, trait => trait.ToJson(),
+            added => changes.Add(new(1, Texts.Get(added.Removed ? "Main.Change.TakenOut" : added.EditsGame ? "Main.Change.Changed" : "Main.Change.Added", ("name", TraitName(added))))),
+            removed => changes.Add(new(1, Texts.Get(removed.EditsGame ? "Main.Change.Changed" : "Main.Change.TakenOut", ("name", TraitName(removed))))),
+            (was, now) => changes.Add(new(2, Texts.Get("Main.Change.Changed", ("name", TraitName(now))))));
+        // the numbers changed in the effects of WARNO's own abilities, by their pack
+        static IEnumerable<(string Pack, string Ability, JsonArray Edits)> Packs(Mod mod) =>
+            mod.EffectEdits.GroupBy(edit => edit.Pack).Select(pack => (pack.Key, pack.First().Ability, new JsonArray([.. pack.Select(edit => (JsonNode)edit.ToJson())])));
+        NamedChange AbilityChanged(string ability) => new(2, Texts.Get("Main.Change.Changed", ("name", Data.Units.SpecialtyAbilities.Of(ability)?.Title ?? ability)));
+        Compare(Packs(old), Packs(mod), pack => pack.Pack, pack => new JsonObject { ["Edits"] = pack.Edits.DeepClone() },
+            added => changes.Add(AbilityChanged(added.Ability)), removed => changes.Add(AbilityChanged(removed.Ability)), (_, now) => changes.Add(AbilityChanged(now.Ability)));
         // new weapons
         Compare(old.Weapons, mod.Weapons, weapon => weapon.Descriptor, weapon => weapon.ToJson(),
             added => changes.Add(new(1, Texts.Get("Main.Change.Added", ("name", NewWeaponName(added))))),
@@ -193,8 +204,9 @@ public sealed partial class UndoHistory
         "Stealth" => Texts.Get("Units.Stat.Stealth"),
         "Ecm" => Texts.Get("Units.Stat.Ecm"),
         "Soldiers" => Texts.Get("Units.Stat.Soldiers"),
-        "Specialties" => Texts.Get("Units.Pane.Specialties"),
+        "Specialties" or "EffectsGiven" or "EffectsTaken" => Texts.Get("Units.Pane.Specialties"),
         "Fuel" => Texts.Get("Units.Pane.Fuel"),
+        "Autonomy" => Texts.Get("Units.Pane.Autonomy"),
         "Supply" => Texts.Get("Units.Pane.Supply"),
         "ForwardDeploy" => Texts.Get("Units.Pane.ForwardDeploy"),
         "Vision" => Texts.Get("Units.Pane.Vision"),
@@ -241,7 +253,7 @@ public sealed partial class UndoHistory
                     changes.Add(new(2, Texts.Get("Main.Change.Value", ("name", weapon), ("field", Weapons.WeaponPane.FieldName(value) ?? Texts.Get("Main.Change.Field.Values")))));
             }
             else if (field == "Picture") changes.Add(new(2, Texts.Get("Main.Change.Value", ("name", weapon), ("field", Texts.Get("Main.Change.Field.Picture")))));
-            else if (field == "Traits") changes.Add(new(2, Texts.Get("Main.Change.Value", ("name", weapon), ("field", Texts.Get("Main.Change.Field.Traits")))));
+            else if (field is "Traits" or "EffectsGiven" or "EffectsTaken") changes.Add(new(2, Texts.Get("Main.Change.Value", ("name", weapon), ("field", Texts.Get("Main.Change.Field.Traits")))));
             else if (field is not ("Descriptor" or "MadeFrom" or "File")) changes.Add(new(2, Texts.Get("Main.Change.Changed", ("name", weapon))));
         }
     }
@@ -253,6 +265,8 @@ public sealed partial class UndoHistory
 
     private static string DivisionName(Data.Divisions.ModDivision division) =>
         division.Name != "" ? division.Name : DivisionNames?.Invoke(division.Descriptor) ?? UnitReader.DivisionNameFromDescriptor(division.Descriptor);
+
+    private static string TraitName(ModWeaponTrait trait) => trait.Title.Trim() is { Length: > 0 } title ? title : trait.Name;
 
     private static string NewWeaponName(ModWeapon weapon) => weapon.Name != "" ? weapon.Name : WeaponName(weapon.Descriptor);
 

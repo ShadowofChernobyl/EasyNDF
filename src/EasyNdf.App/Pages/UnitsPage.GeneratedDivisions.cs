@@ -72,7 +72,7 @@ public partial class UnitsPage
     /// </summary>
     private Division? FrameFor(DivisionGeneration generation)
     {
-        string nation = Rosters.NationOf(generation);
+        string nation = SteelDivisionDivisions.CountryOf(Rosters.NationOf(generation), GameDivisions);
         return GameDivisions.Where(division => division.IsForMultiplayer).FirstOrDefault(division => division.Country == nation)
             ?? GameDivisions.FirstOrDefault(division => division.IsForMultiplayer);
     }

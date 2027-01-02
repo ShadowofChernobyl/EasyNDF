@@ -29,6 +29,12 @@ public partial class UnitsPage
         }
     }
 
+    /// <summary>
+    /// The view shown has the keyboard, as after a click on a unit. A question asked from a menu or a card's button takes it,
+    /// and the arrow keys, Ctrl+A and Delete then did nothing until the next click.
+    /// </summary>
+    private void GiveKeysToUnits() => new Control[] { CardsList, TableList, DivisionCardsScroller, BattlegroupScroller }.FirstOrDefault(list => list.IsVisible)?.Focus();
+
     /// <summary>The place among the units shown that the arrow keys reached last; -1 before the first.</summary>
     private int keyReached = -1;
 
@@ -53,6 +59,8 @@ public partial class UnitsPage
                 return;
             }
             if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) selection.Toggle(units[at]);
+            // the menu key opens the menu a right-click opens: for all those selected, when they are several
+            else if (e.Key == Key.Apps && selection.All.Count > 1) OpenUnitsMenu(units[at], [.. selection.All], (FrameworkElement)sender);
             else if (e.Key == Key.Apps) OpenUnitMenu(units[at], (FrameworkElement)sender);
             // Enter picks the unit alone, as a plain click does
             else if (e.Key == Key.Enter) selection.Selected = units[at];

@@ -181,7 +181,7 @@ public sealed partial class UsageReadout
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { slowName, slowCountBox } },
         };
         slowButton.SetResourceReference(Border.BorderBrushProperty, "line");
-        slowButton.MouseLeftButtonUp += (_, _) => ToggleSlowList();
+        slowButton.MouseLeftButtonUp += (_, e) => { if (!PopupToggle.ClosedBy(slowButton, e)) ToggleSlowList(); };
         slowButton.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { e.Handled = true; ToggleSlowList(); } };
         slowButton.MouseEnter += (_, _) => slowButton.SetResourceReference(Border.BackgroundProperty, "sel");
         slowButton.MouseLeave += (_, _) => slowButton.Background = Brushes.Transparent;

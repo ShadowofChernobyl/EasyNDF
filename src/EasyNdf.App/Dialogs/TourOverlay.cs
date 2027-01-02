@@ -201,6 +201,8 @@ public sealed partial class TourOverlay : Grid
         if (view.RefusedForOpenRule()) return;
         // the tutorial points at the tabs and their pages in the main window
         view.ReturnAllTabs();
+        // and at the mods and rule sets in their lists, which a search could leave out
+        view.RulesTab.EndSearch();
         steps = AllSteps(view);
         counted.Clear();
         // nothing is exported during a tutorial: the Export window only shows what would be written

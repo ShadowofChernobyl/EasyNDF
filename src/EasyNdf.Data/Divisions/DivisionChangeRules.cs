@@ -166,6 +166,12 @@ public sealed partial class DivisionChangeRules
     private readonly Func<string, string> unitName;
     private readonly GameTitle game;
 
+    /// <summary>
+    /// A new division with a cost row for each tab the mod brings in: the game crashes as it generates a mod whose division offers a
+    /// unit of a tab it has no row for, and no rule can put one into costs that are added (<see cref="NewDivision"/>).
+    /// </summary>
+    private Func<Division, Division> withTabRows = division => division;
+
     /// <summary>The name prefix of the division being written (<see cref="ModDivision.NamePrefix"/>), which its own names take.</summary>
     private string prefix = Units.ModUnit.DefaultNamePrefix;
 
@@ -213,12 +219,19 @@ public sealed partial class DivisionChangeRules
     /// The battlegroup cards the game's DeckPacks.ndf has (<see cref="Units.UnitCatalog.BattlegroupCards"/>); when not
     /// given, those of the game's Official Battlegroups.
     /// </param>
-    public static JsonArray For(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName, IReadOnlySet<string>? gameCards = null)
+    /// <param name="tabOf">A unit's tab of the Armory with the mod's changes, for a mod that brings in a tab: its new divisions get a cost row for it.</param>
+    public static JsonArray For(Mod mod, IReadOnlyList<Division> game, TextCatalog texts, Func<string, string> unitName, IReadOnlySet<string>? gameCards = null,
+        Func<string, string?>? tabOf = null)
     {
         HashSet<string> cards = gameCards is not null
             ? new HashSet<string>(gameCards, StringComparer.Ordinal)
             : new HashSet<string>(game.SelectMany(division => division.Battlegroup?.Cards ?? []).Select(card => card.PackName), StringComparer.Ordinal);
         var writer = new DivisionChangeRules(texts, unitName, cards, mod.Game, game);
+        if (mod.Game == GameTitle.SteelDivision2) writer.cappedByHand = CappedByHand(mod);
+        else if (tabOf is not null)
+            // for the tabs of the units it offers, as the Armory shows it and the game's divisions get them; those of a generated division are not known here
+            writer.withTabRows = division => TabChangeRules.WithRows(division, mod.Tabs.Where(tab => DivisionChanges.EntryOf(mod, division.Descriptor) is { IsGenerated: true }
+                || division.Units.Any(unit => tabOf(unit.Unit) == tab.Factory)), tabOf);
         // New divisions first: each copies its starting division's unit list as the game has it, before the changes
         // to that division (a unit put in is written as text, and could not be taken out of the copy again).
         foreach (ModDivision change in mod.Divisions.OrderBy(change => change.IsNew ? 0 : 1))
@@ -229,6 +242,8 @@ public sealed partial class DivisionChangeRules
             // generated one), never another game's way
             if (change.IsNew && !writer.WritesNew(change)) continue;
             if (change.IsNew && change.DeckNumber is null) change.DeckNumber = NewDivisionStart.NextDeckNumber(game, mod);
+            // Germany in Steel Division 2 as its units name it, which 1.3.2 and before gave a division: the game has no flag of that name
+            if (change.Country is string country) change.Country = SteelDivisionDivisions.CountryOf(country, game);
             // a generated division's units are made by the export: none are shown here, so none are written one by one
             Division shown = change.Apply(change.IsGenerated ? start with { Units = [] } : start, writer.Fronts);
             int before = writer.rules.Count;
@@ -359,9 +374,12 @@ public sealed partial class DivisionChangeRules
     {
         if (rule?[ArmoryKey]?[Units.UnitChangeRules.UnitKey] is not null) return ArmoryPart.Units;
         if (rule?[ArmoryKey]?[Weapons.WeaponChangeRules.WeaponKey] is not null) return ArmoryPart.Weapons;
+        if (Weapons.WeaponTraitChangeRules.IsTraitRule(rule)) return ArmoryPart.Weapons;
         if (Units.SpecialtyChangeRules.IsSpecialtyRule(rule) || Units.AbilityChangeRules.IsAbilityRule(rule)) return ArmoryPart.Units;
         string? file = (string?)rule?[ArmoryKey]?[FileKey];
-        bool isBattlegroups = string.Equals(file, DecksFile, StringComparison.OrdinalIgnoreCase) || string.Equals(file, CardsFile, StringComparison.OrdinalIgnoreCase);
+        // a card taken out of a Steel Division 2 deck goes with the division's unit it is of
+        bool isBattlegroups = (string.Equals(file, DecksFile, StringComparison.OrdinalIgnoreCase) || string.Equals(file, CardsFile, StringComparison.OrdinalIgnoreCase))
+            && ((string?)rule![ArmoryKey]![ChangeKey])?.StartsWith("Unit", StringComparison.Ordinal) != true;
         return isBattlegroups ? ArmoryPart.Battlegroups : ArmoryPart.Divisions;
     }
 
@@ -376,7 +394,7 @@ public sealed partial class DivisionChangeRules
             if (change.Name != "" && Writes(this.game, DivisionDetail.Name))
                 NameRule(game.Descriptor, shown.Name, Line(shown, "Divisions.Rule.Rename", ("from", game.Name), ("to", shown.Name)));
             DetailRules(change, game, shown);
-            SteelDivisionUnitRules(game, shown, change.AsGame.Contains("Units"));
+            SteelDivisionUnitRules(game, shown, change.AsGame.Contains("Units"), TakenOutOfOthers(change, game));
             // Steel Division 2 offers the divisions its DivisionList.ndf lists: one taken out is taken out of the list
             changeBeingWritten = "TakenOut";
             if (change.IsRemoved && Writes(this.game, DivisionDetail.TakenOut))
@@ -400,7 +418,7 @@ public sealed partial class DivisionChangeRules
             Edit(RulesFile, game.RuleName, Line(shown, "Divisions.Rule.UnitsAsGame"),
                 Action("UnitRuleList", "Set To [list, object]", GeneratedUnitLists.ListText(shown.Units)), forDivision: division);
         }
-        else UnitRules(game, shown, ruleName: game.RuleName);
+        else UnitRules(game, shown, ruleName: game.RuleName, TakenOutOfOthers(change, game));
         BattlegroupRules(change, game, shown);
     }
 
@@ -591,17 +609,18 @@ public sealed partial class DivisionChangeRules
     /// The units the mod changes in a division: each unit taken out, added, or changed (a rule for each value that
     /// changed). <paramref name="before"/> is the division as its rule in the file has it.
     /// </summary>
-    private void UnitRules(Division before, Division shown, string ruleName)
+    /// <param name="notTheGames">The units taken out that the game's division does not have (<see cref="TakenOutOfOthers"/>).</param>
+    private void UnitRules(Division before, Division shown, string ruleName, IReadOnlyList<string> notTheGames)
     {
         string division = shown.Descriptor;
-        foreach (DivisionUnit gone in before.Units.Where(unit => !shown.Units.Any(each => each.Unit == unit.Unit)))
+        foreach (string gone in before.Units.Select(unit => unit.Unit).Where(unit => !shown.Units.Any(each => each.Unit == unit)).Concat(notTheGames))
         {
-            changeBeingWritten = "UnitOut:" + gone.Unit;
+            changeBeingWritten = "UnitOut:" + gone;
             Rule(new JsonObject
             {
-                ["Name"] = Line(shown, gone.Unit, "Divisions.Rule.UnitTakenOut"),
+                ["Name"] = Line(shown, gone, "Divisions.Rule.UnitTakenOut"),
                 ["Kind"] = "Remove",
-                ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, ruleName), Condition("UnitDescriptor", UnitReference(gone.Unit))),
+                ["Conditions"] = new JsonArray(Condition(Conditions.DescriptorTitle, ruleName), Condition("UnitDescriptor", UnitReference(gone))),
                 ["Params"] = new JsonObject { ["Scope"] = "type", ["ScopeType"] = "TDeckUniteRule" },
             }, RulesFile, division, "Remove");
         }
@@ -613,6 +632,13 @@ public sealed partial class DivisionChangeRules
             else ChangedUnitRules(division, shown, ruleName, was, unit);
         }
     }
+
+    /// <summary>
+    /// The units a change takes out of a game division that only other rules put into it: taken out by a rule too, which does
+    /// nothing where those do not run.
+    /// </summary>
+    private static List<string> TakenOutOfOthers(ModDivision change, Division game) =>
+        !change.KeepsUnits ? [] : [.. change.Removed.Where(unit => !game.Units.Any(each => each.Unit == unit)).Distinct(StringComparer.Ordinal)];
 
     /// <summary>A unit put in a division: its whole line inserted at the end of the division's list.</summary>
     private void AddedUnitRule(string division, Division shown, string ruleName, DivisionUnit unit) =>
@@ -712,7 +738,7 @@ public sealed partial class DivisionChangeRules
         {
             ["Name"] = Line(shown, "Divisions.Rule.NewCosts"),
             ["Kind"] = "Add",
-            ["Params"] = new JsonObject { ["Text"] = CostMatrixText(costName, shown.Costs), ["Name"] = "" },
+            ["Params"] = new JsonObject { ["Text"] = CostMatrixText(costName, withTabRows(shown).Costs), ["Name"] = "" },
         }, CostsFile, division, "Add");
         Rule(new JsonObject
         {

@@ -833,7 +833,13 @@ public sealed partial class RuleRunner
             if (when == "pass" && passing == 0) { NotAdded("No descriptor passes the conditions."); return; }
             if (when == "none" && passing > 0) { NotAdded(passing + (passing == 1 ? " descriptor passes" : " descriptors pass") + " the conditions."); return; }
         }
-        string? clash = new[] { target }.Concat(names).FirstOrDefault(x => x != "" && HasName(x));
+        // one that says so takes the place of what has its names, such as an earlier mod's look for the same unit
+        if (p.IsOn(ReplacesKey))
+            foreach (WorkItem there in work.Where(w => !w.IsRemoved && w.Declaration is { IsUnnamed: false } each && names.Contains(each.Name))) there.IsRemoved = true;
+        // Tuned for speed: for a text with many names, such as the packs of Steel Division 2's generated divisions, the file's are
+        // gathered once; looking each of some thousand up among the file's 26,000 took minutes. Keep it that way when tidying.
+        HashSet<string>? inFile = names.Count > 3 ? [.. work.Where(w => !w.IsRemoved).SelectMany(NamesOf)] : null;
+        string? clash = new[] { target }.Concat(names).FirstOrDefault(x => x != "" && (inFile?.Contains(x) ?? HasName(x)));
         if (clash is not null)
         {
             current.Skipped++;
@@ -841,6 +847,11 @@ public sealed partial class RuleRunner
             Trace(label, false, (whenSaid != "" ? whenSaid + "; " : "") + "not added: \"" + clash + "\" is already in the file");
             return;
         }
+
+        // a look is registered once under its key (a second time, mod generation stops): this one takes the place of one there, as
+        // when two mods each give one unit a look of its own, or the file is from an earlier export
+        foreach (string look in declarations.Select(LookRegistered).OfType<string>())
+            foreach (WorkItem there in work.Where(w => !w.IsRemoved && w.Declaration is Declaration each && LookRegistered(each) == look)) there.IsRemoved = true;
 
         var item = new WorkItem
         {
@@ -870,6 +881,12 @@ public sealed partial class RuleRunner
         Trace(label, true, whenSaid)?.Done.Add(where.TrimEnd('.') + mismatch);
     }
 
+    /// <summary>What an unnamed look registers, such as "GhostVehicleDepictionRegistration M1A1_Abrams_US": its type and its BlackHoleKey. Null for anything else.</summary>
+    private static string? LookRegistered(Declaration declaration) =>
+        declaration is { IsUnnamed: true, Value: ObjectValue made } && made.TypeName.EndsWith("DepictionRegistration", StringComparison.Ordinal)
+            && made.Properties.FirstOrDefault(property => property.Name == "BlackHoleKey")?.Value is ScalarValue { Kind: ScalarKind.String } key
+            ? made.TypeName + " " + key.Text.Trim('"', '\'') : null;
+
     /// <summary>An item a rule worked on outside its Applies to (an Add's, a Clone's, a Table's row), for the Export log; null when steps are not kept.</summary>
     private ScopeStep? Trace(string item, bool passed, string reason)
     {
@@ -878,6 +895,9 @@ public sealed partial class RuleRunner
         currentSteps.Add(traced);
         return traced;
     }
+
+    /// <summary>Set on an Add rule (its Params' "Replaces") whose declarations take the place of those with their names, rather than being left out for them.</summary>
+    public const string ReplacesKey = "Replaces";
 
     /// <summary>What a Clone rule's new name writes for the source's name, with "Each descriptor that passes".</summary>
     public const string TitleToken = "{Title}";

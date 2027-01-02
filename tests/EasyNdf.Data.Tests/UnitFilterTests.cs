@@ -1,3 +1,4 @@
+using EasyNdf.Data.Divisions;
 using EasyNdf.Data.Units;
 
 namespace EasyNdf.Data.Tests;
@@ -28,6 +29,42 @@ public class UnitFilterTests
         Assert.Equal(6, filter.Apply(Units).Count);
         filter.OnlyInDivision = true;
         Assert.DoesNotContain(filter.Apply(Units), unit => unit.Name == "Leopard");
+    }
+
+    [Fact]
+    public void The_side_and_the_nations_ticked_narrow_the_divisions_too()
+    {
+        Division[] divisions =
+        [
+            new() { Descriptor = "1st", Name = "1st Armored", Side = "NATO", Country = "US" }, new() { Descriptor = "2.", Name = "2. Panzergrenadier", Side = "NATO", Country = "RFA" },
+            new() { Descriptor = "39", Name = "39 Gv.", Side = "PACT", Country = "SOV" }, new() { Descriptor = "x", Name = "One with no nation", Side = "PACT" },
+        ];
+        var filter = new UnitFilter();
+        string[] Listed() => [.. divisions.Where(filter.Passes).Select(division => division.Descriptor)];
+
+        Assert.Equal(4, Listed().Length);
+        filter.Nations.UnionWith(["RFA", "US"]);
+        // one with no nation goes by its side alone
+        Assert.Equal(["1st", "2.", "x"], Listed());
+        filter.Nations.Remove("US");
+        filter.Side = "NATO";
+        Assert.Equal(["2."], Listed());
+        filter.Role = "armor";
+        filter.Text = "Abrams";
+        Assert.Equal(["2."], Listed());
+    }
+
+    [Fact]
+    public void Germany_ticked_lists_steel_division_2s_german_divisions_which_name_it_otherwise()
+    {
+        Division[] divisions = [new() { Descriptor = "5. Panzer", Name = "5. Panzer", Side = "Axis", Country = "SS" }, new() { Descriptor = "3rd", Name = "3rd Armored", Side = "Allied", Country = "US" }];
+        var filter = new UnitFilter();
+
+        filter.Nations.Add("GER");
+        Assert.Equal(["5. Panzer"], divisions.Where(filter.Passes).Select(division => division.Descriptor));
+        filter.Nations.Clear();
+        filter.Nations.Add("US");
+        Assert.Equal(["3rd"], divisions.Where(filter.Passes).Select(division => division.Descriptor));
     }
 
     [Fact]

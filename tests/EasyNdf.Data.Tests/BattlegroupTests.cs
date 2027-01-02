@@ -184,6 +184,124 @@ public class BattlegroupTests
         Assert.Empty(Battlegroup.PlacesSelected(cards, new HashSet<string> { "Descriptor_Unit_Humvee_US" }, clicked: 2));
     }
 
+    // ---- the cards a change to the division leaves no place for ----
+
+    private const string Tank = "Descriptor_Unit_Tank_US", Rifles = "Descriptor_Unit_Rifles_US", Humvee = "Descriptor_Unit_Humvee_US", Bradley = "Descriptor_Unit_Bradley_US";
+
+    /// <summary>The cards of the battlegroup below: tanks at 0, 2 and 3, infantry at 1 (in a Humvee) and 4 (in a Bradley). They cost 1 + 1 + 1 and 1 + 1 points.</summary>
+    private static readonly BattlegroupCard[] Five = [new(Tank, 0, null), new(Rifles, 0, Humvee), new(Tank, 1, null), new(Tank, 2, null), new(Rifles, 1, Bradley)];
+
+    private static Division With(Division division, params BattlegroupCard[] cards) => division with { Battlegroup = division.Battlegroup! with { Cards = cards } };
+
+    /// <summary>The places of the cards that go as the division changes, and why.</summary>
+    private static List<(int Place, BattlegroupCardReason Reason)> Going(Func<Division, Division> change, params BattlegroupCard[] cards)
+    {
+        Division before = With(MadeUpDivision(), cards.Length == 0 ? Five : cards);
+        return [.. BattlegroupFit.NoLongerFitting(before, change(before), unit => Types.GetValueOrDefault(unit)).Select(card => (card.Place, card.Reason))];
+    }
+
+    private static Division Changed(Division division, string unit, Func<DivisionUnit, DivisionUnit> change) =>
+        division with { Units = [.. division.Units.Select(each => each.Unit == unit ? change(each) : each)] };
+
+    private static Division Costing(Division division, string type, params int[] costs) =>
+        division with { Costs = new Dictionary<string, IReadOnlyList<int>>(division.Costs) { [type] = costs } };
+
+    [Fact]
+    public void Cards_of_a_unit_taken_out_of_the_division_go()
+    {
+        Assert.Equal([(1, BattlegroupCardReason.UnitGone), (4, BattlegroupCardReason.UnitGone)], Going(division => division with { Units = [.. division.Units.Where(unit => unit.Unit != Rifles)] }));
+        Assert.Empty(Going(division => division with { Name = "Another Name" }));
+    }
+
+    [Fact]
+    public void A_card_whose_transport_or_veterancy_the_division_no_longer_offers_goes()
+    {
+        Assert.Equal([(1, BattlegroupCardReason.TransportGone)], Going(division => Changed(division, Rifles, rule => rule with { Transports = [Bradley] })));
+        Assert.Equal([(3, BattlegroupCardReason.VeterancyGone)], Going(division => Changed(division, Tank, rule => rule with { VeterancyMultipliers = [1.0, 0.6, 0, 0] })));
+        // taken away, with the unit allowed on foot, as Take Every Unit's Transports Away does
+        Assert.Equal([(1, BattlegroupCardReason.TransportGone), (4, BattlegroupCardReason.TransportGone)], Going(division => Changed(division, Rifles, rule => rule with { Transports = [], AvailableWithoutTransport = true })));
+        // on foot before, and now only in a transport
+        Division onFoot = Changed(With(MadeUpDivision(), new BattlegroupCard(Rifles, 0, null)), Rifles, rule => rule with { AvailableWithoutTransport = true });
+        Assert.Equal([new BattlegroupCardGone(0, Rifles, BattlegroupCardReason.NeedsTransport)],
+            BattlegroupFit.NoLongerFitting(onFoot, Changed(onFoot, Rifles, rule => rule with { AvailableWithoutTransport = false }), unit => Types.GetValueOrDefault(unit)));
+    }
+
+    [Fact]
+    public void With_fewer_cards_of_a_unit_or_a_type_its_last_ones_go()
+    {
+        Assert.Equal([(3, BattlegroupCardReason.NoRoom)], Going(division => Changed(division, Tank, rule => rule with { Cards = 2 })));
+        Assert.Equal([(2, BattlegroupCardReason.NoRoom), (3, BattlegroupCardReason.NoRoom)], Going(division => Costing(division, "Tanks", 1)));
+        // both at once: the one that goes for its unit makes room in its type
+        Assert.Equal([(3, BattlegroupCardReason.NoRoom)], Going(division => Costing(Changed(division, Tank, rule => rule with { Cards = 2 }), "Tanks", 1, 1)));
+    }
+
+    [Fact]
+    public void Past_the_points_the_last_card_of_the_type_that_became_dearer_goes_until_the_rest_fits()
+    {
+        Division Short(Division division) => division with { ActivationPoints = 5 };
+        // five points for five cards: tanks at 2, 2, 3 cost 9 with the infantry, 6 without the last one, 4 without the last two
+        Assert.Equal([(2, BattlegroupCardReason.NoRoom), (3, BattlegroupCardReason.NoRoom)], [.. BattlegroupFit.NoLongerFitting(With(Short(MadeUpDivision()), Five), Costing(With(Short(MadeUpDivision()), Five), "Tanks", 2, 2, 3),
+            unit => Types.GetValueOrDefault(unit)).Select(card => (card.Place, card.Reason))]);
+        // fewer points with the costs as they were: the dearest last card of any type, the later one when two cost the same
+        Assert.Equal([(4, BattlegroupCardReason.NoRoom)], Going(division => division with { ActivationPoints = 4 }));
+        Assert.Equal([(3, BattlegroupCardReason.NoRoom), (4, BattlegroupCardReason.NoRoom)], Going(division => division with { ActivationPoints = 3 }));
+    }
+
+    /// <summary>The places of the cards that go as a unit moves to another tab, in a division changed with it or not.</summary>
+    private static List<int> GoingAsItMoves(string unit, string tab, Func<Division, Division>? change = null, params BattlegroupCard[] cards)
+    {
+        Division before = With(MadeUpDivision(), cards.Length == 0 ? Five : cards), after = change?.Invoke(before) ?? before;
+        IReadOnlyList<BattlegroupCardGone> gone = BattlegroupFit.NoLongerFitting(before, after, each => each == unit ? tab : Types.GetValueOrDefault(each), each => Types.GetValueOrDefault(each));
+        Assert.All(gone, card => Assert.Equal(BattlegroupCardReason.NoRoom, card.Reason));
+        // what is left fits
+        Assert.Empty(BattlegroupCheck.Problems([.. before.Battlegroup!.Cards.Where((_, place) => gone.All(card => card.Place != place))], after, each => each == unit ? tab : Types.GetValueOrDefault(each)));
+        return [.. gone.Select(card => card.Place)];
+    }
+
+    [Fact]
+    public void Of_a_unit_moved_to_another_tab_its_own_cards_go_as_many_as_its_new_tab_has_no_room_for()
+    {
+        // infantry has room for three cards: with its own two, one of the three tank cards fits
+        Assert.Equal([2, 3], GoingAsItMoves(Tank, "Infantry"));
+        // a tab without a row has room for none, and one with enough for all takes none out
+        Assert.Equal([0, 2, 3], GoingAsItMoves(Tank, "AT"));
+        Assert.Empty(GoingAsItMoves(Tank, "AT", division => Costing(division, "AT", 1, 1, 1)));
+        Assert.Equal([3], GoingAsItMoves(Tank, "AT", division => Costing(division, "AT", 1, 1)));
+    }
+
+    [Fact]
+    public void Past_the_points_a_moved_units_own_card_goes_and_no_other_units()
+    {
+        // the infantry comes first and stays, though its tab is the one that is too dear
+        Division Dear(Division division) => Costing(division, "Infantry", 1, 1, 9, 9, 9) with { ActivationPoints = 6 };
+        List<int> gone = [.. BattlegroupFit.NoLongerFitting(Dear(With(MadeUpDivision(), Five)), Dear(With(MadeUpDivision(), Five)), each => each == Tank ? "Infantry" : Types.GetValueOrDefault(each), each => Types.GetValueOrDefault(each))
+            .Select(card => card.Place)];
+        Assert.Equal([0, 2, 3], gone);
+        // moved back, nothing is too much
+        Assert.Empty(BattlegroupFit.NoLongerFitting(With(MadeUpDivision(), Five), With(MadeUpDivision(), Five), each => Types.GetValueOrDefault(each), each => Types.GetValueOrDefault(each)));
+    }
+
+    [Fact]
+    public void What_did_not_fit_before_the_change_stays()
+    {
+        // put there by hand: five tank cards for four places, one in a transport it never had
+        BattlegroupCard[] cards = [new(Tank, 0, null), new(Tank, 0, null), new(Tank, 0, null), new(Tank, 0, null), new(Tank, 0, null), new(Rifles, 0, "Descriptor_Unit_Truck_US")];
+        Assert.Empty(Going(division => Costing(division, "Tanks", 1, 1), cards));
+        Assert.Empty(Going(division => Changed(division, Rifles, rule => rule with { Transports = [Bradley] }), cards));
+        // and what does goes all the same
+        Assert.Equal([(0, BattlegroupCardReason.UnitGone), (1, BattlegroupCardReason.UnitGone), (2, BattlegroupCardReason.UnitGone), (3, BattlegroupCardReason.UnitGone), (4, BattlegroupCardReason.UnitGone)], Going(division => division with { Units = [.. division.Units.Where(unit => unit.Unit != Tank)] }, cards));
+    }
+
+    [Fact]
+    public void A_change_to_the_cards_themselves_takes_none_out()
+    {
+        Division NoRifles(Division division) => division with { Units = [.. division.Units.Where(unit => unit.Unit != Rifles)] };
+        Assert.Empty(Going(division => NoRifles(With(division, [.. Five, new BattlegroupCard(Rifles, 0, Humvee)]))));
+        // disabled, or chosen anew from the units at each change
+        Assert.Empty(Going(division => NoRifles(division) with { Battlegroup = null }));
+        Assert.Empty(Going(division => NoRifles(division) with { Battlegroup = division.Battlegroup! with { Generated = [] } }));
+    }
+
     /// <summary>Compares problems by value, their lists of cards included.</summary>
     private sealed class ProblemComparer : IEqualityComparer<BattlegroupProblem>
     {

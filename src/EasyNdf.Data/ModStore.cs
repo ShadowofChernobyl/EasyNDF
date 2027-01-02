@@ -30,7 +30,7 @@ public sealed class ModStore
         // its bytes (ModFiles.Read). They are then taken in order, one by one, as two files may hold one name. Keep
         // it that way when tidying.
         string[] paths = [.. ModFilesOnDisk().Order(StringComparer.OrdinalIgnoreCase)];
-        var read = new (Mod? Mod, string? Problem)[paths.Length];
+        var read = new (Mod? Mod, UnreadableMod? Problem)[paths.Length];
         OwnThreads.For(paths.Length, at => read[at] = ReadMod(paths[at]), MostReadAtOnce);
         for (int at = 0; at < paths.Length; at++) Take(paths[at], read[at]);
         Mods.Sort(ByName);
@@ -81,13 +81,16 @@ public sealed class ModStore
     /// <summary>The name of a mod's file without ".mod.json"; null for a mod not saved, or kept in memory only.</summary>
     public string? FileStemOf(Mod mod) => pathOf.TryGetValue(mod, out string? path) ? StemOf(path) : null;
 
+    /// <summary>Where a mod's file is; null for a mod not saved, or kept in memory only.</summary>
+    public string? PathOf(Mod mod) => pathOf.GetValueOrDefault(mod);
+
     private static string StemOf(string path) => Path.GetFileName(path)[..^Extension.Length];
 
     /// <summary>The mods, sorted by name.</summary>
     public List<Mod> Mods { get; } = [];
 
-    /// <summary>Files in the folder that could not be read, with the reason. The app tells the user about them once.</summary>
-    public List<string> Unreadable { get; } = [];
+    /// <summary>The mod files that could not be read, each with its mistake: the app says so as it opens, until they can be read (<see cref="ReadAgain"/>).</summary>
+    public List<UnreadableMod> Unreadable { get; } = [];
 
     /// <summary>The mod with this name, or null.</summary>
     public Mod? Find(string name) => Mods.FirstOrDefault(m => m.Name == name);
@@ -98,12 +101,15 @@ public sealed class ModStore
     /// </summary>
     public Mod? Clashing(string name) => Find(name) ?? Mods.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>A mod name no mod has yet: the name itself, or "name (2)", "name (3)"...</summary>
-    public string FreeName(string name)
+    /// <summary>A mod name no mod has yet, nor one whose file could not be read: the name itself, or "name (2)", "name (3)"...</summary>
+    /// <param name="name">The name wanted.</param>
+    /// <param name="coming">Names other mods are about to have, such as those of the same import; null for none.</param>
+    public string FreeName(string name, IReadOnlySet<string>? coming = null)
     {
-        if (Clashing(name) is null) return name;
+        bool IsTaken(string each) => Clashing(each) is not null || Unreadable.Any(file => string.Equals(file.Mod, each, StringComparison.OrdinalIgnoreCase));
+        if (!IsTaken(name)) return name;
         int i = 2;
-        while (Clashing(name + " (" + i + ")") is not null) i++;
+        while (IsTaken(name + " (" + i + ")") || coming?.Contains(name + " (" + i + ")") == true) i++;
         return name + " (" + i + ")";
     }
 
@@ -149,6 +155,9 @@ public sealed class ModStore
     public void Save(Mod mod)
     {
         if (folder is null) { Mods.Sort(ByName); return; }
+        // a mod Undo has put another in place of, or one deleted, has no file any more: saved by something still holding
+        // it, it was written to a second one ("WTO (2)"), and listed twice at the next start
+        if (!Mods.Contains(mod)) return;
         pathOf.TryGetValue(mod, out string? oldPath);
         string path = PathFor(StemOf(FileNames.FreePath(folder, mod.Name, Extension, PathsTakenBesides(mod))));
 
@@ -211,10 +220,9 @@ public sealed class ModStore
     {
         if (pathOf.TryGetValue(mod, out string? path))
         {
-            // a file copied from a read-only place (a share, a CD) keeps that mark, which File.Delete refuses
-            if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReadOnly))
-                File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-            File.Delete(path);
+            // a file copied from a read-only place (a share, a CD) keeps that mark, which File.Delete refuses; one
+            // another program holds for a moment is tried again
+            if (File.Exists(path)) JsonFiles.Delete(path);
             // only once it is gone: a delete that fails leaves the mod as it was, not a file the app no longer knows
             pathOf.Remove(mod);
         }
@@ -225,8 +233,10 @@ public sealed class ModStore
     /// Puts back the mods as they were at an earlier moment (Undo and Redo): mods not among them are deleted, and the rest
     /// take the place of the mods of the same name. Only mods that differ are written to their files again.
     /// </summary>
-    public void Restore(IReadOnlyList<Mod> mods)
+    /// <returns>The mods that could not be saved, each with the reason: as with every save of the app they are in it all the same.</returns>
+    public IReadOnlyList<(Mod Mod, string Problem)> Restore(IReadOnlyList<Mod> mods)
     {
+        var notSaved = new List<(Mod Mod, string Problem)>();
         foreach (Mod old in Mods.ToList())
             if (!mods.Any(m => m.Name == old.Name))
             {
@@ -236,22 +246,24 @@ public sealed class ModStore
         foreach (Mod mod in mods)
         {
             Mod? old = Find(mod.Name);
-            if (old is not null)
-            {
-                // the mod's file stays the same file
-                if (pathOf.Remove(old, out string? path)) pathOf[mod] = path;
-                Mods.Remove(old);
-            }
-            Mods.Add(mod);
-            // as every save of the app: one that fails (a file held by another program) leaves the mod as it is in
-            // the app, and the next change saves it again
+            if (old is not null) PutInPlaceOf(old, mod);
+            else Mods.Add(mod);
             try
             {
                 if (old is null || !ModFiles.StoredTheSame(old, mod)) Save(mod);
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { notSaved.Add((mod, error.Message)); }
         }
         Mods.Sort(ByName);
+        return notSaved;
+    }
+
+    /// <summary>A mod takes another's place in the list; the mod's file stays the same file.</summary>
+    private void PutInPlaceOf(Mod old, Mod mod)
+    {
+        if (pathOf.Remove(old, out string? path)) pathOf[mod] = path;
+        Mods.Remove(old);
+        Mods.Add(mod);
     }
 
     /// <summary>
@@ -271,48 +283,82 @@ public sealed class ModStore
     /// <summary>
     /// Adds mods read from a mod file or a backup (see <see cref="ModFiles.Read"/>). When a mod of the same name exists,
     /// <paramref name="choose"/> is asked what to do, as the HTML app asks: replace it, keep both, or skip the new one.
+    /// A mod that can't be saved (another program has the old one's file open, the drive is full) is left out, the old
+    /// one stays as it was, and the rest go on (<see cref="ImportResult.Failed"/>). One of the import never takes the
+    /// place of another of it, as with two names of a backup that differ only in case: both are kept.
     /// </summary>
-    public ImportResult Import(IEnumerable<Mod> incoming, Func<Mod, Mod, ImportChoice> choose)
+    /// <param name="incoming">The mods.</param>
+    /// <param name="choose">What to do with one, given the mod there and the new one.</param>
+    /// <param name="coming">The names of mods that follow in imports of their own, such as a backup's other packages: one kept beside another doesn't take them.</param>
+    public ImportResult Import(IEnumerable<Mod> incoming, Func<Mod, Mod, ImportChoice> choose, IEnumerable<string>? coming = null)
     {
         var result = new ImportResult();
-        foreach (Mod mod in incoming)
+        List<Mod> all = [.. incoming];
+        HashSet<string> names = new(all.Select(mod => mod.Name).Concat(coming ?? []), StringComparer.OrdinalIgnoreCase);
+        foreach (Mod mod in all)
         {
-            Mod? existing = Clashing(mod.Name);
+            Mod? existing = Clashing(mod.Name), replaced = null;
             if (existing is not null)
             {
                 ImportChoice choice = choose(existing, mod);
+                if (choice == ImportChoice.Replace && all.Contains(existing)) choice = ImportChoice.KeepBoth;
                 if (choice == ImportChoice.Skip) { result.Skipped += mod.Presets.Count; continue; }
-                if (choice == ImportChoice.Replace) { Delete(existing); result.Replaced.Add(mod.Name); }
-                else mod.Name = FreeName(mod.Name);
+                if (choice == ImportChoice.Replace) replaced = existing;
+                else mod.Name = FreeName(mod.Name, names);
             }
-            Add(mod);
+            // written over the old mod's file, never deleted first: a save that fails would lose both
+            if (replaced is not null) PutInPlaceOf(replaced, mod);
+            else Mods.Add(mod);
+            try { Save(mod); }
+            catch (Exception error)
+            {
+                if (replaced is not null) PutInPlaceOf(mod, replaced);
+                else Mods.Remove(mod);
+                Mods.Sort(ByName);
+                if (error is not (IOException or UnauthorizedAccessException)) throw;
+                result.Failed.Add((mod, error));
+                continue;
+            }
+            if (replaced is not null) result.Replaced.Add(mod.Name);
             result.Added += mod.Presets.Count;
             result.LastMod = mod;
         }
         return result;
     }
 
-    /// <summary>A mod file read, or why it could not be; nothing of the store is touched, so several can be read at once.</summary>
-    private static (Mod? Mod, string? Problem) ReadMod(string path)
+    /// <summary>
+    /// Reads the files that could not be read once more: a mod whose file can be read by now joins the others, one that
+    /// still can't is listed with the mistake in it now, and a file that is gone is let go of. Returns the mods that joined.
+    /// </summary>
+    public IReadOnlyList<Mod> ReadAgain()
     {
-        try { return (ModFiles.Read(File.ReadAllBytes(path), Path.GetFileName(path))[0], null); }
-        catch (Exception error) when (error is ModFileException or IOException or UnauthorizedAccessException)
-        {
-            return (null, Path.GetFileName(path) + " (" + error.Message + ")");
-        }
+        UnreadableMod[] files = [.. Unreadable];
+        Unreadable.Clear();
+        Mod[] joined = [.. files.Select(file => Take(file.Path, ReadMod(file.Path))).OfType<Mod>()];
+        Mods.Sort(ByName);
+        return joined;
     }
 
-    /// <summary>Takes a mod read from a file into the store, or lists the file among those that could not be read.</summary>
-    private void Take(string path, (Mod? Mod, string? Problem) read)
+    /// <summary>A mod file read, or why it could not be, or neither for one that is gone; nothing of the store is touched, so several can be read at once.</summary>
+    private static (Mod? Mod, UnreadableMod? Problem) ReadMod(string path)
     {
-        if (read.Mod is not Mod mod)
-        {
-            Unreadable.Add(read.Problem!);
-            return;
-        }
+        byte[] file;
+        try { file = File.ReadAllBytes(path); }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return default; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return (null, UnreadableMod.NotOpened(path, error)); }
+        try { return (ModFiles.Read(file, Path.GetFileName(path))[0], null); }
+        catch (ModFileException error) { return (null, UnreadableMod.In(path, file, error)); }
+    }
+
+    /// <summary>Takes a mod read from a file into the store, or lists the file among those that could not be read. Returns the mod taken in.</summary>
+    private Mod? Take(string path, (Mod? Mod, UnreadableMod? Problem) read)
+    {
+        if (read.Problem is UnreadableMod problem) Unreadable.Add(problem);
+        if (read.Mod is not Mod mod) return null;
         if (Find(mod.Name) is not null) mod.Name = FreeName(mod.Name); // two files with the same ModName inside
         Mods.Add(mod);
         pathOf[mod] = path;
+        return mod;
     }
 
     /// <summary>
@@ -347,6 +393,19 @@ public sealed class ImportResult
     /// <summary>The mods that replaced one of the same name. Files that used the old mod's presets switch to the new ones.</summary>
     public List<string> Replaced { get; } = [];
 
+    /// <summary>The mods that could not be saved, each with the reason; a mod one of them was to replace is still there.</summary>
+    public List<(Mod Mod, Exception Problem)> Failed { get; } = [];
+
     /// <summary>The last mod added: the app opens it.</summary>
     public Mod? LastMod { get; set; }
+
+    /// <summary>Adds what another import did, such as one more try of a mod that could not be saved.</summary>
+    public void Add(ImportResult more)
+    {
+        Added += more.Added;
+        Skipped += more.Skipped;
+        Replaced.AddRange(more.Replaced);
+        Failed.AddRange(more.Failed);
+        LastMod = more.LastMod ?? LastMod;
+    }
 }

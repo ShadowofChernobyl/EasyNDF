@@ -466,7 +466,9 @@ internal sealed partial class DetailsRuleList : DockPanel
         {
             e.Handled = true;
             list.Focus();
-            ToggleFold(group);
+            // with Alt held, every group
+            if (Pages.RulesPage.IsForEveryFolder && !IsNarrowed) SetAllFolded(!details!.Folds.Contains(group));
+            else ToggleFold(group);
         };
         return line;
     }

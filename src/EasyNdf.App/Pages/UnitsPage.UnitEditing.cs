@@ -52,9 +52,15 @@ public partial class UnitsPage
     {
         if (OpenMod.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor) is ModUnit added)
             return loaded?.Catalog.Units.FirstOrDefault(each => each.Descriptor == added.MadeFrom);
-        return unitsByRules?.Catalog.Units.FirstOrDefault(each => each.Descriptor == unit.Descriptor)
-            ?? GameUnits.FirstOrDefault(each => each.Descriptor == unit.Descriptor);
+        return BeforeChanges(unit.Descriptor);
     }
+
+    /// <summary>
+    /// One of the source's units without the open mod's Armory changes: as the other rules that run make it, or where those changes
+    /// are run as rules among them (<see cref="ModUnits.BeforeArmory"/>), as the rules before them do.
+    /// </summary>
+    private Unit? BeforeChanges(string descriptor) => unitsByRules?.BeforeArmory.GetValueOrDefault(descriptor)
+        ?? unitsByRules?.Catalog.Units.FirstOrDefault(each => each.Descriptor == descriptor) ?? GameUnits.FirstOrDefault(each => each.Descriptor == descriptor);
 
     /// <summary>A unit renamed; an empty name is not taken. A game unit given its own name back lets go of the change.</summary>
     private bool ChangeUnitName(Unit unit, Unit before, string name)
@@ -77,7 +83,8 @@ public partial class UnitsPage
 
     /// <summary>
     /// A stat changed, when the game takes the value typed; the value the unit has without the change again lets go of
-    /// it. That is the value its specialties make, so the game's own value typed over theirs is kept.
+    /// it. That is the value its specialties make (for its road speed, the one its speed leaves it), so the game's own value
+    /// typed over theirs is kept.
     /// </summary>
     private bool ChangeUnitStat(Unit unit, Unit before, string field, string typed)
     {
@@ -86,19 +93,19 @@ public partial class UnitsPage
         return ChangeUnitValues(unit, values =>
         {
             values.Give(field, null);
-            values.Give(field, value == (ValueBySpecialties(values, unit.Descriptor, field) ?? stat.Read(before)) ? null : value);
+            UnitValues whole = WithSpecialties(values, unit.Descriptor);
+            double? without = whole.Given(field) ?? (field == UnitField.RoadSpeed ? whole.RoadSpeedOn(before) : stat.Read(values.WithTraits(before)));
+            values.Give(field, value == without ? null : value);
         });
     }
 
-    /// <summary>The value a unit's specialties give a stat that the mod gives no value; null when they give it none.</summary>
-    private double? ValueBySpecialties(UnitValues values, string descriptor, string field)
+    /// <summary>The values the mod gives a unit, with those its specialties and weapons give it where the mod gives none.</summary>
+    private UnitValues WithSpecialties(UnitValues values, string descriptor)
     {
-        IReadOnlyDictionary<string, ModSpecialty> effects = SpecialtyEffects.Of(OpenMod);
-        if (effects.Count == 0) return null;
-        if (values is ModUnit added)
-            return GameUnits.FirstOrDefault(each => each.Descriptor == added.MadeFrom) is Unit madeFrom ? WithItsSpecialties(added, madeFrom).Given(field) : null;
-        return GameUnits.FirstOrDefault(each => each.Descriptor == descriptor) is Unit gameUnit
-            ? SpecialtyEffects.GivenToUnit((UnitEdit)values, gameUnit, effects, gameUnits?.Catalog.ArmorLevels).Given(field) : null;
+        UnitEffects effects = EffectsOnUnits();
+        if (!effects.Any) return values;
+        if (values is ModUnit added) return WithItsEffects(added, effects);
+        return GameUnits.FirstOrDefault(each => each.Descriptor == descriptor) is Unit gameUnit ? effects.GivenToUnit((UnitEdit)values, gameUnit) : values;
     }
 
     /// <summary>

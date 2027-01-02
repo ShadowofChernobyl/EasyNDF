@@ -48,6 +48,10 @@ internal static class StartForm
     private static double scale = 1;
     private static string version = "";
 
+    // the form's picture, drawn out of sight, and how many of the bar's blocks are in it
+    private static IntPtr picture, pictureBitmap, bitmapBefore;
+    private static int drawn;
+
     /// <summary>Shows the form, in the middle of the main screen. It takes neither the keyboard nor a place on the taskbar.</summary>
     public static void Show()
     {
@@ -148,8 +152,13 @@ internal static class StartForm
                 window = made;
                 if (closed) PostMessageW(made, 0x0010, IntPtr.Zero, IntPtr.Zero);
             }
+            // the picture is ready before the form is there: until its first one, a window is only its shadow
+            IntPtr screen = GetDC(made);
+            MakePicture(screen);
+            ReleaseDC(made, screen);
             shownAt = Environment.TickCount64;
             ShowWindow(made, 4 /* shown, the keyboard left where it is */);
+            UpdateWindow(made);
             SetTimer(made, 1, TickMilliseconds, IntPtr.Zero);
             while (GetMessageW(out Message message, IntPtr.Zero, 0, 0) > 0)
             {
@@ -169,25 +178,70 @@ internal static class StartForm
         {
             case 0x000F:   // WM_PAINT
                 IntPtr paint = BeginPaint(at, out PaintData data);
-                Draw(paint);
+                Paint(paint, data.Area);
                 EndPaint(at, ref data);
                 return IntPtr.Zero;
             case 0x0113:   // WM_TIMER
                 Tick(at);
                 return IntPtr.Zero;
-            case 0x0014:   // WM_ERASEBKGND: Draw fills it
+            case 0x0014:   // WM_ERASEBKGND: the picture covers it
                 return 1;
             case 0x0010:   // WM_CLOSE
                 lock (gate) window = IntPtr.Zero;
                 DestroyWindow(at);
                 return IntPtr.Zero;
             case 0x0002:   // WM_DESTROY
+                FreePicture();
                 PostQuitMessage(0);
                 return IntPtr.Zero;
         }
         return DefWindowProcW(at, message, wide, large);
     }
 
+    /// <summary>
+    /// Puts the part of the form that is due on the window, from its picture, in one go. Drawn on the window itself, the
+    /// bar was wiped and built up again at every step, with the icon and the texts made anew in between: a screen that
+    /// showed it just then made it flicker.
+    /// </summary>
+    private static void Paint(IntPtr paint, Rect due)
+    {
+        // Windows gave no picture: drawn on the window after all, rather than left empty
+        if (picture == IntPtr.Zero)
+        {
+            Draw(paint);
+            DrawBlocks(paint, 0);
+            return;
+        }
+        DrawBlocks(picture, drawn);
+        drawn = filled;
+        BitBlt(paint, due.Left, due.Top, due.Right - due.Left, due.Bottom - due.Top, picture, due.Left, due.Top, 0x00CC0020 /* copied as it is */);
+    }
+
+    /// <summary>Draws the form out of sight, but for the bar's blocks, which are added as it fills.</summary>
+    private static void MakePicture(IntPtr screen)
+    {
+        IntPtr made = CreateCompatibleDC(screen);
+        if (made == IntPtr.Zero) return;
+        IntPtr bitmap = CreateCompatibleBitmap(screen, Px(Width), Px(Height));
+        if (bitmap == IntPtr.Zero)
+        {
+            DeleteDC(made);
+            return;
+        }
+        (picture, pictureBitmap, bitmapBefore) = (made, bitmap, SelectObject(made, bitmap));
+        Draw(picture);
+    }
+
+    private static void FreePicture()
+    {
+        if (picture == IntPtr.Zero) return;
+        SelectObject(picture, bitmapBefore);
+        DeleteObject(pictureBitmap);
+        DeleteDC(picture);
+        picture = IntPtr.Zero;
+    }
+
+    /// <summary>Draws the form without the bar's blocks (<see cref="DrawBlocks"/>).</summary>
     private static void Draw(IntPtr paint)
     {
         int width = Px(Width), height = Px(Height);
@@ -219,8 +273,12 @@ internal static class StartForm
         Fill(paint, Lo, left, top, edge, barHeight);
         Fill(paint, Hi, left, top + barHeight - edge, barWidth, edge);
         Fill(paint, Hi, left + barWidth - edge, top, edge, barHeight);
-        for (int block = 0, shown = filled; block < shown; block++)
-            Fill(paint, Accent, Px(26 + 3 + block * 12), Px(112 + 3), Px(10), Px(12));
+    }
+
+    /// <summary>Draws the bar's blocks from one on, as many as are filled.</summary>
+    private static void DrawBlocks(IntPtr paint, int from)
+    {
+        for (int block = from; block < filled; block++) Fill(paint, Accent, Px(26 + 3 + block * 12), Px(112 + 3), Px(10), Px(12));
     }
 
     /// <summary>Writes one line in Tahoma, its baseline at the place given (at 96 DPI); gives back its width in pixels.</summary>
@@ -297,6 +355,9 @@ internal static class StartForm
     private static extern IntPtr CreateWindowExW(uint moreStyle, string kind, string title, uint style, int left, int top, int width, int height,
         IntPtr parent, IntPtr menu, IntPtr module, IntPtr data);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] private static extern bool UpdateWindow(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr window, IntPtr paint);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr SetTimer(IntPtr window, IntPtr id, uint milliseconds, IntPtr procedure);
     [DllImport("user32.dll")] private static extern int GetMessageW(out Message message, IntPtr window, uint from, uint to);
@@ -313,6 +374,11 @@ internal static class StartForm
     private static extern uint PrivateExtractIconsW(string file, int index, int width, int height, out IntPtr icon, out uint id, uint count, uint flags);
     [DllImport("user32.dll")] private static extern bool DrawIconEx(IntPtr paint, int left, int top, IntPtr icon, int width, int height, uint step, IntPtr brush, uint how);
     [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr paint);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr paint, int width, int height);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr paint);
+    [DllImport("gdi32.dll")]
+    private static extern bool BitBlt(IntPtr paint, int left, int top, int width, int height, IntPtr from, int fromLeft, int fromTop, uint how);
     [DllImport("gdi32.dll")] private static extern IntPtr CreateSolidBrush(uint colour);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr thing);
     [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr paint, IntPtr thing);

@@ -12,7 +12,7 @@ namespace EasyNdf.App.Tests;
 public sealed class StopLinesTests
 {
     private static FileRunner.Stop Stop(LoadProblem problem) => new(LoadProblemTexts.About(problem), LoadProblemTexts.Of(problem))
-        { OfSeveral = count => LoadProblemTexts.Of(problem, count), Effect = LoadProblemTexts.EffectOf(problem) };
+        { OfSeveral = count => LoadProblemTexts.Of(problem, count), Effect = LoadProblemTexts.EffectOf(problem), Look = LoadProblemTexts.LookOf(problem) };
 
     private static string[] Lines(params FileRunner.Stop[] stops) => [.. StopLines.Of(stops, null!, _ => { }).Select(line => string.Join(" | ", new[] { line.Name, line.Kind, line.What }.Where(part => part != "")))];
 
@@ -54,6 +54,16 @@ public sealed class StopLinesTests
     {
         PopupLine line = StopLines.Of([Stop(new LoadProblem(LoadFault.UnknownTrait, "WeaponDescriptor.ndf", "WeaponDescriptor_A_US", "KEX"))], null!, _ => { })[0];
         Assert.Equal("Trait KEX isn't in WeaponTraits.ndf\nWARNO closes when you open its Armory.\nWeaponDescriptor_A_US", line.Tip);
+    }
+
+    [Fact]
+    public void A_look_goes_by_its_unit_and_the_tooltip_by_its_own_name()
+    {
+        LoadProblem problem = new(LoadFault.TooManyParts, "DepictionAerialUnits.ndf", "V44X_US", "Descriptor_Unit_V44X_US", "TacticAerialDepictionRegistration", 33, 32);
+        PopupLine line = Assert.Single(StopLines.Of([Stop(problem)], null!, _ => { }));
+        Assert.Equal(("V44X", "33 moving parts: the game has room for 32", "33 moving parts: the game has room for 32\nMod generation will fail.\nV44X_US"), (line.Name, line.What, line.Tip));
+        // one no unit has
+        Assert.Equal("V44X_Flaps", Assert.Single(StopLines.Of([Stop(problem with { In = "V44X_Flaps", About = "" })], null!, _ => { })).Name);
     }
 
     /// <summary>Every fault has words of its own, with nothing left to fill in and no full stop, as it follows a name.</summary>

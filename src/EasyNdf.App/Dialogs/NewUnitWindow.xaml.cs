@@ -465,7 +465,7 @@ public partial class NewUnitWindow : UserControl
     /// <summary>A nation's row: its tick, mark, name and count; a click ticks or unticks it.</summary>
     private Bevel NationRow(string nation, string side, int count)
     {
-        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Margin = new Thickness(0, 0, 6, 0) };
+        var tick = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = filter.Nations.Contains(nation), IsHitTestVisible = false, Focusable = false, Margin = new Thickness(0, 0, 6, 0) };
         var mark = new NationMark(nation, side == UnitNames.SidesOf(game)[0]) { Margin = new Thickness(0, 0, 6, 0) };
         var countText = new TextBlock { Text = Texts.Number(count), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         countText.SetResourceReference(TextBlock.ForegroundProperty, "muted");
@@ -866,6 +866,7 @@ public partial class NewUnitWindow : UserControl
                 new("Units.Stat.Optics", unit => unit.Optics, false, null, (made, value) => made.Optics = value),
                 new("Units.Stat.Stealth", unit => unit.Stealth, false, null, (made, value) => made.Stealth = value),
                 new("Units.Pane.Fuel", unit => unit.Fuel, true, null, (made, value) => made.Fuel = (int)value),
+                new("Units.Pane.Autonomy", unit => unit.Autonomy, true, Texts.Get("Units.New.Seconds"), (made, value) => made.Autonomy = (int)value, OneOrMore: true),
                 new("Units.Pane.Vision", unit => unit.Vision, false, null, (made, value) => made.Vision = value),
                 // aircraft only, in percent: -30 is the game's -0.3
                 new("Units.Stat.Ecm", unit => unit.Flies ? unit.Ecm : null, false, null, (made, value) => made.Ecm = value, IsPercent: true),
@@ -903,6 +904,14 @@ public partial class NewUnitWindow : UserControl
             foreach (StatField field in asked) AddStatRow(grid, field, typed.GetValueOrDefault(field.Name) ?? "");
             StatsPanel.Children.Add(grid);
         }
+        ShowRoadSpeedKept();
+    }
+
+    /// <summary>The road speed an empty box keeps: the base unit's, or the one the speed typed takes along (<see cref="UnitValues.RoadSpeedAt"/>).</summary>
+    private void ShowRoadSpeedKept()
+    {
+        if (modelUnit is not null && statBoxes.FirstOrDefault(each => each.Field.Name == "Units.Stat.RoadSpeed").Box is TextBox box)
+            box.Tag = UnitNumbers.Of(UnitValues.RoadSpeedAt(StatGiven("Units.Stat.Speed"), modelUnit), 0);
     }
 
     /// <summary>A value's row: its name, and its box, with the model unit's value in it, dim, while it is empty; then what it is in.</summary>
@@ -938,6 +947,7 @@ public partial class NewUnitWindow : UserControl
     {
         ShowStatBox(box, field);
         if (field.Name == "Units.Stat.Cost") ShowPreview();
+        if (field.Name == "Units.Stat.Speed") ShowRoadSpeedKept();
         ShowButtons();
     }
 

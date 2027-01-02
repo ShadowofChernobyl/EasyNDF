@@ -85,7 +85,7 @@ public sealed class UnitTile : Grid
 
         nation.SetResourceReference(TextBlock.ForegroundProperty, "muted");
         nationMark = new NationMark(unit.Nation, firstSide);
-        var nationLine = new DockPanel { Margin = new Thickness(0, 2, 0, 0), Children = { nationMark, new StillText(nation) } };
+        nationLine = new DockPanel { Margin = new Thickness(0, 2, 0, 0), Children = { nationMark, new StillText(nation) } };
         cards.SetResourceReference(TextElement.ForegroundProperty, "muted");
         name.Inlines.Add(cards);
         name.Inlines.Add(nameText);
@@ -321,6 +321,27 @@ public sealed class UnitTile : Grid
         alreadyBand.Visibility = alreadyChosen ? Visibility.Visible : Visibility.Collapsed;
         Opacity = alreadyChosen ? 0.45 : 1;
         Cursor = alreadyChosen ? Cursors.Arrow : Cursors.Hand;
+        ShowState();
+    }
+
+    /// <summary>The line of the nation's mark and name under the unit's name.</summary>
+    private readonly DockPanel nationLine;
+
+    /// <summary>Whether the tick box shows a dash while the unit is not ticked (<see cref="ShowPartTick"/>).</summary>
+    private bool isPartTicked;
+
+    /// <summary>
+    /// The Transports pop-up's tile for several units, of a transport only some of them have: a dash in the tick box, and
+    /// how many have it at the right of the nation ("2 of 3").
+    /// </summary>
+    public void ShowPartTick(string count)
+    {
+        isPartTicked = true;
+        var number = new TextBlock { Text = count, FontSize = 10.5, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        number.SetResourceReference(TextBlock.ForegroundProperty, "accent");
+        DockPanel.SetDock(number, Dock.Right);
+        // before the nation's name, which takes the room left
+        nationLine.Children.Insert(nationLine.Children.Count - 1, number);
         ShowState();
     }
 
@@ -585,7 +606,7 @@ public sealed class UnitTile : Grid
     private void ShowState()
     {
         bool isSelected = selection.IsSelected(Unit), isLit = isSelected || IsMouseOver;
-        if (tickMark is not null) tickMark.Text = isSelected ? "✓" : "";
+        if (tickMark is not null) tickMark.Text = isSelected ? "✓" : isPartTicked ? "–" : "";
         // Tuned for speed: a tile that shows another unit as a list scrolls, or hears that some other was selected,
         // mostly looks as it did
         if (shownState == (isSelected, isLit)) return;

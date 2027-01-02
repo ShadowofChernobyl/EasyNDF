@@ -35,20 +35,27 @@ public static class ModStack
         {
             var layout = new List<object>();
             var placed = new HashSet<Mod>();
-            if (Data.State[LayoutKey] is JsonArray kept)
-                foreach (JsonNode? entry in kept)
-                {
-                    if (entry is JsonObject heading && (string?)heading["group"] is string name)
-                        layout.Add(new ModGroup(name, heading["on"]?.GetValue<bool>() != false, heading["folded"]?.GetValue<bool>() == true));
-                    else if (entry is JsonValue value && value.TryGetValue(out string? modName) && Data.ModStore.Find(modName) is Mod mod && placed.Add(mod))
-                        layout.Add(mod);
-                }
-            else
-                foreach (string name in NamesIn(OrderKey))
-                    if (Data.ModStore.Find(name) is Mod mod && placed.Add(mod)) layout.Add(mod);
+            foreach (object entry in Kept)
+                if (entry is ModGroup) layout.Add(entry);
+                else if (Data.ModStore.Find((string)entry) is Mod mod && placed.Add(mod)) layout.Add(mod);
             foreach (Mod mod in Data.Mods)
                 if (placed.Add(mod)) layout.Add(mod);
             return layout;
+        }
+    }
+
+    /// <summary>The list as it is kept: each mod by its name, and a <see cref="ModGroup"/> heading where each group starts.</summary>
+    private static List<object> Kept
+    {
+        get
+        {
+            if (Data.State[LayoutKey] is not JsonArray kept) return [.. NamesIn(OrderKey)];
+            var list = new List<object>();
+            foreach (JsonNode? entry in kept)
+                if (entry is JsonObject heading && (string?)heading["group"] is string group)
+                    list.Add(new ModGroup(group, heading["on"]?.GetValue<bool>() != false, heading["folded"]?.GetValue<bool>() == true));
+                else if (entry is JsonValue value && value.TryGetValue(out string? mod)) list.Add(mod);
+            return list;
         }
     }
 
@@ -91,33 +98,96 @@ public static class ModStack
     /// <summary>
     /// Keeps a new list, its mods' order also as "modOrder", for what reads only that. <paramref name="outside"/>, when
     /// given, names the mods placed below a group's box; then, or otherwise, every mod in no group with a heading above
-    /// it is kept as below a box, so each box stays as it shows whatever moves around it.
+    /// it is kept as below a box, so each box stays as it shows whatever moves around it. The mods whose files could not
+    /// be read keep their places too (<see cref="WithUnread"/>).
     /// </summary>
     private static void SaveLayout(List<object> layout, HashSet<string>? outside = null)
     {
         outside ??= [.. NamesIn(OutKey)];
+        if (Data.ModStore.Unreadable.Count > 0) layout = WithUnread(layout, outside);
         var below = new List<JsonNode?>();
         bool inGroup = false, headingAbove = false;
         foreach (object entry in layout)
             if (entry is ModGroup) inGroup = headingAbove = true;
-            else if (entry is Mod mod)
+            else
             {
-                if (outside.Contains(mod.Name)) inGroup = false;
-                if (!inGroup && headingAbove) below.Add(mod.Name);
+                if (outside.Contains(NameOf(entry))) inGroup = false;
+                if (!inGroup && headingAbove) below.Add(NameOf(entry));
             }
         if (below.Count > 0) Data.State[OutKey] = new JsonArray([.. below]);
         else Data.State.Remove(OutKey);
         if (layout.OfType<ModGroup>().Any())
             Data.State[LayoutKey] = new JsonArray([.. layout.Select(entry => entry is ModGroup group
                 ? new JsonObject { ["group"] = group.Name, ["on"] = group.IsOn, ["folded"] = group.IsFolded }
-                : (JsonNode?)((Mod)entry).Name)]);
+                : (JsonNode?)NameOf(entry))]);
         else Data.State.Remove(LayoutKey);
-        Data.State[OrderKey] = new JsonArray([.. layout.OfType<Mod>().Select(mod => (JsonNode?)mod.Name)]);
+        Data.State[OrderKey] = new JsonArray([.. layout.Where(entry => entry is not ModGroup).Select(entry => (JsonNode?)NameOf(entry))]);
         Data.SaveState();
         ModConflictList.Forget();
         // no mod's contents changed: Undo keeps their fingerprints (UndoHistory.ModsChanged)
         Data.TellModsChanged(new ModsChange(OrderOnly: true));
     }
+
+    /// <summary>The name of a list's mod: one that is there, or one whose file could not be read, which is a name alone.</summary>
+    private static string NameOf(object entry) => entry as string ?? ((Mod)entry).Name;
+
+    /// <summary>The file that could not be read of the mod with this name; null for a mod that is there, or that is gone.</summary>
+    private static UnreadableMod? UnreadOf(string name) => Data.ModStore.Find(name) is not null ? null
+        // one with its mistake before its name goes by its file's name
+        : Data.ModStore.Unreadable.FirstOrDefault(file => file.Mod == name || file.Mod == FileNames.ForName(name));
+
+    /// <summary>
+    /// A new list with the mods whose files could not be read back in it, by name: no list shows them, so each stays
+    /// where it was, after what it came after, in its group or in none. Left out, one came back last in the list once
+    /// its file was put right.
+    /// </summary>
+    /// <param name="outside">The mods below a group's box, by name: takes those of them in no group.</param>
+    private static List<object> WithUnread(List<object> layout, HashSet<string> outside)
+    {
+        List<object> before = Kept, list = [.. layout];
+        List<string?> groupsBefore = GroupNamesOf(before, [.. NamesIn(OutKey)]);
+        for (int at = 0; at < before.Count; at++)
+        {
+            if (before[at] is not string name || UnreadOf(name) is null) continue;
+            bool isInGroup = groupsBefore[at] is not null;
+            if (!isInGroup) outside.Add(name);
+            List<string?> groups = GroupNamesOf(list, outside);
+            int place = 0;
+            for (int above = at - 1; above >= 0; above--)
+            {
+                string? group = groupsBefore[above];
+                int there = before[above] is ModGroup heading ? IndexOfGroup(list, heading.Name) : list.FindIndex(entry => entry is not ModGroup && NameOf(entry) == (string)before[above]);
+                // gone, or moved to another group since; the mods of a group deleted are where they were
+                if (there < 0 || (groups[there] != group && (group is null || IndexOfGroup(list, group) >= 0))) continue;
+                place = there + 1;
+                // in no group, so below the whole box above it
+                while (!isInGroup && groups[there] is not null && place < list.Count && list[place] is not ModGroup && groups[place] == groups[there]) place++;
+                break;
+            }
+            list.Insert(place, name);
+        }
+        return list;
+    }
+
+    /// <summary>The name of the group each line of a list is in, as <see cref="GroupsOf"/> finds them; null for none.</summary>
+    private static List<string?> GroupNamesOf(List<object> list, HashSet<string> outside)
+    {
+        var groups = new List<string?>();
+        string? group = null;
+        foreach (object entry in list)
+        {
+            if (entry is ModGroup heading) group = heading.Name;
+            else if (outside.Contains(NameOf(entry))) group = null;
+            groups.Add(group);
+        }
+        return groups;
+    }
+
+    private static int IndexOfGroup(List<object> list, string name) => list.FindIndex(entry => entry is ModGroup group && group.Name == name);
+
+    /// <summary>The mods that are on and whose files could not be read, by name: they stay on, unless they are of another game than <paramref name="game"/>.</summary>
+    private static IEnumerable<string> UnreadOn(GameTitle? game) =>
+        Data.ModStore.Unreadable.Count == 0 ? [] : NamesIn(OnKey).Where(name => UnreadOf(name) is UnreadableMod file && (game is null || file.Game == game));
 
     /// <summary>
     /// Puts mods just made that have no place in the list yet at its end, in the order given: a backup's mods keep
@@ -148,17 +218,20 @@ public static class ModStack
     public static void ChangeGroup(string name, ModGroup changed)
     {
         List<object> layout = [.. Layout];
-        int at = layout.FindIndex(entry => entry is ModGroup group && group.Name == name);
+        int at = IndexOfGroup(layout, name);
         if (at < 0) return;
         bool switchedOn = changed.IsOn && layout[at] is ModGroup { IsOn: false };
         layout[at] = changed;
+        // in the list kept too, where a mod whose file could not be read is found in its group by name
+        if (Data.State[LayoutKey] is JsonArray kept)
+            foreach (JsonObject heading in kept.OfType<JsonObject>().Where(heading => (string?)heading["group"] == name)) heading["group"] = changed.Name;
         SaveLayout(layout);
         // a group switched on brings its mods back: mods of one game run at a time, the game of its first mod that is on
         if (switchedOn && Running.FirstOrDefault(mod => GroupOf(mod)?.Name == changed.Name) is Mod first)
         {
             List<Mod> otherGame = [.. Ordered.Where(each => each.Game != first.Game && IsOn(each))];
             if (otherGame.Count == 0) return;
-            List<string> names = [.. Ordered.Where(each => IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name)];
+            List<string> names = [.. Ordered.Where(each => IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name), .. UnreadOn(first.Game)];
             Data.State[OnKey] = new JsonArray([.. names.Select(name => (JsonNode?)name)]);
             Data.SaveState();
             ModConflictList.Forget();
@@ -168,14 +241,14 @@ public static class ModStack
     }
 
     /// <summary>
-    /// A group folded or unfolded: kept, and nothing else is told, as no mod runs differently. Tuned for speed: telling
+    /// Groups folded or unfolded: kept, and nothing else is told, as no mod runs differently. Tuned for speed: telling
     /// every tab the mods changed made each fold take some 300 ms. Keep it that way when tidying.
     /// </summary>
-    public static void FoldGroup(string name, bool folded)
+    public static void FoldGroups(IReadOnlyCollection<string> names, bool folded)
     {
         if (Data.State[LayoutKey] is not JsonArray kept) return;
         foreach (JsonNode? entry in kept)
-            if (entry is JsonObject heading && (string?)heading["group"] == name) heading["folded"] = folded;
+            if (entry is JsonObject heading && (string?)heading["group"] is string name && names.Contains(name)) heading["folded"] = folded;
         Data.SaveState();
     }
 
@@ -272,7 +345,7 @@ public static class ModStack
     {
         SessionLog.Write("Mods", (on ? "Switched on " : "Switched off ") + mod.Name);
         List<Mod> otherGame = on ? [.. Ordered.Where(each => !ReferenceEquals(each, mod) && each.Game != mod.Game && IsOn(each))] : [];
-        List<string> names = [.. Ordered.Where(each => ReferenceEquals(each, mod) ? on : IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name)];
+        List<string> names = [.. Ordered.Where(each => ReferenceEquals(each, mod) ? on : IsOn(each) && !otherGame.Contains(each)).Select(each => each.Name), .. UnreadOn(on ? mod.Game : null)];
         Data.State[OnKey] = new JsonArray([.. names.Select(name => (JsonNode?)name)]);
         Data.SaveState();
         ModConflictList.Forget();

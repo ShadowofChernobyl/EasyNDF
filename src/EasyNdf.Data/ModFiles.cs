@@ -62,14 +62,16 @@ public static partial class ModFiles
         catch (FormatException) { return null; }
     }
 
-    /// <summary>The files a mod file or backup carries, by name; none when it carries none, or one is not base64 text.</summary>
-    private static Dictionary<string, byte[]> CarriedFilesFromJson(JsonNode? files)
+    /// <summary>The files a mod file or backup carries, by name; none when it carries none.</summary>
+    /// <param name="damaged">Takes the names of those that can't be read, for the import to say.</param>
+    private static Dictionary<string, byte[]> CarriedFilesFromJson(JsonNode? files, HashSet<string> damaged)
     {
         var carried = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach ((string name, JsonNode? text) in files as JsonObject ?? [])
         {
-            // a damaged file is left out; its rule says so on export
+            // a damaged file is left out; its rule says so on export too
             if (BytesIn(text) is byte[] bytes) carried[name] = bytes;
+            else damaged.Add(name);
         }
         return carried;
     }
@@ -185,6 +187,8 @@ public static partial class ModFiles
                 if (i == 0 && mod.Nations.Count > 0) entry["Nations"] = NationsToJson(mod);
                 if (i == 0 && mod.Specialties.Count > 0) entry["Specialties"] = SpecialtiesToJson(mod);
                 if (i == 0 && mod.Abilities.Count > 0) entry["Abilities"] = AbilitiesToJson(mod);
+                if (i == 0 && mod.EffectEdits.Count > 0) entry["EffectEdits"] = EffectEditsToJson(mod);
+                if (i == 0 && mod.WeaponTraits.Count > 0) entry["WeaponTraits"] = WeaponTraitsToJson(mod);
                 if (i == 0 && mod.WeaponEdits.Count > 0) entry["WeaponEdits"] = WeaponEditsToJson(mod);
                 if (i == 0 && mod.Weapons.Count > 0) entry["Weapons"] = WeaponsToJson(mod);
                 if (i == 0 && mod.UnitDeckNumbers.Count > 0) entry["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -207,7 +211,7 @@ public static partial class ModFiles
     {
         JsonNode? json;
         try { json = JsonFiles.Parse(text); }
-        catch (JsonException error) { throw new ModFileException(DataTexts.Get("Rules.ModFile.NotJson", ("problem", error.Message))); }
+        catch (JsonException error) { throw new ModFileException(DataTexts.Get("Rules.ModFile.NotJson", ("problem", error.Message)), error); }
         return FromJson(json, fileName, text.Length);
     }
 
@@ -224,14 +228,26 @@ public static partial class ModFiles
         ReadOnlySpan<byte> bytes = utf8;
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) bytes = bytes[3..];
         JsonNode? json;
-        try { json = JsonNode.Parse(bytes); }
-        catch (JsonException error) { throw new ModFileException(DataTexts.Get("Rules.ModFile.NotJson", ("problem", error.Message))); }
+        try { json = JsonFiles.Parse(bytes); }
+        catch (JsonException error) { throw new ModFileException(DataTexts.Get("Rules.ModFile.NotJson", ("problem", error.Message)), error); }
         // the file's length stands in for its text's: the same but for letters outside English, and only an estimate is made of it
         return FromJson(json, fileName, utf8.Length);
     }
 
-    /// <summary>The mods a mod file or a backup read as JSON holds.</summary>
+    /// <summary>
+    /// The mods a mod file or a backup read as JSON holds. One with a value of another kind than its place takes (a list
+    /// for a name, say, in a file changed by hand) is refused as any damaged file is.
+    /// </summary>
     private static List<Mod> FromJson(JsonNode? json, string fileName, long length)
+    {
+        try { return ModsIn(json, fileName, length); }
+        catch (Exception problem) when (problem is InvalidOperationException or ArgumentException or FormatException or OverflowException)
+        {
+            throw new ModFileException(DataTexts.Get("Rules.ModFile.NotJson", ("problem", problem.Message)), problem);
+        }
+    }
+
+    private static List<Mod> ModsIn(JsonNode? json, string fileName, long length)
     {
         List<Mod>? mods = null;
         if (json is JsonObject modFile && modFile["Presets"] is JsonArray presets)
@@ -273,12 +289,16 @@ public static partial class ModFiles
         mod.Nations = NationsFromJson(modFile["Nations"]);
         mod.Specialties = SpecialtiesFromJson(modFile["Specialties"]);
         mod.Abilities = AbilitiesFromJson(modFile["Abilities"]);
+        mod.EffectEdits = EffectEditsFromJson(modFile["EffectEdits"]);
+        mod.WeaponTraits = WeaponTraitsFromJson(modFile["WeaponTraits"]);
         mod.WeaponEdits = WeaponEditsFromJson(modFile["WeaponEdits"]);
         mod.Weapons = WeaponsFromJson(modFile["Weapons"]);
         mod.UnitDeckNumbers = DeckNumbersFromJson(modFile["DeckNumbers"]);
         mod.WasOn = modFile["On"] is JsonValue on && on.TryGetValue(out bool isOn) ? isOn : null;
-        mod.CarriedFiles = CarriedFilesFromJson(modFile["Files"]);
-        mod.CarriedPictures = CarriedPicturesFromJson(modFile[PicturesKey]);
+        var damaged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        mod.CarriedFiles = CarriedFilesFromJson(modFile["Files"], damaged);
+        mod.CarriedPictures = CarriedPicturesFromJson(modFile[PicturesKey], damaged);
+        mod.DamagedFiles = damaged;
         return mod;
     }
 
@@ -288,9 +308,10 @@ public static partial class ModFiles
         // a backup's files and pictures ride with its first entry, for every mod: read once and shared, and taken out
         // of the entry, which is copied below. Read again for each mod, a backup of 40 mods with 500 MB of files ran out of memory.
         Dictionary<string, byte[]> files = [], pictures = [];
+        var damaged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (list.OfType<JsonObject>().FirstOrDefault() is JsonObject first)
         {
-            (files, pictures) = (CarriedFilesFromJson(first["Files"]), CarriedPicturesFromJson(first[PicturesKey]));
+            (files, pictures) = (CarriedFilesFromJson(first["Files"], damaged), CarriedPicturesFromJson(first[PicturesKey], damaged));
             first.Remove("Files");
             first.Remove(PicturesKey);
         }
@@ -328,6 +349,10 @@ public static partial class ModFiles
             if (withSpecialties is not null) mod.Specialties = SpecialtiesFromJson(withSpecialties["Specialties"]);
             JsonObject? withAbilities = byMod[name].FirstOrDefault(e => e["Abilities"] is JsonArray);
             if (withAbilities is not null) mod.Abilities = AbilitiesFromJson(withAbilities["Abilities"]);
+            JsonObject? withEffectEdits = byMod[name].FirstOrDefault(e => e["EffectEdits"] is JsonArray);
+            if (withEffectEdits is not null) mod.EffectEdits = EffectEditsFromJson(withEffectEdits["EffectEdits"]);
+            JsonObject? withWeaponTraits = byMod[name].FirstOrDefault(e => e["WeaponTraits"] is JsonArray);
+            if (withWeaponTraits is not null) mod.WeaponTraits = WeaponTraitsFromJson(withWeaponTraits["WeaponTraits"]);
             JsonObject? withWeaponEdits = byMod[name].FirstOrDefault(e => e["WeaponEdits"] is JsonArray);
             if (withWeaponEdits is not null) mod.WeaponEdits = WeaponEditsFromJson(withWeaponEdits["WeaponEdits"]);
             JsonObject? withWeapons = byMod[name].FirstOrDefault(e => e["Weapons"] is JsonArray);
@@ -337,9 +362,54 @@ public static partial class ModFiles
             mod.WasOn = byMod[name].Select(e => e["On"]).OfType<JsonValue>().FirstOrDefault() is JsonValue on && on.TryGetValue(out bool wasOn) ? wasOn : null;
             mod.CarriedFiles = files;
             mod.CarriedPictures = pictures;
+            mod.DamagedFiles = damaged;
             mods.Add(mod);
         }
         return mods;
+    }
+
+    /// <summary>
+    /// A list of rules as the app keeps them (<see cref="RuleLoading.LoadRules"/>), each value of the kind its place takes: in a
+    /// file made by hand or by a script a switch can be "true" or 1, and a value a number. The engine runs them so, but the app reads
+    /// a switch as a switch, and a mod with such a rule kept it from starting.
+    /// </summary>
+    public static JsonArray LoadRules(JsonNode? list)
+    {
+        JsonArray rules = RuleLoading.LoadRules(list);
+        foreach (JsonNode? each in rules)
+        {
+            if (each is not JsonObject rule) continue;
+            foreach (string name in RuleSwitches) AsSwitch(rule, name);
+            foreach (string name in RuleTexts) AsText(rule, name);
+            // a rule type's own settings are texts too, but for the switches and a file's size; the Armory's rules have them as it made them
+            if (rule["Params"] is JsonObject settings && rule[Divisions.DivisionChangeRules.ArmoryKey] is null)
+                foreach (string name in settings.Where(each => each.Key != "Size" && each.Value?.GetValueKind() == JsonValueKind.Number).Select(each => each.Key).ToList()) AsText(settings, name);
+            foreach (string part in RuleParts)
+                foreach (JsonNode? row in rule[part] as JsonArray ?? [])
+                {
+                    if (row is not JsonObject its) continue;
+                    AsSwitch(its, "ManualOverride");
+                    foreach (string name in RowTexts) AsText(its, name);
+                }
+        }
+        return rules;
+    }
+
+    private static readonly string[] RuleSwitches = ["Enabled", "Collapsed", "OutOfGroup"], RuleTexts = ["Name", "Kind", "LogicGate"], RuleParts = ["Conditions", "Actions"],
+        RowTexts = ["Name", "Operand", "Operator", "Value", "CustomOperand", "Target", "CustomTarget"];
+
+    private static void AsSwitch(JsonObject of, string name)
+    {
+        if (of[name] is not JsonNode value || value.GetValueKind() is JsonValueKind.True or JsonValueKind.False) return;
+        of[name] = value.GetValueKind() == JsonValueKind.String && bool.TryParse((string?)value, out bool said) ? said : JsonValues.IsTruthy(value);
+    }
+
+    private static void AsText(JsonObject of, string name)
+    {
+        if (of[name] is not JsonNode value || value.GetValueKind() == JsonValueKind.String) return;
+        string text = JsonValues.AsText(value);
+        // 1e-05, as some programs write 0.00001: in a text the engine reads no number in it
+        of[name] = text.Contains('e', StringComparison.OrdinalIgnoreCase) && JsonValues.Number(value) is double number ? JsNumber.ToText(number) : text;
     }
 
     /// <summary>
@@ -357,7 +427,7 @@ public static partial class ModFiles
         // way when tidying.
         JsonNode?[] rules = [.. presets.Select(preset => preset!["Rules"])];
         var tidied = new JsonArray[rules.Length];
-        OwnThreads.For(rules.Length, i => tidied[i] = RuleLoading.LoadRules(rules[i]));
+        OwnThreads.For(rules.Length, i => tidied[i] = LoadRules(rules[i]));
 
         var mod = new Mod { Name = modName };
         for (int i = 0; i < presets.Count; i++)
@@ -389,11 +459,11 @@ public static partial class ModFiles
             x is JsonObject entry && (entry["Rules"] is JsonArray || JsonValues.IsTruthy(entry["Conditions"]) || JsonValues.IsTruthy(entry["Actions"])));
     }
 
-    /// <summary>"WTO.mod.json" and "WTO.json" both give "WTO".</summary>
-    private static string NameFromFileName(string fileName)
+    /// <summary>"WTO.mod.json", "WTO.json" and "WTO.mod.zip" all give "WTO".</summary>
+    public static string NameFromFileName(string fileName)
     {
         string name = Path.GetFileName(fileName);
-        foreach (string ending in new[] { ".mod.json", ".json" })
+        foreach (string ending in new[] { ".mod.json", ".json", ModPackage.Extension })
             if (name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) return name[..^ending.Length];
         return name;
     }
@@ -421,6 +491,8 @@ public static partial class ModFiles
         if (mod.Nations.Count > 0) json["Nations"] = NationsToJson(mod);
         if (mod.Specialties.Count > 0) json["Specialties"] = SpecialtiesToJson(mod);
         if (mod.Abilities.Count > 0) json["Abilities"] = AbilitiesToJson(mod);
+        if (mod.EffectEdits.Count > 0) json["EffectEdits"] = EffectEditsToJson(mod);
+        if (mod.WeaponTraits.Count > 0) json["WeaponTraits"] = WeaponTraitsToJson(mod);
         if (mod.WeaponEdits.Count > 0) json["WeaponEdits"] = WeaponEditsToJson(mod);
         if (mod.Weapons.Count > 0) json["Weapons"] = WeaponsToJson(mod);
         if (mod.UnitDeckNumbers.Count > 0) json["DeckNumbers"] = DeckNumbersToJson(mod);
@@ -504,9 +576,10 @@ public static partial class ModFiles
     /// <summary>The units a mod adds, as the mod file keeps them.</summary>
     private static JsonArray UnitsToJson(Mod mod) => new([.. mod.Units.Select(unit => (JsonNode)unit.ToJson())]);
 
-    /// <summary>The units a mod file adds; none when it adds none.</summary>
+    /// <summary>The units a mod file adds; none when it adds none. One without a unit's descriptor is left out, as a nameless ability is: no rule can be made for it.</summary>
     private static List<Units.ModUnit> UnitsFromJson(JsonNode? units) =>
-        [.. (units as JsonArray ?? []).OfType<JsonObject>().Select(Units.ModUnit.FromJson)];
+        [.. (units as JsonArray ?? []).OfType<JsonObject>().Select(Units.ModUnit.FromJson)
+            .Where(unit => unit.Descriptor.StartsWith("Descriptor_Unit_", StringComparison.Ordinal) || Units.UnitChangeRules.IsSteelDivisionDefence(unit.Descriptor))];
 
     /// <summary>A mod's changes to the game's units, as the mod file keeps them.</summary>
     private static JsonArray TabsToJson(Mod mod) => new([.. mod.Tabs.Select(tab => (JsonNode)tab.ToJson())]);
@@ -523,6 +596,16 @@ public static partial class ModFiles
 
     private static List<Units.ModAbility> AbilitiesFromJson(JsonNode? abilities) =>
         [.. (abilities as JsonArray ?? []).OfType<JsonObject>().Select(Units.ModAbility.FromJson).Where(ability => ability.Name != "")];
+
+    private static JsonArray EffectEditsToJson(Mod mod) => new([.. mod.EffectEdits.Select(edit => (JsonNode)edit.ToJson())]);
+
+    private static List<Units.EffectEdit> EffectEditsFromJson(JsonNode? edits) =>
+        [.. (edits as JsonArray ?? []).OfType<JsonObject>().Select(Units.EffectEdit.FromJson).OfType<Units.EffectEdit>()];
+
+    private static JsonArray WeaponTraitsToJson(Mod mod) => new([.. mod.WeaponTraits.Select(trait => (JsonNode)trait.ToJson())]);
+
+    private static List<Weapons.ModWeaponTrait> WeaponTraitsFromJson(JsonNode? traits) =>
+        [.. (traits as JsonArray ?? []).OfType<JsonObject>().Select(Weapons.ModWeaponTrait.FromJson).Where(trait => trait.Name != "")];
 
     private static JsonArray SpecialtiesToJson(Mod mod) => new([.. mod.Specialties.Select(specialty => (JsonNode)specialty.ToJson())]);
 
@@ -600,4 +683,6 @@ public static partial class ModFiles
 }
 
 /// <summary>A file that is not a mod or a backup. The message says why, in the HTML app's words.</summary>
-public sealed class ModFileException(string message) : Exception(message);
+/// <param name="message">Why.</param>
+/// <param name="problem">What .NET found wrong with its text; null for a text that is fine and no mod.</param>
+public sealed class ModFileException(string message, Exception? problem = null) : Exception(message, problem);

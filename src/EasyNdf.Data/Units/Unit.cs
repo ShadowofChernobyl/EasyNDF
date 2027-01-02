@@ -85,7 +85,9 @@ public sealed class Unit
     public double? Cost { get; init; }
 
     /// <summary>Its strength: how much damage it takes to destroy it.</summary>
-    public double? Strength { get; init; }
+    public double? Strength { get => strength; init => strength = value; }
+
+    private double? strength;
 
     /// <summary>A squad's soldiers (SoldierCount); null for a unit that is not a squad.</summary>
     public int? Soldiers { get; init; }
@@ -111,13 +113,32 @@ public sealed class Unit
     public double? SpeedScale { get; init; } = 1;
 
     /// <summary>
-    /// Whether its speed is a plane's in flight (Steel Division 2's TAirplaneMovementModuleDescriptor's Speed) rather
-    /// than a land unit's (Maxspeed), so a change is written where it was read.
+    /// Whether its speed is a plane's in flight, so a change is written where it was read: WARNO's SpeedInKmph (beside the
+    /// MaxSpeedInKmph every unit has), Steel Division 2's TAirplaneMovementModuleDescriptor's Speed (a land unit has
+    /// Maxspeed instead).
     /// </summary>
     public bool SpeedIsInFlight { get; init; }
 
-    /// <summary>Its speed on roads, in km/h.</summary>
+    /// <summary>Its speed on roads, in km/h, as its card shows it.</summary>
     public double? RoadSpeed { get; init; }
+
+    /// <summary>
+    /// How many times its speed a unit drives on roads (WARNO's SpeedBonusFactorOnRoad, Steel Division 2's 1 +
+    /// SpeedBonusOnRoad); null without one. <see cref="RoadSpeed"/> is only what the card says: a change to it changes this
+    /// one too (<see cref="RoadFactorFor"/>).
+    /// </summary>
+    public double? RoadFactor { get; init; }
+
+    /// <summary>
+    /// The <see cref="RoadFactor"/> that goes with a road speed: every ground unit of WARNO drives 1.25 times what its card
+    /// says there, and the cards of Steel Division 2 say 0.312 of the files' speed. WARNO stops at one below 1, so a unit is
+    /// never slower on roads than off them.
+    /// </summary>
+    /// <param name="roadSpeed">The speed on roads, as the card shows it.</param>
+    /// <param name="speed">The unit's speed, as the files have it.</param>
+    /// <param name="game">The game the unit is from.</param>
+    public static double RoadFactorFor(double roadSpeed, double speed, Game.GameTitle game) =>
+        Math.Max(1, Math.Round(roadSpeed / speed * (game == Game.GameTitle.SteelDivision2 ? 1 / 0.312 : 1.25), 3));
 
     /// <summary>How fast it speeds up, in the game's GRU a second each second (WARNO's MaxAccelerationGRU); null when not given.</summary>
     public double? AccelerationGru { get; init; }
@@ -155,6 +176,23 @@ public sealed class Unit
     /// <summary>Its fuel.</summary>
     public double? Fuel { get; init; }
 
+    /// <summary>How long a full tank lasts while it drives or flies, in seconds (FuelMoveDuration), however much fuel that is.</summary>
+    public double? Autonomy { get; init; }
+
+    /// <summary>
+    /// How far some seconds of driving take a WARNO unit, in whole kilometers as its card shows them for a full tank: off
+    /// roads, and on roads for one that drives there faster (a helicopter has the one number). Null for a plane, whose card
+    /// shows the seconds, and for Steel Division 2.
+    /// </summary>
+    /// <param name="seconds">The seconds, such as its <see cref="Autonomy"/>.</param>
+    public (int OffRoads, int? OnRoads)? KilometersIn(double seconds)
+    {
+        if (SpeedIsInFlight || SpeedScale != 1 || Speed is not double speed) return null;
+        // the game has 2.92198967 GRU to a meter (LBUToGRUConversionFactor) and shows a thousand of them as a kilometer, the rest cut off
+        double offRoads = seconds * speed / 3.6 * 2.92198967 / 1000;
+        return ((int)Math.Floor(offRoads + 1e-6), RoadFactor is double factor ? (int)Math.Floor(offRoads * factor + 1e-6) : null);
+    }
+
     /// <summary>The supply a supply unit carries (WARNO's SupplyCapacity); null for a unit that carries none.</summary>
     public double? Supply { get; init; }
 
@@ -162,7 +200,9 @@ public sealed class Unit
     /// How far outside its side's deployment zones it may be placed (WARNO's DeploymentShiftGRU, which the game shows
     /// as metres); null for a unit without it, which deploys only inside them.
     /// </summary>
-    public double? ForwardDeploy { get; init; }
+    public double? ForwardDeploy { get => forwardDeploy; init => forwardDeploy = value; }
+
+    private double? forwardDeploy;
 
     /// <summary>
     /// Its ECM: a guided missile's chance to hit it is multiplied by (1 + ECM), so -0.3 leaves 70% of it; WARNO's
@@ -171,22 +211,38 @@ public sealed class Unit
     public double? Ecm { get; init; }
 
     /// <summary>Its specialties, as the game names them.</summary>
-    public IReadOnlyList<string> Specialties { get; init; } = [];
+    public IReadOnlyList<string> Specialties { get => specialties; init => specialties = value; }
+
+    private IReadOnlyList<string> specialties = [];
+
+    /// <summary>The same unit with other specialties on its card; this one stays as it is.</summary>
+    internal Unit WithSpecialties(IReadOnlyList<string> shown)
+    {
+        var copy = (Unit)MemberwiseClone();
+        copy.specialties = shown;
+        return copy;
+    }
 
     /// <summary>
     /// The abilities it has (TCapaciteModuleDescriptor's DefaultSkillList), each without "Capacite_": "Choc",
     /// "resolute"; null when it has no abilities module.
     /// </summary>
-    public IReadOnlyList<string>? Abilities { get; init; }
+    public IReadOnlyList<string>? Abilities { get => abilities; init => abilities = value; }
+
+    private IReadOnlyList<string>? abilities;
 
     /// <summary>The orders of the order panel's Special column it can be given (smoke, unload, sell), for where an ability's button goes.</summary>
-    public SpecialOrders SpecialOrders { get; init; }
+    public SpecialOrders SpecialOrders { get => specialOrders; init => specialOrders = value; }
+
+    private SpecialOrders specialOrders;
 
     /// <summary>The list of the orders it takes (its ValidOrders): "Descriptor_OrderAvailability_AMX_30_FR"; null when it names none.</summary>
     public string? OrderList { get; init; }
 
     /// <summary>Its tags (TTagsModuleDescriptor's TagSet), such as "Infanterie" or "Crew": what a transport looks at.</summary>
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    public IReadOnlyList<string> Tags { get => tags; init => tags = value; }
+
+    private IReadOnlyList<string> tags = [];
 
     /// <summary>
     /// Whether it is a command unit: the game tags those "Commandant" (they have a commander module too). A deck
@@ -201,16 +257,22 @@ public sealed class Unit
     /// As a transport, the tags of the units it can carry (its TTransporterModuleDescriptor's TransportableTagSet), such
     /// as "Crew"; null for a unit that is not a transport.
     /// </summary>
-    public IReadOnlyList<string>? CarriesTags { get; init; }
+    public IReadOnlyList<string>? CarriesTags { get => carriesTags; init => carriesTags = value; }
+
+    private IReadOnlyList<string>? carriesTags;
 
     /// <summary>As a transport, how many seats it has (NbSeatsAvailable); null for a unit that is not one.</summary>
-    public double? Seats { get; init; }
+    public double? Seats { get => seats; init => seats = value; }
+
+    private double? seats;
 
     /// <summary>
     /// How many seats it takes in a transport (its TTransportableModuleDescriptor's NbSeatsOccupied); null for a unit
     /// that cannot ride in one, such as a tank.
     /// </summary>
-    public double? SeatsTaken { get; init; }
+    public double? SeatsTaken { get => seatsTaken; init => seatsTaken = value; }
+
+    private double? seatsTaken;
 
     /// <summary>
     /// Whether the game gives it a number for deck codes (DeckSerializer.ndf's UnitIds). A unit without one cannot be
@@ -271,7 +333,9 @@ public sealed class Unit
     /// A plane's ways to attack, by priority (AttackStrategiesDescriptorsSortedByPriority), such as
     /// "DogfightAttackStrategyDescriptor"; null for a unit with none.
     /// </summary>
-    public IReadOnlyList<string>? AttackStrategies { get; init; }
+    public IReadOnlyList<string>? AttackStrategies { get => attackStrategies; init => attackStrategies = value; }
+
+    private IReadOnlyList<string>? attackStrategies;
 
     /// <summary>
     /// The same unit with the name and picture a mod gives it, where its own files cannot say them: a unit another mod
@@ -293,6 +357,23 @@ public sealed class Unit
         var copy = (Unit)MemberwiseClone();
         copy.name = shownName;
         if (picture is not null) copy.pictureSource = picture;
+        return copy;
+    }
+
+    /// <summary>What of it the game's traits rest on; null for a unit of another game, or one not read from the game's files.</summary>
+    public UnitBuild? Build { get => build; init => build = value; }
+
+    private UnitBuild? build;
+
+    /// <summary>The same unit with the parts its traits give it (<see cref="GameTraits.On"/>); this one stays as it is.</summary>
+    internal Unit With(UnitParts parts)
+    {
+        var copy = (Unit)MemberwiseClone();
+        (copy.build, copy.abilities, copy.tags, copy.carriesTags, copy.seatsTaken, copy.attackStrategies, copy.strength, copy.forwardDeploy) =
+            (parts.Build, parts.Abilities, parts.Tags, parts.Carries, parts.SeatsTaken, parts.Ways, parts.Strength, parts.ForwardDeploy);
+        // every transport of the game has one seat, and every unit that rides takes one
+        copy.seats = parts.Carries is null ? null : seats ?? 1;
+        if (parts.Build.Orders.Count > 0) copy.specialOrders = OnOrder.SpecialIn(parts.Build.Orders);
         return copy;
     }
 
@@ -346,6 +427,9 @@ public sealed record UnitCatalog(
 
     /// <summary>The unit specialties the game describes (UnitSpecialties.ndf), in its order; empty for none (Steel Division 2).</summary>
     public IReadOnlyList<UnitSpecialty> Specialties { get; init; } = [];
+
+    /// <summary>The game's abilities, by name without "Capacite_", for what its specialties do; empty for none (Steel Division 2).</summary>
+    public IReadOnlyDictionary<string, GameAbilityParts> Abilities { get; init; } = new Dictionary<string, GameAbilityParts>();
 
     /// <summary>The files the Armory's rules are made with that the game does not have (<see cref="ArmoryFiles"/>), by name; WARNO's only.</summary>
     public IReadOnlyList<string> MissingFiles { get; init; } = [];

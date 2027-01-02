@@ -38,7 +38,8 @@ public static class ClickToChange
     /// <param name="isTaken">Whether a text typed is a value the box takes, for the caution outline.</param>
     /// <param name="keep">Saves a value typed, once the box is gone; false when the change was refused, which leaves the value as it was.</param>
     /// <param name="boxTip">The box's tooltip: what it takes.</param>
-    public static void WithBox(Bevel cell, string value, Func<string, bool> isTaken, Func<string, bool> keep, string boxTip)
+    /// <param name="comesTo">What a text typed comes to, which the tooltip says before that; null for nothing to say.</param>
+    public static void WithBox(Bevel cell, string value, Func<string, bool> isTaken, Func<string, bool> keep, string boxTip, Func<string, string?>? comesTo = null)
     {
         MakeClickable(cell, _ =>
         {
@@ -56,6 +57,12 @@ public static class ClickToChange
                 box.Dispatcher.BeginInvoke(() => keep(typed));
             };
             box.TextChanged += (_, _) => ShowWhetherTaken(box, isTaken);
+            if (comesTo is not null)
+            {
+                void Say() => box.ToolTip = comesTo(box.Text.Trim()) is string said ? said + "\n" + boxTip : boxTip;
+                Say();
+                box.TextChanged += (_, _) => Say();
+            }
             box.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler((_, e) =>
             {
                 // the box keeps the value, or puts it back, on these keys first; then the cell reads as text again

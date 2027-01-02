@@ -14,13 +14,16 @@ public sealed class SpecialtyIcon : Image
     private const double ReadWidth = 60;
 
     private readonly string source;
+    private readonly double readWidth;
 
     /// <summary>A specialty's picture, <paramref name="size"/> pixels square.</summary>
     /// <param name="source">Its picture's path in the game.</param>
     /// <param name="size">How big it is drawn.</param>
-    public SpecialtyIcon(string source, double size)
+    /// <param name="readWidth">The width it is read at, for one drawn bigger than a specialty's.</param>
+    public SpecialtyIcon(string source, double size, double readWidth = ReadWidth)
     {
         this.source = source;
+        this.readWidth = readWidth;
         Width = size;
         Height = size;
         Stretch = Stretch.Uniform;
@@ -38,8 +41,8 @@ public sealed class SpecialtyIcon : Image
             return;
         }
         if (UnitPictureLibrary.Current is not UnitPictureLibrary library) return;
-        if (library.TryGetKept(source, ReadWidth, out ImageSource? kept)) Source = kept;
-        else Source = await library.GetAsync(source, ReadWidth);
+        if (library.TryGetKept(source, readWidth, out ImageSource? kept)) Source = kept;
+        else Source = await library.GetAsync(source, readWidth);
     }
 
     /// <summary>A picture file read in full and let go of, so it can be replaced; null when it cannot be read.</summary>

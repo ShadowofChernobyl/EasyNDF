@@ -67,7 +67,7 @@ public sealed partial class FileRunner
     {
         if (found.Count == 0) return;
         List<Stop> stops = [.. found.Select(each => new Stop(LoadProblemTexts.About(each.Problem), LoadProblemTexts.Of(each.Problem), each.Row)
-            { OfSeveral = count => LoadProblemTexts.Of(each.Problem, count), Effect = LoadProblemTexts.EffectOf(each.Problem), Wrong = LoadProblemTexts.WrongName(each.Problem) })];
+            { OfSeveral = count => LoadProblemTexts.Of(each.Problem, count), Effect = LoadProblemTexts.EffectOf(each.Problem), Wrong = LoadProblemTexts.WrongName(each.Problem), Look = LoadProblemTexts.LookOf(each.Problem) })];
         // what is in a file this run did not make comes of one it did: said on the first the checks read
         FileEntry? near = finished.FirstOrDefault(entry => entry.Game == Data.Game.GameTitle.Warno && LoadChecks.PlaceOf(entry.Folder, entry.Name) is not null);
         foreach (IGrouping<FileEntry, Stop> inFile in stops.Where(stop => (stop.Row ?? near) is not null).GroupBy(stop => (stop.Row ?? near)!))

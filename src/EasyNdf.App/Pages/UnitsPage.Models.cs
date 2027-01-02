@@ -94,7 +94,7 @@ public partial class UnitsPage
             foreach (LoadoutMount mount in turret.Mounts)
             {
                 string ammunition = mount.Ammunition;
-                for (int step = 0; step < 10 && OpenMod.Weapons.FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
+                for (int step = 0; step < 10 && WeaponChangeRules.WeaponsOf(OpenMod).FirstOrDefault(copy => copy.Descriptor == ammunition) is { MadeFrom.Length: > 0 } copy; step++) ammunition = copy.MadeFrom;
                 bool itsOwn = own?.Mounts.Any(each => each.WeaponNumber == mount.WeaponNumber && each.Ammunition == ammunition) == true;
                 Data.Units.WeaponLooks.Held? held = (itsOwn ? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber) : null)
                     ?? looks.HeldOf(ammunition) ?? Data.Units.WeaponLooks.HeldBy(squad, mount.WeaponNumber);

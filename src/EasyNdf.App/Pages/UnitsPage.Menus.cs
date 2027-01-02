@@ -2,8 +2,10 @@ using System.Windows;
 using System.Windows.Controls;
 using EasyNdf.App.Controls;
 using EasyNdf.App.Dialogs;
+using EasyNdf.App.Divisions;
 using EasyNdf.App.Text;
 using EasyNdf.App.Units;
+using EasyNdf.Data.Divisions;
 using EasyNdf.Data.FileList;
 using EasyNdf.Data.Units;
 using EasyNdf.Data.Weapons;
@@ -44,14 +46,15 @@ public partial class UnitsPage : IUnitActions
             Menus.Line,
             InChosenDivision(unit) ? new MenuChoice(Texts.Get("Divisions.Menu.Remove"), () => _ = AskToRemoveFromDivision(chosenDivision!, [unit]), Key: "Delete") : null,
             .. AddToDivisionChoices([unit]),
-            .. LineBefore([Nest(Texts.Get("Divisions.Menu.CardsGroup"), DivisionClipboardChoices(unit, [unit]), keepOneNested: true)]),
+            .. LineBefore([CardsNest(unit, [unit], at)]),
         ];
         return at is Button ? Menus.ShowBelow(at, items) : Menus.Show(at, items);
     }
 
     /// <summary>
-    /// The menu of several units selected (Ctrl+Click, Shift+Click, Ctrl+A), right-clicked on one of them: compare them,
-    /// a new rule for them, copy their names; take them out of the division chosen, or add them to a division.
+    /// The menu of several units selected (Ctrl+Click, Shift+Click, Ctrl+A), right-clicked on one of them: the specialties
+    /// of them all, and their transports in the division chosen; compare them, a new rule for them, copy their names; take
+    /// them out of the division, or add them to a division; their cards and veterancy.
     /// </summary>
     /// <param name="clicked">The unit right-clicked, one of those selected: what is copied comes from it.</param>
     private void OpenUnitsMenu(Unit clicked, IReadOnlyList<Unit> units, FrameworkElement at)
@@ -60,6 +63,7 @@ public partial class UnitsPage : IUnitActions
         Menus.Show(at,
         [
             Menus.Heading(Texts.Count("Units.Menu.Selected", units.Count)),
+            .. LineAfter([SpecialtiesOfAll(clicked, units, at), TransportsOfAll(clicked, units, at)]),
             new MenuChoice(Texts.Get("Units.Menu.Compare"), () => AddToCompare(units), IsEnabled: units.Any(unit => !compared.Contains(unit))),
             new MenuChoice(Texts.Get("Units.Menu.NewRuleForSelected"), () => _ = NewRuleForUnits(Texts.Get("Units.Rule.UnitsSelected"), units)),
             new MenuChoice(Texts.Get("Units.Menu.CopyNames"), () => Copy(string.Join(Environment.NewLine, units.Select(unit => unit.Descriptor)))),
@@ -67,7 +71,7 @@ public partial class UnitsPage : IUnitActions
             Menus.Line,
             inDivision.Count > 0 ? new MenuChoice(Texts.Get("Divisions.Menu.Remove"), () => _ = AskToRemoveFromDivision(chosenDivision!, inDivision), Key: "Delete") : null,
             .. AddToDivisionChoices(units),
-            .. LineBefore([Nest(Texts.Get("Divisions.Menu.CardsGroup"), DivisionClipboardChoices(clicked, units), keepOneNested: true)]),
+            .. LineBefore([CardsNest(clicked, units, at)]),
         ]);
     }
 
@@ -146,6 +150,28 @@ public partial class UnitsPage : IUnitActions
         MenuChoice? nest = Nest(Texts.Get("Units.Pane.Specialties"), choices, keepOneNested: true);
         return nest is not null && choices[0] is MenuChoice thisUnit ? MenuChoice.Submenu(nest.Label, nest.Choices!, thisUnit.Run) : nest;
     }
+
+    /// <summary>Transports… for the units selected, for those the division shown has that can ride in one; null when there are none, and on Battlegroups, whose cards each have one of their own.</summary>
+    private MenuChoice? TransportsOfAll(Unit clicked, IReadOnlyList<Unit> units, FrameworkElement at)
+    {
+        if (ShowsBattlegroup || chosenDivision is not Division division) return null;
+        List<DivisionEntry> entries = EntriesOf(clicked, units);
+        if (entries.All(entry => entry.Unit.SeatsTaken is null)) return null;
+        string firstSide = UnitNames.SidesOf(Game)[0];
+        return new MenuChoice(Texts.Get("Divisions.Menu.Transports"), () =>
+            DivisionTransportPopup.Open(PlaceOf(clicked, at), entries, division.Name, unitsByDescriptor, unit => unit.Side == firstSide, this));
+    }
+
+    /// <summary>The Cards and Veterancy menu: a click on its own line opens the pop-up for the units, as a card's veterancy marks do.</summary>
+    private MenuChoice? CardsNest(Unit clicked, IReadOnlyList<Unit> units, FrameworkElement at)
+    {
+        MenuChoice? nest = Nest(Texts.Get("Divisions.Menu.CardsGroup"), DivisionClipboardChoices(clicked, units), keepOneNested: true);
+        return nest?.Choices is { } choices && !ShowsBattlegroup && chosenDivision is Division division
+            ? MenuChoice.Submenu(nest.Label, choices, () => DivisionUnitPopup.Open(PlaceOf(clicked, at), EntriesOf(clicked, units), division.Name, this)) : nest;
+    }
+
+    /// <summary>Those choices there are, with a line after them; none when there are none.</summary>
+    private static MenuChoice?[] LineAfter(MenuChoice?[] choices) => choices.All(choice => choice is null) ? [] : [.. choices, Menus.Line];
 
     /// <summary>Some choices with a line before them; none when there are none.</summary>
     private static MenuChoice?[] LineBefore(MenuChoice?[] choices) => choices.All(choice => choice is null) ? [] : [Menus.Line, .. choices];

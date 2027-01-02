@@ -64,13 +64,17 @@ public static class DivisionTableColumns
     private static EditBox CardsBox(DivisionUnit rule, Func<DivisionUnit, bool> keep) =>
         new(Texts.Number(rule.Cards), WholeNumberWidth, typed =>
         {
-            if (ReadWholeNumber(typed, FewestCards(rule)) is not int cards) return false;
+            // the number it has already, as of an emptied 1: the box shows it again
+            if (ReadWholeNumber(typed, FewestCards(rule)) is not int cards || cards == rule.Cards) return false;
             return keep(rule with { Cards = cards });
         });
 
-    /// <summary>A whole number typed in a box, in the language's way of writing it, at least <paramref name="least"/>; null for anything else.</summary>
+    /// <summary>
+    /// A whole number typed in a box, in the language's way of writing it, at least <paramref name="least"/>, which an
+    /// emptied box stands for; null for anything else.
+    /// </summary>
     internal static int? ReadWholeNumber(string typed, int least) =>
-        int.TryParse(typed, NumberStyles.Integer, Texts.Catalog.Culture, out int number) && number >= least ? number : null;
+        typed.Trim() == "" ? least : int.TryParse(typed, NumberStyles.Integer, Texts.Catalog.Culture, out int number) && number >= least ? number : null;
 
     /// <summary>
     /// The units in each card (NumberOfUnitInPack): a whole number, 1 or more. A veterancy level they would leave with no
@@ -79,7 +83,7 @@ public static class DivisionTableColumns
     private static EditBox UnitsPerCardBox(DivisionUnit rule, Func<DivisionUnit, bool> keep) =>
         new(Texts.Number(rule.UnitsPerCard ?? 0), WholeNumberWidth, typed =>
         {
-            if (ReadWholeNumber(typed, least: 1) is not int perCard) return false;
+            if (ReadWholeNumber(typed, least: 1) is not int perCard || perCard == rule.UnitsPerCard) return false;
             List<double> shares = [.. rule.VeterancyMultipliers.Select(share => DivisionNames.HoldingAUnit(perCard, share))];
             return keep(shares.SequenceEqual(rule.VeterancyMultipliers)
                 ? rule with { UnitsPerCard = perCard }
@@ -103,7 +107,7 @@ public static class DivisionTableColumns
                 List<double> shares = [.. rule.VeterancyMultipliers];
                 // in WARNO, a share that would leave the card with no unit is raised to the least that holds one
                 shares[changed] = rule.UnitsPerCard is int perCard ? DivisionNames.HoldingAUnit(perCard, share) : share;
-                return keep(rule with { VeterancyMultipliers = shares });
+                return shares[changed] != rule.VeterancyMultipliers[changed] && keep(rule with { VeterancyMultipliers = shares });
             })
             {
                 Margin = new Thickness(level == 0 ? 0 : 3, 0, 0, 0),

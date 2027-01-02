@@ -105,6 +105,7 @@ public partial class RuleWindow : UserControl
     public RuleWindow()
     {
         InitializeComponent();
+        IgnoreClicksAfterMove();
         SizeChanged += (_, _) => FitHeight();
         // a long file name is cut with "…" in the box and its list, which stays inside the window; the tooltip names it whole
         NarrowChoices.OfOptions(ScanChoice, tipShowsChoice: true, ownTip: Texts.Get("Rules.RuleWindow.ScanChoice.Tip"));
@@ -163,7 +164,7 @@ public partial class RuleWindow : UserControl
         // the changes are kept until Done, and nothing is filed for Undo meanwhile: Cancel is the window's undo
         if (!several) model.StartEditingRule();
         history.IsPaused = true;
-        // it opens in the middle; moved beside a row window, it stays there until it closes (see ShowBeside)
+        // it opens in the middle (see ShowBeside)
         Box.HorizontalAlignment = HorizontalAlignment.Center;
         Box.Margin = new Thickness();
         Visibility = Visibility.Visible;
@@ -185,6 +186,8 @@ public partial class RuleWindow : UserControl
         shownRule = null;
         if (history is not null) history.IsPaused = false;
         model?.FinishEditingRule();
+        // a change made elsewhere while the window was open is filed now: the next Undo took it back with no way to bring it again
+        history?.MarkSoon();
         Closed?.Invoke();
     }
 
@@ -200,8 +203,6 @@ public partial class RuleWindow : UserControl
         Close();
         // a rule just added and taken away again leaves nothing for Undo: the step that added it goes too
         if (tookAwayNewRule) history?.TakeBackLastStep();
-        // a file list change made while the window was open is filed now
-        history?.MarkSoon();
     }
 
     /// <summary>The rule's name box, the first text box of the window.</summary>
@@ -364,17 +365,33 @@ public partial class RuleWindow : UserControl
     }
 
     /// <summary>
-    /// Moves the window to the left when the row window opens beside it (the HTML app's <c>#ruleDlg.side</c>). Once moved
-    /// it stays there until it closes: sliding back when the row window closed put another part of it under the mouse,
-    /// so a click meant for Done landed on the Property scan list. It opens in the middle again.
+    /// Moves the window to the left when the row window opens beside it (the HTML app's <c>#ruleDlg.side</c>), and back to
+    /// the middle when that closes. What moves under the mouse then takes no click for a moment (<see cref="movedAt"/>),
+    /// as a second click meant for Done would land on the Property scan list.
     /// </summary>
     public void ShowBeside(bool beside)
     {
-        if (!beside && IsOpen) return;
+        if (!beside && IsOpen) movedAt = Environment.TickCount64;
         Box.HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Box.Margin = beside ? new Thickness(BesideGap(ActualWidth, Box.Width), 0, 0, 0) : new Thickness();
         // the row window sits as far right of the middle, so it moves with this window's width
         if (beside) Rows?.PlaceBeside(Box.Width);
+    }
+
+    /// <summary>When the window moved back to the middle (Environment.TickCount64): a click in the next 0.4 s is ignored, as on the Armory's popups (<see cref="FloatingPanel"/>).</summary>
+    private long movedAt;
+
+    /// <summary>Whether the click under way is one of those ignored: its release is too.</summary>
+    private bool isIgnored;
+
+    private void IgnoreClicksAfterMove()
+    {
+        PreviewMouseDown += (_, e) => e.Handled = isIgnored = Environment.TickCount64 - movedAt < 400;
+        PreviewMouseUp += (_, e) =>
+        {
+            e.Handled = isIgnored;
+            isIgnored = false;
+        };
     }
 
     /// <summary>A change in the window: it shows in the window's lists, and is saved on Done.</summary>

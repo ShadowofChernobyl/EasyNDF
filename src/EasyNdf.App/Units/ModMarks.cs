@@ -101,7 +101,7 @@ public static class ModMarks
     public static string TipFor(UnitChange change, string field, Func<Unit, string> write)
     {
         string mod = Changes.ModName;
-        if (change.Game is not Unit game) return Texts.Get("Units.Changed.Added.Tip", ("mod", mod));
+        if (change.Game is not Unit game) return Texts.Get("Units.Changed.Added.Tip", ("mod", change.AddedBy ?? mod));
         string before = write(game);
         return ChangedBy(change.RulesFor(field), mod) + "\n" + Texts.Get("Units.Changed.Game.Tip", ("value", before == "" ? UnitNumbers.None : before));
     }
@@ -113,15 +113,37 @@ public static class ModMarks
     /// </summary>
     /// <param name="rules">The rules that changed it, with their mods.</param>
     /// <param name="openMod">The open mod's name.</param>
-    public static string ChangedBy(IReadOnlyList<RuleOfMod> rules, string openMod)
+    /// <param name="most">How many of a mod's rules are named before the rest are counted.</param>
+    public static string ChangedBy(IReadOnlyList<RuleOfMod> rules, string openMod, int most = int.MaxValue)
     {
         if (rules.Count == 0) return Texts.Get("Units.Changed.By.Tip", ("mod", openMod));
         var lines = new List<string>();
         foreach (IGrouping<string, RuleOfMod> byMod in rules.GroupBy(rule => rule.Mod, StringComparer.Ordinal))
         {
-            string names = string.Join(", ", byMod.Select(rule => rule.Rule).Distinct(StringComparer.Ordinal));
+            List<string> all = [.. byMod.Select(rule => rule.Rule).Distinct(StringComparer.Ordinal)];
+            string names = string.Join(", ", all.Take(most));
+            if (all.Count > most) names = Texts.Get("Files.Conflicts.NamesAndMore", ("names", names), ("count", Texts.Number(all.Count - most)));
             lines.Add(Texts.Get("Units.Changed.ByRules.Tip", ("mod", byMod.Key), ("rules", names)));
         }
         return string.Join("\n", lines);
+    }
+
+    /// <summary>The rules named for a division a mod puts a unit in: a division has a rule for each of its units.</summary>
+    private const int MostRulesOfDivision = 3;
+
+    /// <summary>
+    /// What the tooltip of a division says that a mod puts a unit in: "Added by Vanilla Divisions Plus" for a division of a
+    /// mod's own; for one of the game's, the rules that put the unit in it, as <see cref="TipFor"/> does for a value.
+    /// </summary>
+    public static string DivisionTip(UnitChange change, Unit unit, string division)
+    {
+        DivisionChange? changed = Changes.OfDivision(division);
+        if (changed is { IsNew: true, Rules.Count: > 0 }) return Texts.Get("Units.Changed.Added.Tip", ("mod", changed.Rules[0].Mod));
+        if (change.Game is not Unit game) return Texts.Get("Units.Changed.Added.Tip", ("mod", change.AddedBy ?? Changes.ModName));
+        if (changed is null) return Texts.Get("Units.Pane.Division.ByMod.Tip");
+        // "2-YA GV. MOTOSTRELK. DIV. · POTOK-2: added, 1 × 4": the unit's own rules, where the division's say whose they are
+        List<RuleOfMod> ofUnit = [.. changed.Rules.Where(rule => rule.Rule.Contains("· " + unit.Name + ":", StringComparison.Ordinal) || rule.Rule.Contains("· " + unit.Name + "：", StringComparison.Ordinal))];
+        string before = string.Join(", ", game.Divisions);
+        return ChangedBy(ofUnit.Count > 0 ? ofUnit : changed.Rules, Changes.ModName, MostRulesOfDivision) + "\n" + Texts.Get("Units.Changed.Game.Tip", ("value", before == "" ? UnitNumbers.None : before));
     }
 }

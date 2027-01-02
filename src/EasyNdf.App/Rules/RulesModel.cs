@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using EasyNdf.Data;
 using EasyNdf.Data.Divisions;
 using EasyNdf.Engine.Mods;
+using EasyNdf.App.Mods;
 using EasyNdf.App.Text;
 
 namespace EasyNdf.App.Rules;
@@ -165,10 +166,22 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>Folds a group of rule sets away under its heading, or unfolds it; kept in the mod, as a rule group's fold is.</summary>
-    public void FoldPresetGroup(string name, bool folded)
+    public void FoldPresetGroup(string name, bool folded) => FoldPresetGroups(OpenMod.PresetGroups.Where(group => group.Name == name), folded);
+
+    /// <summary>Every group of rule sets folded or unfolded: Alt and a click on one's arrow.</summary>
+    public void FoldAllPresetGroups(bool folded) => FoldPresetGroups(OpenMod.PresetGroups, folded);
+
+    private void FoldPresetGroups(IEnumerable<PresetGroup> groups, bool folded)
     {
-        if (OpenMod.PresetGroups.FirstOrDefault(group => group.Name == name) is not PresetGroup group || group.IsFolded == folded) return;
-        group.IsFolded = folded;
+        if (NarrowsRuleSets)
+        {
+            foreach (PresetGroup group in groups) FoldFound(RuleSetGroupKey(group.Name), folded);
+            Refresh();
+            return;
+        }
+        List<PresetGroup> changed = [.. groups.Where(group => group.IsFolded != folded)];
+        if (changed.Count == 0) return;
+        foreach (PresetGroup group in changed) group.IsFolded = folded;
         // Tuned for speed: a fold changes no run, so it is saved later and no other tab is told, as a rule group's fold
         Data.SaveLater(OpenMod);
         Refresh();
@@ -222,13 +235,15 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     /// <summary>"Rules in WTO (Ammunition.ndf)", "Rules in Units" for a part of the Armory with no changes, or "Rules" with nothing open.</summary>
     public string RulesTitle =>
-        OpenPreset is not null ? Texts.Get("Rules.RulesIn", ("preset", ArmoryPartTexts.NameOf(OpenPreset)))
+        ShownPreset is ModPreset open ? Texts.Get("Rules.RulesIn", ("preset", ArmoryPartTexts.NameOf(open)))
+        : OpenPreset is not null ? Texts.Get("Rules.Rules")
         : OpenEmptyArmoryPart is ArmoryPart part ? Texts.Get("Rules.RulesIn", ("preset", ArmoryPartTexts.Name(part)))
         : Texts.Get("Rules.Rules");
 
     /// <summary>What the rule list says when it has no rules.</summary>
     public string NoRulesText =>
-        OpenPreset is not null ? Texts.Get("Rules.NoRules")
+        RulesFound() is not null || HasNoMod ? Texts.Get("Rules.Search.NoRules")
+        : OpenPreset is not null ? Texts.Get("Rules.NoRules")
         : OpenEmptyArmoryPart is ArmoryPart part ? Texts.Get("Rules.Armory.NoChanges", ("part", ArmoryPartTexts.Name(part)))
         : Texts.Get("Rules.NoRulesNoPreset");
 
@@ -243,6 +258,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
             ClickPreset(preset, control: false, shift: false);
             return;
         }
+        Picked();
         OpenPreset = null;
         OpenEmptyArmoryPart = part;
         selectedPresets.Clear();
@@ -278,7 +294,11 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>The Mod box: opens another mod, with its first preset.</summary>
     public void OpenModNamed(string name)
     {
-        if (Data.Mods.FirstOrDefault(m => m.Name == name) is not Mod mod || ReferenceEquals(mod, OpenMod)) return;
+        if (Data.Mods.FirstOrDefault(m => m.Name == name) is not Mod mod) return;
+        // a mod the search left out (an import, a rule gone to from another tab): everything shows again
+        if (!Shows(mod)) EndSearch();
+        if (ReferenceEquals(mod, OpenMod)) { Picked(); return; }
+        isPicked = true;
         Data.Open(mod);
         OpenPreset = null;
         selectedPresets.Clear();
@@ -292,8 +312,10 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>"New": a new empty mod for a game, opened.</summary>
     public void NewMod(string name, EasyNdf.Data.Game.GameTitle game)
     {
+        // an empty mod is nothing a search finds
+        EndSearch();
         var mod = new Mod { Name = name, Game = game, ArmoryFirst = true };
-        Data.ModStore.Add(mod);
+        Data.Add(mod);
         Data.Open(mod);
         // a mod made to work in starts on; a copy or an import keeps its original's switch
         EasyNdf.App.Mods.ModStack.SetOn(mod, on: true);
@@ -348,7 +370,9 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         Mod from = OpenMod;
         Mod copy = from.DeepCopy();
         copy.Name = Data.ModStore.FreeName(Texts.Get("Rules.Mod.CopyName", ("mod", from.Name)));
-        Data.ModStore.Add(copy);
+        Data.Add(copy);
+        // the copy shows, found or not
+        KeepShown([copy]);
         // a copy is switched on or off as its original is; two mods that change the same value are marked ⚠
         EasyNdf.App.Mods.ModStack.SetOn(copy, EasyNdf.App.Mods.ModStack.IsOn(from));
         Data.Open(copy);
@@ -358,17 +382,36 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>"Delete": the open mod goes, with its presets; the first mod left opens.</summary>
-    public void DeleteMod()
+    /// <returns>
+    /// Null when it is gone. Else why Windows won't delete its file: a program has it open (<see cref="JsonFiles.IsHeld"/>), or
+    /// EasyNDF may not. Anything else that goes wrong is thrown.
+    /// </returns>
+    public Exception? DeleteMod()
     {
-        EasyNdf.App.Mods.ModStack.Deleted(OpenMod.Name);
-        Data.ModStore.Delete(OpenMod);
-        if (Data.Mods.Count == 0) Data.ModStore.Add(new Mod { Name = ModStore.BlankModName, ArmoryFirst = true }); // there is always a mod to work in
-        Data.Open(Data.Mods[0]);
+        // let go of only once it is gone: one whose file another program holds stays where it is, on or off as it was
+        string name = OpenMod.Name;
+        try { Data.ModStore.Delete(OpenMod); }
+        catch (Exception problem) when (problem is UnauthorizedAccessException || JsonFiles.IsHeld(problem)) { return problem; }
+        EasyNdf.App.Mods.ModStack.Deleted(name);
+        if (Data.Mods.Count == 0) Data.Add(new Mod { Name = Data.ModStore.FreeName(ModStore.BlankModName), ArmoryFirst = true }); // there is always a mod to work in
+        Data.Open(ModStack.Ordered.FirstOrDefault(mod => NarrowsMods && Found!.In(mod) is not null) ?? Data.Mods[0]);
         OpenPreset = null;
         Refresh();
+        return null;
     }
 
     // ---- presets ----
+
+    /// <summary>The rule sets that show, in the order they are on screen: those in no group, then each group's, unless it is folded.</summary>
+    private List<ModPreset> PresetsOnScreen()
+    {
+        IReadOnlyList<ModPreset> shown = ShownPresets;
+        HashSet<string> groups = [.. PresetGroups.Select(group => group.Name)];
+        List<ModPreset> listed = [.. shown.Where(preset => preset.Group is null || !groups.Contains(preset.Group))];
+        foreach (PresetGroup group in PresetGroups.Where(group => !(NarrowsRuleSets ? IsFoldedFound(RuleSetGroupKey(group.Name)) : group.IsFolded)))
+            listed.AddRange(shown.Where(preset => preset.Group == group.Name));
+        return listed;
+    }
 
     /// <summary>
     /// A click on a preset: opens it. With Ctrl, adds it to the selection or takes it out; with Shift, selects from the
@@ -376,13 +419,16 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// </summary>
     public void ClickPreset(ModPreset preset, bool control, bool shift)
     {
-        IReadOnlyList<ModPreset> listed = Presets;
+        // one the search left out, gone to from elsewhere; a part of the Armory with nothing found opens as it is
+        if (!preset.IsArmoryPreset && !Shows(preset)) EndSearch();
+        Picked();
+        IReadOnlyList<ModPreset> listed = ShownPresets, onScreen = shift ? PresetsOnScreen() : [];
         ModPreset? was = OpenPreset;
-        if (shift && presetAnchor is not null && listed.Contains(presetAnchor))
+        if (shift && presetAnchor is not null && onScreen.Contains(presetAnchor) && onScreen.Contains(preset))
         {
-            int from = IndexIn(listed, presetAnchor), to = IndexIn(listed, preset);
+            int from = IndexIn(onScreen, presetAnchor), to = IndexIn(onScreen, preset);
             selectedPresets.Clear();
-            for (int i = Math.Min(from, to); i <= Math.Max(from, to); i++) selectedPresets.Add(listed[i]);
+            for (int i = Math.Min(from, to); i <= Math.Max(from, to); i++) selectedPresets.Add(onScreen[i]);
             OpenPreset = preset;
         }
         else if (control)
@@ -418,6 +464,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         var preset = new ModPreset { Name = name };
         OpenMod.Presets.Add(preset);
+        KeepShown([preset]);
         ShowPresets([preset]);
         Data.Save(OpenMod);
     }
@@ -454,6 +501,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
             made.Add(copy);
         }
         if (made.Count == 0) return;
+        KeepShown(made);
         ShowPresets(made);
         Data.Save(OpenMod);
     }
@@ -527,13 +575,19 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         string nothing = Texts.Get("Rules.Paste.Nothing");
         JsonNode? parsed;
-        try { parsed = JsonNode.Parse(text); }
+        try { parsed = JsonFiles.Parse(text); }
         catch (System.Text.Json.JsonException) { Say(nothing, NoticeKind.Caution); return false; }
         List<JsonNode?> items = parsed is JsonArray list ? [.. list] : [parsed];
         // a mod file's text: its presets
         items = [.. items.SelectMany(x => x?["Presets"] is JsonArray presets ? [.. presets] : new List<JsonNode?> { x })];
 
         List<JsonObject> presetItems = [.. items.OfType<JsonObject>().Where(x => x["Rules"] is JsonArray)];
+        // the open rule stays the open one until Done or Cancel: put in beside it, a rule became the open one, and Cancel wrote the other over it
+        if (IsEditingRule && (presetItems.Count > 0 || items.OfType<JsonObject>().Any(x => KindOf(x) == "Rule")))
+        {
+            Say(Texts.Get("Main.RuleOpen"), NoticeKind.Caution);
+            return false;
+        }
         if (presetItems.Count > 0)
         {
             PastePresets(presetItems);
@@ -582,6 +636,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     {
         var preset = new ModPreset { Name = OpenMod.FreePresetName(Texts.Get("Rules.NewPresetName")) };
         OpenMod.Presets.Add(preset);
+        KeepShown([preset]);
         ShowPresets([preset]);
     }
 
@@ -599,11 +654,12 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         foreach (JsonObject item in pasted)
         {
             string name = ((string?)item["PresetName"] ?? "").Trim();
-            var preset = new ModPreset { Name = OpenMod.FreePresetName(name == "" ? Texts.Get("Rules.PresetName") : name), Rules = RuleLoading.LoadRules(item["Rules"]),
+            var preset = new ModPreset { Name = OpenMod.FreePresetName(name == "" ? Texts.Get("Rules.PresetName") : name), Rules = ModFiles.LoadRules(item["Rules"]),
                 AppliesTo = ModFiles.AppliesToOf(item) };
             OpenMod.Presets.Add(preset);
             made.Add(preset);
         }
+        KeepShown(made);
         ShowPresets(made);
         Data.Save(OpenMod);
         Say(Texts.Get("Rules.Paste.PresetsDone", ("presets", Count(made.Count)), ("mod", OpenMod.Name)));
@@ -612,15 +668,17 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>Rules go in after the last selected rule, and become the selection. Returns how many.</summary>
     private int PasteRules(IReadOnlyList<JsonObject> pasted)
     {
-        JsonArray added = RuleLoading.LoadRules(new JsonArray([.. pasted.Select(r => r.DeepClone())]));
+        JsonArray added = ModFiles.LoadRules(new JsonArray([.. pasted.Select(r => r.DeepClone())]));
         IReadOnlyList<int> picked = SelectedRules;
-        int at = Rules.Count == 0 ? 0 : (picked.Count > 0 ? picked[^1] : CurrentRule) + 1;
+        // with nothing selected, as when a search finds no rule here, at the end
+        int at = picked.Count > 0 ? picked[^1] + 1 : Math.Min(CurrentRule + 1, Rules.Count);
         var rules = added.Select(r => r!.DeepClone()).ToList();
         for (int i = 0; i < rules.Count; i++)
         {
             ReseedClone((JsonObject)rules[i]);
             Rules.Insert(at + i, rules[i]);
         }
+        KeepShown(rules);
         selectedRules.Clear();
         for (int i = 0; i < rules.Count; i++) selectedRules.Add(at + i);
         CurrentRule = at + rules.Count - 1;
@@ -637,6 +695,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// </summary>
     public void ClickRule(int index, bool control, bool shift)
     {
+        Picked();
         if (shift && ruleAnchor >= 0 && ruleAnchor < Rules.Count)
         {
             selectedRules.Clear();
@@ -667,6 +726,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>Picks a rule of the open rule set from elsewhere in the app, with its group unfolded so it shows.</summary>
     public void GoToRule(int index)
     {
+        // a rule the search left out: everything shows again
+        if (index < Rules.Count && RulesFound() is { } found && Rules[index] is JsonNode rule && !found.ContainsKey(rule)) EndSearch();
         Reveal(index);
         SelectOnly(index);
         Refresh();
@@ -674,6 +735,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
 
     public void SelectOnly(int index)
     {
+        Picked();
         CurrentRule = index;
         selectedRules.Clear();
         selectedRules.Add(index);
@@ -721,6 +783,12 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     public void ToggleFold(int index)
     {
         JsonNode rule = Rules[index]!;
+        if (RulesFound() is not null)
+        {
+            FoldFound(rule, !IsFoldedFound(rule));
+            Refresh();
+            return;
+        }
         rule["Collapsed"] = rule["Collapsed"]?.GetValue<bool>() != true;
         FoldsChanged();
     }
@@ -745,6 +813,12 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     /// <summary>"Expand all" and "Collapse all": shows or hides the rules of every Group.</summary>
     public void FoldAllGroups(bool collapsed)
     {
+        if (RulesFound() is not null)
+        {
+            foreach (JsonNode? rule in Rules) if (IsHeading(rule)) FoldFound(rule!, collapsed);
+            Refresh();
+            return;
+        }
         bool changed = false;
         foreach (JsonNode? rule in Rules)
         {
@@ -857,6 +931,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
             ReseedClone(copies[i]);
             Rules.Insert(at + i, copies[i]);
         }
+        KeepShown(copies);
         selectedRules.Clear();
         for (int i = 0; i < copies.Count; i++) selectedRules.Add(at + i);
         CurrentRule = at;
@@ -865,13 +940,13 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         SaveRules();
     }
 
-    /// <summary>Ctrl+A in the rule list: every rule, except those hidden in folded groups.</summary>
+    /// <summary>Ctrl+A in the rule list: every rule, except those hidden in folded groups; during a search the rules found.</summary>
     public void SelectAllRules()
     {
         selectedRules.Clear();
         bool[] hidden = HiddenRules();
         for (int i = 0; i < Rules.Count; i++) if (!hidden[i]) selectedRules.Add(i);
-        if (!selectedRules.Contains(CurrentRule)) CurrentRule = 0;
+        if (!selectedRules.Contains(CurrentRule)) CurrentRule = selectedRules.Count > 0 ? selectedRules.Min() : 0;
         Refresh();
     }
 
@@ -899,10 +974,10 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Ctrl+A in the preset list: every preset of the mod.</summary>
+    /// <summary>Ctrl+A in the preset list: every preset of the mod, except those hidden in folded groups, as among the rules.</summary>
     public void SelectAllPresets()
     {
-        selectedPresets.UnionWith(Presets);
+        selectedPresets.UnionWith(PresetsOnScreen());
         Refresh();
     }
 
@@ -951,6 +1026,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         if (madePreset && forFile is not null) OpenPreset!.AppliesTo = [forFile];
         int at = Rules.Count == 0 ? 0 : Math.Min(CurrentRule + 1, Rules.Count);
         Rules.Insert(at, rule);
+        KeepShown([rule]);
         SelectOnly(at);
         Reveal(at);
         SaveRules();
@@ -1018,13 +1094,20 @@ public sealed partial class RulesModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Which rules are hidden in a folded group's box, all worked out at once. Tuned for speed: asking
+    /// Which rules are hidden, in a folded group's box or left out by the search, all worked out at once. Tuned for speed: asking
     /// <see cref="IsHidden"/> rule by rule works the groups out again for each, slow with a division's thousands of rules.
     /// </summary>
     private bool[] HiddenRules()
     {
         int[] head = GroupHeadOf(Rules);
         var hidden = new bool[Rules.Count];
+        if (RulesFound() is { } found)
+        {
+            HashSet<int> shown = [.. RuleRows.Select(row => row.Index)];
+            // a heading shown for the rules found under it is not one of them: switched off or deleted, it took along its rules that do not show
+            for (int i = 0; i < Rules.Count; i++) hidden[i] = !shown.Contains(i) || !found.ContainsKey(Rules[i]!);
+            return hidden;
+        }
         for (int i = 0; i < Rules.Count; i++) hidden[i] = head[i] >= 0 && Rules[head[i]]!["Collapsed"]?.GetValue<bool>() == true;
         return hidden;
     }
@@ -1108,6 +1191,8 @@ public sealed partial class RulesModel : INotifyPropertyChanged
             return;
         }
         bool isChanged = HasUnsavedRuleChanges;
+        // edited, it stays in the list until something else is searched for, though it may no longer be found
+        if (OpenRule is JsonObject edited) KeepShown([edited]);
         ruleBeforeEditing = null;
         addedBeforeEditing = null;
         if (isChanged) SaveRules();
@@ -1131,6 +1216,7 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         if (justAdded is not null && Rules.IndexOf(justAdded.Rule) is int place and >= 0)
         {
             Rules.RemoveAt(place);
+            alsoShown.Remove(justAdded.Rule);
             if (justAdded.MadePreset is ModPreset made && made.Rules.Count == 0 && OpenMod.Presets.Remove(made))
             {
                 selectedPresets.Clear();
@@ -1149,6 +1235,15 @@ public sealed partial class RulesModel : INotifyPropertyChanged
         if (OpenRule is JsonObject rule) PutBack(rule, before);
         Refresh();
         return false;
+    }
+
+    /// <summary>
+    /// The app closes and the changes to the open rule go, as the question before it says: they are in the mod already, and a save on
+    /// the way out wrote them with it. The rule stays as it was when its window opened, one just added too.
+    /// </summary>
+    public void GiveUpRuleChanges()
+    {
+        if (HasUnsavedRuleChanges && !IsConfiguringSeveral && OpenRule is JsonObject rule) PutBack(rule, ruleBeforeEditing!);
     }
 
     /// <summary>Makes a JSON object hold what another holds, in the same order.</summary>
@@ -1183,51 +1278,90 @@ public sealed partial class RulesModel : INotifyPropertyChanged
             ModPreset? sameName = listed.FirstOrDefault(p => p.Name == OpenPreset.Name);
             OpenPreset = sameName;
             if (sameName is not null) CurrentRule = Math.Max(0, Math.Min(CurrentRule, sameName.Rules.Count - 1));
+            FindShownAgain();
         }
         // a part of the Armory open with no changes: its preset opens once the first change is made
         if (OpenEmptyArmoryPart is ArmoryPart emptyPart && ArmoryPresets.Of(OpenMod, emptyPart) is ModPreset made) OpenPreset = made;
-        if (OpenPreset is null && OpenEmptyArmoryPart is null) { OpenPreset = listed.FirstOrDefault(); CurrentRule = 0; }
-        selectedPresets.RemoveWhere(p => !listed.Contains(p));
+        // the first of them, or the first with something found
+        if (OpenPreset is null && OpenEmptyArmoryPart is null) { OpenPreset = listed.FirstOrDefault(Shows) ?? listed.FirstOrDefault(); CurrentRule = 0; }
+        selectedPresets.RemoveWhere(p => !listed.Contains(p) || (!p.IsArmoryPreset && !Shows(p)));
         if (OpenPreset is not null && !selectedPresets.Contains(OpenPreset)) { selectedPresets.Clear(); selectedPresets.Add(OpenPreset); }
         if (presetAnchor is null || !listed.Contains(presetAnchor)) presetAnchor = OpenPreset;
 
         JsonArray rules = Rules;
+        // the rules the search found, each with the piece that holds its words; null when all show
+        Dictionary<JsonNode, string>? found = RulesFound();
         if (!ReferenceEquals(rulesShownFor, rules))
         {
             // another preset: its own selection, not the last one's row numbers
             rulesShownFor = rules;
+            // past the last rule after a search that found none of it
+            if (CurrentRule >= rules.Count) CurrentRule = 0;
             selectedRules.Clear();
-            if (rules.Count > 0) selectedRules.Add(CurrentRule);
+            // among rules found, the first of them is (below), not a heading above it
+            if (rules.Count > 0 && found is null) selectedRules.Add(CurrentRule);
             ruleAnchor = CurrentRule;
         }
         selectedRules.RemoveWhere(i => i >= rules.Count);
-        if (rules.Count > 0 && !selectedRules.Contains(CurrentRule)) { selectedRules.Clear(); selectedRules.Add(Math.Min(CurrentRule, rules.Count - 1)); }
+
+        // each rule's group: the heading above it, unless a rule marked out of it ended the group (RulesModel.GroupEnds.cs)
+        int[] head = GroupHeadOf(rules);
+        bool IsShown(int i) => found is null || (rules[i] is JsonNode rule && found.ContainsKey(rule));
+        // how many rules each heading has, how many of them show and which is the last, counted once: a division's
+        // preset has hundreds of rules in many groups
+        var memberCount = new int[rules.Count];
+        var shownCount = new int[rules.Count];
+        var lastShown = new int[rules.Count];
+        for (int i = 0; i < rules.Count; i++)
+        {
+            if (head[i] < 0) continue;
+            memberCount[head[i]]++;
+            if (!IsShown(i)) continue;
+            shownCount[head[i]]++;
+            lastShown[head[i]] = i;
+        }
+        bool IsListed(int i) => found is null || (IsHeading(rules[i]) ? shownCount[i] > 0 : IsShown(i));
+        if (found is null || IsEditingRule)
+        {
+            if (rules.Count > 0 && !selectedRules.Contains(CurrentRule)) { selectedRules.Clear(); selectedRules.Add(Math.Min(CurrentRule, rules.Count - 1)); }
+        }
+        else
+        {
+            // only rules that show are selected, so nothing out of sight is changed or deleted: else the first found
+            selectedRules.RemoveWhere(i => !IsListed(i));
+            if (selectedRules.Count == 0)
+            {
+                int first = Enumerable.Range(0, rules.Count).FirstOrDefault(i => !IsHeading(rules[i]) && IsShown(i), -1);
+                if (first >= 0) selectedRules.Add(first);
+                CurrentRule = ruleAnchor = first >= 0 ? first : rules.Count;
+            }
+            else if (!selectedRules.Contains(CurrentRule)) CurrentRule = ruleAnchor = selectedRules.Min();
+        }
 
         KeepRowSelectionsFor(OpenRule);
 
         var rows = new List<RuleRow>();
-        // each rule's group: the heading above it, unless a rule marked out of it ended the group (RulesModel.GroupEnds.cs)
-        int[] head = GroupHeadOf(rules);
-        // how many rules each heading has, counted once: a division's preset has hundreds of rules in many groups
-        var memberCount = new int[rules.Count];
-        foreach (int each in head) if (each >= 0) memberCount[each]++;
         for (int i = 0; i < rules.Count; i++)
         {
-            if (rules[i] is not JsonObject rule) continue;
+            if (rules[i] is not JsonObject rule || !IsListed(i)) continue;
             bool isGroup = (string?)rule["Kind"] == "Group";
             JsonNode? heading = head[i] >= 0 ? rules[head[i]] : null;
-            if (heading?["Collapsed"]?.GetValue<bool>() == true) continue;
+            // among rules found, a group is open until it is folded there; its own fold is as before after the search
+            bool IsFolded(JsonNode group) => found is null ? group["Collapsed"]?.GetValue<bool>() == true : IsFoldedFound(group);
+            if (heading is not null && IsFolded(heading)) continue;
             bool off = rule["Enabled"]?.GetValue<bool>() == false || heading?["Enabled"]?.GetValue<bool>() == false;
-            int members = isGroup ? memberCount[i] : 0;
-            bool folded = isGroup && rule["Collapsed"]?.GetValue<bool>() == true;
+            int members = isGroup ? shownCount[i] : 0;
+            bool folded = isGroup && IsFolded(rule);
             Controls.GroupBoxPart part = isGroup ? (folded || members == 0 ? Controls.GroupBoxPart.Whole : Controls.GroupBoxPart.Top)
                 : heading is null ? Controls.GroupBoxPart.None
-                : i + 1 >= rules.Count || head[i + 1] != head[i] ? Controls.GroupBoxPart.Bottom : Controls.GroupBoxPart.Middle;
+                : lastShown[head[i]] == i ? Controls.GroupBoxPart.Bottom : Controls.GroupBoxPart.Middle;
             rows.Add(new RuleRow
             {
                 Index = i, Rule = rule, IsSelected = selectedRules.Contains(i), IsInGroup = heading is not null, BoxPart = part, IsOff = off,
                 Heading = isGroup ? rule : heading as JsonObject,
-                HiddenCount = folded ? members : 0, IsLocked = IsLocked(i), IsCut = IsCut(rule),
+                HiddenCount = folded ? members : 0, IsLocked = IsLocked(i), IsCut = IsCut(rule), IsFolded = folded,
+                FoundText = isGroup && members < memberCount[i] ? FoundText(members, memberCount[i]) : "",
+                Piece = found is not null && found.TryGetValue(rule, out string? piece) ? piece : "",
             });
         }
         ShowRows(rows);

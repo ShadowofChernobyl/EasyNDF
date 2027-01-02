@@ -83,7 +83,7 @@
     <Grid x:Name="Backdrop" controls:BackdropClicks.Guard="True" Background="#80000000" MouseLeftButtonDown="BackdropPressed" SizeChanged="BackdropSized">
         <controls:Bevel TopLeft="{DynamicResource hi}" BottomRight="{DynamicResource lo}" Background="{DynamicResource panel}"
                         x:Name="Box" Padding="12,10,12,12" Margin="40,30" MaxWidth="1500" MaxHeight="900"
-                        MouseLeftButtonDown="BoxPressed" KeyboardNavigation.TabNavigation="Cycle">
+                        MouseLeftButtonDown="BoxPressed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
             <!-- in a very small window the parts keep a smallest size and scroll, rather than being cut off (see RoomChanged) -->
             <ScrollViewer x:Name="Room" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False" ScrollChanged="RoomChanged">
             <DockPanel x:Name="Inside" MinWidth="520" MinHeight="340">

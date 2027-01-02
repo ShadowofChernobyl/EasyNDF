@@ -22,7 +22,7 @@ public static class ModWeaponView
 
     /// <summary>
     /// The units and weapons shown, with the mod's weapon changes. The same catalog is given back when the mod changes
-    /// no weapon.
+    /// no weapon, and no unit's.
     /// </summary>
     /// <param name="mod">The open mod.</param>
     /// <param name="shown">The units and weapons as the mod's rules (and its other Armory changes) make them.</param>
@@ -30,14 +30,19 @@ public static class ModWeaponView
     /// <param name="texts">The language the rules are named in.</param>
     public static Result Apply(Mod mod, UnitCatalog shown, UnitCatalog game, TextCatalog texts)
     {
-        if ((mod.WeaponEdits.Count == 0 && mod.Weapons.Count == 0) || shown.Weapons is null) return new Result(shown, [], []);
+        bool changesWeapons = mod.WeaponEdits.Count > 0 || mod.Weapons.Count > 0 || mod.WeaponTraits.Count > 0;
+        // a unit the mod adds, or gives other weapons, is among the users of those it carries
+        bool changesUsers = mod.Units.Count > 0 || mod.UnitEdits.Any(edit => edit.LoadoutChanges.Count > 0);
+        if ((!changesWeapons && !changesUsers) || shown.Weapons is null) return new Result(shown, [], []);
         Dictionary<string, Weapon> gameWeapons = ByDescriptor(game.Weapons ?? []);
+        TraitEffects? effects = TraitEffects.For(mod, game.Weapons ?? [], game.ArmorLevels);
+        List<WeaponEdit> edits = EditsOf(mod, effects, gameWeapons);
         var weapons = new List<Weapon>(shown.Weapons);
         var places = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int at = 0; at < weapons.Count; at++) places.TryAdd(weapons[at].Descriptor, at);
         var ruleNames = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (WeaponEdit edit in mod.WeaponEdits)
+        foreach (WeaponEdit edit in edits)
         {
             if (edit.ChangesNothing || !places.TryGetValue(edit.Descriptor, out int at) || !gameWeapons.TryGetValue(edit.Descriptor, out Weapon? gameWeapon)) continue;
             weapons[at] = MissileSpeeds.WithNewMissile(edit.Apply(weapons[at]), weapons[at], game.Weapons ?? []);
@@ -46,7 +51,7 @@ public static class ModWeaponView
         foreach (ModWeapon copy in mod.Weapons)
         {
             if (!places.TryGetValue(copy.MadeFrom, out int from)) continue;
-            Weapon made = MissileSpeeds.WithNewMissile(copy.Apply(weapons[from]), weapons[from], game.Weapons ?? []);
+            Weapon made = MissileSpeeds.WithNewMissile((effects?.Of(copy) ?? copy).Apply(weapons[from]), weapons[from], game.Weapons ?? []);
             ruleNames[copy.Descriptor] = WeaponChangeRules.CopyRuleName(copy, weapons[from].Name, texts);
             // an earlier export of the copy, in a source that is the mod's own export, gives way to the copy as the mod has it
             if (places.TryGetValue(copy.Descriptor, out int already)) weapons[already] = made;
@@ -73,8 +78,13 @@ public static class ModWeaponView
 
         List<Weapon> withUsers = Weapon.WithUsersAmong(weapons, units);
         UnitCatalog catalog = shown with { Units = units, Weapons = withUsers };
-        return new Result(catalog, WeaponMarks(mod, withUsers, ByDescriptor(shown.Weapons), gameWeapons, ruleNames), unitMarks);
+        return new Result(catalog, WeaponMarks(mod, edits, withUsers, ByDescriptor(shown.Weapons), gameWeapons, ruleNames, gameUnits, texts), unitMarks);
     }
+
+    /// <summary>The mod's changes to the game's weapons with what their traits do, and those a trait of the game's it changes makes alone.</summary>
+    private static List<WeaponEdit> EditsOf(Mod mod, TraitEffects? effects, Dictionary<string, Weapon> game) => effects is null ? mod.WeaponEdits
+        : [.. mod.WeaponEdits.Concat(effects.ChangedByTraitAlone().Select(weapon => new WeaponEdit { Descriptor = weapon.Descriptor }))
+            .Select(edit => game.TryGetValue(edit.Descriptor, out Weapon? weapon) ? effects.Of(edit, weapon) : edit)];
 
     /// <summary>
     /// A unit as it carries the mod's weapons: the copies given its loadout in place of their originals (a copy of a
@@ -89,9 +99,7 @@ public static class ModWeaponView
         bool anyChanged = false;
         foreach (UnitWeapon weapon in unit.Weapons)
         {
-            string ammunition = weapon.Ammunition;
-            foreach (ModWeapon copy in mod.Weapons)
-                if (copy.MadeFrom == ammunition && unit.WeaponSet is string loadout && copy.Loadouts.Contains(loadout)) ammunition = copy.Descriptor;
+            string ammunition = unit.WeaponSet is string loadout ? ModWeapon.CarriedIn(mod.Weapons, weapon.Ammunition, loadout) : weapon.Ammunition;
             if (!changed.Contains(ammunition) || !weapons.TryGetValue(ammunition, out Weapon? now))
             {
                 carried.Add(weapon);
@@ -106,10 +114,10 @@ public static class ModWeaponView
 
     /// <summary>
     /// The marks of the weapons the Armory changes: each changed weapon's values, by its change's rule; each copy, as a
-    /// weapon the mod adds; and the units carrying a weapon, where copies took some of them, by the copies' rules.
+    /// weapon the mod adds; and the units carrying a weapon, where they are others, by the rules that make them others.
     /// </summary>
-    private static List<(Weapon?, Weapon, IReadOnlyDictionary<string, string>)> WeaponMarks(Mod mod, List<Weapon> weapons,
-        Dictionary<string, Weapon> beforeArmory, Dictionary<string, Weapon> gameWeapons, Dictionary<string, string> ruleNames)
+    private static List<(Weapon?, Weapon, IReadOnlyDictionary<string, string>)> WeaponMarks(Mod mod, List<WeaponEdit> edits, List<Weapon> weapons,
+        Dictionary<string, Weapon> beforeArmory, Dictionary<string, Weapon> gameWeapons, Dictionary<string, string> ruleNames, Dictionary<string, Unit> gameUnits, TextCatalog texts)
     {
         var marks = new List<(Weapon?, Weapon, IReadOnlyDictionary<string, string>)>();
         foreach (Weapon weapon in weapons)
@@ -121,17 +129,33 @@ public static class ModWeaponView
             }
             if (!gameWeapons.TryGetValue(weapon.Descriptor, out Weapon? gameWeapon)) continue;
             var ruleByField = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (WeaponEdit.Of(mod, weapon.Descriptor) is WeaponEdit edit && ruleNames.TryGetValue(weapon.Descriptor, out string? rule))
+            if (edits.FirstOrDefault(each => each.Descriptor == weapon.Descriptor) is WeaponEdit edit && ruleNames.TryGetValue(weapon.Descriptor, out string? rule))
                 foreach (string field in edit.FieldsGiven()) ruleByField[field] = rule;
             bool usersChanged = beforeArmory.TryGetValue(weapon.Descriptor, out Weapon? before) && !before.Users.SequenceEqual(weapon.Users, StringComparer.Ordinal);
             if (usersChanged)
             {
                 IEnumerable<string> copies = mod.Weapons.Where(copy => copy.MadeFrom == weapon.Descriptor && ruleNames.ContainsKey(copy.Descriptor)).Select(copy => ruleNames[copy.Descriptor]);
-                ruleByField[WeaponField.Users] = string.Join(", ", copies);
+                HashSet<string> others = [.. before!.Users];
+                others.SymmetricExceptWith(weapon.Users);
+                List<string> rules = [.. copies, .. UnitRules(mod, others, gameUnits, texts)];
+                ruleByField[WeaponField.Users] = string.Join(", ", rules.Take(MostRulesNamed)) + (rules.Count > MostRulesNamed ? "…" : "");
             }
             if (ruleByField.Count > 0) marks.Add((gameWeapon, weapon, ruleByField));
         }
         return marks;
+    }
+
+    /// <summary>How many of the rules that change which units carry a weapon its tooltip names.</summary>
+    private const int MostRulesNamed = 3;
+
+    /// <summary>The names of the rules of some units, where they give the unit other weapons or make it.</summary>
+    private static IEnumerable<string> UnitRules(Mod mod, IEnumerable<string> units, Dictionary<string, Unit> gameUnits, TextCatalog texts)
+    {
+        foreach (string unit in units)
+            if (mod.Units.FirstOrDefault(each => each.Descriptor == unit) is ModUnit added)
+                yield return UnitChangeRules.NewRuleName(added, gameUnits.GetValueOrDefault(added.MadeFrom)?.Name ?? added.MadeFrom, texts);
+            else if (UnitEdit.Of(mod, unit) is { LoadoutChanges.Count: > 0 } edit && gameUnits.TryGetValue(unit, out Unit? game))
+                yield return UnitChangeRules.EditRuleName(edit, game, texts);
     }
 
     /// <summary>

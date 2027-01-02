@@ -63,8 +63,9 @@ public sealed record LostChanges(IReadOnlySet<string> Units, IReadOnlySet<string
                 if (entry.IsNew) continue;
                 foreach (string unit in entry.Added.Select(rule => rule.Unit).Where(unit => !haveUnits.Contains(unit) && start.Units.All(each => each.Unit != unit)))
                 {
-                    // one the mod put in itself keeps being put in; one it changed there has a rule for each value
-                    if (!ArmoryPresets.RulesOf(mod).Any(rule => IsChangeOf(rule, entry.Descriptor, unit))) continue;
+                    // one the mod put in itself keeps being put in; one it changed there has a rule for each value (a cap on the
+                    // transports it brought in is no value of it: in Steel Division 2 one put in has that too)
+                    if (!ArmoryPresets.RulesOf(mod).Any(rule => IsChangeOf(rule, entry.Descriptor, unit) && !IsTransportCap(rule))) continue;
                     divisionUnits.Add((entry.Descriptor, unit));
                     Lose(unit, LostKind.Unit, unit);
                 }
@@ -113,6 +114,8 @@ public sealed record LostChanges(IReadOnlySet<string> Units, IReadOnlySet<string
     private static bool IsChangeOf(JsonNode? rule, string division, string unit) =>
         ArmoryPresets.IsLocked(rule) && rule?[DivisionChangeRules.ArmoryKey] is JsonObject armory && (string?)armory[DivisionChangeRules.DivisionKey] == division
         && ((string?)armory[DivisionChangeRules.ChangeKey])?.StartsWith("Unit:" + unit + ":", StringComparison.Ordinal) == true;
+
+    private static bool IsTransportCap(JsonNode? rule) => ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey])?.Split(':') is ["Unit", _, "TransportCap", ..];
 
     /// <summary>Whether a rule the Armory made is for a change that is lost.</summary>
     public bool Holds(JsonNode? rule)

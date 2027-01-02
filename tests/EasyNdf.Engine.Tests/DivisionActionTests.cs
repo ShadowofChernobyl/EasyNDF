@@ -177,6 +177,21 @@ public class DivisionActionTests
     }
 
     [Fact]
+    public void Add_Property_after_Set_To_is_no_skip_where_the_list_was_there()
+    {
+        // as the Armory writes a unit's transports: set where the unit has the list, added where it has none
+        RuleAction With(string operation) => new() { Target = "AvailableTransportList", Operator = operation, Value = "[$/GFX/Unit/Descriptor_Unit_Jeep]" };
+        var rule = Rule("Edit", UnitIs("Descriptor_Unit_Squad"), With("Set To [list, object]"), EachObjectOf("TDeckUniteRule"));
+        rule.Actions!.Add(With("Add Property"));
+
+        var result = Run(DivisionRules, rule);
+
+        Assert.Equal(1, result.Edits);
+        Assert.All(result.Stats, stats => Assert.Equal(0, stats.Skipped));
+        Assert.Contains("[$/GFX/Unit/Descriptor_Unit_Jeep]", result.Text);
+    }
+
+    [Fact]
     public void Add_Property_works_on_a_one_line_object()
     {
         var action = new RuleAction { Target = "B", Operator = "Add Property", Value = "2" };

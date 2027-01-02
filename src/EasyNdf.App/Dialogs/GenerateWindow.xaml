@@ -39,6 +39,7 @@
                         <controls:SnappedRow DockPanel.Dock="Right" Gap="6">
                             <Button x:Name="AnswerYes" Style="{StaticResource GoButton}" Visibility="Collapsed" Click="CloseGameClicked" />
                             <Button x:Name="AnswerNo" Visibility="Collapsed" Click="SkipLaunchClicked" />
+                            <Button x:Name="ModFolderButton" Content="{t:Text Generate.ModFolder}" Visibility="Collapsed" Click="ModFolderClicked" />
                             <Button x:Name="CopyButton" Content="{t:Text Generate.Copy}" Visibility="Collapsed" Click="CopyClicked" />
                             <Button x:Name="StopButton" Content="{t:Text Generate.Stop}" Click="StopClicked" />
                             <Button x:Name="CloseButton" Content="{t:Text Generate.CloseButton}" Visibility="Collapsed" Click="CloseClicked" />

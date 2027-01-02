@@ -10,7 +10,8 @@ namespace EasyNdf.Data.Divisions;
 /// the others', so two mods with one specialty, nation or picture of the same name (a mod and its duplicate) both added
 /// it to the game's list, and generation stopped with "Duplicated key"; and two mods each giving a unit its first
 /// ability gave it two abilities modules. The later mod's entry now takes the place of the earlier one's, and the unit
-/// gets one module with the abilities of both.
+/// gets one module with the abilities of both. The same goes for what stands behind the game's traits
+/// (<see cref="GameTraits"/>): a unit two mods make a transport has one transport module, for what both let it carry.
 /// </summary>
 public static partial class ModsTogether
 {
@@ -25,8 +26,11 @@ public static partial class ModsTogether
         // the keys added to lists, and the abilities module each unit has been given, by the mods before
         var keys = new HashSet<string>(StringComparer.Ordinal);
         var modules = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        // the other modules each unit has been given, by the unit and the module's type, as they were written
+        var parts = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (JsonArray rules in rulesOfMods)
         {
+            var newParts = new Dictionary<string, string>(StringComparer.Ordinal);
             var newKeys = new List<string>();
             var newModules = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
             foreach (JsonNode rule in DivisionExtras.RulesThatAreOn([.. rules]))
@@ -67,6 +71,25 @@ public static partial class ModsTogether
                         if (keys.Contains(ability)) actions.Insert(at++, ActionLike(action, target, Remove, value[AtTheEnd.Length..]));
                         continue;
                     }
+                    if ((string?)action["Operator"] == Insert && target == "ModulesDescriptors" && Module().Match(value) is { Success: true } module)
+                    {
+                        string text = value[AtTheEnd.Length..], type = " " + module.Groups[1].Value;
+                        newParts[UnitOf(rule) + type] = text;
+                        if (!parts.TryGetValue(SourceOf(rule) + type, out string? had)) continue;
+                        // the unit has an earlier mod's module: what this one says besides is put in it
+                        actions.RemoveAt(at);
+                        foreach ((string property, string operation, string said) in GameTraits.SaidBesides(had, text)) actions.Insert(at++, ActionLike(action, property, operation, said));
+                        at--;
+                        continue;
+                    }
+                    // a tag of the unit, or an order in its list, that an earlier mod has put there
+                    if ((string?)action["Operator"] == Insert && (target == "TagSet" || value.StartsWith(AtTheEnd + "EOrderType/", StringComparison.Ordinal)))
+                    {
+                        bool isTag = target == "TagSet";
+                        newKeys.Add((isTag ? UnitOf(rule) + " " : "") + target + " " + value);
+                        if (keys.Contains((isTag ? SourceOf(rule) + " " : "") + target + " " + value)) actions.RemoveAt(at--);
+                        continue;
+                    }
                     if ((string?)action["Operator"] != Insert || QuotedKey().Match(value) is not { Success: true } match) continue;
                     string key = target + " > [\"" + match.Groups[1].Value + "\"]";
                     newKeys.Add(key);
@@ -75,6 +98,7 @@ public static partial class ModsTogether
             }
             keys.UnionWith(newKeys);
             foreach ((string unit, IReadOnlyList<string> abilities) in newModules) modules[unit] = abilities;
+            foreach ((string part, string text) in newParts) parts[part] = text;
         }
     }
 
@@ -99,6 +123,10 @@ public static partial class ModsTogether
         (made["Target"], made["Operator"], made["Value"]) = (target, operation, value);
         return made;
     }
+
+    // a module put at the end of a unit's: LastIndex: TTransporterModuleDescriptor(...
+    [GeneratedRegex(@"^LastIndex: (T\w+ModuleDescriptor)\(")]
+    private static partial Regex Module();
 
     // a MAP entry with a quoted key put at the end: LastIndex: ("_choc", TUnitSpecialtyDescriptor(...
     [GeneratedRegex("""^LastIndex: \("([^"]+)",""")]

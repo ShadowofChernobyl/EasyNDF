@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EasyNdf.Data;
 using EasyNdf.Engine.Viewer;
 
 namespace EasyNdf.App.Editor;
@@ -156,7 +157,7 @@ public sealed class DescriptorFilterState
     {
         try
         {
-            if (JsonNode.Parse(text) is JsonObject { } copied && copied["Condition"] is JsonObject c)
+            if (JsonFiles.Parse(text) is JsonObject { } copied && copied["Condition"] is JsonObject c)
                 return Rule(c["On"], c["Name"], c["Property"], c["Test"], c["Value"]);
         }
         catch (System.Text.Json.JsonException) { }
@@ -182,14 +183,14 @@ public sealed class DescriptorFilterState
     public static List<(string Name, DescriptorFilterState Filter)>? FromFile(string text)
     {
         JsonNode? file;
-        try { file = JsonNode.Parse(text); }
+        try { file = JsonFiles.Parse(text); }
         catch (System.Text.Json.JsonException) { return null; }
         if (file?["Filters"] is not JsonObject filters) return null;
         var found = new List<(string, DescriptorFilterState)>();
         foreach ((string name, JsonNode? node) in filters)
         {
             if (node is not JsonObject filter || filter["Conditions"] is not JsonArray conditions) continue;
-            var state = new DescriptorFilterState { Gate = (string?)filter["Gate"] == "Any" ? "Any" : "All" };
+            var state = new DescriptorFilterState { Gate = JsonValues.AsText(filter["Gate"]) == "Any" ? "Any" : "All" };
             foreach (JsonNode? condition in conditions)
                 if (condition is JsonObject c) state.Rules.Add(Rule(c["On"], c["Name"], c["Property"], c["Test"], c["Value"]));
             found.Add((name, state));

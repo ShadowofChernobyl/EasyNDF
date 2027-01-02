@@ -117,7 +117,7 @@ public partial class EditorPage
         link.Click += (_, _) =>
         {
             v.SyntaxProblems.CloseTip();
-            MainView.Of(this).ShowHelpPage(helpId);
+            MainView.Of(this).ShowHelpPage(helpId, this);
         };
         var line = new TextBlock { Margin = new Thickness(0, 6, 0, 0), FontSize = 11.5 };
         line.Inlines.Add(link);
@@ -131,7 +131,7 @@ public partial class EditorPage
     internal bool OpenHelpAtCaret()
     {
         if (view.Shown is null || HelpIdAt(view, view.Editor.CaretOffset) is not string id) return false;
-        MainView.Of(this).ShowHelpPage(id);
+        MainView.Of(this).ShowHelpPage(id, this);
         return true;
     }
 

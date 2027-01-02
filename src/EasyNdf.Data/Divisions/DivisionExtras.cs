@@ -85,7 +85,7 @@ public static class DivisionExtras
     /// </summary>
     private static bool GivesTabTexts(JsonNode? rule) =>
         ((string?)rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.ChangeKey]) is string change && (change.StartsWith("Tab:", StringComparison.Ordinal) || change.StartsWith(NationChangeRules.ChangePrefix, StringComparison.Ordinal)
-            || change.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal))
+            || change.StartsWith(Units.AbilityChangeRules.ChangePrefix, StringComparison.Ordinal) || change.StartsWith(Weapons.WeaponTraitChangeRules.ChangePrefix, StringComparison.Ordinal))
         && rule?[DivisionChangeRules.ArmoryKey]?[DivisionChangeRules.TextsKey] is JsonObject { Count: > 0 }
         || ArmoryFileAndTextRules.FilesWrittenBy(rule).Any(file => InterfaceFiles.Contains(file, StringComparer.OrdinalIgnoreCase));
 
@@ -97,6 +97,9 @@ public static class DivisionExtras
     {
         /// <summary>WARNO division emblems written, each its full path: the app makes them square (its emblems all are).</summary>
         public IReadOnlyList<string> WarnoEmblems { get; init; } = [];
+
+        /// <summary>How many of the pictures are icons: a specialty's or a weapon trait's.</summary>
+        public int Icons { get; init; }
     }
 
     /// <summary>
@@ -115,11 +118,11 @@ public static class DivisionExtras
         if (gameData is null) return new Outcome(0, noGameData.Replace("{path}", exportedFile, StringComparison.Ordinal));
         var missing = new List<string>();
         var warnoEmblems = new List<string>();
-        int pictures = CopyPicturesInto(gameData, rules, pictureFolders, missing, warnoEmblems, out int emblems, out int modelFiles);
+        int pictures = CopyPicturesInto(gameData, rules, pictureFolders, missing, warnoEmblems, out int emblems, out int modelFiles, out int icons);
         if (modelFiles > 0) DeclareMeshPack(gameData, rules);
         return new Outcome(pictures, string.Join(" ", missing.Select(path => pictureMissing.Replace("{path}", path, StringComparison.Ordinal))), emblems, modelFiles)
         {
-            WarnoEmblems = warnoEmblems,
+            WarnoEmblems = warnoEmblems, Icons = icons,
         };
     }
 
@@ -218,7 +221,7 @@ public static class DivisionExtras
     /// Whether every text a rule keeps by token goes into the names file: a rule that adds a descriptor, and a
     /// specialty's entry (its tokens are inside the value it inserts, not an action's whole value).
     /// </summary>
-    private static bool KeepsItsTexts(JsonNode? rule) => (IsAddRule(rule) && !Units.AbilityChangeRules.IsAbilityRule(rule)) || Units.SpecialtyChangeRules.IsSpecialtyRule(rule);
+    private static bool KeepsItsTexts(JsonNode? rule) => (IsAddRule(rule) && !Units.AbilityChangeRules.IsAbilityRule(rule) && !Weapons.WeaponTraitChangeRules.IsTraitRule(rule)) || Units.SpecialtyChangeRules.IsSpecialtyRule(rule);
 
     /// <summary>
     /// A UNITS.csv with the texts of the Armory presets' rules that are on: a line "TOKEN";"Text" for each, as the
@@ -541,10 +544,11 @@ public static class DivisionExtras
         return planned;
     }
 
-    private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, List<string> warnoEmblems, out int emblems, out int modelFiles)
+    private static int CopyPicturesInto(string gameData, IEnumerable<JsonNode?> rules, IReadOnlyList<string> pictureFolders, List<string> missing, List<string> warnoEmblems, out int emblems, out int modelFiles, out int icons)
     {
         int copied = 0;
         emblems = 0;
+        icons = 0;
         modelFiles = 0;
         foreach (JsonNode? rule in RulesThatAreOn(rules))
         {
@@ -578,6 +582,7 @@ public static class DivisionExtras
             copied++;
             bool warnoEmblem = path.StartsWith(DivisionChangeRules.EmblemFolder, StringComparison.OrdinalIgnoreCase);
             if (warnoEmblem) warnoEmblems.Add(target);
+            if (path.StartsWith(Units.SpecialtyChangeRules.IconFolder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Weapons.WeaponTraitChangeRules.IconFolder, StringComparison.OrdinalIgnoreCase)) icons++;
             if (warnoEmblem || path.StartsWith(DivisionChangeRules.SteelDivisionEmblemFolder, StringComparison.OrdinalIgnoreCase)) emblems++;
         }
         return copied;

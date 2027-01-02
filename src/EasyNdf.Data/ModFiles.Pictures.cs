@@ -126,14 +126,16 @@ public static partial class ModFiles
     }
 
     /// <summary>The pictures a mod file or backup carries; one with a name it may not have, or that is not what its name says, is left out.</summary>
-    private static Dictionary<string, byte[]> CarriedPicturesFromJson(JsonNode? pictures)
+    /// <param name="damaged">Takes the names of those that can't be read, for the import to say.</param>
+    private static Dictionary<string, byte[]> CarriedPicturesFromJson(JsonNode? pictures, HashSet<string> damaged)
     {
         var carried = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach ((string name, JsonNode? text) in pictures as JsonObject ?? [])
         {
             if (!IsPictureName(name)) continue;
             // a damaged picture is left out; its unit or division shows none
-            if (BytesIn(text) is byte[] bytes && IsCarried(name, bytes) && bytes.Length <= MostPictureBytes) carried[name] = bytes;
+            if (BytesIn(text) is not byte[] bytes || !IsCarried(name, bytes)) damaged.Add(name);
+            else if (bytes.Length <= MostPictureBytes) carried[name] = bytes;
         }
         return carried;
     }
@@ -154,6 +156,7 @@ public static partial class ModFiles
             model.Files = [.. model.Files.Select(file => file with { Kept = Moved(file.Kept)! })];
         foreach (ModNation nation in mod.Nations) nation.FlagFile = Moved(nation.FlagFile);
         foreach (Units.ModSpecialty specialty in mod.Specialties) specialty.PictureFile = Moved(specialty.PictureFile);
+        foreach (Weapons.ModWeaponTrait trait in mod.WeaponTraits) trait.PictureFile = Moved(trait.PictureFile);
         void Walk(JsonNode? node)
         {
             switch (node)

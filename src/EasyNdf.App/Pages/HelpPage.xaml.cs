@@ -711,6 +711,8 @@ public partial class HelpPage : UserControl
         {
             if (list.SelectedItem is not ListBoxItem { Tag: Dialogs.Chapter chosen }) return;
             popup.IsOpen = false;
+            // it leads through the tabs in the main window, which has a popup open
+            if (MainView.Of(this).RefusedBesidePopup(this)) return;
             MainView.Of(this).Tour.Start(chosen);
         }
         start.Click += (_, _) => Go();

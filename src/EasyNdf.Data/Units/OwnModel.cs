@@ -129,6 +129,17 @@ public sealed partial class OwnModel
     /// </summary>
     public static string KeyFor(string descriptor, string prefix = ModUnit.DefaultNamePrefix) => prefix + "_" + ModUnit.ShortName(descriptor, prefix);
 
+    /// <summary>
+    /// Gives each unit of a mod with a model of the user's own a key of its own: a unit copied from one with such a model has
+    /// the model with it, under the same key, and mod generation stops on a model declared twice.
+    /// </summary>
+    public static void GiveOwnKeys(Mod mod)
+    {
+        var taken = new HashSet<string>(StringComparer.Ordinal);
+        foreach ((string descriptor, UnitValues unit) in mod.UnitEdits.Select(edit => (edit.Descriptor, (UnitValues)edit)).Concat(mod.Units.Select(added => (added.Descriptor, (UnitValues)added))))
+            if (unit.OwnModel is OwnModel own && !taken.Add(own.Key)) taken.Add(unit.GiveModelOwnKey(descriptor));
+    }
+
     /// <summary>The model resource's name for a detail level: Modele_&lt;key&gt;, Modele_&lt;key&gt;_MID, Modele_&lt;key&gt;_LOW.</summary>
     public string Resource(string level) => "Modele_" + Key + level switch { "Mid" => "_MID", "Low" => "_LOW", _ => "" };
 

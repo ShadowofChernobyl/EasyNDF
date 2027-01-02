@@ -39,6 +39,8 @@ public partial class TabWindow : UserControl
     {
         Title.Text = Texts.Get("Units.Tabs.Edit.Title");
         DoneButton.Content = Texts.Get("Units.Tabs.Done");
+        // the row keeps each button's width until it is told of other words (SnappedRow)
+        (DoneButton.Parent as UIElement)?.InvalidateMeasure();
         TabName.Text = "Factory/" + tab.Factory;
         TabName.Visibility = Visibility.Visible;
         TabChoice.Visibility = SpareNote.Visibility = Visibility.Collapsed;
@@ -53,6 +55,7 @@ public partial class TabWindow : UserControl
         textsOf = gameTextsOf ?? (tab => new ModTab { Factory = tab });
         Title.Text = Texts.Get("Units.Tabs.New.Title");
         DoneButton.Content = Texts.Get("Units.Tabs.Create");
+        (DoneButton.Parent as UIElement)?.InvalidateMeasure();
         TabName.Visibility = Visibility.Collapsed;
         TabChoice.Visibility = SpareNote.Visibility = Visibility.Visible;
         choosing = true;

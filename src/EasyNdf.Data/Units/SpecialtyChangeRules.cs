@@ -184,7 +184,13 @@ public static class SpecialtyChangeRules
         string description = specialty.Description.Trim();
         Dictionary<string, string> owned = (own ?? []).GroupBy(ability => ability.AbilityName).ToDictionary(group => group.Key, group => group.First().Title.Trim() is { Length: > 0 } title ? title : group.Key);
         List<string> items = [.. specialty.Values.Select(EffectText), .. specialty.Abilities.Select(name => owned.GetValueOrDefault(name) ?? SpecialtyAbilities.Of(name)?.Title ?? name)];
-        if (!specialty.ListInTooltip || items.Count == 0) return description;
+        return WithList(description, specialty.ListInTooltip ? items : []);
+    }
+
+    /// <summary>A description with a list of what something does after it, as a sentence of its own.</summary>
+    internal static string WithList(string description, IReadOnlyCollection<string> items)
+    {
+        if (items.Count == 0) return description;
         string list = string.Join(", ", items) + ".";
         return description == "" ? list : (EndsSentence(description) ? description : description + ".") + " " + list;
     }
